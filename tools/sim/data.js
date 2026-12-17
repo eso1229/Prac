@@ -62,6 +62,10 @@ const E = {
   marshal: { n: '망자 기사단장', hp: 135, atk: 17, def: 14, mag: 0, elite: true, bond: true, acts: [['charge2', 35], ['oath', 30], ['duel', 35]] },
   rider: { n: '망령 기병', hp: 85, atk: 15, def: 5, mag: 0, elite: true, dodge: true, acts: [['lance', 50], ['trample', 30], ['wheel', 20]] },
   arch: { n: '납골당 대주교', hp: 70, atk: 4, def: 5, mag: 14, elite: true, lich: true, acts: [['reliq', 30], ['excomm', 35], ['offer', 35]] },
+  sun: { n: '해의 성상', hp: 140, atk: 17, def: 12, mag: 0, boss: 'sun', acts: [] },
+  moon: { n: '달의 성상', hp: 140, atk: 0, def: 8, mag: 17, boss: 'moon', acts: [] },
+  judge: { n: '이단 재판장', hp: 160, atk: 6, def: 6, mag: 15, boss: 'judge', acts: [] },
+  cond: { n: '성가대장', hp: 200, atk: 0, def: 6, mag: 18, boss: 'cond', acts: [] },
   reliq: { n: '성물함', hp: 20, atk: 0, def: 0, mag: 0, summon: true, acts: [['wait', 100]] },
   // 보스
   bell: { n: '장송의 종', hp: 210, atk: 14, def: 10, mag: 14, boss: 'bell', size: 2, noMove: true, acts: [] },
@@ -84,6 +88,7 @@ const COMBOS = {
   three2: [[['oknight', 'choir', 'xbow'], 16], [['zealot', 'inquis', 'embalm'], 15], [['oknight', 'spear', 'choir'], 15], [['heap', 'embalm', 'xbow'], 14],
     [['heap', 'inquis', 'choir'], 14], [['zealot', 'spear', 'embalm'], 13], [['spear', 'inquis', 'xbow'], 13]],
   elite2: { marshal: [['marshal', 'xbow'], ['marshal', 'choir', 'xbow']], rider: [['rider', 'zealot'], ['rider', 'spear', 'inquis']], arch: [['heap', 'arch'], ['oknight', 'xbow', 'arch']] },
+  boss2: { twin: ['sun', 'moon'], judge: ['oknight', 'judge', 'inquis'], cond: ['oknight', 'choir', 'cond'] },
   boss: { bell: ['bell', 'archer'], digger: ['coffin', 'coffin', 'digger'], bride: ['skel', 'bride', 'priest'] },
 };
 

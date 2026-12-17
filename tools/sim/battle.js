@@ -1,6 +1,7 @@
 // 전투 시뮬레이터 (규칙: GAME_DESIGN.md 2장, status.md). 게임 코드가 아니다.
 'use strict';
 const { R, E, ESS } = require('./data');
+const B2 = require('./boss2');
 
 const DEBUFF = new Set(['duel', 'weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried']);
 const LONGER = new Set(['taunt', 'stun', 'buried', 'oil', 'duel']);
@@ -85,6 +86,7 @@ function dmgMod(B, src, tgt, type, extra) {
       if (src.tr.vsBurn && tgt.st.burn) m += 20;
     }
   }
+  m += B2.mod(B, src, tgt);
   if (tgt.st.brand) m += 25;
   if (type === 'mag' && tgt.st.res) m += 6 * tgt.st.res;
   if (tgt.st.veil) m -= 10 * tgt.st.veil;
@@ -191,6 +193,7 @@ function enemySpace(B) { return 4 - en(B).reduce((s, x) => s + x.size, 0); }
 function chooseIntent(B, u) {
   const d = u.d;
   if (u.forced) { u.intent = u.forced; u.forced = null; return; }
+  if (B2.intent(B, u)) return;
   if (d.boss === 'bell') {
     const b = B.bell;
     if (b.count >= b.thr) { u.intent = { a: 'funeral' }; return; }
@@ -272,6 +275,7 @@ function estimate(B, u) {
     case 'lance': P('rand', sm(A, 'phys')); break;
     case 'trample': pl(B).forEach((p, i) => P(p, calc(B, u, p, A * [1, 0.8, 0.6, 0.4][i], 'phys'))); break;
     case 'excomm': P('rand', sm(M * 0.8, 'mag')); break;
+    default: B2.est(B, u, a, P, sm);
   }
   return out;
 }
@@ -410,6 +414,7 @@ function act(B, u, a) {
       if (!t) { act(B, u, 'bouquet'); break; }
       atk1(t, M * 1.8, 'mag'); break;
     }
+    default: B2.act(B, u, a);
   }
 }
 function revive(B, f, pct) {
@@ -420,6 +425,7 @@ function revive(B, f, pct) {
 
 // ───── 보스 페이즈 ─────
 function bossPhase(B) {
+  B2.phase(B);
   for (const u of en(B)) {
     if (u.d.boss === 'bell' && B.bell.phase === 1 && u.hp <= u.maxhp * 0.5) {
       B.bell.phase = 2; B.bell.thr = 3; B.bell.stop = 25; B.bell.count++;
@@ -444,4 +450,4 @@ function openCoffin(B, c) {
 }
 
 module.exports = { pl, en, addSt, tick, positions, inPos, swapNeighbor, calc, hit, lose, gainShield, heal, die, draw, shuffle,
-  singleTarget, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, pickW, DEBUFF };
+  singleTarget, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, pickW, DEBUFF, enemySpace };
