@@ -11,7 +11,7 @@ description: 이 저장소(덱빌딩 RPG "재의 원정")에서 PLAN.md/PLAN2.md
 1. `git fetch` 후 이전 PR이 합쳐졌는지 확인한다.
    `git merge-base --is-ancestor origin/<개발 브랜치> origin/main`
    - 합쳐졌으면 `git reset --hard origin/main`으로 새로 시작한다.
-   - **합쳐지지 않았으면 코드는 그 위에 쌓지 않는다.** 사용자에게 먼저 합쳐 달라고 부탁한다. (문서만 바꾸는 경우, 답변이 사라지지 않게 같은 PR에 올리고 PR 본문을 갱신해도 된다.)
+   - PR은 만든 뒤 Claude가 바로 합치므로(아래 5장) 보통은 이미 합쳐져 있다. 합쳐지지 않았으면 그 PR부터 합친다.
 2. `PLAN.md`/`PLAN2.md`의 **현재 단계만** 읽는다. 다음 단계를 미리 구현하지 않는다. 콘텐츠는 `content/README.md`를 먼저 읽고 필요한 파일만 연다.
 3. 단계에 필요한 **필수 결정 사항**을 먼저 정리해 알려 준다 (아래 질문 양식). 사용자가 정하면 진행한다.
 
@@ -35,10 +35,11 @@ description: 이 저장소(덱빌딩 RPG "재의 원정")에서 PLAN.md/PLAN2.md
 ## 5. 커밋·PR
 - 세션이 정해 준 개발 브랜치에서만 작업·푸시한다. force push는 막혀 있다(reset 후 일반 push는 가능).
 - 커밋 메시지와 PR 본문 끝에 시스템 reminder가 주는 attribution 줄을 붙인다.
-- `gh` CLI는 없다. GitHub MCP 도구를 ToolSearch로 불러와 쓴다 (`select:mcp__github__create_pull_request`). 사용자가 요청하지 않은 PR/코멘트는 만들지 않는다.
+- PR은 `gh api repos/eso1229/Prac/pulls -f title=... -f head=<브랜치> -f base=main -F body=@파일`로 만든다 (`gh pr` 같은 명령은 안 된다, GitHub MCP는 폐지).
+- **모든 PR은 만든 뒤 바로 합친다** (사용자 지시): `gh api -X PUT repos/eso1229/Prac/pulls/N/merge -f merge_method=merge` → `git fetch` → `git reset --hard origin/main` → 브랜치에 push.
 - PR 본문: `## 내용` / `## 폰에서 확인하는 법`(한두 줄) / attribution.
 - 기능 하나에 브랜치·PR 하나. 합친 뒤에 같은 브랜치에 올린 커밋은 main에 들어가지 않으므로 새 PR이 필요하다.
 
 ## 6. 사용자 보고 양식
-① PR 링크 ② 만든 것(불릿) ③ **폰에서 확인하는 법**(번호 3~4줄: Merge pull request → 1~2분 뒤 주소 열기 → 무엇을 확인) ④ 알아둘 점 ⑤ 다음 단계 예고
+① PR 링크(합쳐 둠) ② 만든 것(불릿) ③ **폰에서 확인하는 법**(번호 3~4줄: 1~2분 뒤 주소 열기 → 무엇을 확인) ④ 알아둘 점 ⑤ 다음 단계 예고
 - 게임 주소: https://eso1229.github.io/Prac/

@@ -46,8 +46,8 @@
 ## 5. 작업 절차 (한 단계마다)
 - **자세한 절차는 프로젝트 스킬을 따른다**: `.claude/skills/phase-workflow/SKILL.md`(단계 진행·질문 양식·테스트·PR·보고), `.claude/skills/content-design/SKILL.md`(2-0단계 콘텐츠 설계 상의). 스킬이 자동으로 불러와지지 않으면 직접 열어 읽는다.
 - 꼭 기억할 것(스킬이 없어도 지킨다):
-  1. 시작 전에 이전 PR이 합쳐졌는지 확인한다(`git merge-base --is-ancestor origin/<브랜치> origin/main`). 합쳐졌으면 `git reset --hard origin/main`. 합쳐지지 않았으면 코드는 그 위에 쌓지 말고 사용자에게 합쳐 달라고 부탁한다.
-  2. 질문 먼저 → 구현 → 폰 크기(360×600)로 테스트 → 문서 갱신 → 커밋·푸시 → PR(GitHub MCP 도구, `gh` 없음).
+  1. 시작 전에 이전 PR이 합쳐졌는지 확인한다(`git merge-base --is-ancestor origin/<브랜치> origin/main`). 합쳐졌으면 `git reset --hard origin/main`. **PR은 만든 뒤 Claude가 바로 합친다**(사용자 지시, `gh api -X PUT repos/eso1229/Prac/pulls/N/merge`). 합친 뒤 `git reset --hard origin/main`하고 브랜치에 push.
+  2. 질문 먼저 → 구현 → 폰 크기(360×600)로 테스트 → 문서 갱신 → 커밋·푸시 → PR(`gh api` REST, GitHub MCP는 폐지) → 바로 합치기.
   3. 세션이 정해 준 개발 브랜치에서만 작업한다. force push는 막혀 있다.
   4. 합친 뒤에 같은 브랜치에 올린 커밋은 main에 들어가지 않는다 → 새 PR이 필요하다.
 
@@ -64,7 +64,7 @@
 - **정수 규칙(확정)**: 정수는 파티가 보유하고 원하는 대원에게 장착한다(귀속, 해제 불가, 제거는 마을에서 비용·횟수 제한). 카드는 정수로만 얻고 정수로만 사라진다. 사망하면 정수도 함께 사라진다(부활 없음). 지금 코드에는 [장착 해제] 버튼이 있고 사망 시 정수가 보관함으로 돌아간다(2-2단계에서 바꾼다).
 - **지금 코드는 아직 옛 규칙이다**: 카드 사용 위치 제한(`usePos`)과 타격 위치(`hitPos` 1~2칸) 방식. 2차 2-2단계에서 새 규칙(사용 제한 없음, 근접은 적 맨 앞열)으로 바꾼다.
 - 계속 미정인 항목은 `GAME_DESIGN.md` 11장.
-- 1막 보스 3종 확정(`bosses-act1.md`), 1막 고유 장비 15개 확정(`equipment-act1.md`). 정수 38종 확정(`essences-list-1~4.md`, 4는 이벤트 전용, 카드 수치 기준은 `essences.md`). 이벤트 확정(`events.md` 규칙·각인, 공통 12·1막 고유 6·시리즈 2). 지속 턴은 대상의 턴 끝에 줄어든다. 2-0단계 남은 순서: exploration → relics → balance. 고유 정수·장비는 이름만 있다(`enemies-act1-elite.md`).
+- 1막 보스 3종 확정(`bosses-act1.md`), 1막 고유 장비 15개 확정(`equipment-act1.md`). 정수 38종 확정(`essences-list-1~4.md`, 4는 이벤트 전용, 카드 수치 기준은 `essences.md`). 이벤트 확정(`events.md` 규칙·각인, 공통 12·1막 고유 6·시리즈 2). 지속 턴은 대상의 턴 끝에 줄어든다. 도감 확정(`exploration.md`). 2-0단계 남은 순서: relics → balance. 고유 정수·장비는 이름만 있다(`enemies-act1-elite.md`).
 
 ## 7. 알아둘 기술 사항
 - 체력은 전투 사이에 회복되지 않는다. 쓰러진 아군(체력 0)은 영구 사망(정수도 함께 사라짐, 부활 없음). 야영지(2차)에서 식량을 쓰고 30% 회복. (1차 코드의 휴식·정수 반환은 2차에서 바뀐다)
