@@ -2,6 +2,7 @@
 'use strict';
 const { R, ESS } = require('./data');
 const S = require('./battle');
+const B2 = require('./boss2');
 const { pl, en, addSt, tick, inPos, calc, hit, lose, gainShield, heal, draw, shuffle, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, DEBUFF } = S;
 
 const BASE_A = ['기본 공격', 'A', 10, 0, 'e12', { d: ['phys', 1.0] }];
@@ -99,7 +100,7 @@ function evalCard(B, c, t, need) {
       let tot = one * hits;
       if (x.d.dodge && !x.dodged && tl.length === 1) tot = one * (hits - 0.5);
       if (x.d.lich && en(B).some(y => y.key === 'reliq')) tot = Math.min(tot, x.hp - 1 + x.shield); const sh = f.breakShield ? 0 : x.shield;
-      const hpD = Math.max(0, Math.min(x.hp, tot - sh));
+      const hpD = B2.evalAdj(B, x, Math.max(0, Math.min(x.hp, tot - sh)));
       const pot = B.hand.filter(h => h !== c && h.t === 'A' && h.c <= B.ap - c.c).reduce((a, h) => a + baseDmg(h, x), 0);
       v += hpD + (pot >= sh - tot ? 0.8 : 0.2) * Math.min(sh, tot);
       if (tot >= sh + x.hp && !(x.d.undying && !x.usedUndying)) v += threat(B, x) + 10 + (f.killAp ? 20 : 0);
@@ -132,6 +133,7 @@ function evalCard(B, c, t, need) {
   if (f.st) for (const x of tl) v += stv(x, f.st[0], f.st[1], x.side === 'p');
   if (f.sst) v += stv(o, f.sst[0], f.sst[1], true) + (f.sst[0] === 'taunt' ? (o.shield + o.hp > 50 ? 6 : -4) : 0);
   if (f.sst2) v += stv(o, f.sst2[0], f.sst2[1], true);
+  if (f.sin) v += B2.sinValue(B, c);
   if (f.draw) v += 7 * f.draw;
   if (f.ap) v += Math.min(f.ap, B.apMax - B.ap) * 0.7;
   if (f.reserve) v += Math.min(f.reserve, B.apMax - B.ap) * 0.6;
@@ -252,6 +254,7 @@ function fight(party, enemyKeys, rng, opt) {
     { const raw = B.ap + (exh ? Math.floor(gain / 2) : gain) + (B.reserve || 0); B.stat.waste += Math.max(0, raw - B.apMax); B.stat.apLeft += B.ap; B.ap = Math.min(B.apMax, raw); } B.reserve = 0;
     if (B.frustrate) { B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
     for (const u of en(B)) u.dodged = false;
+    B2.pStart(B);
     draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0;
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
@@ -265,6 +268,7 @@ function fight(party, enemyKeys, rng, opt) {
     aiTurn(B);
     if (!en(B).length) return done(B, true);
     // 아군 턴 끝
+    B2.pEnd(B); if (!pl(B).length) return done(B, false);
     B.disc.push(...B.hand); B.hand = [];
     for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.4, 'phys'); }
     for (const p of pl(B)) tick(p);
