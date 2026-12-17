@@ -1,0 +1,164 @@
+// 시뮬레이터용 데이터 (content/*.md 를 옮긴 것). 게임 코드가 아니다.
+// 수치를 바꿔 실험할 때는 여기서 고친다. 결과가 좋으면 content/*.md 에 반영한다.
+'use strict';
+
+const R = {
+  // 기본 규칙
+  hp: 100, atk: 10, def: 10, mag: 10,
+  apStart: 30, apGain: 30, apMax: 100, hand: 5, handMax: 10,
+  baseAtk: 4, baseDef: 4, moveCost: 10,
+  bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
+  // 경제
+  foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
+  goldBattle: 30, goldElite: 70, goldBoss: 150,
+  dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
+  equipElite: 0.25, equipBoss: 0.40,
+  // 탐색
+  need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
+  candN: [[2, 35], [3, 45], [4, 20]],
+  rooms: [['battle', 38], ['elite', 8], ['event', 18], ['camp', 12], ['chest', 14], ['shop', 10]],
+  chest: [['equip', 30], ['essence', 30], ['relic', 15], ['trap', 25]], trapDmg: 20,
+  essGrade: { chest: [50, 32, 14, 4], shop: [30, 40, 24, 6] },
+  essPrice: [50, 90, 150, 250],
+  equipStat: [2, 4, 7, 11],
+};
+
+// ───────── 적 ─────────
+// act 함수는 battle.js 의 도우미(H)를 받아 실행한다. est 는 AI가 보는 예상 피해.
+const E = {
+  skel: { n: '무덤지기 해골', hp: 55, atk: 7, def: 10, mag: 0, keepShield: 0.5,
+    acts: [['shield', 40], ['bash', 35], ['shout', 25]] },
+  bloat: { n: '부푼 시체', hp: 75, atk: 6, def: 0, mag: 10, noShield: true, deathPoison: 2,
+    acts: [['crush', 45], ['breath', 35], ['swell', 20]] },
+  ghoul: { n: '굶주린 구울', hp: 42, atk: 9, def: 0, mag: 0, lowest: true,
+    acts: [['claw', 50], ['bite', 30], ['frenzy', 20]] },
+  breaker: { n: '뼈 부수는 자', hp: 50, atk: 12, def: 5, mag: 0,
+    acts: [['pound', 60], ['charge', 40]] },
+  archer: { n: '해골 궁수', hp: 30, atk: 8, def: 0, mag: 0, shy: true,
+    acts: [['shoot', 50], ['firearrow', 30], ['volley', 20]] },
+  wraith: { n: '흐느끼는 원혼', hp: 24, atk: 0, def: 0, mag: 10, physRes: 0.5,
+    acts: [['chill', 50], ['sob', 30], ['scream', 20]] },
+  priest: { n: '시체 사제', hp: 34, atk: 4, def: 0, mag: 10,
+    acts: [['bless', 40], ['prayer', 30], ['revive', 30]] },
+  witch: { n: '무덤 마녀', hp: 32, atk: 3, def: 0, mag: 10,
+    acts: [['wither', 40], ['decay', 35], ['transfer', 25]] },
+  warden: { n: '녹슨 수문장', hp: 85, atk: 10, def: 15, mag: 0, elite: true, undying: true,
+    acts: [['wall', 35], ['spear', 40], ['stance', 25]] },
+  headsman: { n: '목 없는 처형인', hp: 80, atk: 14, def: 5, mag: 0, elite: true, execute: 0.5,
+    acts: [['axe', 45], ['chain', 30], ['sentence', 25]] },
+  necro: { n: '뼈를 엮는 강령술사', hp: 70, atk: 4, def: 5, mag: 12, elite: true, necro: true,
+    acts: [['raise', 40], ['drain', 35], ['blast', 25]] },
+  bone: { n: '되살아난 뼈', hp: 15, atk: 6, def: 0, mag: 0, summon: true, acts: [['scratch', 100]] },
+  coffin: { n: '빈 관', hp: 20, atk: 0, def: 0, mag: 0, summon: true, coffin: true, acts: [['wait', 100]] },
+  // 보스
+  bell: { n: '장송의 종', hp: 210, atk: 14, def: 10, mag: 14, boss: 'bell', size: 2, noMove: true, acts: [] },
+  digger: { n: '왕의 묘혈꾼', hp: 210, atk: 15, def: 8, mag: 0, boss: 'digger', acts: [] },
+  bride: { n: '재의 신부', hp: 180, atk: 6, def: 5, mag: 14, boss: 'bride', acts: [] },
+};
+
+const COMBOS = {
+  first: [[['skel', 'archer'], 40], [['ghoul', 'breaker'], 35], [['bloat', 'archer'], 25]],
+  two: [[['bloat', 'priest'], 22], [['breaker', 'witch'], 22], [['ghoul', 'witch'], 20], [['skel', 'wraith'], 18], [['archer', 'priest'], 18]],
+  three: [[['breaker', 'witch', 'priest'], 16], [['bloat', 'witch', 'priest'], 15], [['skel', 'wraith', 'archer'], 15],
+    [['ghoul', 'witch', 'wraith'], 14], [['skel', 'archer', 'priest'], 14], [['skel', 'breaker', 'witch'], 13], [['bloat', 'ghoul', 'priest'], 13]],
+  elite: {
+    warden: [['warden', 'archer'], ['warden', 'archer', 'witch']],
+    headsman: [['headsman', 'wraith'], ['headsman', 'wraith', 'witch']],
+    necro: [['skel', 'necro'], ['ghoul', 'necro', 'priest']],
+  },
+  boss: { bell: ['bell', 'archer'], digger: ['coffin', 'coffin', 'digger'], bride: ['skel', 'bride', 'priest'] },
+};
+
+// ───────── 정수 ─────────
+// 카드: [이름, 종류 A/D/S, 비용, 장수, 대상, 효과]
+// 대상: e12 적1·2열, e1 적1열, eany 적 아무나, eall 적 전원, self 자신, ally 아군1, allies 아군 전원, none
+// 효과: d:[phys|mag, 계수, 연타], sh:[스탯, 계수], heal:[스탯,계수], st:[상태, 값](대상에게), sst:[상태,값](자신),
+//       draw, ap, ls(흡수 비율), pull, push, sac(HP계수), 그 밖의 특수 키
+const ESS = {
+  // 1막 몬스터 정수
+  gravekeeper: { n: '무덤지기', g: 1, trait: { keepShield: 0.5 }, cards: [
+    ['방패 세우기', 'D', 15, 2, 'self', { sh: ['def', 2.0] }],
+    ['묘지기의 외침', 'S', 20, 1, 'self', { sst: ['taunt', 2], sh: ['def', 1.0] }],
+    ['방패 밀치기', 'A', 20, 1, 'e1', { d: ['phys', 0.5], shieldBash: 0.5, push: 1 }]] },
+  rotflesh: { n: '부패한 살', g: 0, trait: { hp: 20 }, cards: [
+    ['썩은 숨', 'S', 15, 1, 'eany', { st: ['poison', 5] }],
+    ['터뜨리기', 'A', 30, 1, 'e12', { d: ['phys', 1.0], detonate: true }],
+    ['부풀기', 'S', 20, 1, 'self', { sst: ['regen', 3] }]] },
+  hunger: { n: '굶주림', g: 0, trait: { killHeal: 5 }, cards: [
+    ['할퀴기', 'A', 10, 1, 'e12', { d: ['phys', 0.6, 2] }],
+    ['허기', 'S', 0, 1, 'none', { draw: 1 }],
+    ['물어뜯기', 'A', 20, 1, 'e1', { d: ['phys', 1.4], ls: 0.5 }]] },
+  crusher: { n: '분쇄', g: 1, trait: { bigHit: 0.2 }, cards: [
+    ['숨 고르기', 'S', 0, 1, 'none', { reserve: 15, lockOwner: true }],
+    ['뼈 깨기', 'A', 20, 1, 'e1', { d: ['phys', 1.5], st: ['decay', 2] }],
+    ['분쇄', 'A', 50, 2, 'e12', { d: ['phys', 4.5], breakShield: true }]] },
+  firearrow: { n: '불화살', g: 0, trait: { burnBonus: 3 }, cards: [
+    ['불화살', 'A', 15, 2, 'eany', { d: ['phys', 0.8], st: ['burn', 3] }],
+    ['화살비', 'A', 40, 1, 'eall', { d: ['phys', 1.0], st: ['burn', 2] }]] },
+  grudge: { n: '원한', g: 1, trait: { physTaken: -0.25 }, cards: [
+    ['흐느낌', 'A', 15, 2, 'eany', { d: ['mag', 1.4] }],
+    ['원한의 울음', 'S', 30, 1, 'eall', { st: ['weak', 2] }],
+    ['저승의 손', 'A', 30, 1, 'eany', { d: ['mag', 2.0], st: ['freeze', 2] }]] },
+  scripture: { n: '검은 경전', g: 1, trait: { supportOther: 0.25 }, cards: [
+    ['축복', 'D', 20, 2, 'ally', { sh: ['mag', 1.2], st: ['regen', 2] }],
+    ['검은 기도', 'S', 30, 1, 'allies', { st: ['enrage', 2], draw: 1 }],
+    ['장례 기도', 'S', 60, 1, 'allies', { heal: ['mag', 2.0], cleanse1: true }]] },
+  cursedsoil: { n: '저주받은 흙', g: 0, trait: { curseTurns: 1 }, cards: [
+    ['시드는 손길', 'A', 15, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 1] }],
+    ['부패의 저주', 'S', 20, 1, 'eall', { d: ['mag', 0.4], st: ['decay', 1] }],
+    ['저주 옮기기', 'S', 20, 1, 'none', { cleanseTransfer: true }]] },
+  // 1막 엘리트 정수
+  wardenE: { n: '수문장', g: 1, trait: { counterX2: true }, cards: [
+    ['방패벽', 'D', 30, 2, 'allies', { sh: ['def', 1.5] }],
+    ['반격 태세', 'S', 20, 1, 'self', { sst: ['taunt', 2], sst2: ['counter', 2] }],
+    ['창 찌르기', 'A', 20, 1, 'e1', { d: ['phys', 1.6], push: 1 }]] },
+  headsmanE: { n: '처형인', g: 2, trait: { execute: 0.5 }, cards: [
+    ['도끼질', 'A', 20, 2, 'e12', { d: ['phys', 1.8] }],
+    ['사슬 끌기', 'A', 20, 1, 'eany', { d: ['phys', 0.8], pull: 2 }],
+    ['처형 선고', 'S', 10, 1, 'eany', { st: ['brand', 2] }],
+    ['참수', 'A', 60, 1, 'e12', { d: ['phys', 5.0], killAp: 30 }]] },
+  necroE: { n: '강령', g: 2, trait: { minionDraw: true }, cards: [
+    ['뼈 일으키기', 'S', 20, 2, 'self', { minion: 1 }],
+    ['생명 흡수', 'A', 20, 1, 'eany', { d: ['mag', 1.4], ls: 1.0 }],
+    ['뼈 폭발', 'A', 0, 1, 'eall', { boneBlast: true, d: ['mag', 1.0], st: ['decay', 2] }],
+    ['피의 대가', 'S', 0, 1, 'none', { sac: 0.08, ap: 20 }]] },
+  // 공용 정수 (상점·상자에서 나오는 것 일부)
+  soldier: { n: '떠돌이 병사', g: 0, trait: { firstAtk: 0.2 }, cards: [
+    ['베기', 'A', 10, 2, 'e12', { d: ['phys', 1.3] }],
+    ['방패 올리기', 'D', 10, 1, 'self', { sh: ['def', 1.3] }]] },
+  herbalist: { n: '약초꾼', g: 0, trait: { healUp: 0.2 }, cards: [
+    ['약초 찜질', 'S', 15, 2, 'ally', { heal: ['mag', 1.2] }],
+    ['해독제', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
+  herald: { n: '전령', g: 0, trait: { startDraw: 1 }, cards: [
+    ['급보', 'S', 0, 1, 'none', { draw: 2, discard: 1 }],
+    ['질주', 'S', 10, 1, 'none', { draw: 1 }],
+    ['단검 던지기', 'A', 10, 1, 'eany', { d: ['phys', 0.9] }]] },
+  viper: { n: '독사 조련사', g: 1, trait: { poisonUp: 2 }, cards: [
+    ['독 묻은 칼', 'A', 15, 2, 'e12', { d: ['phys', 0.8], st: ['poison', 3] }],
+    ['독안개', 'S', 30, 1, 'eall', { st: ['poison', 3] }],
+    ['맹독', 'S', 20, 1, 'eany', { doublePoison: true }]] },
+  flamemonk: { n: '불꽃 수도사', g: 1, trait: { vsBurn: 0.2 }, cards: [
+    ['불꽃 주먹', 'A', 15, 2, 'e1', { d: ['phys', 1.2], st: ['burn', 2] }],
+    ['화염 고리', 'A', 30, 1, 'e12all', { d: ['mag', 1.2], st: ['burn', 2] }],
+    ['내면의 불', 'S', 10, 1, 'self', { sst: ['enrage', 2], sst2: ['burn', 2] }]] },
+  shieldknight: { n: '방패 기사', g: 1, trait: { shareShield: 0.5 }, cards: [
+    ['막아서기', 'D', 15, 2, 'ally', { sh: ['def', 1.5] }],
+    ['방패 돌진', 'A', 20, 1, 'e1', { shieldDmg: 3.0 }],
+    ['굳건함', 'S', 20, 1, 'self', { sst: ['counter', 2], sst2: ['ward', 2] }]] },
+  bloodknight: { n: '피의 기사', g: 2, trait: { lowHp: 0.3 }, cards: [
+    ['피의 일격', 'A', 20, 2, 'e12', { sac: 0.05, d: ['phys', 2.2] }],
+    ['피의 서약', 'S', 0, 1, 'none', { sac: 0.1, ap: 30 }],
+    ['갈증', 'A', 30, 1, 'e1', { d: ['phys', 2.0], ls: 1.0 }],
+    ['붉은 갑주', 'D', 20, 1, 'self', { lostShield: 0.3 }]] },
+  commander: { n: '옛 기사단장', g: 3, trait: { apTurn: 10 }, cards: [
+    ['진격 명령', 'S', 30, 1, 'allies', { st: ['enrage', 2] }],
+    ['군기', 'D', 30, 1, 'allies', { sh: ['def', 1.5] }],
+    ['기사단의 검', 'A', 20, 2, 'e12', { d: ['phys', 2.0] }],
+    ['마지막 명령', 'S', 0, 1, 'none', { apFill: true, once: true }]] },
+};
+const ESS_BY_MONSTER = { skel: 'gravekeeper', bloat: 'rotflesh', ghoul: 'hunger', breaker: 'crusher', archer: 'firearrow',
+  wraith: 'grudge', priest: 'scripture', witch: 'cursedsoil', warden: 'wardenE', headsman: 'headsmanE', necro: 'necroE' };
+const COMMON_BY_GRADE = [['soldier', 'herbalist', 'herald'], ['viper', 'flamemonk', 'shieldknight'], ['bloodknight'], ['commander']];
+
+if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R));
+module.exports = { R, E, COMBOS, ESS, ESS_BY_MONSTER, COMMON_BY_GRADE };
