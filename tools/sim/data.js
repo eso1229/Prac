@@ -50,6 +50,19 @@ const E = {
     acts: [['raise', 40], ['drain', 35], ['blast', 25]] },
   bone: { n: '되살아난 뼈', hp: 15, atk: 6, def: 0, mag: 0, summon: true, acts: [['scratch', 100]] },
   coffin: { n: '빈 관', hp: 20, atk: 0, def: 0, mag: 0, summon: true, coffin: true, acts: [['wait', 100]] },
+  // ── 2막 ──
+  oknight: { n: '납골당 기사', hp: 80, atk: 12, def: 12, mag: 0, guard: true, acts: [['rampart', 40], ['cleave', 40], ['march', 20]] },
+  heap: { n: '뼈 무더기', hp: 75, atk: 10, def: 0, mag: 0, cap: 12, acts: [['press', 45], ['shards', 35], ['restack', 20]] },
+  spear: { n: '해골 창병', hp: 55, atk: 13, def: 5, mag: 0, pierce: true, acts: [['thrust', 50], ['javelin', 30], ['trip', 20]] },
+  zealot: { n: '피 굳은 광신도', hp: 60, atk: 12, def: 0, mag: 0, zeal: true, acts: [['frenzy3', 45], ['selfwhip', 25], ['bloodstrike', 30]] },
+  choir: { n: '성가대 망령', hp: 32, atk: 0, def: 0, mag: 13, acts: [['requiem', 40], ['oblivion', 35], ['highnote', 25]] },
+  xbow: { n: '저주받은 석궁수', hp: 34, atk: 12, def: 0, mag: 0, gap: true, acts: [['bolt', 50], ['apbolt', 30], ['mark', 20]] },
+  embalm: { n: '시체 방부사', hp: 38, atk: 4, def: 0, mag: 12, acts: [['embalm', 35], ['shroud', 40], ['oil', 25]] },
+  inquis: { n: '이단 심문관', hp: 36, atk: 6, def: 0, mag: 12, buffSeek: true, acts: [['seize', 30], ['accuse', 35], ['confess', 35]] },
+  marshal: { n: '망자 기사단장', hp: 135, atk: 17, def: 14, mag: 0, elite: true, bond: true, acts: [['charge2', 35], ['oath', 30], ['duel', 35]] },
+  rider: { n: '망령 기병', hp: 85, atk: 15, def: 5, mag: 0, elite: true, dodge: true, acts: [['lance', 50], ['trample', 30], ['wheel', 20]] },
+  arch: { n: '납골당 대주교', hp: 70, atk: 4, def: 5, mag: 14, elite: true, lich: true, acts: [['reliq', 30], ['excomm', 35], ['offer', 35]] },
+  reliq: { n: '성물함', hp: 20, atk: 0, def: 0, mag: 0, summon: true, acts: [['wait', 100]] },
   // 보스
   bell: { n: '장송의 종', hp: 210, atk: 14, def: 10, mag: 14, boss: 'bell', size: 2, noMove: true, acts: [] },
   digger: { n: '왕의 묘혈꾼', hp: 210, atk: 15, def: 8, mag: 0, boss: 'digger', acts: [] },
@@ -66,6 +79,11 @@ const COMBOS = {
     headsman: [['headsman', 'wraith'], ['headsman', 'wraith', 'witch']],
     necro: [['skel', 'necro'], ['ghoul', 'necro', 'priest']],
   },
+  first2: [[['oknight', 'spear'], 40], [['heap', 'zealot'], 35], [['oknight', 'xbow'], 25]],
+  two2: [[['oknight', 'choir'], 22], [['zealot', 'embalm'], 20], [['spear', 'xbow'], 20], [['heap', 'embalm'], 18], [['oknight', 'inquis'], 20]],
+  three2: [[['oknight', 'choir', 'xbow'], 16], [['zealot', 'inquis', 'embalm'], 15], [['oknight', 'spear', 'choir'], 15], [['heap', 'embalm', 'xbow'], 14],
+    [['heap', 'inquis', 'choir'], 14], [['zealot', 'spear', 'embalm'], 13], [['spear', 'inquis', 'xbow'], 13]],
+  elite2: { marshal: [['marshal', 'xbow'], ['marshal', 'choir', 'xbow']], rider: [['rider', 'zealot'], ['rider', 'spear', 'inquis']], arch: [['heap', 'arch'], ['oknight', 'xbow', 'arch']] },
   boss: { bell: ['bell', 'archer'], digger: ['coffin', 'coffin', 'digger'], bride: ['skel', 'bride', 'priest'] },
 };
 

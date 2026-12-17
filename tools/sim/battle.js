@@ -2,8 +2,8 @@
 'use strict';
 const { R, E, ESS } = require('./data');
 
-const DEBUFF = new Set(['weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried']);
-const LONGER = new Set(['taunt', 'stun', 'buried']);
+const DEBUFF = new Set(['duel', 'weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried']);
+const LONGER = new Set(['taunt', 'stun', 'buried', 'oil', 'duel']);
 
 function rnd(B) { return B.rng(); }
 function pickW(B, list) { // [[x, w], ...]
@@ -77,6 +77,8 @@ function dmgMod(B, src, tgt, type, extra) {
     if (src.st.weak) m -= 25; if (src.st.enrage) m += 25; if ((src.st.freeze || 0) >= 4) m -= 25;
     const lowT = tgt.hp <= tgt.maxhp * 0.3;
     if (src.d && src.d.execute && lowT) m += 50;
+    if (src.d && src.d.zeal) m += 15 * Math.min(3, Math.floor((1 - src.hp / src.maxhp) / 0.25));
+    if (src.d && src.d.bond && tgt.st.duel) m += 25;
     if (src.tr) {
       if (src.tr.execute && lowT) m += 50;
       if (src.tr.lowHp && src.hp <= src.maxhp * 0.5) m += 30;
@@ -86,6 +88,8 @@ function dmgMod(B, src, tgt, type, extra) {
   if (tgt.st.brand) m += 25;
   if (type === 'mag' && tgt.st.res) m += 6 * tgt.st.res;
   if (tgt.st.veil) m -= 10 * tgt.st.veil;
+  if (tgt.st.oil) m -= 20;
+  if (tgt.d && tgt.d.bond && en(B).some(x => x !== tgt && x.alive)) m -= 30;
   if (type === 'phys' && tgt.d && tgt.d.physRes) m -= 50;
   if (type === 'phys' && tgt.tr && tgt.tr.physTaken) m += tgt.tr.physTaken * 100;
   if (tgt.d && tgt.d.necro && en(B).some(x => x.d.summon && x.alive)) m -= 20;
@@ -107,10 +111,20 @@ function hit(B, src, tgt, base, type, o) {
   o = o || {};
   if (!tgt.alive) return 0;
   let n = o.raw ? base : calc(B, src, tgt, base, type, o.extra);
+  if (tgt.side === 'e') {
+    if (o.single && tgt.d.dodge && !tgt.dodged) { tgt.dodged = true; n = Math.floor(n / 2); }
+    if (o.single && !o.guarded) {
+      const al = en(B); const i = al.indexOf(tgt);
+      const g = i > 0 ? al[i - 1] : null;
+      if (g && g.d.guard && g.alive) { const half = Math.floor(n / 2); n -= half; hit(B, src, g, half, type, { raw: true, guarded: true, noCounter: true }); }
+    }
+    const cap = tgt.d.cap ? (tgt.capLow ? 8 : tgt.d.cap) : 0; if (cap) n = Math.min(n, cap);
+  }
   if (o.single && tgt.side === 'p' && tgt.minion > 0 && !o.trueDmg) {
     const block = Math.min(n, Math.floor(tgt.mag * 1.5)); n -= block; tgt.minion--; if (tgt.tr.minionDraw) draw(B, 1);
   }
   if (!o.trueDmg) { const s = Math.min(tgt.shield, n); tgt.shield -= s; n -= s; }
+  if (tgt.side === 'e' && tgt.d.lich && en(B).some(x => x.key === 'reliq')) n = Math.min(n, tgt.hp - 1);
   const lost = lose(B, tgt, n, src);
   if (tgt.side === 'e' && tgt.d.boss === 'bell' && B.phase === 'p') B.bell.dealt += lost;
   if (o.single && !o.noCounter && tgt.st.counter && src && src.alive) {
@@ -130,6 +144,7 @@ function die(B, u, src) {
     B.fallen.push(u);
     if (u.d.deathPoison) for (const p of pl(B)) addSt(B, p, 'poison', u.d.deathPoison);
     if (u.d.necro) for (const x of en(B)) if (x.d.summon && !x.d.coffin) { x.alive = false; x.hp = 0; }
+    if (u.d.lich) for (const x of en(B)) if (x.key === 'reliq') { x.alive = false; x.hp = 0; }
     if (src && src.side === 'p') {
       B.killsThisTurn++;
       if (src.tr.killHeal) heal(B, src, src.tr.killHeal);
@@ -161,6 +176,9 @@ function singleTarget(B, u, mode) {
   let c = pl(B).filter(p => !p.st.buried); if (!c.length) c = pl(B);
   if (!c.length) return null;
   const t = c.filter(p => p.st.taunt); if (t.length) return t[0];
+  if (u.d && u.d.gap && !mode) { const m = Math.min(...c.map(p => p.shield)); const lc = c.filter(p => p.shield === m); return lc.length === 1 ? lc[0] : biasPick(B, lc); }
+  if (u.d && u.d.buffSeek && !mode) { const bf = c.filter(p => ['enrage', 'regen', 'taunt', 'counter', 'ward'].some(k => p.st[k])); if (bf.length) return biasPick(B, bf); }
+  if (mode === 'highest') return c.slice().sort((a, b) => b.hp - a.hp)[0];
   if (mode === 'lowest' || (u.d && u.d.lowest)) return c.slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0];
   if (mode === 'front') return c[0];
   if (mode === 'last') return c[c.length - 1];
@@ -235,6 +253,25 @@ function estimate(B, u) {
     case 'kiss': P('rand', sm(M * 1.2, 'mag') + 3); break;
     case 'bouquet': P('all', sm(M * 0.6, 'mag')); break;
     case 'betray': P('rand', sm(M * 1.8, 'mag')); break;
+    case 'cleave': P('rand', sm(A * 1.2, 'phys')); break;
+    case 'march': P(pl(B)[0], sm(A * 0.8, 'phys')); break;
+    case 'press': P(pl(B)[0], sm(A * 1.3, 'phys')); break;
+    case 'shards': P('all', sm(A * 0.5, 'phys')); break;
+    case 'thrust': P('rand', sm(A * 1.1, 'phys') * 1.4); break;
+    case 'javelin': P(pl(B)[pl(B).length - 1], sm(A * 0.9, 'phys')); break;
+    case 'trip': P(pl(B)[0], sm(A * 0.6, 'phys')); break;
+    case 'frenzy3': P('all', sm(A * 0.5, 'phys') * 3 / Math.max(1, pl(B).length)); break;
+    case 'bloodstrike': P('rand', sm(A * 1.4, 'phys')); break;
+    case 'requiem': P('all', sm(M * 0.5, 'mag')); break;
+    case 'highnote': P(pl(B)[pl(B).length - 1], sm(M, 'mag')); break;
+    case 'bolt': P(singleTarget(B, u), sm(A * 1.1, 'phys')); break;
+    case 'apbolt': P(singleTarget(B, u), sm(A * 0.9, 'phys')); break;
+    case 'accuse': P('rand', sm(M * 0.4, 'mag')); break;
+    case 'confess': P('rand', sm(M * 0.6, 'mag')); break;
+    case 'charge2': { const ps = pl(B); for (const p of ps.slice(0, 2)) P(p, calc(B, u, p, A, 'phys')); break; }
+    case 'lance': P('rand', sm(A, 'phys')); break;
+    case 'trample': pl(B).forEach((p, i) => P(p, calc(B, u, p, A * [1, 0.8, 0.6, 0.4][i], 'phys'))); break;
+    case 'excomm': P('rand', sm(M * 0.8, 'mag')); break;
   }
   return out;
 }
@@ -297,6 +334,42 @@ function act(B, u, a) {
     }
     case 'scratch': atk1(one(), A, 'phys'); break;
     case 'wait': break;
+    case 'rampart': { gainShield(B, u, u.def * 1.2); const al = en(B); const b = al[al.indexOf(u) + 1]; if (b) gainShield(B, b, u.def * 0.8); break; }
+    case 'cleave': atk1(one(), A * 1.2, 'phys'); break;
+    case 'march': atk1(pl(B)[0], A * 0.8, 'phys'); addSt(B, u, 'enrage', 1); break;
+    case 'press': atk1(pl(B)[0], A * 1.3, 'phys'); break;
+    case 'shards': all(A * 0.5, 'phys'); break;
+    case 'restack': heal(B, u, u.maxhp * 0.1); u.capLow = true; break;
+    case 'thrust': { const t = one(); if (!t) break; const ps = pl(B); const b = ps[ps.indexOf(t) + 1]; atk1(t, A * 1.1, 'phys'); if (b) hit(B, u, b, A * 1.1 * 0.5, 'phys'); break; }
+    case 'javelin': { const ps = pl(B); atk1(ps[ps.length - 1], A * 0.9, 'phys'); break; }
+    case 'trip': { const t = pl(B)[0]; atk1(t, A * 0.6, 'phys'); if (t && t.alive) { swapNeighbor(B, t, 1); swapNeighbor(B, t, 1); } break; }
+    case 'frenzy3': for (let i = 0; i < 3; i++) { const ps = pl(B); if (!ps.length) break; atk1(ps[Math.floor(rnd(B) * ps.length)], A * 0.5, 'phys'); } break;
+    case 'selfwhip': lose(B, u, Math.floor(u.maxhp * 0.1), null); if (u.alive) addSt(B, u, 'enrage', 2); break;
+    case 'bloodstrike': atk1(one(), A * 1.4, 'phys'); break;
+    case 'requiem': all(M * 0.5, 'mag'); break;
+    case 'oblivion': B.forget = Math.min(2, (B.forget || 0) + 1); break;
+    case 'highnote': { const ps = pl(B); atk1(ps[ps.length - 1], M, 'mag'); break; }
+    case 'bolt': atk1(one(), A * 1.1, 'phys'); break;
+    case 'apbolt': { const t = one(); if (t) hit(B, u, t, A * 0.9, 'phys', { single: true, trueDmg: true }); break; }
+    case 'mark': { const t = one(); if (t) addSt(B, t, 'brand', 1); break; }
+    case 'embalm': { const c = en(B).map(x => [x, Object.keys(x.st).filter(k => DEBUFF.has(k)).length]).sort((a, b) => b[1] - a[1])[0];
+      if (!c || !c[1]) { act(B, u, 'shroud'); break; } for (const k of Object.keys(c[0].st)) if (DEBUFF.has(k)) delete c[0].st[k]; addSt(B, c[0], 'ward', 2); break; }
+    case 'shroud': { const t = lowestEnemy(B); if (t) { t.maxhp += 5; heal(B, t, M * 1.5); } break; }
+    case 'oil': for (const x of en(B)) addSt(B, x, 'oil', 2); break;
+    case 'seize': { const t = one(); const ks = t ? ['enrage', 'regen', 'taunt', 'counter', 'ward'].filter(k => t.st[k]) : [];
+      if (!ks.length) { act(B, u, 'accuse'); break; } for (const k of ks) { addSt(B, u, k, t.st[k]); delete t.st[k]; } break; }
+    case 'accuse': { const t = one(); atk1(t, M * 0.4, 'mag'); if (t) addSt(B, t, 'brand', 2); break; }
+    case 'confess': { const t = one(); atk1(t, M * 0.6, 'mag'); B.frustrate = true; break; }
+    case 'charge2': { const ps = pl(B).slice(0, 2); for (const p of ps) atk1(p, A, 'phys'); if (ps[0] && ps[0].alive) swapNeighbor(B, ps[0], 1); break; }
+    case 'oath': for (const x of en(B)) { gainShield(B, x, u.def * 0.8); addSt(B, x, 'enrage', 1); } break;
+    case 'duel': { const t = singleTarget(B, u, 'highest'); if (t) { t.st.duel = 2; t.fresh.add('duel'); t.duelWith = u; } break; }
+    case 'lance': atk1(one(), A, 'phys'); break;
+    case 'trample': pl(B).forEach((p, i) => hit(B, u, p, A * [1, 0.8, 0.6, 0.4][i], 'phys')); break;
+    case 'wheel': { const i = B.e.indexOf(u); const al = en(B);
+      if (al[al.length - 1] === u) { B.e.splice(i, 1); B.e.unshift(u); act(B, u, 'lance'); } else { B.e.splice(i, 1); B.e.push(u); addSt(B, u, 'enrage', 2); } break; }
+    case 'reliq': if ((u.reliqN || 0) < 2 && !en(B).some(x => x.key === 'reliq') && enemySpace(B) >= 1) { u.reliqN = (u.reliqN || 0) + 1; B.e.push(makeEnemy('reliq')); } else act(B, u, 'excomm'); break;
+    case 'excomm': atk1(one(), M * 0.8, 'mag'); B.forget = Math.min(2, (B.forget || 0) + 1); break;
+    case 'offer': for (const x of en(B)) { heal(B, x, x.maxhp * 0.1); addSt(B, x, 'oil', 1); } break;
     // 장송의 종
     case 'strike': atk1(one(), A * 1.2, 'phys'); break;
     case 'strike2': atk1(one(), A * 1.5, 'phys'); break;

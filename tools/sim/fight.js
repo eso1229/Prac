@@ -33,10 +33,11 @@ function vowOk(B, c) {
 function tauntFilter(list) { const t = list.filter(u => u.st.taunt); return t.length ? t : list; }
 function targets(B, c) {
   const o = c.owner;
+  const duelF = l => { if (o.st.duel && o.duelWith && o.duelWith.alive && l.includes(o.duelWith)) return [o.duelWith]; return l; };
   switch (c.tg) {
-    case 'e12': return tauntFilter(inPos(B, 'e', [1, 2]));
-    case 'e1': return tauntFilter(inPos(B, 'e', [1]));
-    case 'eany': return tauntFilter(en(B));
+    case 'e12': return duelF(tauntFilter(inPos(B, 'e', [1, 2])));
+    case 'e1': return duelF(tauntFilter(inPos(B, 'e', [1])));
+    case 'eany': return duelF(tauntFilter(en(B)));
     case 'eall': return en(B).length ? ['ALL'] : [];
     case 'e12all': return inPos(B, 'e', [1, 2]).length ? ['ALL12'] : [];
     case 'self': return [o];
@@ -63,6 +64,7 @@ function incoming(B) {
 }
 function threat(B, u) {
   if (u.d.coffin) return u.timer <= 1 ? 18 : 8;
+  if (u.key === 'reliq') { const l = en(B).find(x => x.d.lich); return l ? 25 + l.hp * 0.3 : 0; }
   let s = 0; for (const x of estimate(B, u)) s += x.n * (x.t === 'all' ? pl(B).length : 1);
   const bonus = { priest: 10, witch: 7, necro: 12, wraith: 5 }[u.key] || 0;
   return s + bonus + (u.d.boss ? 0 : 4);
@@ -93,7 +95,10 @@ function evalCard(B, c, t, need) {
       let one, hits = (f.d && f.d[2]) || 1;
       if (f.shieldDmg) one = calc(B, o, x, Math.min(o.shield, o.def * f.shieldDmg), 'phys', em);
       else one = calc(B, o, x, baseDmg(c, x), f.d[0], em);
-      const tot = one * hits; const sh = f.breakShield ? 0 : x.shield;
+      if (x.d.cap) one = Math.min(one, x.capLow ? 8 : x.d.cap);
+      let tot = one * hits;
+      if (x.d.dodge && !x.dodged && tl.length === 1) tot = one * (hits - 0.5);
+      if (x.d.lich && en(B).some(y => y.key === 'reliq')) tot = Math.min(tot, x.hp - 1 + x.shield); const sh = f.breakShield ? 0 : x.shield;
       const hpD = Math.max(0, Math.min(x.hp, tot - sh));
       const pot = B.hand.filter(h => h !== c && h.t === 'A' && h.c <= B.ap - c.c).reduce((a, h) => a + baseDmg(h, x), 0);
       v += hpD + (pot >= sh - tot ? 0.8 : 0.2) * Math.min(sh, tot);
@@ -245,7 +250,9 @@ function fight(party, enemyKeys, rng, opt) {
     const exh = pl(B).some(p => p.st.exh);
     const gain = R.apGain + (pl(B).some(p => p.tr.apTurn) ? 10 : 0);
     { const raw = B.ap + (exh ? Math.floor(gain / 2) : gain) + (B.reserve || 0); B.stat.waste += Math.max(0, raw - B.apMax); B.stat.apLeft += B.ap; B.ap = Math.min(B.apMax, raw); } B.reserve = 0;
-    draw(B, Math.max(0, R.hand + extraDraw - B.hand.length)); extraDraw = 0;
+    if (B.frustrate) { B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
+    for (const u of en(B)) u.dodged = false;
+    draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0;
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
     if (bride && bride.alive && B.bride.phase < 3) {
