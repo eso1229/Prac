@@ -11,7 +11,7 @@ const T = {
   hp: [85, 115], st: [8, 12],                        // 매물 능력치 범위
   special: 0,                                        // 특별 매물(이벤트) 확률은 실험 옵션
   food: 4, foodTarget: 10,                           // 대원 1명당 식량 목표
-  upgBase: [20, 35, 55, 90],                        // 장비 강화: 기본가 × 목표 단계
+  upgBase: [15, 25, 40, 65],                        // 장비 강화: 기본가 × 목표 단계
   refresh: [15, 15],                                 // 새로고침 첫 비용, 오를 때마다 +
   discount: 0,                                       // 상점 할인 이벤트 (0.2 = 20%)
 };
@@ -33,6 +33,7 @@ function recruit(S, special) {
 function town(S, L) {
   const alive = () => S.party.filter(m => m.alive);
   for (const m of alive()) m.hp = m.maxhp;            // 귀환하면 자동 풀 회복
+  const pool = S.party.filter(m => !m.alive).flatMap(m => m.eqs || []); // 죽은 대원의 장비는 파티 인벤토리로
   S.party = alive();
   L.goldIn += S.gold;
   const cost = x => Math.round(x * (1 - T.discount));
@@ -46,6 +47,9 @@ function town(S, L) {
     if (S.party.length < 3 && S.gold >= cost(rc) + 90) { S.gold -= cost(rc); L.refresh++; rc += T.refresh[1]; offers = [0, 1, 2, 3].map(() => recruit(S, false)); continue; }
     break;
   }
+  // 인벤토리 장비를 빈 칸이 있는 대원에게
+  for (const e of pool) { const m = S.party.filter(x => x.eq < 4).sort((a, b) => a.eq - b.eq)[0]; if (!m) break; m.eq++; (m.eqs || (m.eqs = [])).push(e);
+    const v = e.v * (1 + 0.15 * e.lv); if (e.stat === 'hp') { m.maxhp += v * 10; m.hp += v * 10; } else m[e.stat] += v; m.maxhp += v * 5; m.hp += v * 5; }
   // 식량
   const need = Math.max(0, S.party.length * T.foodTarget - S.food); const buy = Math.min(need, Math.floor(S.gold / cost(T.food)));
   S.food += buy; S.gold -= buy * cost(T.food); L.food += buy;
@@ -53,14 +57,15 @@ function town(S, L) {
   const eqs = S.party.flatMap(m => (m.eqs || []).map(e => [m, e])).filter(([, e]) => e.lv < 3).sort((a, b) => b[1].v - a[1].v);
   if (eqs.length) { const [m, e] = eqs[0]; const c = cost(T.upgBase[e.g] * (e.lv + 1)); if (S.gold >= c) { S.gold -= c; e.lv++; L.upg++; L.upgGold += c;
     const d = e.v * 0.15; if (e.stat === 'hp') { m.maxhp += d * 10; m.hp += d * 10; } else m[e.stat] += d; m.maxhp += d * 5; m.hp += d * 5; } }
-  L.goldLeft += S.gold;
+  L.hasEq += eqs.length ? 1 : 0; L.goldLeft += S.gold;
 }
 function gainEssTo(S, m, k) { // 영입 대원이 들고 오는 정수: 그 대원에게 장착
   const saved = S.party; S.party = [m]; gainEss(S, k); S.party = saved;
 }
 
 function run(seed, noTown) {
-  const L0 = { goldIn: 0, hire: 0, hireGold: 0, refresh: 0, food: 0, upg: 0, upgGold: 0, goldLeft: 0 };
+  const L0 = { goldIn: 0, hire: 0, hireGold: 0, refresh: 0, food: 0, upg: 0, upgGold: 0, goldLeft: 0, hasEq: 0 };
+  if (T.gold) Object.assign(R, T.gold);
   const r1 = act1(seed);
   if (!r1.win) return { a1: false };
   const S = { rng: rng32(seed * 31 + 7), opt: {}, act: 2, party: r1.party, food: r1.food, gold: r1.gold, explore: 0, rooms: 0, firstFight: true,
@@ -79,7 +84,7 @@ if (require.main === module) {
   const A = res.filter(r => r.a1); const avg = (f, l = A) => l.reduce((s, r) => s + f(r), 0) / l.length; const pct = x => (100 * x).toFixed(1) + '%';
   console.log(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(avg(r => r.a2 ? 1 : 0))} · 전체 ${pct(A.filter(r => r.a2).length / N)}`);
   console.log(`마을 도착 인원 ${avg(r => r.size1).toFixed(2)} → 출발 ${avg(r => r.size2).toFixed(2)} · 도착 골드 ${avg(r => r.L.goldIn).toFixed(0)} · 남은 골드 ${avg(r => r.L.goldLeft).toFixed(0)}`);
-  console.log(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 새로고침 ${avg(r => r.L.refresh).toFixed(2)} · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(${(avg(r => r.L.upgGold) / Math.max(0.01, avg(r => r.L.upg))).toFixed(0)}골드)`);
+  console.log(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 새로고침 ${avg(r => r.L.refresh).toFixed(2)} · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(장비 있는 판 중 ${pct(avg(r => r.L.upg) / avg(r => r.L.hasEq))})(${(avg(r => r.L.upgGold) / Math.max(0.01, avg(r => r.L.upg))).toFixed(0)}골드)`);
   for (const b of ['twin', 'judge', 'cond']) { const l = A.filter(r => r.boss === b); console.log(`  2막 보스 ${b}: ${pct(avg(r => r.a2 ? 1 : 0, l))}`); }
   const W = A.filter(r => r.a2); console.log(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 2막 끝 골드 ${avg(r => r.gold2, W).toFixed(0)}`);
   const wh = {}; for (const r of A) if (!r.a2) wh[r.where] = (wh[r.where] || 0) + 1; console.log('2막 패배 위치: ' + Object.entries(wh).map(([k, v]) => `${k} ${pct(v / A.length)}`).join(', '));

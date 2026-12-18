@@ -10,7 +10,7 @@ const R = {
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
-  goldBattle: 30, goldElite: 70, goldBoss: 150,
+  goldBattle: 35, goldElite: 80, goldBoss: 200,
   dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
   equipElite: 0.25, equipBoss: 0.40,
   // 탐색
