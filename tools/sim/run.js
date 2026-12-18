@@ -23,7 +23,9 @@ function gainEss(S, key) {
 function gainEquip(S, g) {
   const m = S.party.filter(x => x.alive && x.eq < 4).sort((a, b) => a.eq - b.eq)[0]; if (!m) return;
   m.eq++; const v = R.equipStat[g]; const r = S.rng();
-  if (r < 0.4) { m.maxhp += v * 10; m.hp += v * 10; } else if (r < 0.65) m.atk += v; else if (r < 0.85) m.def += v; else m.mag += v;
+  const stat = r < 0.4 ? 'hp' : r < 0.65 ? 'atk' : r < 0.85 ? 'def' : 'mag';
+  (m.eqs || (m.eqs = [])).push({ g, v, stat, lv: 0 });
+  if (stat === 'hp') { m.maxhp += v * 10; m.hp += v * 10; } else m[stat] += v;
   // 부 스탯(절반)은 체력으로
   m.maxhp += v * 5; m.hp += v * 5; S.log.equip++;
 }
@@ -36,10 +38,11 @@ function pickCombo(S, pool) {
 
 function battle(S, kind) {
   let keys;
-  if (kind === 'first') keys = pickCombo(S, COMBOS.first);
-  else if (kind === 'battle') keys = pickCombo(S, S.rng() < (S.explore >= 60 ? 0.4 : 0.6) ? COMBOS.two : COMBOS.three);
-  else if (kind === 'elite') { const e = ['warden', 'headsman', 'necro'][ri(S.rng, 0, 2)]; keys = COMBOS.elite[e][S.explore >= 60 ? 1 : 0]; }
-  else keys = COMBOS.boss[S.boss];
+  const a2 = S.act === 2, sx = a2 ? '2' : '';
+  if (kind === 'first') keys = pickCombo(S, COMBOS['first' + sx]);
+  else if (kind === 'battle') keys = pickCombo(S, S.rng() < (S.explore >= 60 ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
+  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); keys = el[ks[ri(S.rng, 0, ks.length - 1)]][S.explore >= 60 ? 1 : 0]; }
+  else keys = COMBOS[a2 ? 'boss2' : 'boss'][S.boss];
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   const r = fight(S.party, keys, S.rng, S.opt);
   const hp1 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
@@ -49,12 +52,13 @@ function battle(S, kind) {
   const ck = keys.join('+'); const C = S.log.combos[ck] || (S.log.combos[ck] = { n: 0, lost: 0, turns: 0, deaths: 0 });
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
   if (!r.win) return false;
-  if (kind === 'boss') { S.gold += R.goldBoss; if (S.rng() < R.equipBoss) gainEquip(S, 2 + (S.rng() < 0.3 ? 1 : 0)); return true; }
+  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; if (S.rng() < R.equipBoss) gainEquip(S, 2 + (S.rng() < 0.3 ? 1 : 0)); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   const drop = kind === 'elite' ? R.dropElite : R.dropNormal;
   if (kind === 'first' && S.firstFight || S.rng() < drop) {
     const mons = keys.filter(x => ESS_BY_MONSTER[x]); const m = mons[Math.floor(S.rng() * mons.length)];
     if (m) gainEss(S, ESS_BY_MONSTER[m]);
+    else if (a2) gainEss(S, commonEss(S, [30, 50, 18, 2])[0]); // 2막 고유 정수는 시뮬레이터에 없어 공용 희귀 위주로 대신
   }
   S.firstFight = false;
   if (kind === 'elite') { S.log.relic++; if (S.rng() < R.equipElite) gainEquip(S, 1 + (S.rng() < 0.4 ? 1 : 0)); }
@@ -115,10 +119,15 @@ function room(S, type) {
 
 function act1(seed, opt) {
   const rng = rng32(seed);
-  const S = { rng, opt: opt || {}, party: [member('A'), member('B')], food: R.foodStart, gold: 0, explore: 0, rooms: 0, firstFight: true,
+  const S = { rng, opt: opt || {}, act: 1, party: [member('A'), member('B')], food: R.foodStart, gold: 0, explore: 0, rooms: 0, firstFight: true,
     seen: new Set(), lastCombo: '', boss: ['bell', 'digger', 'bride'][Math.floor(rng() * 3)],
     log: { fights: {}, combos: {}, types: {}, ess: 0, merge: 0, equip: 0, relic: 0, bought: 0, starve: 0, deathsOut: 0 } };
   if (S.opt.startEss) for (const k of S.opt.startEss) gainEss(S, k);
+  return playAct(S);
+}
+// 한 막 진행 (S.act 로 1막·2막 구분). town.js 가 2막에서 다시 부른다.
+function playAct(S) {
+  const rng = S.rng;
   // 첫 방
   if (!(enter(S), battle(S, 'first'))) return end(S, false, 'first');
   S.explore += ri(rng, R.gainMin, R.gainMax);
@@ -164,7 +173,7 @@ function summary(N, seed0, opt) {
   return out.join('\n');
 }
 
-module.exports = { act1, summary, member, gainEss, rng32 };
+module.exports = { act1, playAct, end, summary, member, gainEss, gainEquip, commonEss, retrait, rng32, pickW };
 if (require.main === module) {
   const N = +process.argv[2] || 1000, seed = +process.argv[3] || 1;
   console.log(summary(N, seed));
