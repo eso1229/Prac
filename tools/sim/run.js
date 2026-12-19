@@ -2,6 +2,8 @@
 'use strict';
 const { R, E, COMBOS, ESS, ESS_BY_MONSTER, COMMON_BY_GRADE } = require('./data');
 const { fight } = require('./fight');
+const X = require('./extra');
+let EV = null; // events.js (순환 require 를 피해 나중에 읽는다)
 
 function rng32(seed) { let s = seed >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function pickW(rng, list) { let s = 0; for (const [, w] of list) s += w; let r = rng() * s; for (const [x, w] of list) { r -= w; if (r < 0) return x; } return list[0][0]; }
@@ -9,7 +11,7 @@ const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 
 function member(name) {
   return { side: 'p', name, maxhp: R.hp, hp: R.hp, atk: R.atk, def: R.def, mag: R.mag, shield: 0, st: {}, fresh: new Set(),
-    alive: true, ess: [], tr: {}, eq: 0, minion: 0 };
+    alive: true, ess: [], tr: {}, eq: 0, minion: 0, gear: {}, fx: new Set(), gearLv: {}, marks: [] };
 }
 function retrait(m) { m.tr = {}; for (const e of m.ess) Object.assign(m.tr, ESS[e.key].trait); }
 function gainEss(S, key) {
@@ -20,15 +22,50 @@ function gainEss(S, key) {
   const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; }
   retrait(m); S.log.ess++;
 }
-function gainEquip(S, g) {
-  const m = S.party.filter(x => x.alive && x.eq < 4).sort((a, b) => a.eq - b.eq)[0]; if (!m) return;
-  m.eq++; const v = R.equipStat[g]; const r = S.rng();
+// ───── 장비 (파티 보유, 대원당 4칸) ─────
+const SLOTS = ['wpn', 'head', 'body', 'legs'];
+function genItem(S, g) { // 상자·상점의 일반 장비: 스탯만 (2막 이후 ×1.25)
+  const v = R.equipStat[g] * (S.act >= 2 ? 1.25 : 1); const r = S.rng();
   const stat = r < 0.4 ? 'hp' : r < 0.65 ? 'atk' : r < 0.85 ? 'def' : 'mag';
-  (m.eqs || (m.eqs = [])).push({ g, v, stat, lv: 0 });
-  if (stat === 'hp') { m.maxhp += v * 10; m.hp += v * 10; } else m[stat] += v;
-  // 부 스탯(절반)은 체력으로
-  m.maxhp += v * 5; m.hp += v * 5; S.log.equip++;
+  const s = { hp: v * 5 }; if (stat === 'hp') s.hp += v * 10; else s[stat] = v;
+  return { key: 'gen', g, slot: SLOTS[Math.floor(S.rng() * 4)], s, fx: [], lv: 0 };
 }
+function uniqItem(key) { const d = X.GEAR[key]; return { key, g: d.g, slot: d.slot, s: { ...d.s }, fx: d.fx, lv: 0, n: d.n }; }
+const ival = it => (it.s.hp || 0) / 10 + (it.s.atk || 0) + (it.s.def || 0) + (it.s.mag || 0) + 2.5 * it.fx.length;
+function applyItem(m, it, sign) {
+  const k = sign * (1 + 0.15 * it.lv);
+  for (const [st, v] of Object.entries(it.s)) { if (st === 'hp') { m.maxhp += v * k; m.hp = Math.max(1, m.hp + v * k); } else m[st] += v * k; }
+}
+function refx(m) { m.fx = new Set(); m.gearLv = {}; for (const it of Object.values(m.gear)) { for (const f of it.fx) m.fx.add(f); m.gearLv[it.key] = it.lv; } m.eq = Object.keys(m.gear).length; }
+function equipItem(S, it) { // 가장 이득이 큰 대원에게 입힌다. 밀려난 장비는 인벤토리로
+  let best = null, bv = 0;
+  for (const m of S.party.filter(x => x.alive)) { const cur = m.gear[it.slot]; const v = ival(it) - (cur ? ival(cur) : 0) + (cur ? 0 : 0.5); if (v > bv) { bv = v; best = m; } }
+  if (!best) { (S.inv || (S.inv = [])).push(it); return false; }
+  const cur = best.gear[it.slot]; if (cur) { applyItem(best, cur, -1); (S.inv || (S.inv = [])).push(cur); }
+  best.gear[it.slot] = it; applyItem(best, it, 1); refx(best); return true;
+}
+function upgradeItem(m, it) { applyItem(m, it, -1); it.lv++; applyItem(m, it, 1); refx(m); }
+function gainEquip(S, g) { S.log.equip++; return equipItem(S, genItem(S, g)); }
+function gainGear(S, mon) { const l = X.GEAR_BY_MONSTER[mon]; if (!l) return; S.log.equip++; S.log.uniq = (S.log.uniq || 0) + 1; equipItem(S, uniqItem(l[Math.floor(S.rng() * l.length)])); }
+// ───── 유물 ─────
+function gainRelic(S, table) {
+  S.relics = S.relics || new Set(); S.log.relic++;
+  let g = pickW(S.rng, table.map((w, i) => [i, w]));
+  for (; g >= 0; g--) { const l = Object.keys(X.RELICS).filter(k => X.RELICS[k].g === g && !S.relics.has(k)); if (l.length) { S.relics.add(l[Math.floor(S.rng() * l.length)]); return; } }
+  S.gold += 100;
+}
+// ───── 각인 ─────
+function addMark(m, k, d) { // d: 전투 수 / 'act' / 'perm'
+  if (!m || !m.alive) return; const cur = m.marks.find(x => x.k === k);
+  const len = x => x === 'perm' ? 1e9 : x === 'act' ? 1e6 : x;
+  if (cur) { if (len(d) > len(cur.d)) cur.d = d; return; }
+  if (m.marks.length >= 4) return;
+  m.marks.push({ k, d });
+  if (k === 'bloodGuard') { m.maxhp += 15; m.hp += 15; } if (k === 'frail') { m.maxhp -= 15; m.hp = Math.max(1, m.hp - 15); }
+}
+function dropMark(m, x) { m.marks.splice(m.marks.indexOf(x), 1); if (x.k === 'bloodGuard') { m.maxhp -= 15; m.hp = Math.min(m.hp, m.maxhp); } if (x.k === 'frail') m.maxhp += 15; }
+function tickMarks(S, kind) { for (const m of S.party) for (const x of m.marks.slice()) { if (kind === 'battle' && typeof x.d === 'number') { x.d--; if (x.d <= 0) dropMark(m, x); } if (kind === 'act' && x.d === 'act') dropMark(m, x); } }
+const CURSES = new Set(['grudge', 'frail', 'plague', 'blur', 'hunger', 'dryWound']);
 function commonEss(S, grades) { const g = pickW(S.rng, grades.map((w, i) => [i, w])); const l = COMMON_BY_GRADE[g]; return [l[Math.floor(S.rng() * l.length)], g]; }
 
 function pickCombo(S, pool) {
@@ -36,15 +73,19 @@ function pickCombo(S, pool) {
   const c = pickW(S.rng, list); S.lastCombo = c.join(); S.seen.add(c.join()); return c;
 }
 
-function battle(S, kind) {
-  let keys;
+function battle(S, kind, forced) {
+  let keys; let eliteKey = null;
   const a2 = S.act === 2, sx = a2 ? '2' : '';
-  if (kind === 'first') keys = pickCombo(S, COMBOS['first' + sx]);
-  else if (kind === 'battle') keys = pickCombo(S, S.rng() < (S.explore >= 60 ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
-  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); keys = el[ks[ri(S.rng, 0, ks.length - 1)]][S.explore >= 60 ? 1 : 0]; }
-  else keys = COMBOS[a2 ? 'boss2' : 'boss'][S.boss];
+  if (forced) keys = forced;
+  else if (kind === 'first') keys = pickCombo(S, COMBOS['first' + sx]);
+  else if (kind === 'battle') keys = pickCombo(S, !S.allThree && S.rng() < (S.explore >= 60 ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
+  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); eliteKey = ks[ri(S.rng, 0, ks.length - 1)]; keys = el[eliteKey][S.explore >= 60 ? 1 : 0]; }
+  else { keys = COMBOS[a2 ? 'boss2' : 'boss'][S.boss]; if (S.bossOpt && S.bossOpt.coffin && S.boss === 'digger') keys = ['coffin', 'digger']; }
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
-  const r = fight(S.party, keys, S.rng, S.opt);
+  S.log.trig = S.log.trig || {};
+  if (S.opt.noExtra) { for (const m of S.party) m.fx = new Set(); }
+  const r = fight(S.party, keys, S.rng, { ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
+  tickMarks(S, 'battle');
   const hp1 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   const k = kind === 'first' ? 'battle' : kind;
   const L = S.log.fights[k] || (S.log.fights[k] = { n: 0, win: 0, turns: 0, lost: 0, deaths: 0, timeout: 0, dealt: 0, taken: 0, waste: 0, apLeft: 0, cards: 0 });
@@ -52,7 +93,7 @@ function battle(S, kind) {
   const ck = keys.join('+'); const C = S.log.combos[ck] || (S.log.combos[ck] = { n: 0, lost: 0, turns: 0, deaths: 0 });
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
   if (!r.win) return false;
-  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; if (S.rng() < R.equipBoss) gainEquip(S, 2 + (S.rng() < 0.3 ? 1 : 0)); return true; }
+  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   const drop = kind === 'elite' ? R.dropElite : R.dropNormal;
   if (kind === 'first' && S.firstFight || S.rng() < drop) {
@@ -61,7 +102,7 @@ function battle(S, kind) {
     else if (a2) gainEss(S, commonEss(S, [30, 50, 18, 2])[0]); // 2막 고유 정수는 시뮬레이터에 없어 공용 희귀 위주로 대신
   }
   S.firstFight = false;
-  if (kind === 'elite') { S.log.relic++; if (S.rng() < R.equipElite) gainEquip(S, 1 + (S.rng() < 0.4 ? 1 : 0)); }
+  if (kind === 'elite') { gainRelic(S, X.RELIC_GRADE.elite); if (S.rng() < R.equipElite) gainGear(S, eliteKey); }
   return true;
 }
 
@@ -75,13 +116,15 @@ function score(S, type) {
     case 'chest': return 40;
     case 'shop': return S.gold >= 50 ? 38 : 8;
     case 'event': return 32;
+    case 'series': return 42;
     default: return 26;
   }
 }
 
 function enter(S) {
   const alive = S.party.filter(m => m.alive);
-  if (S.food >= alive.length) S.food -= alive.length;
+  const need = alive.length + alive.filter(m => m.marks.some(x => x.k === 'hunger')).length + (S.ashRain ? 1 : 0);
+  if (S.food >= need) S.food -= need;
   else { S.food = 0; S.log.starve++; for (const m of alive) { m.hp -= R.starve; if (m.hp <= 0) { m.alive = false; S.log.deathsOut++; } } }
   S.rooms++;
 }
@@ -96,7 +139,7 @@ function room(S, type) {
       const c = pickW(S.rng, R.chest);
       if (c === 'essence') gainEss(S, commonEss(S, R.essGrade.chest)[0]);
       else if (c === 'equip') gainEquip(S, pickW(S.rng, [[0, 50], [1, 32], [2, 14], [3, 4]]));
-      else if (c === 'relic') S.log.relic++;
+      else if (c === 'relic') gainRelic(S, X.RELIC_GRADE.chest);
       else for (const m of S.party) if (m.alive) { m.hp -= R.trapDmg; if (m.hp <= 0) { m.alive = false; S.log.deathsOut++; } }
       return S.party.some(m => m.alive);
     }
@@ -106,13 +149,9 @@ function room(S, type) {
       const want = Math.max(0, 14 - S.food); const can = Math.min(want, Math.floor(S.gold / R.foodPrice)); S.food += can; S.gold -= can * R.foodPrice;
       return true;
     }
-    case 'event': {
-      const r = S.rng();
-      if (r < 0.4) S.gold += 40;
-      else if (r < 0.7) { gainEss(S, commonEss(S, R.essGrade.chest)[0]); for (const m of S.party) if (m.alive) m.hp = Math.max(1, m.hp - 10); }
-      else S.food += 2;
-      return true;
-    }
+    case 'event': case 'series':
+      if (S.opt.noEvents) { const r = S.rng(); if (r < 0.4) S.gold += 40; else if (r < 0.7) { gainEss(S, commonEss(S, R.essGrade.chest)[0]); for (const m of S.party) if (m.alive) m.hp = Math.max(1, m.hp - 10); } else S.food += 2; return true; }
+      EV = EV || require('./events'); return EV.event(S, type === 'series');
   }
   return true;
 }
@@ -131,23 +170,30 @@ function playAct(S) {
   // 첫 방
   if (!(enter(S), battle(S, 'first'))) return end(S, false, 'first');
   S.explore += ri(rng, R.gainMin, R.gainMax);
-  while (S.explore < R.need) {
-    const n = pickW(rng, R.candN);
+  while (S.explore < (S.need || R.need)) {
+    const n = Math.min(4, pickW(rng, R.candN) + (S.mapPlus ? 1 : 0));
     const w = R.rooms.map(([t, x]) => [t, t === 'camp' && S.explore >= R.need * 0.85 ? x * 2 : x]);
-    const cands = []; for (let i = 0; i < n; i++) { const t = pickW(rng, w); cands.push([t, rng() < R.revealP]); }
+    const guide = S.party.some(m => m.alive && m.marks.some(x => x.k === 'guide')) ? 0.1 : 0;
+    const gear = S.party.some(m => m.alive && m.fx.has('tape')) ? 0.15 : 0;
+    const cands = []; for (let i = 0; i < n; i++) { const t = pickW(rng, w); cands.push([t, S.revealAll || S.revealNext || rng() < R.revealP + guide + gear + (S.revealBonus ? 0.2 : 0)]); }
+    S.revealNext = false;
+    if (S.series && S.series.wait <= 0) cands[cands.length - 1] = ['series', true];
     const sc = cands.map(([t, rev]) => [t, rev ? score(S, t) : score(S, '?')]);
     sc.sort((a, b) => b[1] - a[1]);
+    if (S.series) S.series.wait--;
     if (!room(S, sc[0][0])) return end(S, false, sc[0][0]);
     S.explore += ri(rng, R.gainMin, R.gainMax);
   }
+  if (S.series && S.series.actOnly) S.series = null; // 막 고유 시리즈는 보스를 잡으면 끊긴다
   // 보스 전 상점이 없으므로 그대로 보스
   enter(S); if (!S.party.some(m => m.alive)) return end(S, false, 'starve');
   const ok = battle(S, 'boss');
+  tickMarks(S, 'act'); S.ashRain = false; S.allThree = false; S.revealAll = false; S.mapPlus = false; S.need = 0; S.bossOpt = null;
   return end(S, ok, ok ? null : 'boss');
 }
 function end(S, win, where) {
   return { win, where, boss: S.boss, rooms: S.rooms, gold: S.gold, food: S.food, alive: S.party.filter(m => m.alive).length,
-    hp: S.party.filter(m => m.alive).map(m => m.hp / m.maxhp), ess: S.party.reduce((s, m) => s + m.ess.length, 0), log: S.log, party: S.party };
+    hp: S.party.filter(m => m.alive).map(m => m.hp / m.maxhp), ess: S.party.reduce((s, m) => s + m.ess.length, 0), log: S.log, party: S.party, S };
 }
 
 function summary(N, seed0, opt) {
@@ -173,7 +219,7 @@ function summary(N, seed0, opt) {
   return out.join('\n');
 }
 
-module.exports = { act1, playAct, end, summary, member, gainEss, gainEquip, commonEss, retrait, rng32, pickW };
+module.exports = { act1, playAct, end, summary, member, gainEss, gainEquip, gainGear, gainRelic, equipItem, upgradeItem, uniqItem, applyItem, refx, ival, addMark, dropMark, CURSES, battle, commonEss, retrait, rng32, pickW, enter };
 if (require.main === module) {
   const N = +process.argv[2] || 1000, seed = +process.argv[3] || 1;
   console.log(summary(N, seed));
