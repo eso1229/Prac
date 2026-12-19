@@ -76,14 +76,14 @@ function run(seed, noTown, opt) {
   const S = r1.S;
   Object.assign(S, { act: 2, explore: 0, rooms: 0, firstFight: true, seen: new Set(), lastCombo: '', boss: ['twin', 'judge', 'cond'][seed % 3] });
   S.log.fights1 = S.log.fights; S.log.fights = {}; S.log.combos = {};
-  const size1 = S.party.filter(m => m.alive).length; const relicAtTown = [...(S.relics || [])];
+  const size1 = S.party.filter(m => m.alive).length; const gear1 = S.party.filter(m => m.alive).reduce((n, m) => n + Object.keys(m.gear).length, 0); const relicAtTown = [...(S.relics || [])];
   if (!noTown) town(S, L0); else { for (const m of S.party) if (m.alive) m.hp = m.maxhp; S.party = S.party.filter(m => m.alive); }
   require('./events').newAct(S);
   const size2 = S.party.length;
   const r2 = playAct(S);
   const gear = S.party.flatMap(m => Object.values(m.gear));
   return { a1: true, a2: r2.win, where: r2.where, L: L0, size1, size2, gold2: r2.gold, alive2: r2.alive, boss: S.boss, ...base, relics: S.relics ? S.relics.size : 0,
-    uniq: gear.filter(g => g.key !== 'gen').length, gearN: gear.length, relicList: relicAtTown, gearList: gear.map(g => g.key) };
+    uniq: gear.filter(g => X.GEAR[g.key]).length, gearN: gear.length, gear1, relicList: relicAtTown, gearList: gear.map(g => g.key) };
 }
 
 function report(N, seed, noTown, opt) {
@@ -94,7 +94,7 @@ function report(N, seed, noTown, opt) {
   out.push(`마을 도착 인원 ${avg(r => r.size1).toFixed(2)} → 출발 ${avg(r => r.size2).toFixed(2)} · 도착 골드 ${avg(r => r.L.goldIn).toFixed(0)} · 남은 골드 ${avg(r => r.L.goldLeft).toFixed(0)}`);
   out.push(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(장비 있는 판 중 ${pct(avg(r => r.L.upg) / Math.max(0.01, avg(r => r.L.hasEq)))})`);
   for (const b of ['twin', 'judge', 'cond']) { const l = A.filter(r => r.boss === b); out.push(`  2막 보스 ${b}: ${pct(avg(r => r.a2 ? 1 : 0, l))}`); }
-  const W = A.filter(r => r.a2); out.push(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 유물 ${avg(r => r.relics, W).toFixed(1)} · 장비 ${avg(r => r.gearN, W).toFixed(1)}(고유 ${avg(r => r.uniq, W).toFixed(1)})`);
+  const W = A.filter(r => r.a2); out.push(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 유물 ${avg(r => r.relics, W).toFixed(1)} · 장비 1막 끝 ${avg(r => r.gear1).toFixed(1)} → ${avg(r => r.gearN, W).toFixed(1)}(고유 ${avg(r => r.uniq, W).toFixed(1)})`);
   const wh = {}; for (const r of A) if (!r.a2) wh[r.where] = (wh[r.where] || 0) + 1; out.push('2막 패배 위치: ' + Object.entries(wh).map(([k, v]) => `${k} ${pct(v / A.length)}`).join(', '));
   const w1 = {}; for (const r of res) if (!r.a1) w1[r.where1] = (w1[r.where1] || 0) + 1; out.push('1막 패배 위치: ' + Object.entries(w1).map(([k, v]) => `${k} ${pct(v / N)}`).join(', '));
   for (const [lab, key] of [['1막', 'fights1'], ['2막', 'fights']]) { const F = {}; for (const r of A) for (const [k, v] of Object.entries(r.log[key] || {})) { const f = F[k] || (F[k] = { n: 0, win: 0, turns: 0, lost: 0, deaths: 0 }); for (const x in f) f[x] += v[x] || 0; }

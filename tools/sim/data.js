@@ -12,8 +12,8 @@ const R = {
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
   goldBattle: 35, goldElite: 80, goldBoss: 200,
   dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
-  equipElite: 0.50, equipBoss: 0.80, equipBattle: 0, // 일반 전투는 장비를 주지 않는다 (확정)
-  eHp: { 1: 1.05, 2: 1.3 }, eAtk: { 1: 1.1, 2: 1.25 }, // 막별 적 보정 (체력, 공격·마법)
+  equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
+  eHp: { 1: 1.08, 2: 1.36 }, eAtk: { 1: 1.12, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
   candN: [[2, 35], [3, 45], [4, 20]],
