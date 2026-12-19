@@ -24,11 +24,11 @@ function gainEss(S, key) {
 }
 // ───── 장비 (파티 보유, 대원당 4칸) ─────
 const SLOTS = ['wpn', 'head', 'body', 'legs'];
-function genItem(S, g) { // 상자·상점의 일반 장비: 스탯만 (2막 이후 ×1.25)
-  const v = R.equipStat[g] * (S.act >= 2 ? 1.25 : 1); const r = S.rng();
-  const stat = r < 0.4 ? 'hp' : r < 0.65 ? 'atk' : r < 0.85 ? 'def' : 'mag';
-  const s = { hp: v * 5 }; if (stat === 'hp') s.hp += v * 10; else s[stat] = v;
-  return { key: 'gen', g, slot: SLOTS[Math.floor(S.rng() * 4)], s, fx: [], lv: 0 };
+function genItem(S, g) { // 공용 장비 (equipment-common.md): 그 등급 중 무작위, 2막 이후 스탯 ×1.25
+  const l = Object.keys(X.COMMON_GEAR).filter(k => X.COMMON_GEAR[k].g === g); const key = l[Math.floor(S.rng() * l.length)]; const d = X.COMMON_GEAR[key];
+  const s = {}; for (const [k, v] of Object.entries(d.s)) s[k] = S.act >= 2 ? Math.round(v * 1.25) : v;
+  S.log.common = S.log.common || {}; S.log.common[key] = (S.log.common[key] || 0) + 1;
+  return { key, g, slot: d.slot, s, fx: d.fx, card: d.card, lv: 0, n: d.n };
 }
 function uniqItem(key) { const d = X.GEAR[key]; return { key, g: d.g, slot: d.slot, s: { ...d.s }, fx: d.fx, lv: 0, n: d.n }; }
 const ival = it => (it.s.hp || 0) / 10 + (it.s.atk || 0) + (it.s.def || 0) + (it.s.mag || 0) + 2.5 * it.fx.length;
@@ -101,7 +101,7 @@ function battle(S, kind, forced) {
     if (m) gainEss(S, ESS_BY_MONSTER[m]);
   }
   S.firstFight = false;
-  if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle) gainEquip(S, pickW(S.rng, [[0, 60], [1, 30], [2, 9], [3, 1]]));
+  if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle) gainEquip(S, pickW(S.rng, R.equipBattleG[Math.min(2, S.act)].map((w, i) => [i, w])));
   if (kind === 'elite') { gainRelic(S, X.RELIC_GRADE.elite); if (S.rng() < R.equipElite) gainGear(S, eliteKey); }
   return true;
 }

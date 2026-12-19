@@ -17,6 +17,7 @@ function buildDeck(party) {
     const nb = Math.max(0, R.baseAtk - m.ess.length);
     for (let i = 0; i < nb; i++) { deck.push(card(BASE_A, m, 0)); deck.push(card(BASE_D, m, 0)); }
     for (const e of m.ess) for (const c of ESS[e.key].cards) for (let i = 0; i < c[3]; i++) { const k = card(c, m, e.lv); k.c = X.cardCost(m, c); deck.push(k); }
+    for (const it of Object.values(m.gear || {})) if (it.card) for (let i = 0; i < it.card[3]; i++) deck.push(card(it.card, m, 0));
   }
   return deck;
 }
@@ -89,7 +90,7 @@ function baseDmg(c, t) {
   const st = f.d[0] === 'phys' ? o.atk : o.mag; let k = f.d[1];
   if (f.byPos && t && t.side === 'e' && CB) k = f.byPos[Math.min(3, en(CB).indexOf(t))] || k;
   if (f.baton && CB) { const ps = pl(CB).indexOf(o); k = f.baton[ps >= 2 ? 2 : Math.max(0, ps)]; }
-  let b = st * k * coef(c);
+  let b = st * k * coef(c) + X.baseAdd(c);
   if (f.martyr) b += o.atk * Math.min(1.0, f.martyr * Math.floor((1 - o.hp / o.maxhp) * 10));
   if (f.perAlly && CB) b += o.atk * f.perAlly * (pl(CB).length - 1);
   if (f.perDebuff && t && t.st) b += o.mag * f.perDebuff * Object.keys(t.st).filter(x => DEBUFF.has(x)).length;
@@ -284,7 +285,7 @@ function fight(party, enemyKeys, rng, opt) {
   B.deck = shuffle(B, buildDeck(pl(B)));
   let extraDraw = (pl(B).some(p => p.tr.startDraw) ? 1 : 0) + X.start(B);
   for (let turn = 1; turn <= 40; turn++) {
-    B.stat.turns = turn;
+    B.stat.turns = turn; B.turn = turn;
     // 아군 턴 시작
     B.phase = 'p'; B.bell.dealt = 0; B.attacked.clear(); B.locked.clear(); B.tAtk = 0; B.tCost = 0; B.killsThisTurn = 0;
     for (const p of pl(B)) p.shield = X.keepShield(B, p);
@@ -297,7 +298,7 @@ function fight(party, enemyKeys, rng, opt) {
     for (const u of en(B)) u.dodged = false;
     B2.pStart(B);
     extraDraw += X.turnStart(B);
-    draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0;
+    draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0; X.afterDraw(B);
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
     if (B.bride.noVow > 0) B.bride.noVow--;
@@ -338,6 +339,7 @@ function fight(party, enemyKeys, rng, opt) {
       bossPhase(B);
     }
     for (const u of en(B)) tick(u);
+    X.eEnd(B);
     if (B.e.some(u => u.alive && u.d.boss === 'bell')) B.bell.count++;
     if (!pl(B).length) return done(B, false);
     if (!en(B).length) return done(B, true);
@@ -345,8 +347,9 @@ function fight(party, enemyKeys, rng, opt) {
   return done(B, false, true);
 }
 function dots(B, u) {
-  if (u.st.burn) lose(B, u, Math.floor(u.maxhp * 0.01) + (u.st.burnB || 0), null);
-  if (u.st.poison) lose(B, u, u.st.poison, null);
+  const k = u.side === 'p' ? X.dotMul(u) : 1;
+  if (u.st.burn) lose(B, u, Math.floor((Math.floor(u.maxhp * 0.01) + (u.st.burnB || 0)) * k), null);
+  if (u.st.poison) lose(B, u, Math.floor(u.st.poison * k), null);
   if (u.st.regen && u.alive) heal(B, u, Math.floor(u.maxhp * 0.05));
 }
 function done(B, win, timeout) {

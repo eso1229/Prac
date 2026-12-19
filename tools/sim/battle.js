@@ -139,11 +139,13 @@ function hit(B, src, tgt, base, type, o) {
   if (!o.trueDmg) { const pc = X.beforeShield(B, src, tgt, n, o); const s = Math.min(tgt.shield, n - pc); tgt.shield -= s; n -= s; }
   if (tgt.side === 'e' && tgt.d.lich && en(B).some(x => x.key === 'reliq')) n = Math.min(n, tgt.hp - 1);
   if (tgt.side === 'p' && tgt.tr.hitCap && src) n = Math.min(n, Math.floor(tgt.maxhp * tgt.tr.hitCap));
+  const idx = tgt.side === 'e' ? en(B).indexOf(tgt) : -1;
   const lost = lose(B, tgt, n, src);
+  if (!o.noOver && idx >= 0) X.overkill(B, src, tgt, idx, n - lost, type);
   if (tgt.side === 'e' && tgt.d.boss === 'bell' && B.phase === 'p') B.bell.dealt += lost;
   if (o.single && !o.noCounter && tgt.st.counter && src && src.alive) {
     const x2 = tgt.tr && tgt.tr.counterX2 && tgt.shield > 0 ? 2 : 1;
-    hit(B, tgt, src, tgt.atk * 0.5 * x2, 'phys', { noCounter: true });
+    hit(B, tgt, src, tgt.atk * 0.5 * x2 * X.counterMul(tgt), 'phys', { noCounter: true });
   }
   if (!o.noCounter) X.afterHit(B, src, tgt, o, hadShield);
   return lost;
