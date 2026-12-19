@@ -12,12 +12,13 @@ const R = {
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
   goldBattle: 35, goldElite: 80, goldBoss: 200,
   dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
-  equipElite: 0.25, equipBoss: 0.40,
+  equipElite: 0.50, equipBoss: 0.80, equipBattle: 0, // 일반 전투는 장비를 주지 않는다 (확정)
+  eHp: { 1: 1.05, 2: 1.3 }, eAtk: { 1: 1.1, 2: 1.25 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
   candN: [[2, 35], [3, 45], [4, 20]],
-  rooms: [['battle', 38], ['elite', 8], ['event', 18], ['camp', 12], ['chest', 14], ['shop', 10]],
-  chest: [['equip', 30], ['essence', 30], ['relic', 15], ['trap', 25]], trapDmg: 20,
+  rooms: [['battle', 34], ['elite', 8], ['event', 18], ['camp', 12], ['chest', 18], ['shop', 10]],
+  chest: [['equip', 45], ['essence', 30], ['relic', 15], ['trap', 10]], trapDmg: 20,
   essGrade: { chest: [50, 32, 14, 4], shop: [30, 40, 24, 6] },
   essPrice: [50, 90, 150, 250],
   equipStat: [2, 4, 7, 11],
@@ -145,6 +146,85 @@ const ESS = {
     ['생명 흡수', 'A', 20, 1, 'eany', { d: ['mag', 1.4], ls: 1.0 }],
     ['뼈 폭발', 'A', 0, 1, 'eall', { boneBlast: true, d: ['mag', 1.0], st: ['decay', 2] }],
     ['피의 대가', 'S', 0, 1, 'none', { sac: 0.08, ap: 20 }]] },
+  // 1막 보스 정수 (essences-list-2.md)
+  bellE: { n: '조종', g: 2, trait: { tollE: true }, cards: [
+    ['울림', 'A', 15, 2, 'eall', { d: ['mag', 0.6], st: ['res', 1] }],
+    ['줄 당기기', 'S', 10, 1, 'self', { tollAdd: 2, draw: 1 }],
+    ['메아리', 'D', 20, 1, 'self', { sh: ['def', 1.0], shPerToll: 0.3 }],
+    ['장송', 'A', 50, 1, 'eall', { d: ['mag', 1.5], perToll: 0.5, perRes: 0.4, tollReset: true }]] },
+  diggerE: { n: '묘혈', g: 2, trait: { grave: 30 }, cards: [
+    ['삽 휘두르기', 'A', 20, 2, 'e12', { d: ['phys', 1.5], push: 1 }],
+    ['묘혈 옮기기', 'S', 0, 1, 'none', { moveGrave: true }],
+    ['매장', 'A', 40, 1, 'grave', { d: ['phys', 2.5], st: ['stun', 1] }],
+    ['흙 덮기', 'D', 20, 1, 'self', { sh: ['def', 1.5], sst: ['regen', 2] }]] },
+  brideE: { n: '서약', g: 3, trait: { vow: true }, cards: [
+    ['재의 입맞춤', 'A', 20, 2, 'eany', { d: ['mag', 1.4], st: ['burn', 3] }],
+    ['부케 던지기', 'A', 30, 1, 'eall', { d: ['mag', 1.0], veilBonus: 0.5 }],
+    ['면사포 고르기', 'D', 10, 1, 'self', { sh: ['mag', 0.8], sst: ['veil', 1] }],
+    ['혼례', 'S', 0, 1, 'none', { reserve: 10 }]] },
+  // 2막 몬스터 정수 (essences-list-5.md)
+  escortE: { n: '호위 기사', g: 1, trait: { guardBack: 0.3 }, cards: [
+    ['성벽 세우기', 'D', 20, 2, 'self', { sh: ['def', 1.4], backSh: 1.2 }],
+    ['내리베기', 'A', 15, 1, 'e12', { d: ['phys', 1.9] }],
+    ['진군', 'A', 20, 1, 'e1', { d: ['phys', 1.2], sst: ['enrage', 1], selfSh: ['def', 0.8] }]] },
+  heapE: { n: '뼈 무더기', g: 0, trait: { hitCap: 0.2 }, cards: [
+    ['뼈 갑옷', 'D', 15, 1, 'self', { sh: ['def', 1.8] }],
+    ['뼈 파편', 'A', 20, 1, 'eall', { d: ['phys', 1.0] }],
+    ['다시 쌓기', 'S', 20, 1, 'self', { heal: ['def', 1.0] }]] },
+  spearE: { n: '창병', g: 0, trait: { pierceBack: 0.3 }, cards: [
+    ['찌르기', 'A', 10, 1, 'e12', { d: ['phys', 1.0] }],
+    ['창 던지기', 'A', 20, 1, 'eany', { d: ['phys', 1.8] }],
+    ['걸어 넘기기', 'A', 15, 1, 'e1', { d: ['phys', 1.0], push: 1 }]] },
+  zealotE: { n: '광신', g: 1, trait: { sacEnrage: 1 }, cards: [
+    ['채찍 광란', 'A', 20, 2, 'eany', { d: ['phys', 0.9, 3] }],
+    ['자기 채찍', 'S', 0, 1, 'none', { sac: 0.08, draw: 1 }],
+    ['순교의 일격', 'A', 30, 1, 'e12', { d: ['phys', 2.8], martyr: 0.2 }]] },
+  choirE: { n: '진혼곡', g: 1, trait: { allDraw: true }, cards: [
+    ['진혼가', 'A', 25, 2, 'eall', { d: ['mag', 0.9] }],
+    ['잊힌 가사', 'S', 20, 1, 'eall', { st: ['weak', 1] }],
+    ['높은 음', 'A', 15, 1, 'eany', { d: ['mag', 1.8] }]] },
+  xbowE: { n: '석궁', g: 0, trait: { vsNoShield: 20 }, cards: [
+    ['볼트', 'A', 10, 1, 'eany', { d: ['phys', 1.1] }],
+    ['철갑 볼트', 'A', 20, 1, 'eany', { d: ['phys', 1.4], breakShield: true }],
+    ['표식', 'S', 10, 1, 'eany', { st: ['brand', 1], reserve: 5 }]] },
+  embalmE: { n: '방부', g: 1, trait: { cleanseWard: true }, cards: [
+    ['방부 처리', 'S', 20, 1, 'ally', { cleanse1: true, heal: ['mag', 1.0] }],
+    ['수의 감기', 'D', 15, 2, 'ally', { sh: ['def', 1.6] }],
+    ['성유 바르기', 'S', 30, 1, 'allies', { st: ['oil', 2] }]] },
+  inquisE: { n: '심문', g: 1, trait: { stealBuff: true }, cards: [
+    ['고발', 'A', 15, 2, 'eany', { d: ['mag', 1.0], st: ['brand', 1] }],
+    ['자백 강요', 'S', 20, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 2] }],
+    ['화형대', 'A', 40, 1, 'eany', { d: ['mag', 3.5], perDebuff: 0.5 }]] },
+  // 2막 엘리트·보스 정수 (essences-list-6.md)
+  marshalE: { n: '결속', g: 2, trait: { allyDR: 7 }, cards: [
+    ['결투 신청', 'S', 15, 1, 'self', { sst: ['taunt', 2] }],
+    ['기사단 돌격', 'A', 30, 1, 'e12all', { d: ['phys', 1.9] }],
+    ['맹세', 'D', 30, 1, 'allies', { sh: ['def', 1.3] }],
+    ['지휘 검', 'A', 20, 2, 'e12', { d: ['phys', 1.8], perAlly: 0.3 }]] },
+  riderE: { n: '질풍', g: 1, trait: { firstHalf: true }, cards: [
+    ['창 돌격', 'A', 20, 2, 'e12', { d: ['phys', 1.6] }],
+    ['짓밟기', 'A', 40, 1, 'eall', { d: ['phys', 1.0], byPos: [2.4, 1.8, 1.2, 0.6] }],
+    ['선회', 'S', 0, 1, 'self', { sst: ['enrage', 1] }]] },
+  archE: { n: '성물함', g: 2, trait: { onceDraw: true }, cards: [
+    ['성물함 세우기', 'S', 20, 1, 'self', { selfUndying: true, once: true }],
+    ['파문', 'A', 25, 2, 'eany', { d: ['mag', 2.2], st: ['weak', 1] }],
+    ['봉헌', 'S', 30, 1, 'allies', { heal: ['mag', 0.6], st: ['oil', 1] }],
+    ['유골 꺼내기', 'S', 10, 1, 'none', { draw: 2, once: true }]] },
+  twinE: { n: '일월', g: 2, trait: { multi: 15 }, cards: [
+    ['해와 달', 'A', 20, 2, 'e12all', { d: ['phys', 1.2] }],
+    ['정오', 'A', 30, 1, 'e12all', { d: ['phys', 1.6], st: ['burn', 2] }],
+    ['월식', 'S', 20, 1, 'e12all', { st: ['brand', 1], selfSh: ['def', 1.0] }],
+    ['빛의 방패', 'D', 20, 1, 'allies', { sh: ['def', 1.0] }]] },
+  judgeE: { n: '판결', g: 3, trait: { verdictE: 8 }, cards: [
+    ['죄목 기록', 'S', 0, 1, 'none', { exileDraw: 2 }],
+    ['심문', 'A', 20, 2, 'eany', { d: ['mag', 1.6], perVerdict: 0.2 }],
+    ['화형', 'A', 60, 1, 'eall', { d: ['mag', 2.4], perVerdict: 0.4 }],
+    ['장부 덮기', 'S', 10, 1, 'none', { draw: 1, once: true }]] },
+  condE: { n: '지휘', g: 2, trait: { podium: 15 }, cards: [
+    ['지휘봉', 'A', 20, 2, 'baton', { d: ['mag', 1.4], baton: [2.4, 1.0, 1.4] }],
+    ['박자 바꾸기', 'S', 10, 1, 'none', { draw: 1 }],
+    ['합창', 'S', 30, 1, 'allies', { st: ['enrage', 1], sh: ['def', 0.6] }],
+    ['마지막 악장', 'S', 20, 1, 'none', { draw: 1, once: true }]] },
   // 공용 정수 (상점·상자에서 나오는 것 일부)
   soldier: { n: '떠돌이 병사', g: 0, trait: { firstAtk: 0.2 }, cards: [
     ['베기', 'A', 10, 2, 'e12', { d: ['phys', 1.3] }],
@@ -180,8 +260,11 @@ const ESS = {
     ['마지막 명령', 'S', 0, 1, 'none', { apFill: true, once: true }]] },
 };
 const ESS_BY_MONSTER = { skel: 'gravekeeper', bloat: 'rotflesh', ghoul: 'hunger', breaker: 'crusher', archer: 'firearrow',
-  wraith: 'grudge', priest: 'scripture', witch: 'cursedsoil', warden: 'wardenE', headsman: 'headsmanE', necro: 'necroE' };
+  wraith: 'grudge', priest: 'scripture', witch: 'cursedsoil', warden: 'wardenE', headsman: 'headsmanE', necro: 'necroE',
+  oknight: 'escortE', heap: 'heapE', spear: 'spearE', zealot: 'zealotE', choir: 'choirE', xbow: 'xbowE', embalm: 'embalmE', inquis: 'inquisE',
+  marshal: 'marshalE', rider: 'riderE', arch: 'archE' };
+const ESS_BY_BOSS = { bell: 'bellE', digger: 'diggerE', bride: 'brideE', twin: 'twinE', judge: 'judgeE', cond: 'condE' };
 const COMMON_BY_GRADE = [['soldier', 'herbalist', 'herald'], ['viper', 'flamemonk', 'shieldknight'], ['bloodknight'], ['commander']];
 
 if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R));
-module.exports = { R, E, COMBOS, ESS, ESS_BY_MONSTER, COMMON_BY_GRADE };
+module.exports = { R, E, COMBOS, ESS, ESS_BY_MONSTER, ESS_BY_BOSS, COMMON_BY_GRADE };

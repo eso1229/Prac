@@ -86,10 +86,16 @@ function mod(B, src, tgt, type) {
     if (has(src, 'heresy') && BUFFS.some(k => tgt.st[k])) m += 20;
     if (has(src, 'ashVeil') && (src.st.veil || 0) >= 3) m += 15;
     if (has(src, 'sentence') && type === 'mag') m += Math.min(30, 3 * (B.exiledP || 0));
+    if (src.tr) {
+      if (src.tr.vsNoShield && tgt.shield <= 0) m += src.tr.vsNoShield;
+      if (src.tr.verdictE) m += src.tr.verdictE * (B.verdict || 0);
+      if (src.tr.grave && tgt === B.grave) m += src.tr.grave;
+    }
     if (R_(B, 'rings') && B.phase === 'p' && B.hitBy && B.hitBy.has(tgt) && [...B.hitBy.get(tgt)].some(o => o !== src)) { m += 15; trig(B, 'rings'); }
   }
   if (tgt.side === 'p') {
     if (mark(tgt, 'steel')) m -= 10;
+    if (tgt.tr && tgt.tr.allyDR) m -= tgt.tr.allyDR * Math.min(3, H.pl(B).length - 1);
     if (mark(tgt, 'grudge')) m += 10;
     if (src && src.side === 'e') {
       if (has(tgt, 'bellEar') && type === 'mag') m -= 10;
@@ -114,6 +120,7 @@ function shMod(B, c, x) {
   if (has(o, 'gatekeeper') && H.pl(B)[0] === o) k += 0.15;
   if (has(o, 'bondShield') && c.tg === 'allies') k += 0.15;
   if (has(o, 'twoFaces') && o.faceNext === 'D') k += 0.4;
+  if (o.tr.podium && x !== o && H.pl(B)[1] === o) k += o.tr.podium / 100;
   return k;
 }
 
@@ -151,6 +158,7 @@ function healAfter(B, u, n, h) {
 
 // ───── 죽음 ─────
 function playerSave(B, u) {
+  if (u.essUndying) { u.essUndying = false; u.hp = 1; trig(B, 'essUndying'); return true; }
   if (has(u, 'undying') && !u.usedUndyingGear) { u.usedUndyingGear = true; u.hp = 1; u.shield += Math.floor(u.def * 1.5); trig(B, 'undying'); return true; }
   return false;
 }
@@ -171,11 +179,11 @@ function onReshuffle(B) {
 
 // ───── 전투 시작 / 턴 ─────
 function start(B) {
-  B.cnt = {}; B.exiledP = 0; B.trig = B.trig || {};
+  B.cnt = {}; B.exiledP = 0; B.trig = B.trig || {}; B.verdict = 0; B.vExile = 0; B.grave = null;
   if (R_(B, 'hourglass')) B.apMax = Math.max(B.apMax, 130);
   let hand = 0;
   for (const p of H.pl(B)) {
-    p.toll = 0; p.faceNext = null; p.usedUndyingGear = false;
+    p.toll = 0; p.faceNext = null; p.usedUndyingGear = false; p.tollE = 0; p.essUndying = false;
     if (R_(B, 'shroud')) H.addSt(B, p, 'ward', 1, p);
     if (has(p, 'guestBless')) H.addSt(B, p, 'regen', 2, p);
     if (has(p, 'ashVeil')) p.st.veil = 1;
@@ -191,17 +199,35 @@ function turnStart(B) {
   B.cnt = {}; B.hitBy = new Map(); B.owners = new Set(); B.first0 = false;
   let extra = 0;
   for (const p of H.pl(B)) {
-    p.cardTypes = new Set(); p.atkThisTurn = false; p.dealtTurn = 0;
+    p.cardTypes = new Set(); p.atkThisTurn = false; p.dealtTurn = 0; p.halfUsed = false;
     if (has(p, 'standTogether') && H.pl(B).length >= 3) H.gainShield(B, p, p.def * 0.5);
     if (has(p, 'ashVeil')) { const r = B.rng(); const cap = p.gearLv && p.gearLv.rVeil >= 3 ? 4 : 3; if (r < 0.55) p.st.veil = Math.min(cap, (p.st.veil || 0) + 1); else if (r < 0.8) p.st.veil = Math.max(0, (p.st.veil || 0) - 1); }
     if (has(p, 'verdict')) extra++; // 판결문(비용 0, 손패 1장 제외 + 1장 뽑기)을 순환 1장으로 대신
     if (p.vowHand) { extra++; p.vowHand = false; }
   }
   if (B.keptN) { extra += B.keptN; B.keptN = 0; }
+  if (H.pl(B).some(p => p.tr.grave)) { const e = H.en(B); B.grave = e.length ? e[Math.floor(B.rng() * e.length)] : null; }
   if (R_(B, 'herbs')) for (const p of H.pl(B)) { const k = ['exh', 'frac'].find(x => p.st[x]); if (k) { delete p.st[k]; trig(B, 'herbs'); break; } }
   if (R_(B, 'herbs') && B.frustrate) { B.frustrate = false; trig(B, 'herbs'); }
   if (holders(B, 'songEnd').length && B.forget) B.forget = Math.max(0, B.forget - 1);
   return extra;
+}
+// 카드가 제외될 때 (일회용·죄목·판결 제외): 판결 +1, 성물함 뽑기
+function exiled(B) {
+  B.exiledP = (B.exiledP || 0) + 1;
+  if (H.pl(B).some(p => p.tr.verdictE)) B.verdict = Math.min(5, (B.verdict || 0) + 1);
+  for (const p of H.pl(B)) if (p.tr.onceDraw) { H.draw(B, 1); B.ap = Math.min(B.apMax, B.ap + 5); trig(B, 'onceDraw'); }
+}
+// 아군 턴 끝, 손패를 버리기 전 (판결: 손패 1장 제외, 서약 판정)
+function preEnd(B) {
+  if (H.pl(B).some(p => p.tr.verdictE) && B.vExile < 3 && B.hand.length) {
+    const h = B.hand.slice().sort((a, b) => (b.fx.sin ? 1 : 0) - (a.fx.sin ? 1 : 0) || a.c - b.c)[0];
+    if (h.fx.sin || B.hand.length >= 3) { B.hand.splice(B.hand.indexOf(h), 1); B.exile.push(h); B.vExile++; exiled(B); trig(B, 'verdictExile'); }
+  }
+  for (const p of H.pl(B)) if (p.tr.vow) {
+    if (B.rng() < 0.6) { B.reserve = (B.reserve || 0) + 15; p.st.veil = Math.min(3, (p.st.veil || 0) + 1); trig(B, 'vowKept'); }
+    else H.lose(B, p, Math.floor(p.maxhp * 0.05), null);
+  }
 }
 function pEnd(B) {
   const ps = H.pl(B);
@@ -235,7 +261,6 @@ function afterPlay(B, c, info) {
   // 장비
   if ((f.sac || o.st.frac) && has(o, 'boneDraw') && cnt(B, 'boneDraw', 2)) { H.draw(B, 1); trig(B, 'boneDraw'); }
   if (f.once && has(o, 'sealed') && cnt(B, 'sealed', 2)) { H.gainShield(B, o, o.def * 0.8); trig(B, 'sealed'); }
-  if (f.once) B.exiledP++;
   if (has(o, 'noon') && info.dmg.size >= 2) { for (const x of info.dmg.keys()) if (x.alive) H.addSt(B, x, 'burn', 1, o); trig(B, 'noon'); }
   if (has(o, 'consecrate')) for (const [x] of info.healed) if (x !== o && cnt(B, 'consecrate', 2)) { H.addSt(B, x, 'oil', 1, o); trig(B, 'consecrate'); }
   if (has(o, 'chorus') && c.tg === 'allies' && cnt(B, 'chorus', 1)) { H.draw(B, 1); trig(B, 'chorus'); }
@@ -253,5 +278,5 @@ function afterPlay(B, c, info) {
 // 덱을 만들 때 카드 비용 보정
 function cardCost(o, c) { return has(o, 'offering') && c[5].once ? Math.max(0, c[2] - 10) : c[2]; }
 
-module.exports = { init, RELICS, RELIC_GRADE, GEAR, GEAR_BY_MONSTER, NO_TRIGGER, mod, cardMod, shMod, stIn, stAfter, beforeShield, afterHit,
+module.exports = { exiled, preEnd, init, RELICS, RELIC_GRADE, GEAR, GEAR_BY_MONSTER, NO_TRIGGER, mod, cardMod, shMod, stIn, stAfter, beforeShield, afterHit,
   healIn, healAfter, playerSave, onDeath, onReshuffle, start, keepShield, turnStart, pEnd, afterPlay, cardCost };

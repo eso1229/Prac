@@ -1,6 +1,6 @@
 // 1막 한 판 시뮬레이션. 사용: node tools/sim/run.js [판 수] [씨앗]
 'use strict';
-const { R, E, COMBOS, ESS, ESS_BY_MONSTER, COMMON_BY_GRADE } = require('./data');
+const { R, E, COMBOS, ESS, ESS_BY_MONSTER, ESS_BY_BOSS, COMMON_BY_GRADE } = require('./data');
 const { fight } = require('./fight');
 const X = require('./extra');
 let EV = null; // events.js (순환 require 를 피해 나중에 읽는다)
@@ -84,7 +84,7 @@ function battle(S, kind, forced) {
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   S.log.trig = S.log.trig || {};
   if (S.opt.noExtra) { for (const m of S.party) m.fx = new Set(); }
-  const r = fight(S.party, keys, S.rng, { ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
+  const r = fight(S.party, keys, S.rng, { hpMul: R.eHp[S.act] || 1, atkMul: R.eAtk[S.act] || 1, ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
   tickMarks(S, 'battle');
   const hp1 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   const k = kind === 'first' ? 'battle' : kind;
@@ -93,15 +93,15 @@ function battle(S, kind, forced) {
   const ck = keys.join('+'); const C = S.log.combos[ck] || (S.log.combos[ck] = { n: 0, lost: 0, turns: 0, deaths: 0 });
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
   if (!r.win) return false;
-  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); return true; }
+  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); if (S.rng() < R.dropBoss && ESS_BY_BOSS[S.boss]) gainEss(S, ESS_BY_BOSS[S.boss]); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   const drop = kind === 'elite' ? R.dropElite : R.dropNormal;
   if (kind === 'first' && S.firstFight || S.rng() < drop) {
     const mons = keys.filter(x => ESS_BY_MONSTER[x]); const m = mons[Math.floor(S.rng() * mons.length)];
     if (m) gainEss(S, ESS_BY_MONSTER[m]);
-    else if (a2) gainEss(S, commonEss(S, [30, 50, 18, 2])[0]); // 2막 고유 정수는 시뮬레이터에 없어 공용 희귀 위주로 대신
   }
   S.firstFight = false;
+  if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle) gainEquip(S, pickW(S.rng, [[0, 60], [1, 30], [2, 9], [3, 1]]));
   if (kind === 'elite') { gainRelic(S, X.RELIC_GRADE.elite); if (S.rng() < R.equipElite) gainGear(S, eliteKey); }
   return true;
 }

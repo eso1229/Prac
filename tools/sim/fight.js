@@ -6,6 +6,7 @@ const B2 = require('./boss2');
 const X = require('./extra');
 const { pl, en, addSt, tick, inPos, calc, hit, lose, gainShield, heal, draw, shuffle, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, DEBUFF } = S;
 
+let CB = null; // 지금 진행 중인 전투 (baseDmg 가 칸·아군 수를 볼 때 쓴다)
 const BASE_A = ['기본 공격', 'A', 10, 0, 'e12', { d: ['phys', 1.0] }];
 const BASE_D = ['기본 방어', 'D', 10, 0, 'ally', { sh: ['def', 1.0] }];
 
@@ -40,6 +41,8 @@ function targets(B, c) {
     case 'e12': return duelF(tauntFilter(inPos(B, 'e', [1, 2])));
     case 'e1': return duelF(tauntFilter(inPos(B, 'e', [1])));
     case 'eany': return duelF(tauntFilter(en(B)));
+    case 'grave': return B.grave && B.grave.alive ? [B.grave] : duelF(tauntFilter(en(B)));
+    case 'baton': { const ps = pl(B).indexOf(o); if (ps === 0) return duelF(tauntFilter(inPos(B, 'e', [1, 2]))); if (ps === 1) return en(B).length ? ['ALL'] : []; return duelF(tauntFilter(en(B))); }
     case 'eall': return en(B).length ? ['ALL'] : [];
     case 'e12all': return inPos(B, 'e', [1, 2]).length ? ['ALL12'] : [];
     case 'self': return [o];
@@ -77,12 +80,23 @@ function extraMod(B, c) {
   let m = 0; const o = c.owner;
   if (c.t === 'A' && o.tr.firstAtk && !B.attacked.has(o)) m += o.tr.firstAtk * 100;
   if (c.t === 'A' && o.tr.bigHit && c.c >= 40) m += o.tr.bigHit * 100;
+  if (c.t === 'A' && o.tr.podium && pl(B)[0] === o) m += o.tr.podium;
   m += X.cardMod(B, c);
   return m;
 }
 function baseDmg(c, t) {
   const o = c.owner, f = c.fx; if (!f.d) return 0;
-  let b = (f.d[0] === 'phys' ? o.atk : o.mag) * f.d[1] * coef(c);
+  const st = f.d[0] === 'phys' ? o.atk : o.mag; let k = f.d[1];
+  if (f.byPos && t && t.side === 'e' && CB) k = f.byPos[Math.min(3, en(CB).indexOf(t))] || k;
+  if (f.baton && CB) { const ps = pl(CB).indexOf(o); k = f.baton[ps >= 2 ? 2 : Math.max(0, ps)]; }
+  let b = st * k * coef(c);
+  if (f.martyr) b += o.atk * Math.min(1.0, f.martyr * Math.floor((1 - o.hp / o.maxhp) * 10));
+  if (f.perAlly && CB) b += o.atk * f.perAlly * (pl(CB).length - 1);
+  if (f.perDebuff && t && t.st) b += o.mag * f.perDebuff * Object.keys(t.st).filter(x => DEBUFF.has(x)).length;
+  if (f.perVerdict && CB) b += o.mag * f.perVerdict * (CB.verdict || 0);
+  if (f.perToll) b += o.mag * f.perToll * (o.tollE || 0);
+  if (f.perRes && t && t.st) b += o.mag * f.perRes * (t.st.res || 0);
+  if (f.veilBonus && o.st.veil) b *= 1 + f.veilBonus;
   if (f.shieldBash) b += o.shield * f.shieldBash;
   if (f.detonate && t && t.st) b += t.st.poison || 0;
   return b;
@@ -91,7 +105,7 @@ function baseDmg(c, t) {
 function evalCard(B, c, t, need) {
   const o = c.owner, f = c.fx; let v = 0;
   const tl = tgtList(B, c, t);
-  const em = extraMod(B, c);
+  const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0);
   if (f.boneBlast && !(o.minion > 0)) return -999;
   if (f.d || f.shieldDmg) {
     for (const x of tl) {
@@ -123,12 +137,19 @@ function evalCard(B, c, t, need) {
     if (x !== o && o.tr.shareShield) v += Math.min(amt * 0.5, Math.max(0, need.get(o) - o.shield));
   }
   if (f.lostShield) { const amt = (o.maxhp - o.hp) * f.lostShield; const unc = Math.max(0, need.get(o) - o.shield); v += Math.min(amt, unc) + 0.1 * amt; }
+  if (f.selfSh) { const amt = (f.selfSh[0] === 'def' ? o.def : o.mag) * f.selfSh[1]; const unc = Math.max(0, need.get(o) - o.shield); v += Math.min(amt, unc) + 0.1 * amt; }
+  if (f.shPerToll) v += Math.min(o.def * f.shPerToll * (o.tollE || 0), Math.max(0, need.get(o) - o.shield));
+  if (f.backSh) { const bk = pl(B)[pl(B).indexOf(o) + 1]; if (bk) { const amt = o.def * f.backSh; v += Math.min(amt, Math.max(0, need.get(bk) - bk.shield)) + 0.1 * amt; } }
+  if (f.exileDraw) v += B.hand.length > 1 ? 7 * f.exileDraw - 4 + (o.tr.verdictE ? 4 : 0) + (B.hand.some(h => h.fx.sin) ? 12 : 0) : -1;
+  if (f.selfUndying) v += o.essUndying ? -5 : 4 + (o.hp < o.maxhp * 0.5 ? 10 : 0);
+  if (f.tollAdd) v += 4 * f.tollAdd;
+  if (f.moveGrave) v += 3;
   if (f.heal) for (const x of tl) {
     let amt = (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
     v += Math.min(amt, x.maxhp - x.hp) * 0.9;
   }
   const stv = (x, k, n, ally) => {
-    if (ally) return { enrage: 5 * n, regen: Math.min(n * x.maxhp * 0.05, x.maxhp - x.hp) * 0.8, taunt: 0, counter: 3 * n, ward: 2 * n, burn: -3 * n }[k] || 0;
+    if (ally) return { oil: 4 * n, veil: 4 * n, enrage: 5 * n, regen: Math.min(n * x.maxhp * 0.05, x.maxhp - x.hp) * 0.8, taunt: 0, counter: 3 * n, ward: 2 * n, burn: -3 * n }[k] || 0;
     const atkN = estimate(B, x).reduce((s, e) => s + e.n, 0);
     return { weak: Math.min(n, 2) * atkN * 0.25 + 2, poison: n * 2.5, burn: n * (x.maxhp * 0.01 + (o.tr.burnBonus || 0)),
       decay: 3, brand: 5 * n, freeze: 4 * n, res: 2 * n }[k] || 0;
@@ -160,7 +181,7 @@ function play(B, c, t) {
   if (o.st.frac) lose(B, o, Math.floor(o.maxhp * 0.01), null);
   if (!o.alive) return;
   if (f.sac) lose(B, o, Math.floor(o.maxhp * f.sac), null);
-  const tl = tgtList(B, c, t); const em = extraMod(B, c); const cost = c.c;
+  const tl = tgtList(B, c, t); const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0); const cost = c.c;
   const info = { tl, dmg: new Map(), healed: [], cost };
   B.curKillAp = f.killAp || 0;
   if (f.boneBlast) o.minion--;
@@ -172,6 +193,7 @@ function play(B, c, t) {
       for (let i = 0; i < hits; i++) {
         const base = f.shieldDmg ? Math.min(o.shield, o.def * f.shieldDmg) : baseDmg(c, x);
         const l = hit(B, o, x, base, f.shieldDmg ? 'phys' : f.d[0], { single: tl.length === 1, extra: em }); if (l > 0) info.dmg.set(x, (info.dmg.get(x) || 0) + l);
+        if (o.tr.pierceBack && tl.length === 1) { const al = en(B); const nx = al[al.indexOf(x) + 1]; if (nx) hit(B, o, nx, base * o.tr.pierceBack, f.shieldDmg ? 'phys' : f.d[0], { extra: em, noCounter: true }); }
         if (f.ls) { if (c.n === '생명 흡수') { const lo = pl(B).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; heal(B, lo, l * f.ls); } else heal(B, o, l * f.ls); }
       }
     }
@@ -187,6 +209,17 @@ function play(B, c, t) {
     if (x !== o && o.tr.shareShield) gainShield(B, o, amt * 0.5);
   }
   if (f.lostShield) gainShield(B, o, (o.maxhp - o.hp) * f.lostShield);
+  if (f.selfSh) gainShield(B, o, (f.selfSh[0] === 'def' ? o.def : o.mag) * f.selfSh[1]);
+  if (f.shPerToll) gainShield(B, o, o.def * f.shPerToll * (o.tollE || 0));
+  if (f.backSh) { const bk = pl(B)[pl(B).indexOf(o) + 1]; if (bk) gainShield(B, bk, o.def * f.backSh); }
+  if (f.sac && o.tr.sacEnrage) addSt(B, o, 'enrage', o.tr.sacEnrage, o);
+  if (f.cleanse1 && o.tr.cleanseWard) for (const x of tl) if (x.side === 'p') addSt(B, x, 'ward', 1, o);
+  if (f.selfUndying) o.essUndying = true;
+  if (f.tollReset) { o.tollE = 0; for (const x of tl) if (x.st) delete x.st.res; }
+  else if (o.tr.tollE) o.tollE = Math.min(5, (o.tollE || 0) + 1 + (f.tollAdd || 0));
+  if (f.moveGrave) B.grave = en(B).slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || B.grave;
+  if (c.tg === 'eall' && o.tr.allDraw && !(B.cnt && B.cnt.allDraw)) { B.cnt = B.cnt || {}; B.cnt.allDraw = 1; draw(B, 1); }
+  if (f.exileDraw) { const h = B.hand.filter(x => x !== c).sort((a, b) => (b.fx.sin ? 1 : 0) - (a.fx.sin ? 1 : 0) || a.c - b.c)[0]; if (h) { B.hand.splice(B.hand.indexOf(h), 1); B.exile.push(h); X.exiled(B); } draw(B, f.exileDraw); }
   if (f.heal) for (const x of tl) info.healed.push([x, heal(B, x, (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1))]);
   if (f.sst) addSt(B, o, f.sst[0], f.sst[1], o);
   if (f.sst2) addSt(B, o, f.sst2[0], f.sst2[1], o);
@@ -205,7 +238,7 @@ function play(B, c, t) {
   if (f.reserve) B.reserve = (B.reserve || 0) + f.reserve;
   if (f.apFill) B.ap = B.apMax;
   if (f.lockOwner) B.locked.add(o);
-  if (f.once) B.exile.push(c); else B.disc.push(c);
+  if (f.once) { B.exile.push(c); X.exiled(B); } else B.disc.push(c);
   X.afterPlay(B, c, info);
   B.stat.cards++;
 }
@@ -239,7 +272,7 @@ function aiTurn(B) {
 // ───── 전투 ─────
 function fight(party, enemyKeys, rng, opt) {
   opt = opt || {};
-  const B = { rng, p: party, e: enemyKeys.map(k => makeEnemy(k, (opt.hpMap && opt.hpMap[k]) || opt.hpMul)), ap: R.apStart, apMax: opt.apMax || R.apMax,
+  const B = CB = { rng, p: party, e: enemyKeys.map(k => makeEnemy(k, (opt.hpMap && opt.hpMap[k]) || opt.hpMul, opt.atkMul)), ap: R.apStart, apMax: opt.apMax || R.apMax,
     hand: [], disc: [], exile: [], deck: [], fallen: [], stat: { dealt: 0, taken: 0, healed: 0, deaths: 0, cards: 0, turns: 0, waste: 0, apLeft: 0, shieldGot: 0 },
     bell: { count: 0, thr: 4, stop: 30, phase: 1, dealt: 0 }, dig: { phase: 1, grave: null }, bride: { phase: 1, calls: 1, last: null },
     attacked: new Set(), locked: new Set(), killsThisTurn: 0, curKillAp: 0, tAtk: 0, tCost: 0, rel: opt.relics || new Set(), trig: opt.trig };
@@ -278,6 +311,7 @@ function fight(party, enemyKeys, rng, opt) {
     aiTurn(B);
     if (!en(B).length) return done(B, true);
     // 아군 턴 끝
+    X.preEnd(B);
     B2.pEnd(B); if (!pl(B).length) return done(B, false);
     { const keep = X.pEnd(B) || []; B.disc.push(...B.hand.filter(c => !keep.includes(c))); B.hand = keep; }
     for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.4, 'phys'); }
