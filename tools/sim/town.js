@@ -97,6 +97,8 @@ function report(N, seed, noTown, opt) {
   const W = A.filter(r => r.a2); out.push(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 유물 ${avg(r => r.relics, W).toFixed(1)} · 장비 ${avg(r => r.gearN, W).toFixed(1)}(고유 ${avg(r => r.uniq, W).toFixed(1)})`);
   const wh = {}; for (const r of A) if (!r.a2) wh[r.where] = (wh[r.where] || 0) + 1; out.push('2막 패배 위치: ' + Object.entries(wh).map(([k, v]) => `${k} ${pct(v / A.length)}`).join(', '));
   const w1 = {}; for (const r of res) if (!r.a1) w1[r.where1] = (w1[r.where1] || 0) + 1; out.push('1막 패배 위치: ' + Object.entries(w1).map(([k, v]) => `${k} ${pct(v / N)}`).join(', '));
+  for (const [lab, key] of [['1막', 'fights1'], ['2막', 'fights']]) { const F = {}; for (const r of A) for (const [k, v] of Object.entries(r.log[key] || {})) { const f = F[k] || (F[k] = { n: 0, win: 0, turns: 0, lost: 0, deaths: 0 }); for (const x in f) f[x] += v[x] || 0; }
+    out.push(`${lab} 전투: ` + ['battle', 'elite', 'boss'].filter(k => F[k]).map(k => `${k} ${(F[k].turns / F[k].n).toFixed(1)}턴·잃은 체력 ${(F[k].lost / F[k].n).toFixed(0)}·사망 ${(F[k].deaths / F[k].n).toFixed(2)}`).join(' / ')); }
   const tr = {}; for (const r of res) for (const [k, v] of Object.entries(r.log.trig || {})) tr[k] = (tr[k] || 0) + v;
   out.push('효과 발동(판당): ' + Object.entries(tr).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / N).toFixed(2)}`).join(', '));
   const ev = {}; for (const r of res) for (const [k, v] of Object.entries(r.log.ev || {})) ev[k] = (ev[k] || 0) + v;

@@ -13,9 +13,9 @@ const dmg = (m, n) => { m.hp = Math.max(1, m.hp - Math.floor(n)); };
 const healAll = (S, k) => { for (const m of alive(S)) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * k)); };
 const foodNeed = S => alive(S).length * 4; // 남겨 둘 식량 기준
 function commonOf(S, g) { const l = COMMON_BY_GRADE[Math.min(3, g)]; gainEss(S, pick(S, l)); }
-function monsterEss(S) { // 이번 막 몬스터 고유 정수 (2막은 시뮬레이터에 없어 공용 희귀로)
+function monsterEss(S) { // 이번 막 몬스터 고유 정수
   if (S.act === 1) gainEss(S, pick(S, ['gravekeeper', 'rotflesh', 'hunger', 'crusher', 'firearrow', 'grudge', 'scripture', 'cursedsoil']));
-  else commonOf(S, 1);
+  else gainEss(S, pick(S, ['escortE', 'heapE', 'spearE', 'zealotE', 'choirE', 'xbowE', 'embalmE', 'inquisE']));
 }
 function allEss(S) { const out = []; for (const m of alive(S)) for (const e of m.ess) out.push([m, e]); return out; }
 function essUp(S, m, sure) { // 장착 정수 1개 강화 (60%, 실패의 30%는 저주 2전투)

@@ -16,10 +16,10 @@ function pickW(B, list) { // [[x, w], ...]
 }
 
 // ───── 유닛 ─────
-function makeEnemy(key, hpMul) {
-  const d = E[key];
+function makeEnemy(key, hpMul, atkMul) {
+  const d = E[key]; const am = atkMul || 1;
   const hp = Math.floor(d.hp * (hpMul || 1));
-  return { side: 'e', key, d, name: d.n, maxhp: hp, hp, atk: d.atk, def: d.def, mag: d.mag, shield: 0,
+  return { side: 'e', key, d, name: d.n, maxhp: hp, hp, atk: Math.round(d.atk * am), def: d.def, mag: Math.round(d.mag * am), shield: 0,
     st: {}, fresh: new Set(), size: d.size || 1, alive: true, intent: null, timer: d.coffin ? 3 : 0 };
 }
 const pl = B => B.p.filter(u => u.alive);
@@ -38,7 +38,7 @@ function addSt(B, u, name, val, src) {
     if (v >= 5) { u.st.freeze = 0; addSt(B, u, 'stun', 1); lose(B, u, Math.floor(u.maxhp * 0.05), null); return; }
     u.st.freeze = v;
   } else if (name === 'res') u.st.res = Math.min(5, cur + val);
-  else if (name === 'veil') u.st.veil = Math.min(6, cur + val);
+  else if (name === 'veil') u.st.veil = Math.min(u.side === 'p' ? 3 : 6, cur + val);
   else if (LONGER.has(name)) u.st[name] = Math.max(cur, val);
   else u.st[name] = cur + val;
   if (name === 'burn' && src && src.tr && src.tr.burnBonus) u.st.burnB = Math.max(u.st.burnB || 0, src.tr.burnBonus);
@@ -127,12 +127,18 @@ function hit(B, src, tgt, base, type, o) {
     }
     const cap = tgt.d.cap ? (tgt.capLow ? 8 : tgt.d.cap) : 0; if (cap) n = Math.min(n, cap);
   }
+  if (tgt.side === 'p' && o.single && !o.guarded && !o.raw) {
+    const ps = pl(B), fr = ps[ps.indexOf(tgt) - 1];
+    if (fr && fr.tr.guardBack) { const part = Math.floor(n * fr.tr.guardBack); n -= part; hit(B, src, fr, part, type, { raw: true, guarded: true, noCounter: true }); }
+    if (tgt.tr.firstHalf && !tgt.halfUsed) { tgt.halfUsed = true; n = Math.floor(n / 2); }
+  }
   if (o.single && tgt.side === 'p' && tgt.minion > 0 && !o.trueDmg) {
     const block = Math.min(n, Math.floor(tgt.mag * 1.5)); n -= block; tgt.minion--; if (tgt.tr.minionDraw) draw(B, 1);
   }
   const hadShield = tgt.shield > 0;
   if (!o.trueDmg) { const pc = X.beforeShield(B, src, tgt, n, o); const s = Math.min(tgt.shield, n - pc); tgt.shield -= s; n -= s; }
   if (tgt.side === 'e' && tgt.d.lich && en(B).some(x => x.key === 'reliq')) n = Math.min(n, tgt.hp - 1);
+  if (tgt.side === 'p' && tgt.tr.hitCap && src) n = Math.min(n, Math.floor(tgt.maxhp * tgt.tr.hitCap));
   const lost = lose(B, tgt, n, src);
   if (tgt.side === 'e' && tgt.d.boss === 'bell' && B.phase === 'p') B.bell.dealt += lost;
   if (o.single && !o.noCounter && tgt.st.counter && src && src.alive) {
