@@ -3,6 +3,7 @@
 const { R, ESS } = require('./data');
 const S = require('./battle');
 const B2 = require('./boss2');
+const X = require('./extra');
 const { pl, en, addSt, tick, inPos, calc, hit, lose, gainShield, heal, draw, shuffle, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, DEBUFF } = S;
 
 const BASE_A = ['기본 공격', 'A', 10, 0, 'e12', { d: ['phys', 1.0] }];
@@ -14,7 +15,7 @@ function buildDeck(party) {
     if (!m.alive) continue;
     const nb = Math.max(0, R.baseAtk - m.ess.length);
     for (let i = 0; i < nb; i++) { deck.push(card(BASE_A, m, 0)); deck.push(card(BASE_D, m, 0)); }
-    for (const e of m.ess) for (const c of ESS[e.key].cards) for (let i = 0; i < c[3]; i++) deck.push(card(c, m, e.lv));
+    for (const e of m.ess) for (const c of ESS[e.key].cards) for (let i = 0; i < c[3]; i++) { const k = card(c, m, e.lv); k.c = X.cardCost(m, c); deck.push(k); }
   }
   return deck;
 }
@@ -76,6 +77,7 @@ function extraMod(B, c) {
   let m = 0; const o = c.owner;
   if (c.t === 'A' && o.tr.firstAtk && !B.attacked.has(o)) m += o.tr.firstAtk * 100;
   if (c.t === 'A' && o.tr.bigHit && c.c >= 40) m += o.tr.bigHit * 100;
+  m += X.cardMod(B, c);
   return m;
 }
 function baseDmg(c, t) {
@@ -113,6 +115,7 @@ function evalCard(B, c, t, need) {
   if (f.sh) for (const x of tl) {
     let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c);
     if (x !== o && o.tr.supportOther) amt *= 1 + o.tr.supportOther;
+    amt *= X.shMod(B, c, x);
     if (x.st.decay) amt *= 0.7;
     const unc = Math.max(0, need.get(x) - x.shield);
     const cov = Math.min(amt, unc);
@@ -157,7 +160,8 @@ function play(B, c, t) {
   if (o.st.frac) lose(B, o, Math.floor(o.maxhp * 0.01), null);
   if (!o.alive) return;
   if (f.sac) lose(B, o, Math.floor(o.maxhp * f.sac), null);
-  const tl = tgtList(B, c, t); const em = extraMod(B, c);
+  const tl = tgtList(B, c, t); const em = extraMod(B, c); const cost = c.c;
+  const info = { tl, dmg: new Map(), healed: [], cost };
   B.curKillAp = f.killAp || 0;
   if (f.boneBlast) o.minion--;
   if (f.d || f.shieldDmg) {
@@ -167,7 +171,7 @@ function play(B, c, t) {
       const hits = (f.d && f.d[2]) || 1;
       for (let i = 0; i < hits; i++) {
         const base = f.shieldDmg ? Math.min(o.shield, o.def * f.shieldDmg) : baseDmg(c, x);
-        const l = hit(B, o, x, base, f.shieldDmg ? 'phys' : f.d[0], { single: tl.length === 1, extra: em });
+        const l = hit(B, o, x, base, f.shieldDmg ? 'phys' : f.d[0], { single: tl.length === 1, extra: em }); if (l > 0) info.dmg.set(x, (info.dmg.get(x) || 0) + l);
         if (f.ls) { if (c.n === '생명 흡수') { const lo = pl(B).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; heal(B, lo, l * f.ls); } else heal(B, o, l * f.ls); }
       }
     }
@@ -178,11 +182,12 @@ function play(B, c, t) {
   if (f.sh) for (const x of tl) {
     let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c);
     if (x !== o && o.tr.supportOther) amt *= 1 + o.tr.supportOther;
+    amt *= X.shMod(B, c, x);
     gainShield(B, x, amt);
     if (x !== o && o.tr.shareShield) gainShield(B, o, amt * 0.5);
   }
   if (f.lostShield) gainShield(B, o, (o.maxhp - o.hp) * f.lostShield);
-  if (f.heal) for (const x of tl) heal(B, x, (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1));
+  if (f.heal) for (const x of tl) info.healed.push([x, heal(B, x, (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1))]);
   if (f.sst) addSt(B, o, f.sst[0], f.sst[1], o);
   if (f.sst2) addSt(B, o, f.sst2[0], f.sst2[1], o);
   if (f.cleanse1) for (const x of (tl.length ? tl : [o])) { const ks = Object.keys(x.st).filter(k => DEBUFF.has(k)); if (ks.length) delete x.st[ks.sort((a, b) => x.st[b] - x.st[a])[0]]; }
@@ -201,6 +206,7 @@ function play(B, c, t) {
   if (f.apFill) B.ap = B.apMax;
   if (f.lockOwner) B.locked.add(o);
   if (f.once) B.exile.push(c); else B.disc.push(c);
+  X.afterPlay(B, c, info);
   B.stat.cards++;
 }
 
@@ -236,17 +242,19 @@ function fight(party, enemyKeys, rng, opt) {
   const B = { rng, p: party, e: enemyKeys.map(k => makeEnemy(k, (opt.hpMap && opt.hpMap[k]) || opt.hpMul)), ap: R.apStart, apMax: opt.apMax || R.apMax,
     hand: [], disc: [], exile: [], deck: [], fallen: [], stat: { dealt: 0, taken: 0, healed: 0, deaths: 0, cards: 0, turns: 0, waste: 0, apLeft: 0, shieldGot: 0 },
     bell: { count: 0, thr: 4, stop: 30, phase: 1, dealt: 0 }, dig: { phase: 1, grave: null }, bride: { phase: 1, calls: 1, last: null },
-    attacked: new Set(), locked: new Set(), killsThisTurn: 0, curKillAp: 0, tAtk: 0, tCost: 0 };
+    attacked: new Set(), locked: new Set(), killsThisTurn: 0, curKillAp: 0, tAtk: 0, tCost: 0, rel: opt.relics || new Set(), trig: opt.trig };
   if (opt.bridePrep) {}
   for (const p of pl(B)) { p.shield = 0; p.st = {}; p.fresh = new Set(); p.minion = 0; p.viol = 0; }
-  const bride = B.e.find(u => u.d.boss === 'bride'); if (bride) bride.st.veil = 3;
+  const bo = opt.bossOpt || {};
+  const bride = B.e.find(u => u.d.boss === 'bride'); if (bride) { bride.st.veil = bo.veil !== undefined ? bo.veil : 3; if (bo.noVow) B.bride.noVow = bo.noVow; }
+  if (bo.bell) B.bell.count = bo.bell;
   B.deck = shuffle(B, buildDeck(pl(B)));
-  let extraDraw = pl(B).some(p => p.tr.startDraw) ? 1 : 0;
+  let extraDraw = (pl(B).some(p => p.tr.startDraw) ? 1 : 0) + X.start(B);
   for (let turn = 1; turn <= 40; turn++) {
     B.stat.turns = turn;
     // 아군 턴 시작
     B.phase = 'p'; B.bell.dealt = 0; B.attacked.clear(); B.locked.clear(); B.tAtk = 0; B.tCost = 0; B.killsThisTurn = 0;
-    for (const p of pl(B)) p.shield = p.tr.keepShield ? Math.floor(p.shield * p.tr.keepShield) : 0;
+    for (const p of pl(B)) p.shield = X.keepShield(B, p);
     for (const p of pl(B)) dots(B, p);
     if (!pl(B).length) break;
     const exh = pl(B).some(p => p.st.exh);
@@ -255,10 +263,12 @@ function fight(party, enemyKeys, rng, opt) {
     if (B.frustrate) { B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
     for (const u of en(B)) u.dodged = false;
     B2.pStart(B);
+    extraDraw += X.turnStart(B);
     draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0;
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
-    if (bride && bride.alive && B.bride.phase < 3) {
+    if (B.bride.noVow > 0) B.bride.noVow--;
+    else if (bride && bride.alive && B.bride.phase < 3) {
       const all = ['silence', 'peace', 'temper'].filter(v => v !== B.bride.last);
       const n = B.bride.phase === 2 ? 2 : 1;
       for (let i = 0; i < n; i++) { const v = all.splice(Math.floor(rng() * all.length), 1)[0]; B.vows.push(v); }
@@ -269,7 +279,7 @@ function fight(party, enemyKeys, rng, opt) {
     if (!en(B).length) return done(B, true);
     // 아군 턴 끝
     B2.pEnd(B); if (!pl(B).length) return done(B, false);
-    B.disc.push(...B.hand); B.hand = [];
+    { const keep = X.pEnd(B) || []; B.disc.push(...B.hand.filter(c => !keep.includes(c))); B.hand = keep; }
     for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.4, 'phys'); }
     for (const p of pl(B)) tick(p);
     if (B.e.some(u => u.alive && u.d.boss === 'bell') && B.bell.dealt >= B.bell.stop) {

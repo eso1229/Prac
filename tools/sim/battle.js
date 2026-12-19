@@ -2,6 +2,7 @@
 'use strict';
 const { R, E, ESS } = require('./data');
 const B2 = require('./boss2');
+const X = require('./extra');
 
 const DEBUFF = new Set(['duel', 'weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried']);
 const LONGER = new Set(['taunt', 'stun', 'buried', 'oil', 'duel']);
@@ -27,6 +28,7 @@ const en = B => B.e.filter(u => u.alive);
 function addSt(B, u, name, val, src) {
   if (!u.alive || val <= 0) return;
   if (DEBUFF.has(name) && u.st.ward) return;
+  val = X.stIn(B, u, name, val, src); if (val <= 0) return;
   if (u.side === 'e' && ['exh', 'frac', 'buried'].includes(name)) return;
   if (src && src.tr && src.tr.curseTurns && (name === 'weak' || name === 'decay')) val += src.tr.curseTurns;
   if (src && src.tr && src.tr.poisonUp && name === 'poison') val += src.tr.poisonUp;
@@ -41,6 +43,7 @@ function addSt(B, u, name, val, src) {
   else u.st[name] = cur + val;
   if (name === 'burn' && src && src.tr && src.tr.burnBonus) u.st.burnB = Math.max(u.st.burnB || 0, src.tr.burnBonus);
   u.fresh.add(name);
+  X.stAfter(B, u, name);
 }
 
 function tick(u) {
@@ -87,6 +90,7 @@ function dmgMod(B, src, tgt, type, extra) {
     }
   }
   m += B2.mod(B, src, tgt);
+  m += X.mod(B, src, tgt, type);
   if (tgt.st.brand) m += 25;
   if (type === 'mag' && tgt.st.res) m += 6 * tgt.st.res;
   if (tgt.st.veil) m -= 10 * tgt.st.veil;
@@ -112,6 +116,7 @@ function lose(B, u, n, src) {
 function hit(B, src, tgt, base, type, o) {
   o = o || {};
   if (!tgt.alive) return 0;
+  B.curAll = !o.single;
   let n = o.raw ? base : calc(B, src, tgt, base, type, o.extra);
   if (tgt.side === 'e') {
     if (o.single && tgt.d.dodge && !tgt.dodged) { tgt.dodged = true; n = Math.floor(n / 2); }
@@ -125,7 +130,8 @@ function hit(B, src, tgt, base, type, o) {
   if (o.single && tgt.side === 'p' && tgt.minion > 0 && !o.trueDmg) {
     const block = Math.min(n, Math.floor(tgt.mag * 1.5)); n -= block; tgt.minion--; if (tgt.tr.minionDraw) draw(B, 1);
   }
-  if (!o.trueDmg) { const s = Math.min(tgt.shield, n); tgt.shield -= s; n -= s; }
+  const hadShield = tgt.shield > 0;
+  if (!o.trueDmg) { const pc = X.beforeShield(B, src, tgt, n, o); const s = Math.min(tgt.shield, n - pc); tgt.shield -= s; n -= s; }
   if (tgt.side === 'e' && tgt.d.lich && en(B).some(x => x.key === 'reliq')) n = Math.min(n, tgt.hp - 1);
   const lost = lose(B, tgt, n, src);
   if (tgt.side === 'e' && tgt.d.boss === 'bell' && B.phase === 'p') B.bell.dealt += lost;
@@ -133,14 +139,16 @@ function hit(B, src, tgt, base, type, o) {
     const x2 = tgt.tr && tgt.tr.counterX2 && tgt.shield > 0 ? 2 : 1;
     hit(B, tgt, src, tgt.atk * 0.5 * x2, 'phys', { noCounter: true });
   }
+  if (!o.noCounter) X.afterHit(B, src, tgt, o, hadShield);
   return lost;
 }
 
 function gainShield(B, u, n) { if (!u.alive || (u.d && u.d.noShield)) return; if (u.st.decay) n = Math.floor(n * 0.7); u.shield += Math.floor(n); }
-function heal(B, u, n) { if (!u.alive) return 0; const h = Math.min(Math.floor(n), u.maxhp - u.hp); u.hp += h; if (u.side === 'p') B.stat.healed += h; return h; }
+function heal(B, u, n) { if (!u.alive) return 0; if (u.side === 'p') n = X.healIn(B, u, n); const h = Math.min(Math.floor(n), u.maxhp - u.hp); u.hp += h; if (u.side === 'p') { B.stat.healed += h; X.healAfter(B, u, Math.floor(n), h); } return h; }
 
 function die(B, u, src) {
   if (u.d && u.d.undying && !u.usedUndying) { u.usedUndying = true; u.hp = 1; u.shield += u.def * 2; return; }
+  if (u.side === 'p' && X.playerSave(B, u)) return;
   u.alive = false; u.hp = 0; u.shield = 0;
   if (u.side === 'e') {
     B.fallen.push(u);
@@ -157,12 +165,13 @@ function die(B, u, src) {
     const gone = c => c.owner === u;
     B.hand = B.hand.filter(c => !gone(c)); B.deck = B.deck.filter(c => !gone(c)); B.disc = B.disc.filter(c => !gone(c));
   }
+  X.onDeath(B, u, src);
 }
 
 function draw(B, n) {
   for (let i = 0; i < n; i++) {
     if (B.hand.length >= R.handMax) return;
-    if (!B.deck.length) { B.deck = shuffle(B, B.disc); B.disc = []; if (!B.deck.length) return; }
+    if (!B.deck.length) { B.deck = shuffle(B, B.disc); B.disc = []; if (!B.deck.length) return; X.onReshuffle(B); }
     B.hand.push(B.deck.pop());
   }
 }
@@ -451,3 +460,4 @@ function openCoffin(B, c) {
 
 module.exports = { pl, en, addSt, tick, positions, inPos, swapNeighbor, calc, hit, lose, gainShield, heal, die, draw, shuffle,
   singleTarget, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, pickW, DEBUFF, enemySpace };
+X.init(module.exports);
