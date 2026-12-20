@@ -127,7 +127,15 @@ function mod(B, src, tgt, type) {
     if (has(src, 'ashVeil') && (src.st.veil || 0) >= 3) m += 15;
     if (has(src, 'sentence') && type === 'mag') m += Math.min(30, 3 * (B.exiledP || 0));
     if (src.tr) {
-      if (src.tr.vsNoShield && tgt.shield <= 0) m += src.tr.vsNoShield;
+      const t = src.tr;
+      if (t.backAtk && H.pl(B).indexOf(src) >= 2) m += t.backAtk;
+      if (t.vsFrozen && (tgt.st.freeze || 0) >= 4) m += t.vsFrozen;
+      if (t.vsStun && tgt.st.stun) m += t.vsStun;
+      if (t.vsFull && tgt.hp >= tgt.maxhp) m += t.vsFull;
+      if (t.perDeb) m += t.perDeb * Object.keys(tgt.st).filter(k => H.DEBUFF.has(k)).length;
+      if (t.oneOnOne && src.duelT === tgt) m += t.oneOnOne * (src.duelN || 0);
+      if (src.condense && type === 'mag') m += src.condense;
+      if (t.vsNoShield && tgt.shield <= 0) m += t.vsNoShield;
       if (src.tr.verdictE) m += src.tr.verdictE * (B.verdict || 0);
       if (src.tr.grave && tgt === B.grave) m += src.tr.grave;
     }
@@ -144,6 +152,10 @@ function mod(B, src, tgt, type) {
     if (has(tgt, 'lowGuard') && tgt.hp <= tgt.maxhp * 0.5) m -= 10;
     if (has(tgt, 'alone') && H.pl(B).length === 1) m -= 20;
     if (has(tgt, 'braced') && tgt.st.counter) m -= 10;
+    if (tgt.tr && tgt.tr.tauntDR && tgt.st.taunt) m -= tgt.tr.tauntDR;
+    if (tgt.tr && tgt.tr.regenDR && tgt.st.regen) m -= tgt.tr.regenDR;
+    if (tgt.smoke && !B.curAll) m -= 50;
+    if (src && src.side === 'e' && Object.keys(src.st).filter(k => H.DEBUFF.has(k)).length >= 2) { const w = Math.max(0, ...H.pl(B).map(p => p.tr.weakAura || 0)); m -= w; }
     if (src && src.side === 'e') {
       if (has(tgt, 'bellEar') && type === 'mag') m -= 10;
       if (has(tgt, 'allGuard') && B.curAll) m -= 25;
@@ -174,6 +186,7 @@ function shMod(B, c, x) {
 
 // ───── 상태 이상 ─────
 function stIn(B, u, name, val, src) {
+  if (u.side === 'p' && name === 'exh' && H.pl(B).some(p => p.tr.porter)) { val -= 1; if (val <= 0) trig(B, 'porter'); }
   if (u.side === 'p' && has(u, 'noFrac') && (name === 'frac' || name === 'exh')) { trig(B, 'noFrac'); return 0; }
   if (u.side === 'p' && name === 'counter' && has(u, 'retort') && lv(u, 'cOath') >= 3) val += 1;
   if (u.side === 'p' && has(u, 'mudBoots') && (name === 'stun' || name === 'buried')) val -= 1;
@@ -214,6 +227,8 @@ function healAfter(B, u, n, h) {
 
 // ───── 죽음 ─────
 function playerSave(B, u) {
+  const sv = H.pl(B).find(p => p !== u && p.tr.redeem && (p.redeemN || 0) < 2 && p.hp > Math.floor(p.maxhp * p.tr.redeem));
+  if (sv) { sv.redeemN = (sv.redeemN || 0) + 1; sv.hp -= Math.floor(sv.maxhp * sv.tr.redeem); u.hp = 1; trig(B, 'redeem'); return true; }
   if (u.essUndying) { u.essUndying = false; u.hp = 1; trig(B, 'essUndying'); return true; }
   if (has(u, 'undying') && !u.usedUndyingGear) { u.usedUndyingGear = true; u.hp = 1; u.shield += Math.floor(u.def * 1.5); trig(B, 'undying'); return true; }
   return false;
@@ -242,6 +257,7 @@ function start(B) {
   let hand = 0;
   for (const p of H.pl(B)) {
     p.toll = 0; p.faceNext = null; p.usedUndyingGear = false; p.tollE = 0; p.essUndying = false;
+    p.redeemN = 0; p.regenK = 0; p.duelT = null; p.duelN = 0;
     p.brokenNext = false; p.painNext = false; p.still = 0; p.dawnUsed = false; p.sproutN = 0;
     if (has(p, 'sharpen')) H.addSt(B, p, 'enrage', 1, p);
     if (R_(B, 'shroud')) H.addSt(B, p, 'ward', 1, p);
@@ -305,11 +321,15 @@ function pEnd(B) {
   }
   for (const p of ps) if (has(p, 'threeVows') && p.cardTypes && p.cardTypes.size >= 3) { p.vowHand = true; trig(B, 'threeVows'); }
   for (const p of ps) if (has(p, 'ceaseless') && p.dealtTurn >= 40) { B.reserve = (B.reserve || 0) + 10; trig(B, 'ceaseless'); }
-  if (!R_(B, 'archive')) return null;
+  B.keptLast = 0;
+  // 기록관: 손패 1장(+책갈피)을 보존한다. 임시 카드도 된다
+  const keepA = ps.some(p => p.tr.keep) ? 1 + (B.keepAdd || 0) : 0;
+  if (!R_(B, 'archive') && !keepA) return null;
   // 봉인된 기록함: 턴 끝에 손패를 3장까지 남기고(죄목 제외, 비싼 카드부터), 다음 턴에 평소대로 5장을 더 뽑는다. ARCHIVE_KEEP=0 은 옛 규칙(모두 남김)
-  const K = process.env.ARCHIVE_KEEP !== undefined ? +process.env.ARCHIVE_KEEP : 3;
-  if (!K) return B.hand.slice();
-  const keep = B.hand.filter(c => !c.fx.sin).sort((a, b) => b.c - a.c).slice(0, K); B.keptN = keep.length; if (keep.length) trig(B, 'archive');
+  const K = (R_(B, 'archive') ? (process.env.ARCHIVE_KEEP !== undefined ? +process.env.ARCHIVE_KEEP : 3) : 0) + keepA;
+  if (R_(B, 'archive') && K === keepA) return B.hand.slice();
+  const keep = B.hand.filter(c => !c.fx.sin).sort((a, b) => b.c - a.c).slice(0, K); B.keptN = keep.length; if (keep.length) trig(B, R_(B, 'archive') ? 'archive' : 'keep');
+  B.keptLast = keep.length;
   return keep;
 }
 

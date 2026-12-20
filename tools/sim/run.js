@@ -19,7 +19,7 @@ function gainEss(S, key) {
   for (const m of alive) { const e = m.ess.find(x => x.key === key); if (e) { if (e.lv < 3) e.lv++; S.log.merge++; return; } }
   const m = alive.filter(x => x.ess.length < 8).sort((a, b) => a.ess.length - b.ess.length)[0]; if (!m) return;
   m.ess.push({ key, lv: 0 });
-  const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; }
+  const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; } if (t.hpPct) { const v = Math.floor(m.maxhp * t.hpPct); m.maxhp += v; m.hp += v; m.hpPctV = v; }
   retrait(m); S.log.ess++;
 }
 // ───── 장비 (파티 보유, 대원당 4칸) ─────
@@ -92,6 +92,7 @@ function battle(S, kind, forced) {
   L.waste += r.waste; L.apLeft += r.apLeft; L.cards += r.cards; L.dealt += r.dealt; L.taken += r.taken; L.n++; L.win += r.win ? 1 : 0; L.turns += r.turns; L.lost += hp0 - hp1; L.deaths += r.deaths; L.timeout += r.timeout ? 1 : 0;
   const ck = keys.join('+'); const C = S.log.combos[ck] || (S.log.combos[ck] = { n: 0, lost: 0, turns: 0, deaths: 0 });
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
+  S.gold += r.gold || 0;
   if (!r.win) return false;
   if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); if (S.rng() < R.dropBoss && ESS_BY_BOSS[S.boss]) gainEss(S, ESS_BY_BOSS[S.boss]); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;

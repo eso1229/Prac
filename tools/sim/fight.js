@@ -6,7 +6,7 @@ const B2 = require('./boss2');
 const X = require('./extra');
 const { pl, en, addSt, tick, inPos, calc, hit, lose, gainShield, heal, draw, shuffle, chooseIntent, estimate, act, bossPhase, openCoffin, makeEnemy, DEBUFF } = S;
 
-let CB = null; // 지금 진행 중인 전투 (baseDmg 가 칸·아군 수를 볼 때 쓴다)
+let CB = null; const PLAYS = process.env.SIM_PLAYS ? {} : null; // 카드별 사용 횟수 (점검용) // 지금 진행 중인 전투 (baseDmg 가 칸·아군 수를 볼 때 쓴다)
 const BASE_A = ['기본 공격', 'A', 10, 0, 'e12', { d: ['phys', 1.0] }];
 const BASE_D = ['기본 방어', 'D', 10, 0, 'ally', { sh: ['def', 1.0] }];
 
@@ -22,6 +22,20 @@ function buildDeck(party) {
   return deck;
 }
 function card(c, owner, lv) { return { n: c[0], t: c[1], c: c[2], tg: c[4], fx: c[5], owner, lv: lv || 0 }; }
+// 이번에 낼 때의 실제 비용 (명령·기회 포착·흔들기·연금술사 임시 카드)
+function cost(B, c) {
+  if (B.free === c || (c.tmp && c.owner.tr.tmpFree)) return 0;
+  let v = c.c;
+  const ch = B.cheapen && B.cheapen.get(c.owner); if (ch && ch[0] === c.n) v -= ch[1];
+  if (B.nextDisc) v -= B.nextDisc;
+  return Math.max(0, v);
+}
+const POTIONS = [['물약: 활력', 'S', 0, 1, 'ally', { heal: ['mag', 1.2] }], ['물약: 각성', 'S', 0, 1, 'none', { ap: 15 }], ['물약: 촉매', 'S', 0, 1, 'none', { draw: 2 }]];
+function tmpCard(B, c, owner, lv) { if (B.hand.length >= R.handMax) return; const k = card(c, owner, lv); k.tmp = true; B.hand.push(k); }
+const ENEMY_BUFF = ['enrage', 'regen', 'taunt', 'counter', 'ward', 'oil', 'veil'];
+function debuffs(x) { return Object.keys(x.st).filter(k => DEBUFF.has(k)); }
+function healBase(o, f, c) { return (f.heal[0] === 'mhp' ? o.maxhp : f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * (f.heal[0] === 'mhp' ? 1 : coef(c)); }
+function bestOther(B, c, f) { return B.hand.filter(h => h !== c && (!f || f(h))).sort((a, b) => b.c - a.c)[0]; }
 
 function vowOk(B, c) {
   if (!B.vows || !B.vows.length) return true;
@@ -82,6 +96,8 @@ function extraMod(B, c) {
   if (c.t === 'A' && o.tr.firstAtk && !B.attacked.has(o)) m += o.tr.firstAtk * 100;
   if (c.t === 'A' && o.tr.bigHit && c.c >= 40) m += o.tr.bigHit * 100;
   if (c.t === 'A' && o.tr.podium && pl(B)[0] === o) m += o.tr.podium;
+  if (c.t === 'A' && o.tr.firstMag && c.fx.d && c.fx.d[0] === 'mag' && !(B.magAttacked && B.magAttacked.has(o))) m += o.tr.firstMag;
+  if (c.t === 'A' && o.honed) m += o.honed;
   m += X.cardMod(B, c);
   return m;
 }
@@ -100,6 +116,11 @@ function baseDmg(c, t) {
   if (f.veilBonus && o.st.veil) b *= 1 + f.veilBonus;
   if (f.shieldBash) b += o.shield * f.shieldBash;
   if (f.detonate && t && t.st) b += t.st.poison || 0;
+  if (f.discharge && t && t.st) b += o.mag * f.discharge * (t.st.shock || 0);
+  if (f.hpDmg) b += o.maxhp * f.hpDmg;
+  if (f.perKept && CB) b += o.atk * f.perKept * (CB.keptLast || 0);
+  if (f.perCard && CB) b += o.atk * f.perCard * (CB.cardsTurn || 0);
+  if (f.shatter && t && t.st && (t.st.freeze || 0) >= 4) b *= 2;
   return b;
 }
 
@@ -108,6 +129,7 @@ function evalCard(B, c, t, need) {
   const tl = tgtList(B, c, t);
   const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0);
   if (f.boneBlast && !(o.minion > 0)) return -999;
+  if (f.notSelf && t === o) return -999;
   if (f.d || f.shieldDmg) {
     for (const x of tl) {
       let one, hits = (f.d && f.d[2]) || 1;
@@ -128,9 +150,10 @@ function evalCard(B, c, t, need) {
     }
   }
   if (f.sh) for (const x of tl) {
-    let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c);
+    let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c) + (f.shHp ? o.maxhp * f.shHp : 0);
     if (x !== o && o.tr.supportOther) amt *= 1 + o.tr.supportOther;
     amt *= X.shMod(B, c, x);
+    if (c.t === 'D' && o.armored) amt *= 1 + o.armored / 100;
     if (x.st.decay) amt *= 0.7;
     const unc = Math.max(0, need.get(x) - x.shield);
     const cov = Math.min(amt, unc);
@@ -146,18 +169,53 @@ function evalCard(B, c, t, need) {
   if (f.tollAdd) v += 4 * f.tollAdd;
   if (f.moveGrave) v += 3;
   if (f.heal) for (const x of tl) {
-    let amt = (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
+    let amt = healBase(o, f, c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
     v += Math.min(amt, x.maxhp - x.hp) * 0.9;
+    if (o.tr.overflow && amt > x.maxhp - x.hp) { const lo = pl(B).filter(p => p !== x).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (lo) v += Math.min(amt - (x.maxhp - x.hp), lo.maxhp - lo.hp) * 0.7; }
   }
   const stv = (x, k, n, ally) => {
     if (ally) return { oil: 4 * n, veil: 4 * n, enrage: 5 * n, regen: Math.min(n * x.maxhp * 0.05, x.maxhp - x.hp) * 0.8, taunt: 0, counter: 3 * n, ward: 2 * n, burn: -3 * n }[k] || 0;
     const atkN = estimate(B, x).reduce((s, e) => s + e.n, 0);
     return { weak: Math.min(n, 2) * atkN * 0.25 + 2, poison: n * 2.5, burn: n * (x.maxhp * 0.01 + (o.tr.burnBonus || 0)),
-      decay: 3, brand: 5 * n, freeze: 4 * n, res: 2 * n }[k] || 0;
+      decay: 3, brand: 5 * n, res: 2 * n,
+      freeze: 3 * n + ((x.st.freeze || 0) < 4 && (x.st.freeze || 0) + n >= 4 ? atkN * 0.4 : 0) + ((x.st.freeze || 0) + n >= 5 && !x.stunImm ? atkN * 0.9 + x.maxhp * 0.05 : 0),
+      stun: x.stunImm || x.st.stun ? 0 : atkN * 0.9 + 3, shock: 3 * n + ((x.st.shock || 0) + n >= 4 ? 5 : 0) + ((x.st.shock || 0) + n >= 5 && !x.stunImm ? atkN * 1.5 : 0) }[k] || 0;
   };
   if (f.st) for (const x of tl) v += stv(x, f.st[0], f.st[1], x.side === 'p');
   if (f.sst) v += stv(o, f.sst[0], f.sst[1], true) + (f.sst[0] === 'taunt' ? (o.shield + o.hp > 50 ? 6 : -4) : 0);
   if (f.sst2) v += stv(o, f.sst2[0], f.sst2[1], true);
+  if (f.st2) for (const x of tl) v += stv(x, f.st2[0], f.st2[1], x.side === 'p');
+  if (f.sts) for (const x of tl) for (const [k, n] of f.sts) if (!x.st[k]) v += stv(x, k, n, false);
+  if (o.tr.magShock && c.t === 'A' && f.d && f.d[0] === 'mag' && !f.discharge) for (const x of tl) v += stv(x, 'shock', 1, false);
+  if (f.st && f.st[0] === 'shock') {} // 위 stv 로 계산됨
+  if (f.shockX2) for (const x of tl) if (x.st.shock) v += stv(x, 'shock', x.st.shock, false);
+  if (f.retreat) { const bk = pl(B)[pl(B).indexOf(o) + 1]; if (bk && bk.hp / bk.maxhp > o.hp / o.maxhp + 0.2) v += 4; }
+  if (f.pull || f.push) v += o.tr.moveDmg ? o.atk * o.tr.moveDmg : 0;
+  if (f.handDebt) v -= 5 * f.handDebt;
+  if (f.emptyDraw && B.hand.length <= 1) v += 7 * f.emptyDraw;
+  if (f.lowHandDraw && B.hand.length <= 4) v += 7 * f.lowHandDraw;
+  if (f.brew) v += 9;
+  if (f.distill) { const h = bestOther(B, c); v += h ? Math.min(f.distill, Math.floor(h.c / 2), B.apMax - B.ap) * 0.7 - (h.c <= B.ap ? 8 : 2) : -1; }
+  if (f.nextDisc) v += B.hand.some(h => h !== c && h.c >= 10 && cost(B, h) <= B.ap + 10) ? 6 : -1;
+  if (f.freeCard) { const h = bestOther(B, c, h => h.c > 0); v += h ? h.c * 0.7 : -1; }
+  if (f.strip) for (const x of tl) v += ENEMY_BUFF.some(k => x.st[k]) ? 6 + (x.st.enrage ? 6 : 0) : 0;
+  if (f.cleanseAll) for (const x of tl) { const n = debuffs(x).length; v += n ? 5 * n + (x.st.poison || 0) * 2 : 0; }
+  if (f.smoke) v += Math.min(need.get(o) || 0, o.hp) * 0.4;
+  if (f.cheapen) v += B.hand.some(h => h.owner === o && h.n === f.cheapen[0]) ? 5 : 0;
+  if (f.hone) v += (B.hand.filter(h => h.owner === t && h.t === 'A' && h !== c).map(h => baseDmg(h, null)).sort((a, b) => b - a)[0] || 0) * f.hone / 100 * 0.8 + (t !== o && o.tr.smithDraw && !B.smithDrew ? 7 : 0);
+  if (f.armor) v += (B.hand.some(h => h.owner === t && h.t === 'D' && h !== c) ? 6 : 0) + (t !== o && o.tr.smithDraw && !B.smithDrew ? 7 : 0);
+  if (f.spread && t && t.st) { const y = en(B).filter(u => u !== t).sort((a, b) => threat(B, b) - threat(B, a))[0]; v += y ? debuffs(t).reduce((a, k) => a + stv(y, k, t.st[k], false), 0) : -1; }
+  if (f.aim) v += 4;
+  if (f.duelDraw && o.duelT === t && o.duelN > 0) v += 7;
+  if (f.condense) { const h = bestOther(B, c, h => h.owner === o && h.t === 'A' && h.fx.d && h.fx.d[0] === 'mag' && cost(B, h) <= B.ap); v += h ? baseDmg(h, null) * 0.5 * ((h.tg === 'eall') ? en(B).length : 1) - 3 : -1; }
+  if (f.keepAdd) v += 3;
+  if (f.tutor) v += B.deck.length ? 8 : -1;
+  if (f.copy) { const h = bestOther(B, c, h => h.t === 'A' && !h.fx.once); v += h && B.ap - cost(B, c) >= h.c ? h.c + 5 : 2; }
+  if (f.foresee) v += B.deck.length ? 8 : -1;
+  if (f.reroll && t && t.d) v += t.d.boss ? -5 : estimate(B, t).reduce((a, e) => a + e.n * (e.t === 'all' ? pl(B).length : 1), 0) * 0.6;
+  if (f.rewind) v += 6 * Math.min(f.rewind, B.disc.filter(h => !h.fx.once).length);
+  if (f.recall) { const h = (B.playedTurn || []).filter(h => B.disc.includes(h)).sort((a, b) => b.c - a.c)[0]; v += h && B.ap - cost(B, c) >= h.c ? h.c + 4 : -1; }
+  if (f.bear && t && t.st) v += 5 * debuffs(t).length - 2;
   if (f.sin) v += B2.sinValue(B, c);
   if (f.draw) v += 7 * f.draw;
   if (f.ap) v += Math.min(f.ap, B.apMax - B.ap) * 0.7;
@@ -176,15 +234,18 @@ function lambda(B) { return 0.6 * Math.max(0.1, 1 - Math.max(0, B.ap - 30) / 60)
 
 // ───── 카드 사용 ─────
 function play(B, c, t) {
-  const o = c.owner, f = c.fx;
-  B.ap -= c.c; B.tCost += c.c; if (c.t === 'A') B.tAtk++;
+  const o = c.owner, f = c.fx; const pc = cost(B, c);
+  B.ap -= pc; B.tCost += c.c; if (c.t === 'A') B.tAtk++;
+  if (B.free === c) B.free = null; B.nextDisc = 0;
+  B.cardsTurn = (B.cardsTurn || 0) + 1; (B.playedTurn || (B.playedTurn = [])).push(c);
   B.hand.splice(B.hand.indexOf(c), 1);
   if (o.st.frac) lose(B, o, Math.floor(o.maxhp * 0.01), null);
   if (!o.alive) return;
   if (f.sac) lose(B, o, Math.floor(o.maxhp * f.sac), null);
-  const tl = tgtList(B, c, t); const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0); const cost = c.c;
-  const info = { tl, dmg: new Map(), healed: [], cost };
-  B.curKillAp = f.killAp || 0;
+  const tl = tgtList(B, c, t); const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0);
+  const info = { tl, dmg: new Map(), healed: [], cost: pc };
+  B.curKillAp = f.killAp || (f.duelKillAp && o.duelT === t && o.duelN >= 3 ? f.duelKillAp : 0);
+  const duelHad = o.duelT === t && o.duelN > 0;
   if (f.boneBlast) o.minion--;
   if (f.d || f.shieldDmg) {
     for (const x of tl) {
@@ -199,13 +260,60 @@ function play(B, c, t) {
       }
     }
     B.attacked.add(o);
+    const mag = f.d && f.d[0] === 'mag';
+    for (const x of tl) {
+      if (!x.alive) continue;
+      if (o.tr.conductor && x.st.shock && (B.condN || 0) < o.tr.conductor) { B.condN = (B.condN || 0) + 1; addSt(B, x, 'shock', 1, o); }
+      if (f.discharge) delete x.st.shock;
+      else if (o.tr.magShock && mag && c.t === 'A') addSt(B, x, 'shock', o.tr.magShock, o);
+      if (f.shockX2 && x.st.shock) addSt(B, x, 'shock', x.st.shock, o);
+      if (f.clearDebuff) for (const k of debuffs(x)) delete x.st[k];
+    }
+    if ((f.pull || f.push) && tl[0] && tl[0].alive) {
+      const x = tl[0], i0 = en(B).indexOf(x); S.swapNeighbor(B, x, f.pull ? -1 : 1);
+      if (en(B).indexOf(x) !== i0 && o.tr.moveDmg) hit(B, o, x, o.atk * o.tr.moveDmg, 'phys', { noCounter: true });
+    }
+    if (c.t === 'A') {
+      if (mag) (B.magAttacked || (B.magAttacked = new Set())).add(o);
+      if (mag && o.condense) o.condense = 0;
+      o.honed = 0;
+      if (mag && c.c >= 30 && o.tr.aftermath) B.reserve = (B.reserve || 0) + o.tr.aftermath;
+      if (o.tr.oneOnOne && tl.length === 1) { if (o.duelT === tl[0]) o.duelN = Math.min(3, (o.duelN || 0) + 1); else { o.duelT = tl[0]; o.duelN = 1; } }
+    }
   }
   B.curKillAp = 0;
+  if (f.duelDraw && duelHad) draw(B, f.duelDraw);
+  if (f.aim && t && t.side === 'e') { o.duelN = o.duelT === t ? Math.min(3, (o.duelN || 0) + 1) : 1; o.duelT = t; }
+  if (f.st2) for (const x of tl) if (x.alive) addSt(B, x, f.st2[0], f.st2[1], o);
+  if (f.sts) for (const x of tl) if (x.alive) for (const [k, n] of f.sts) addSt(B, x, k, n, o);
+  if (f.strip) for (const x of tl) { const k = ENEMY_BUFF.find(k => x.st[k]); if (k) delete x.st[k]; }
+  if (f.cleanseAll) for (const x of tl) for (const k of debuffs(x)) delete x.st[k];
+  if (f.spread && t && t.side === 'e') { const y = en(B).filter(u => u !== t).sort((a, b) => threat(B, b) - threat(B, a))[0]; if (y) for (const k of debuffs(t)) addSt(B, y, k, t.st[k], o); }
+  if (f.bear && t && t !== o) { const ks = debuffs(t); const moved = ks.map(k => [k, t.st[k]]); for (const k of ks) delete t.st[k]; for (const [k, n] of moved) addSt(B, o, k, n); }
+  if (f.reroll && t && t.alive && !t.d.boss) chooseIntent(B, t);
+  if (f.smoke) o.smoke = true;
+  if (f.condense) { o.condense = f.condense; o.noDef = true; }
+  if (f.hone && t) { t.honed = f.hone; if (t !== o && o.tr.smithDraw && !B.smithDrew) { B.smithDrew = true; draw(B, 1); } }
+  if (f.armor && t) { t.armored = f.armor; if (t !== o && o.tr.smithDraw && !B.smithDrew) { B.smithDrew = true; draw(B, 1); } }
+  if (f.cheapen) (B.cheapen || (B.cheapen = new Map())).set(o, f.cheapen);
+  if (f.nextDisc) B.nextDisc = f.nextDisc;
+  if (f.freeCard) B.free = bestOther(B, c, h => h.c > 0) || null;
+  if (f.retreat) { const bk = pl(B)[pl(B).indexOf(o) + 1]; if (bk && bk.hp / bk.maxhp > o.hp / o.maxhp + 0.2) S.swapNeighbor(B, o, 1); }
+  if (f.handDebt) B.handDebt = (B.handDebt || 0) + f.handDebt;
+  if (f.keepAdd) B.keepAdd = (B.keepAdd || 0) + f.keepAdd;
+  if (f.brew) tmpCard(B, POTIONS[Math.floor(B.rng() * 3)], o, c.lv);
+  if (f.copy) { const h = bestOther(B, c, h => h.t === 'A' && !h.fx.once); if (h) tmpCard(B, [h.n, h.t, h.c, 1, h.tg, h.fx], o, h.lv); }
+  if (f.distill) { const h = bestOther(B, c); if (h) { B.hand.splice(B.hand.indexOf(h), 1); if (h.tmp) {} else B.disc.push(h); B.ap = Math.min(B.apMax, B.ap + Math.min(f.distill, Math.floor(h.c / 2))); } }
+  if (f.tutor && B.deck.length) { const h = B.deck.slice().sort((a, b) => (b.t === 'A') - (a.t === 'A') || b.c - a.c)[0]; B.deck.splice(B.deck.indexOf(h), 1); if (B.hand.length < R.handMax) B.hand.push(h); else B.disc.push(h); }
+  if (f.foresee && B.deck.length) { const top = B.deck.slice(-f.foresee); const h = top.sort((a, b) => b.c - a.c)[0]; B.deck.splice(B.deck.indexOf(h), 1); if (B.hand.length < R.handMax) B.hand.push(h); else B.disc.push(h); }
+  if (f.rewind) for (let i = 0; i < f.rewind; i++) { const h = B.disc.filter(h => !h.fx.once).sort((a, b) => b.c - a.c)[0]; if (!h || B.hand.length >= R.handMax) break; B.disc.splice(B.disc.indexOf(h), 1); B.hand.push(h); }
+  if (f.recall) { const h = B.playedTurn.filter(h => h !== c && B.disc.includes(h)).sort((a, b) => b.c - a.c)[0]; if (h && B.hand.length < R.handMax) { B.disc.splice(B.disc.indexOf(h), 1); B.hand.push(h); } }
   if (f.st) for (const x of tl) if (x.alive) addSt(B, x, f.st[0], f.st[1], o);
   if (f.sh) for (const x of tl) {
-    let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c);
+    let amt = (f.sh[0] === 'def' ? o.def : o.mag) * f.sh[1] * coef(c) + (f.shHp ? o.maxhp * f.shHp : 0);
     if (x !== o && o.tr.supportOther) amt *= 1 + o.tr.supportOther;
     amt *= X.shMod(B, c, x);
+    if (c.t === 'D' && o.armored) amt *= 1 + o.armored / 100;
     gainShield(B, x, amt);
     if (x !== o && o.tr.shareShield) gainShield(B, o, amt * 0.5);
   }
@@ -221,7 +329,12 @@ function play(B, c, t) {
   if (f.moveGrave) B.grave = en(B).slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || B.grave;
   if (c.tg === 'eall' && o.tr.allDraw && !(B.cnt && B.cnt.allDraw)) { B.cnt = B.cnt || {}; B.cnt.allDraw = 1; draw(B, 1); }
   if (f.exileDraw) { const h = B.hand.filter(x => x !== c).sort((a, b) => (b.fx.sin ? 1 : 0) - (a.fx.sin ? 1 : 0) || a.c - b.c)[0]; if (h) { B.hand.splice(B.hand.indexOf(h), 1); B.exile.push(h); X.exiled(B); } draw(B, f.exileDraw); }
-  if (f.heal) for (const x of tl) info.healed.push([x, heal(B, x, (f.heal[0] === 'def' ? o.def : o.mag) * f.heal[1] * coef(c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1))]);
+  if (f.heal) for (const x of tl) {
+    const amt = healBase(o, f, c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
+    const h = heal(B, x, amt); info.healed.push([x, h]);
+    if (o.tr.overflow && amt - h >= 1) { const lo = pl(B).filter(p => p !== x).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (lo) info.healed.push([lo, heal(B, lo, amt - h)]); }
+  }
+  if (c.t === 'D') o.armored = 0;
   if (f.sst) addSt(B, o, f.sst[0], f.sst[1], o);
   if (f.sst2) addSt(B, o, f.sst2[0], f.sst2[1], o);
   if (f.cleanse1) for (const x of (tl.length ? tl : [o])) { const ks = Object.keys(x.st).filter(k => DEBUFF.has(k)); if (ks.length) delete x.st[ks.sort((a, b) => x.st[b] - x.st[a])[0]]; }
@@ -234,14 +347,17 @@ function play(B, c, t) {
   if (f.doublePoison && t && t.alive && t.st.poison) t.st.poison *= 2;
   if (f.minion) o.minion = Math.min(3, (o.minion || 0) + 1);
   if (f.draw) draw(B, f.draw);
+  if (f.emptyDraw && !B.hand.length) draw(B, f.emptyDraw);
+  if (f.lowHandDraw && B.hand.length <= 3) draw(B, f.lowHandDraw);
   if (f.discard && B.hand.length) { const w = B.hand.sort((a, b) => a.c - b.c)[0]; B.hand.splice(B.hand.indexOf(w), 1); B.disc.push(w); }
   if (f.ap) B.ap = Math.min(B.apMax, B.ap + f.ap);
   if (f.reserve) B.reserve = (B.reserve || 0) + f.reserve;
   if (f.apFill) B.ap = B.apMax;
   if (f.lockOwner) B.locked.add(o);
-  if (f.once) { B.exile.push(c); X.exiled(B); } else B.disc.push(c);
+  if (c.tmp) {} // 임시 카드: 쓰면 사라진다
+  else if (f.once) { B.exile.push(c); X.exiled(B); } else B.disc.push(c);
   X.afterPlay(B, c, info);
-  B.stat.cards++;
+  B.stat.cards++; if (PLAYS) PLAYS[c.n] = (PLAYS[c.n] || 0) + 1;
 }
 
 function aiTurn(B) {
@@ -256,10 +372,13 @@ function aiTurn(B) {
     if (!en(B).length || !pl(B).length) return;
     const need = incoming(B); const lam = lambda(B);
     let best = null, bv = 0.5;
+    const debt = Math.max(0, ...pl(B).map(p => p.tr.debt || 0)); // 시간 도둑: 빚을 내서 쓴다
     for (const c of B.hand) {
-      if (c.c > B.ap || !c.owner.alive || c.owner.st.buried || B.locked.has(c.owner) || !vowOk(B, c)) continue;
+      const pc = cost(B, c);
+      if (pc > B.ap + debt || B.ap - pc < -debt || !c.owner.alive || c.owner.st.buried || B.locked.has(c.owner) || !vowOk(B, c)) continue;
+      if (c.t === 'D' && c.owner.noDef) continue;
       for (const t of targets(B, c)) {
-        const v = evalCard(B, c, t, need) - c.c * lam;
+        const v = evalCard(B, c, t, need) - pc * lam - (pc > B.ap ? (pc - Math.max(0, B.ap)) * 1.2 + 10 : 0);
         if (v > bv) { bv = v; best = [c, t]; }
       }
     }
@@ -294,10 +413,14 @@ function fight(party, enemyKeys, rng, opt) {
     const exh = pl(B).some(p => p.st.exh);
     const gain = R.apGain + (pl(B).some(p => p.tr.apTurn) ? 10 : 0);
     { const raw = B.ap + (exh ? Math.floor(gain / 2) : gain) + (B.reserve || 0); B.stat.waste += Math.max(0, raw - B.apMax); B.stat.apLeft += B.ap; B.ap = Math.min(B.apMax, raw); } B.reserve = 0;
-    if (B.frustrate) { B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
+    if (B.frustrate) { if (!pl(B).some(p => p.tr.porter)) B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
     for (const u of en(B)) u.dodged = false;
+    B.magAttacked = new Set(); B.cardsTurn = 0; B.playedTurn = []; B.nextDisc = 0; B.free = null; B.cheapen = null; B.smithDrew = false; B.condN = 0; B.keepAdd = 0;
+    for (const p of pl(B)) { p.honed = 0; p.armored = 0; p.condense = 0; p.noDef = false; p.smoke = false; }
+    { const la = Math.max(0, ...pl(B).map(p => p.tr.lowAp || 0)); if (la && B.ap <= 20) B.ap += la; }
     B2.pStart(B);
     extraDraw += X.turnStart(B);
+    extraDraw += Math.max(0, ...pl(B).map(p => p.tr.handPlus || 0)) - (B.handDebt || 0); B.handDebt = 0;
     draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0; X.afterDraw(B);
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
@@ -312,9 +435,11 @@ function fight(party, enemyKeys, rng, opt) {
     aiTurn(B);
     if (!en(B).length) return done(B, true);
     // 아군 턴 끝
+    { const ta = Math.max(0, ...pl(B).map(p => p.tr.apHand || 0)); if (ta) extraDraw += Math.min(2, Math.floor(Math.max(0, B.ap) / ta)); }
+    if (B.ap < 0) { const tt = pl(B).find(p => p.tr.debt); if (tt) addSt(B, tt, 'exh', 1); }
     X.preEnd(B);
     B2.pEnd(B); if (!pl(B).length) return done(B, false);
-    { const keep = X.pEnd(B) || []; B.disc.push(...B.hand.filter(c => !keep.includes(c))); B.hand = keep; }
+    { const keep = X.pEnd(B) || []; B.disc.push(...B.hand.filter(c => !keep.includes(c) && !c.tmp)); B.hand = keep; }
     for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.4, 'phys'); }
     for (const p of pl(B)) tick(p);
     if (B.e.some(u => u.alive && u.d.boss === 'bell') && B.bell.dealt >= B.bell.stop) {
@@ -350,11 +475,11 @@ function dots(B, u) {
   const k = u.side === 'p' ? X.dotMul(u) : 1;
   if (u.st.burn) lose(B, u, Math.floor((Math.floor(u.maxhp * 0.01) + (u.st.burnB || 0)) * k), null);
   if (u.st.poison) lose(B, u, Math.floor(u.st.poison * k), null);
-  if (u.st.regen && u.alive) heal(B, u, Math.floor(u.maxhp * 0.05));
+  if (u.st.regen && u.alive) heal(B, u, Math.floor(u.maxhp * (u.regenK || 0.05)));
 }
 function done(B, win, timeout) {
   for (const p of B.p) { p.shield = 0; p.st = {}; p.minion = 0; }
   return { win, timeout: !!timeout, ...B.stat };
 }
 
-module.exports = { fight, buildDeck };
+module.exports = { fight, buildDeck, PLAYS };

@@ -30,7 +30,7 @@ function gearUp(S) {
 }
 function loseEss(S) { // 무작위 정수 1개를 잃는다 (신전 제거와 같다). 잃은 등급을 돌려준다
   const l = allEss(S); if (!l.length) return -1; const [m, e] = pick(S, l);
-  m.ess.splice(m.ess.indexOf(e), 1); const t = ESS[e.key].trait; if (t.hp) { m.maxhp -= t.hp; m.hp = Math.max(1, Math.min(m.hp, m.maxhp)); }
+  m.ess.splice(m.ess.indexOf(e), 1); const t = ESS[e.key].trait; if (t.hp || t.hpPct) { m.maxhp -= t.hp || m.hpPctV || 0; m.hp = Math.max(1, Math.min(m.hp, m.maxhp)); }
   retrait(m); return ESS[e.key].g;
 }
 function curses(m) { return m.marks.filter(x => CURSES.has(x.k)); }
