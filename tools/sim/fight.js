@@ -14,7 +14,7 @@ function buildDeck(party) {
   const deck = [];
   for (const m of party) {
     if (!m.alive) continue;
-    const nb = Math.max(0, R.baseAtk - m.ess.length);
+    const nb = Math.max(0, R.baseAtk - R.basePer * m.ess.length);
     for (let i = 0; i < nb; i++) { deck.push(card(BASE_A, m, 0)); deck.push(card(BASE_D, m, 0)); }
     for (const e of m.ess) for (const c of ESS[e.key].cards) for (let i = 0; i < c[3]; i++) { const k = card(c, m, e.lv); k.c = X.cardCost(m, c); deck.push(k); }
     for (const it of Object.values(m.gear || {})) if (it.card) for (let i = 0; i < it.card[3]; i++) deck.push(card(it.card, m, 0));
@@ -363,10 +363,10 @@ function play(B, c, t) {
 function aiTurn(B) {
   // 묘혈꾼: 매장 칸에 체력이 많은 대원을 둔다
   const dg = en(B).find(u => u.d.boss === 'digger');
-  if (dg && B.dig.grave !== null && B.ap >= R.moveCost) {
+  if (dg && B.dig.grave !== null && B.ap >= R.pitPull) { // 묘혈꾼 전투 전용: 구덩이에서 끌어내기 (턴당 1번)
     const ps = pl(B), s = B.dig.grave, t = ps[s];
     const nb = [ps[s - 1], ps[s + 1]].filter(Boolean).sort((a, b) => b.hp - a.hp)[0];
-    if (t && nb && nb.hp > t.hp + 15 && !nb.st.buried && !t.st.buried) { S.swapNeighbor(B, t, ps.indexOf(nb) - s); B.ap -= R.moveCost; }
+    if (t && nb && nb.hp > t.hp + 15 && !nb.st.buried && !t.st.buried) { S.swapNeighbor(B, t, ps.indexOf(nb) - s); B.ap -= R.pitPull; }
   }
   for (let guard = 0; guard < 30; guard++) {
     if (!en(B).length || !pl(B).length) return;

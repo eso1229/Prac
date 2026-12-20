@@ -36,7 +36,7 @@ const GEAR = {
   bHood: { n: '종지기의 두건', slot: 'head', g: 2, s: { mag: 5, def: 2 }, fx: ['echo', 'bellEar'] },
   bMace: { n: '종추 철퇴', slot: 'wpn', g: 3, s: { atk: 9, hp: 30 }, fx: ['toll', 'ceaseless'] },
   bMail: { n: '종탑의 사슬옷', slot: 'body', g: 2, s: { hp: 60, def: 3 }, fx: ['allGuard'] },
-  dShovel: { n: '묘혈꾼의 삽', slot: 'wpn', g: 3, s: { atk: 9, hp: 30 }, fx: ['buryStun'] },
+  dShovel: { n: '묘혈꾼의 삽', slot: 'wpn', g: 3, s: { atk: 9, hp: 30 }, fx: ['buryStun', 'digOut'] },
   dBoots: { n: '흙투성이 장화', slot: 'legs', g: 2, s: { hp: 50, atk: 3 }, fx: ['mudBoots'] },
   rVeil: { n: '재의 면사포', slot: 'head', g: 3, s: { mag: 6, def: 4 }, fx: ['ashVeil'] },
   rDress: { n: '빛바랜 혼례복', slot: 'body', g: 2, s: { hp: 60, mag: 2 }, fx: ['threeVows', 'guestBless'] },
@@ -104,7 +104,7 @@ const COMMON_GEAR = {
   cOath: { n: '맹세한 자의 장화', slot: 'legs', g: 3, s: { hp: 60, atk: 5 }, fx: ['retort', 'braced'] },
 };
 // 시뮬레이터에 해당 카드·행동이 없어 발동하지 않는 효과 (보고용)
-const NO_TRIGGER = { relic: ['shackle', 'staff', 'frostBell'], gear: ['pullWeak', 'hooves', 'arc'] };
+const NO_TRIGGER = { relic: ['shackle', 'frostBell'], gear: ['pullWeak', 'hooves', 'arc'] };
 
 // ───── 공통 도우미 ─────
 const has = (u, k) => !!(u && u.fx && u.fx.has(k));
@@ -263,6 +263,7 @@ function start(B) {
     if (R_(B, 'shroud')) H.addSt(B, p, 'ward', 1, p);
     if (has(p, 'guestBless')) H.addSt(B, p, 'regen', 2, p);
     if (has(p, 'ashVeil')) p.st.veil = 1;
+    if (has(p, 'digOut')) for (const e of H.en(B).slice(0, lv(p, 'dShovel') >= 3 ? 2 : 1)) { if (e.d.boss) H.addSt(B, e, 'weak', 2, p); else H.addSt(B, e, 'stun', 1, p); trig(B, 'digOut'); } // 흙 파기: 맨 앞 적 기절 1턴 (보스는 약화 2턴)
     if (mark(p, 'company')) H.gainShield(B, p, p.def * 1.5);
     if (mark(p, 'plague')) H.addSt(B, p, 'poison', Math.floor(p.maxhp * 0.03));
     if (mark(p, 'clear')) hand++;
