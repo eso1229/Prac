@@ -14,14 +14,62 @@ function member(name) {
     alive: true, ess: [], tr: {}, eq: 0, minion: 0, gear: {}, fx: new Set(), gearLv: {}, marks: [] };
 }
 function retrait(m) { m.tr = {}; for (const e of m.ess) Object.assign(m.tr, ESS[e.key].trait); }
-function gainEss(S, key) {
-  const alive = S.party.filter(m => m.alive);
-  for (const m of alive) { const e = m.ess.find(x => x.key === key); if (e) { if (e.lv < 3) e.lv++; S.log.merge++; return; } }
-  const m = alive.filter(x => x.ess.length < R.slots).sort((a, b) => a.ess.length - b.ess.length)[0];
-  if (!m) { S.essInv = S.essInv || []; if (S.essInv.length < R.essInvMax) S.essInv.push(key); S.log.full = (S.log.full || 0) + 1; return; } // 슬롯이 가득: 보유 칸으로
+// ───── 정수 (슬롯 4, 보유 칸 20, 몬스터 정수는 합치지 않고 다른 대원에게) ─────
+const MON_ESS = new Set([...Object.values(ESS_BY_MONSTER), ...Object.values(ESS_BY_BOSS)]);
+const GV = [1.0, 1.5, 2.1, 2.8]; // AI가 보는 등급별 가치
+const eVal = e => GV[ESS[e.key].g] * (1 + 0.15 * (e.lv || 0));
+function weakest(S) { let w = null; for (const m of S.party) if (m.alive) for (const e of m.ess) { const v = eVal(e); if (!w || v < w.v) w = { m, e, v }; } return w; }
+function canGet(S, key) { return !MON_ESS.has(key) || S.party.some(m => m.alive && !m.ess.some(e => e.key === key)); } // 살아 있는 대원이 모두 가지면 후보에서 빠진다
+function equipTo(S, m, key) {
   m.ess.push({ key, lv: 0 });
   const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; } if (t.hpPct) { const v = Math.floor(m.maxhp * t.hpPct); m.maxhp += v; m.hp += v; m.hpPctV = v; }
   retrait(m); S.log.ess++;
+}
+function gainEss(S, key) {
+  const alive = S.party.filter(m => m.alive);
+  if (!MON_ESS.has(key)) { const e = alive.flatMap(m => m.ess).find(x => x.key === key && x.lv < 3); if (e) { e.lv++; S.log.merge++; return; } } // 공용: 합쳐서 강화
+  const m = alive.filter(x => x.ess.length < R.slots && !x.ess.some(e => e.key === key)).sort((a, b) => a.ess.length - b.ess.length)[0];
+  if (!m) { S.essInv = S.essInv || []; if (S.essInv.length < R.essInvMax) S.essInv.push(key); S.log.full = (S.log.full || 0) + 1; return; } // 슬롯이 가득: 보유 칸으로
+  equipTo(S, m, key);
+}
+function removeEss(S, m, e) { // 정수 제거 (신전·방랑 상인·이벤트·유물): 카드도 사라지고 기본 카드가 되살아난다
+  m.ess.splice(m.ess.indexOf(e), 1); const t = ESS[e.key].trait; if (t.hp || t.hpPct) { m.maxhp -= t.hp || m.hpPctV || 0; m.hp = Math.max(1, Math.min(m.hp, m.maxhp)); }
+  retrait(m); S.log.removed = (S.log.removed || 0) + 1;
+}
+function pickEss(S, cands) { // 후보 중 1개 고르기 또는 넘기기 (AI)
+  let best = null, bv = 0; const w = weakest(S);
+  for (const k of cands) {
+    const g = ESS[k].g, mon = MON_ESS.has(k); let v;
+    if (!mon && S.party.some(m => m.alive && m.ess.some(e => e.key === k && e.lv < 3))) v = GV[g] * 0.45; // 합쳐서 강화 (슬롯을 쓰지 않는다)
+    else if (S.party.some(m => m.alive && m.ess.length < R.slots && !m.ess.some(e => e.key === k))) v = GV[g] * (mon ? R.essReward.monVal : 1);
+    else v = (S.essInv || []).length < R.essInvMax && w ? Math.max(0, GV[g] - w.v - 0.3) * 0.5 : 0; // 보유 칸으로 (나중에 제거하고 바꿔 끼울 후보)
+    if (v > bv) { bv = v; best = k; }
+  }
+  if (best) gainEss(S, best); else S.log.skip = (S.log.skip || 0) + 1;
+  return best;
+}
+function tryRemove(S, price) { // 보유 칸에 더 좋은 정수가 있으면 가장 약한 장착 정수를 빼고 바꿔 끼운다. price(등급) 또는 0
+  const inv = S.essInv || []; const w = weakest(S); if (!inv.length || !w) return null;
+  const ok = inv.filter(k => !w.m.ess.some(e => e.key === k && e !== w.e)).sort((a, b) => ESS[b].g - ESS[a].g)[0];
+  if (!ok || GV[ESS[ok].g] < w.v + 0.4) return null;
+  const p = price ? price(ESS[w.e.key].g) : 0; if (S.gold < p + 20 && p > 0) return null; S.gold -= p;
+  removeEss(S, w.m, w.e); inv.splice(inv.indexOf(ok), 1); equipTo(S, w.m, ok); return w.m;
+}
+function fillInv(S) { // 빈 슬롯이 생기면 보유 정수를 장착한다
+  const inv = S.essInv || [];
+  for (const k of [...inv].sort((a, b) => ESS[b].g - ESS[a].g)) { const m = S.party.filter(x => x.alive && x.ess.length < R.slots && !x.ess.some(e => e.key === k))[0]; if (m) { inv.splice(inv.indexOf(k), 1); equipTo(S, m, k); } }
+}
+function commonCands(S, table, c, n) { for (let i = 0; c.length < n && i < 30; i++) { const [k] = commonEss(S, table); if (!c.includes(k)) c.push(k); } return c; }
+function essReward(S, kind, keys, eliteKey) { // 전투 정수 보상: 후보 3개 (essences.md "전투 정수 보상")
+  const RW = R.essReward, c = []; const add = k => { if (k && !c.includes(k) && canGet(S, k)) c.push(k); };
+  const mons = [...new Set(keys.filter(x => ESS_BY_MONSTER[x] && !E[x].elite).map(x => ESS_BY_MONSTER[x]))].filter(k => canGet(S, k));
+  for (let i = mons.length - 1; i > 0; i--) { const j = Math.floor(S.rng() * (i + 1)); [mons[i], mons[j]] = [mons[j], mons[i]]; }
+  const gk = kind === 'boss' ? 'boss' : kind === 'elite' ? 'elite' : 'battle';
+  if (kind === 'boss') { add(ESS_BY_BOSS[S.boss]); const el = Object.keys(COMBOS[S.act === 2 ? 'elite2' : 'elite']).map(k => ESS_BY_MONSTER[k]).filter(k => k && canGet(S, k)); add(el[Math.floor(S.rng() * el.length)]); }
+  else if (kind === 'elite') add(ESS_BY_MONSTER[eliteKey]);
+  else { if (kind === 'first' && S.firstFight || S.rng() < RW.mon1) add(mons[0]); if (S.rng() < RW.mon2) add(mons[1]); }
+  commonCands(S, RW.grade[gk][Math.min(2, S.act)], c, 3);
+  return pickEss(S, c);
 }
 // ───── 장비 (파티 보유, 대원당 4칸) ─────
 const SLOTS = ['wpn', 'head', 'body', 'legs'];
@@ -52,7 +100,7 @@ function gainGear(S, mon) { const l = X.GEAR_BY_MONSTER[mon]; if (!l) return; S.
 function gainRelic(S, table) {
   S.relics = S.relics || new Set(); S.log.relic++;
   let g = pickW(S.rng, table.map((w, i) => [i, w]));
-  for (; g >= 0; g--) { const l = Object.keys(X.RELICS).filter(k => X.RELICS[k].g === g && !S.relics.has(k)); if (l.length) { S.relics.add(l[Math.floor(S.rng() * l.length)]); return; } }
+  for (; g >= 0; g--) { const l = Object.keys(X.RELICS).filter(k => X.RELICS[k].g === g && !S.relics.has(k)); if (l.length) { const k = l[Math.floor(S.rng() * l.length)]; S.relics.add(k); if (k === 'tongs') tryRemove(S, 0); return; } } // 장의사의 집게: 얻을 때 정수 1개 제거
   S.gold += 100;
 }
 // ───── 각인 ─────
@@ -95,13 +143,9 @@ function battle(S, kind, forced) {
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
   S.gold += r.gold || 0;
   if (!r.win) return false;
-  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); if (S.rng() < R.dropBoss && ESS_BY_BOSS[S.boss]) gainEss(S, ESS_BY_BOSS[S.boss]); return true; }
+  if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); essReward(S, kind, keys); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
-  const drop = kind === 'elite' ? R.dropElite : R.dropNormal;
-  if (kind === 'first' && S.firstFight || S.rng() < drop) {
-    const mons = keys.filter(x => ESS_BY_MONSTER[x]); const m = mons[Math.floor(S.rng() * mons.length)];
-    if (m) gainEss(S, ESS_BY_MONSTER[m]);
-  }
+  essReward(S, kind, keys, eliteKey);
   S.firstFight = false;
   if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle) gainEquip(S, pickW(S.rng, R.equipBattleG[Math.min(2, S.act)].map((w, i) => [i, w])));
   if (kind === 'elite') { gainRelic(S, X.RELIC_GRADE.elite); if (S.rng() < R.equipElite) gainGear(S, eliteKey); }
@@ -137,10 +181,11 @@ function room(S, type) {
   S.log.types[type] = (S.log.types[type] || 0) + 1;
   switch (type) {
     case 'battle': case 'elite': return battle(S, type);
-    case 'camp': if (S.food >= R.campFood) { S.food -= R.campFood; for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * R.campHeal)); } return true;
+    case 'camp': if (S.relics && S.relics.has('censer') && avgHp(S) > 0.75 && tryRemove(S, 0)) return true; // 재 묻은 향로: 회복 대신 정수 1개 제거
+      if (S.food >= R.campFood) { S.food -= R.campFood; for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * R.campHeal)); } return true;
     case 'chest': {
       const c = pickW(S.rng, R.chest);
-      if (c === 'essence') gainEss(S, commonEss(S, R.essGrade.chest)[0]);
+      if (c === 'essence') pickEss(S, commonCands(S, R.essGrade.chest, [], 3)); // 정수 상자: 3개 중 1개
       else if (c === 'equip') gainEquip(S, pickW(S.rng, [[0, 50], [1, 32], [2, 14], [3, 4]]));
       else if (c === 'relic') gainRelic(S, X.RELIC_GRADE.chest);
       else for (const m of S.party) if (m.alive) { m.hp -= R.trapDmg; if (m.hp <= 0) { m.alive = false; S.log.deathsOut++; } }
@@ -149,11 +194,12 @@ function room(S, type) {
     case 'shop': {
       const offers = [0, 1, 2].map(() => commonEss(S, R.essGrade.shop)).sort((a, b) => b[1] - a[1]);
       for (const [k, g] of offers) if (S.gold >= R.essPrice[g] + 20) { S.gold -= R.essPrice[g]; gainEss(S, k); S.log.bought++; break; }
+      tryRemove(S, g => R.removeMerchant[g]); // 방랑 상인 정수 제거 (1번)
       const want = Math.max(0, 14 - S.food); const can = Math.min(want, Math.floor(S.gold / R.foodPrice)); S.food += can; S.gold -= can * R.foodPrice;
       return true;
     }
     case 'event': case 'series':
-      if (S.opt.noEvents) { const r = S.rng(); if (r < 0.4) S.gold += 40; else if (r < 0.7) { gainEss(S, commonEss(S, R.essGrade.chest)[0]); for (const m of S.party) if (m.alive) m.hp = Math.max(1, m.hp - 10); } else S.food += 2; return true; }
+      if (S.opt.noEvents) { const r = S.rng(); if (r < 0.4) S.gold += 40; else if (r < 0.7) { pickEss(S, commonCands(S, R.essGrade.chest, [], 3)); for (const m of S.party) if (m.alive) m.hp = Math.max(1, m.hp - 10); } else S.food += 2; return true; }
       EV = EV || require('./events'); return EV.event(S, type === 'series');
   }
   return true;
@@ -222,7 +268,7 @@ function summary(N, seed0, opt) {
   return out.join('\n');
 }
 
-module.exports = { act1, playAct, end, summary, member, gainEss, gainEquip, gainGear, gainRelic, equipItem, upgradeItem, uniqItem, applyItem, refx, ival, addMark, dropMark, CURSES, battle, commonEss, retrait, rng32, pickW, enter };
+module.exports = { MON_ESS, pickEss, tryRemove, fillInv, removeEss, commonCands, canGet, act1, playAct, end, summary, member, gainEss, gainEquip, gainGear, gainRelic, equipItem, upgradeItem, uniqItem, applyItem, refx, ival, addMark, dropMark, CURSES, battle, commonEss, retrait, rng32, pickW, enter };
 if (require.main === module) {
   const N = +process.argv[2] || 1000, seed = +process.argv[3] || 1;
   console.log(summary(N, seed));

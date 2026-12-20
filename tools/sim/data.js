@@ -11,7 +11,10 @@ const R = {
   // 경제
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
   goldBattle: 35, goldElite: 80, goldBoss: 200,
-  dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
+  // 전투 정수 보상 (2026-12-20 개편 2단계): 후보 3개 중 1개 고르기 또는 넘기기. mon1/mon2 = 일반 전투에서 1·2번 자리가 이 전투 몬스터 정수일 확률
+  essReward: { mon1: 0.7, mon2: 0.3, monVal: 1.1,
+    grade: { battle: { 1: [60, 30, 9, 1], 2: [50, 34, 13, 3] }, elite: { 1: [35, 40, 20, 5], 2: [25, 42, 26, 7] }, boss: { 1: [15, 40, 30, 15], 2: [10, 35, 35, 20] } } },
+  removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
   eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.14, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
