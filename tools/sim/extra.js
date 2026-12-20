@@ -1,6 +1,7 @@
 // 유물·고유 장비·각인(축복/저주) 효과. 전투 엔진(battle.js, fight.js)이 반응 지점에서 부른다.
 // 게임 코드가 아니다. 내용은 content/relics.md, equipment-act1.md, equipment-act2.md, events.md 를 옮긴 것.
 'use strict';
+const { R } = require('./data');
 let H = null; // battle.js 도우미 (init 으로 받는다)
 function init(h) { H = h; }
 
@@ -152,7 +153,7 @@ function mod(B, src, tgt, type) {
     if (has(tgt, 'lowGuard') && tgt.hp <= tgt.maxhp * 0.5) m -= 10;
     if (has(tgt, 'alone') && H.pl(B).length === 1) m -= 20;
     if (has(tgt, 'braced') && tgt.st.counter) m -= 10;
-    if (tgt.tr && tgt.tr.tauntDR && tgt.st.taunt) m -= tgt.tr.tauntDR;
+    if (tgt.st.taunt) m -= R.tauntDR + ((tgt.tr && tgt.tr.tauntDR) || 0); // 도발 중인 아군은 받는 피해 감소 (2차 점검)
     if (tgt.tr && tgt.tr.regenDR && tgt.st.regen) m -= tgt.tr.regenDR;
     if (tgt.smoke && !B.curAll) m -= 50;
     if (src && src.side === 'e' && Object.keys(src.st).filter(k => H.DEBUFF.has(k)).length >= 2) { const w = Math.max(0, ...H.pl(B).map(p => p.tr.weakAura || 0)); m -= w; }

@@ -177,7 +177,7 @@ function evalCard(B, c, t, need) {
   if (f.moveGrave) v += 3;
   if (f.heal) for (const x of tl) {
     let amt = healBase(o, f, c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
-    v += Math.min(amt, x.maxhp - x.hp) * 0.9;
+    v += Math.min(amt, x.maxhp - x.hp) * R.healVal; // 체력은 전투가 끝나도 남는다 (자동 회복 없음)
     if (o.tr.overflow && amt > x.maxhp - x.hp) { const lo = pl(B).filter(p => p !== x).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (lo) v += Math.min(amt - (x.maxhp - x.hp), lo.maxhp - lo.hp) * 0.7; }
   }
   const stv = (x, k, n, ally) => {
@@ -224,7 +224,7 @@ function evalCard(B, c, t, need) {
   if (f.recall) { const h = (B.playedTurn || []).filter(h => B.disc.includes(h)).sort((a, b) => b.c - a.c)[0]; v += h && B.ap - cost(B, c) >= h.c ? h.c + 4 : -1; }
   if (f.bear && t && t.st) v += 5 * debuffs(t).length - 2;
   if (f.sin) v += B2.sinValue(B, c);
-  if (f.draw) v += 7 * f.draw;
+  if (f.draw) v += 7 * f.draw + (f.skillAp ? f.skillAp * f.draw * 0.25 : 0) + B.deck.filter(x => x.fx.drawnAp).length / Math.max(1, B.deck.length) * f.draw * 6;
   if (f.ap) v += Math.min(f.ap, B.apMax - B.ap) * 0.7;
   if (f.reserve) v += Math.min(f.reserve, B.apMax - B.ap) * 0.6;
   if (f.lockOwner) v -= 8 * B.hand.filter(h => h !== c && h.owner === o && h.c <= B.ap).length;
@@ -353,7 +353,7 @@ function play(B, c, t) {
   }
   if (f.doublePoison && t && t.alive && t.st.poison) t.st.poison *= 2;
   if (f.minion) o.minion = Math.min(4, (o.minion || 0) + 1); // 강령의 정수: 최대 4
-  if (f.draw) draw(B, f.draw);
+  if (f.draw) { const h0 = B.hand.length; draw(B, f.draw); if (f.skillAp) B.ap = Math.min(B.apMax, B.ap + f.skillAp * B.hand.slice(h0).filter(x => x.t === 'S').length); } // 급보: 뽑은 스킬 1장당 행동력
   if (f.emptyDraw && !B.hand.length) draw(B, f.emptyDraw);
   if (f.lowHandDraw && B.hand.length <= 3) draw(B, f.lowHandDraw);
   if (f.discard && B.hand.length) { const w = B.hand.sort((a, b) => a.c - b.c)[0]; B.hand.splice(B.hand.indexOf(w), 1); B.disc.push(w); }
@@ -437,7 +437,7 @@ function fight(party, enemyKeys, rng, opt) {
     B2.pStart(B);
     extraDraw += X.turnStart(B);
     extraDraw += Math.max(0, ...pl(B).map(p => p.tr.handPlus || 0)) - (B.handDebt || 0); B.handDebt = 0;
-    draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length)); extraDraw = 0; B.forget = 0; X.afterDraw(B);
+    draw(B, Math.max(0, R.hand + extraDraw - (B.forget || 0) - B.hand.length), true); extraDraw = 0; B.forget = 0; X.afterDraw(B);
     for (const u of en(B)) chooseIntent(B, u);
     B.vows = [];
     if (B.bride.noVow > 0) B.bride.noVow--;

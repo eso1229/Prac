@@ -5,7 +5,7 @@
 const R = {
   // 기본 규칙
   hp: 100, atk: 10, def: 10, mag: 10,
-  apStart: 30, apGain: 30, apMax: 100, hand: 5, handMax: 10,
+  apStart: 30, apGain: 40, tauntDR: 20, healVal: 1.2, apMax: 100, hand: 5, handMax: 10,
   baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, monLv: 2.5, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
@@ -17,7 +17,7 @@ const R = {
   removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
   kindMul: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 } }, // 개편 5단계: 일반·엘리트만 더 어렵게 (보스 전투는 그대로)
-  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.14, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
+  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.54, 2: 1.86 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
   candN: [[2, 35], [3, 45], [4, 20]],
@@ -168,7 +168,7 @@ const ESS = {
     ['혼례', 'S', 0, 1, 'none', { reserve: 10 }]] },
   // 공용 정수 3차: 행동력·식량 (essences-list-8.md, 2026-12-20 개편 4단계)
   torch: { n: '횃불지기', g: 0, trait: { ember: 1 }, cards: [
-    ['기름 붓기', 'S', 0, 1, 'none', { ap: 15, once: true }],
+    ['기름 붓기', 'S', 0, 1, 'none', { ap: 15, once: true, drawnAp: 10 }],
     ['횃불 휘두르기', 'A', 15, 1, 'e12', { d: ['phys', 1.1], st: ['burn', 1] }],
     ['불씨 나누기', 'S', 0, 1, 'none', { draw: 1, once: true }]] },
   cook: { n: '요리사', g: 0, trait: { cook: 1 }, cards: [
@@ -180,11 +180,11 @@ const ESS = {
     ['묵직한 일격', 'A', 40, 1, 'e12', { d: ['phys', 3.2] }],
     ['침묵의 맹세', 'D', 20, 1, 'self', { sh: ['def', 2.0], sst: ['ward', 1] }]] },
   changer: { n: '환전상', g: 1, trait: { winGold: 8 }, cards: [
-    ['금화 뿌리기', 'S', 0, 2, 'none', { ap: 20, goldCost: 12 }],
+    ['금화 뿌리기', 'S', 0, 2, 'none', { ap: 20, goldCost: 12, drawnAp: 5 }],
     ['동전 주머니', 'A', 15, 1, 'e12', { d: ['phys', 1.4], goldGain: 3 }],
     ['장부 방패', 'D', 15, 1, 'self', { sh: ['def', 1.6] }]] },
   astro: { n: '점성술사', g: 2, trait: { star: 1 }, cards: [
-    ['별자리 읽기', 'S', 0, 1, 'none', { starNow: true, once: true }],
+    ['별자리 읽기', 'S', 0, 1, 'none', { starNow: true, once: true, drawnAp: 10 }],
     ['유성', 'A', 30, 1, 'eall', { d: ['mag', 1.2] }],
     ['별빛 방패', 'D', 15, 1, 'ally', { sh: ['mag', 1.5], draw: 1 }]] },
   // 2막 몬스터 정수 (essences-list-5.md)
@@ -251,14 +251,14 @@ const ESS = {
     ['합창', 'S', 30, 1, 'allies', { st: ['enrage', 1], sh: ['def', 0.6] }],
     ['마지막 악장', 'S', 20, 1, 'none', { draw: 1, once: true }]] },
   // 공용 정수 (상점·상자에서 나오는 것 일부)
-  soldier: { n: '떠돌이 병사', g: 0, trait: { firstAtk: 0.2 }, cards: [
-    ['베기', 'A', 10, 2, 'e12', { d: ['phys', 1.3] }],
+  soldier: { n: '떠돌이 병사', g: 0, trait: { firstAtk: 0.15 }, cards: [
+    ['베기', 'A', 10, 2, 'e12', { d: ['phys', 1.2] }],
     ['방패 올리기', 'D', 10, 1, 'self', { sh: ['def', 1.3] }]] },
-  herbalist: { n: '약초꾼', g: 0, trait: { healUp: 0.2 }, cards: [
-    ['약초 찜질', 'S', 15, 2, 'ally', { heal: ['mag', 1.2] }],
+  herbalist: { n: '약초꾼', g: 0, trait: { healUp: 0.2, postHeal: 0.06 }, cards: [
+    ['약초 찜질', 'S', 15, 2, 'ally', { heal: ['mag', 1.6] }],
     ['해독제', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
   herald: { n: '전령', g: 0, trait: { startDraw: 1 }, cards: [
-    ['급보', 'S', 0, 1, 'none', { draw: 2 }],
+    ['급보', 'S', 0, 1, 'none', { draw: 2, skillAp: 5 }],
     ['질주', 'S', 5, 1, 'none', { draw: 1 }],
     ['단검 던지기', 'A', 10, 1, 'eany', { d: ['phys', 1.2] }]] },
   viper: { n: '독사 조련사', g: 1, trait: { poisonUp: 2 }, cards: [
@@ -294,16 +294,16 @@ const ESS = {
     ['순례길', 'S', 0, 1, 'none', { draw: 2, handDebt: 1 }],
     ['지팡이 짚기', 'A', 10, 1, 'e1', { d: ['phys', 1.3], emptyDraw: 2 }],
     ['기도문 외기', 'D', 15, 1, 'self', { sh: ['def', 1.6], lowHandDraw: 1 }]] },
-  apprentice: { n: '마도 견습생', g: 0, trait: { firstMag: 20 }, cards: [
-    ['마력 화살', 'A', 10, 2, 'eany', { d: ['mag', 1.3] }],
+  apprentice: { n: '마도 견습생', g: 0, trait: { firstMag: 15 }, cards: [
+    ['마력 화살', 'A', 10, 2, 'eany', { d: ['mag', 1.2] }],
     ['마력 방벽', 'D', 10, 1, 'self', { sh: ['mag', 1.3] }]] },
   sentinel: { n: '파수꾼', g: 0, trait: { tauntDR: 15 }, cards: [
-    ['외침', 'S', 10, 1, 'self', { sst: ['taunt', 1], sh: ['def', 0.6] }],
+    ['외침', 'S', 10, 1, 'self', { sst: ['taunt', 2], sh: ['def', 1.0] }],
     ['방패 내밀기', 'D', 15, 1, 'self', { sh: ['def', 1.8] }],
     ['버티기', 'D', 20, 1, 'self', { sh: ['def', 1.4], sst: ['counter', 2] }]] },
-  wpriest: { n: '떠돌이 사제', g: 0, trait: { regenK: 0.07 }, cards: [
+  wpriest: { n: '떠돌이 사제', g: 0, trait: { regenK: 0.07, postHeal: 0.06 }, cards: [
     ['축복의 물', 'S', 15, 1, 'ally', { st: ['regen', 3] }],
-    ['짧은 기도', 'S', 10, 1, 'ally', { heal: ['mag', 1.0] }],
+    ['짧은 기도', 'S', 10, 1, 'ally', { heal: ['mag', 1.4] }],
     ['함께 견디기', 'S', 30, 1, 'allies', { st: ['regen', 2] }]] },
   thief: { n: '도둑', g: 0, trait: { vsFull: 30, killGold: 5 }, cards: [
     ['기습 단검', 'A', 15, 1, 'eany', { d: ['phys', 1.4] }],
@@ -365,9 +365,9 @@ const ESS = {
     ['색인', 'S', 0, 2, 'none', { tutor: true }],
     ['무거운 책', 'A', 15, 1, 'e1', { d: ['phys', 1.5], perKept: 0.5 }],
     ['필사', 'S', 5, 1, 'none', { copy: true }]] },
-  saint: { n: '자비의 성녀', g: 2, trait: { overflow: 1 }, cards: [
-    ['치유의 손', 'S', 15, 2, 'ally', { heal: ['mag', 1.6] }],
-    ['성역', 'S', 40, 1, 'allies', { heal: ['mag', 1.0], st: ['ward', 1] }],
+  saint: { n: '자비의 성녀', g: 2, trait: { overflow: 1, postHeal: 0.12 }, cards: [
+    ['치유의 손', 'S', 15, 2, 'ally', { heal: ['mag', 2.0] }],
+    ['성역', 'S', 40, 1, 'allies', { heal: ['mag', 1.3], st: ['ward', 1] }],
     ['정화의 기도', 'S', 20, 1, 'ally', { cleanseAll: true, once: true }],
     ['대신 아파하기', 'S', 0, 1, 'ally', { sac: 0.1, heal: ['mhp', 0.2], notSelf: true }]] },
   weaver: { n: '저주 직조사', g: 2, trait: { weakAura: 25 }, cards: [
@@ -396,8 +396,8 @@ const ESS = {
     ['멈춘 순간', 'S', 20, 1, 'eany', { st: ['stun', 1], once: true }],
     ['시간의 칼날', 'A', 30, 1, 'e12', { d: ['phys', 2.5], perCard: 0.4 }],
     ['되돌림', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
-  redeemer: { n: '대속의 성인', g: 3, trait: { redeem: 0.15 }, cards: [
-    ['손을 얹다', 'S', 20, 1, 'ally', { heal: ['mag', 1.4], st: ['regen', 2] }],
+  redeemer: { n: '대속의 성인', g: 3, trait: { redeem: 0.15, postHeal: 0.12 }, cards: [
+    ['손을 얹다', 'S', 20, 1, 'ally', { heal: ['mag', 1.8], st: ['regen', 2] }],
     ['수호의 빛', 'S', 30, 1, 'allies', { st: ['ward', 2], sh: ['def', 0.6] }],
     ['짐을 지다', 'S', 0, 1, 'ally', { bear: true, notSelf: true }],
     ['성인의 행진', 'S', 40, 1, 'allies', { st: ['enrage', 2], st2: ['regen', 2] }],
