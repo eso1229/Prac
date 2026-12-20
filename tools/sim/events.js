@@ -19,7 +19,7 @@ function monsterEss(S) { // 이번 막 몬스터 고유 정수
 }
 function allEss(S) { const out = []; for (const m of alive(S)) for (const e of m.ess) out.push([m, e]); return out; }
 function essUp(S, m, sure) { // 장착 정수 1개 강화 (60%, 실패의 30%는 저주 2전투)
-  const l = (m ? [m] : alive(S)).flatMap(x => x.ess.filter(e => e.lv < 3).map(e => [x, e])); if (!l.length) return false;
+  const l = (m ? [m] : alive(S)).flatMap(x => x.ess.filter(e => !e.mon && e.lv < 3).map(e => [x, e])); if (!l.length) return false; // 몬스터 정수는 강화하지 않는다
   const [x, e] = pick(S, l);
   if (sure || S.rng() < 0.6) { e.lv++; S.log.evUp = (S.log.evUp || 0) + 1; } else if (S.rng() < 0.3) addMark(x, 'dryWound', 2);
   return true;
@@ -55,7 +55,7 @@ const COMMON = {
     return true;
   },
   altar(S) {
-    const m = alive(S).filter(x => x.ess.some(e => e.lv < 3) && x.maxhp > 80).sort((a, b) => b.hp - a.hp)[0];
+    const m = alive(S).filter(x => x.ess.some(e => !e.mon && e.lv < 3) && x.maxhp > 80).sort((a, b) => b.hp - a.hp)[0];
     if (m) { m.maxhp -= 10; m.hp = Math.min(m.hp, m.maxhp); essUp(S, m, true); addMark(m, 'sharp', 3); }
     else if (S.gold >= 120) { S.gold -= 60; addMark(pick(S, alive(S)), 'steel', 3); }
     return true;

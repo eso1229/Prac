@@ -6,7 +6,7 @@ const R = {
   // 기본 규칙
   hp: 100, atk: 10, def: 10, mag: 10,
   apStart: 30, apGain: 30, apMax: 100, hand: 5, handMax: 10,
-  baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
+  baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, monLv: 2.5, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
@@ -103,41 +103,41 @@ const COMBOS = {
 //       draw, ap, ls(흡수 비율), pull, push, sac(HP계수), 그 밖의 특수 키
 const ESS = {
   // 1막 몬스터 정수
-  gravekeeper: { n: '무덤지기', g: 1, trait: { keepShield: 0.5 }, cards: [
+  gravekeeper: { n: '무덤지기', g: 1, trait: { keepShield: 0.7 }, cards: [
     ['방패 세우기', 'D', 15, 2, 'self', { sh: ['def', 2.0] }],
     ['묘지기의 외침', 'S', 20, 1, 'self', { sst: ['taunt', 2], sh: ['def', 1.0] }],
     ['방패 밀치기', 'A', 20, 1, 'e1', { d: ['phys', 0.5], shieldBash: 0.5, push: 1 }]] },
-  rotflesh: { n: '부패한 살', g: 0, trait: { hp: 20 }, cards: [
+  rotflesh: { n: '부패한 살', g: 0, trait: { hp: 35 }, cards: [
     ['썩은 숨', 'S', 15, 1, 'eany', { st: ['poison', 5] }],
     ['터뜨리기', 'A', 30, 1, 'e12', { d: ['phys', 1.0], detonate: true }],
     ['부풀기', 'S', 20, 1, 'self', { sst: ['regen', 3] }]] },
-  hunger: { n: '굶주림', g: 0, trait: { killHeal: 5 }, cards: [
+  hunger: { n: '굶주림', g: 0, trait: { killHeal: 8 }, cards: [
     ['할퀴기', 'A', 10, 1, 'e12', { d: ['phys', 0.6, 2] }],
     ['허기', 'S', 0, 1, 'none', { draw: 1 }],
     ['물어뜯기', 'A', 20, 1, 'e1', { d: ['phys', 1.4], ls: 0.5 }]] },
-  crusher: { n: '분쇄', g: 1, trait: { bigHit: 0.2 }, cards: [
+  crusher: { n: '분쇄', g: 1, trait: { bigHit: 0.3 }, cards: [
     ['숨 고르기', 'S', 0, 1, 'none', { reserve: 15, lockOwner: true }],
     ['뼈 깨기', 'A', 20, 1, 'e1', { d: ['phys', 1.5], st: ['decay', 2] }],
-    ['분쇄', 'A', 50, 2, 'e12', { d: ['phys', 4.5], breakShield: true }]] },
-  firearrow: { n: '불화살', g: 0, trait: { burnBonus: 3 }, cards: [
+    ['분쇄', 'A', 45, 2, 'e12', { d: ['phys', 4.5], breakShield: true }]] },
+  firearrow: { n: '불화살', g: 0, trait: { burnBonus: 5 }, cards: [
     ['불화살', 'A', 15, 2, 'eany', { d: ['phys', 0.8], st: ['burn', 3] }],
     ['화살비', 'A', 40, 1, 'eall', { d: ['phys', 1.0], st: ['burn', 2] }]] },
-  grudge: { n: '원한', g: 1, trait: { physTaken: -0.25 }, cards: [
+  grudge: { n: '원한', g: 1, trait: { physTaken: -0.35 }, cards: [
     ['흐느낌', 'A', 15, 2, 'eany', { d: ['mag', 1.4] }],
     ['원한의 울음', 'S', 30, 1, 'eall', { st: ['weak', 2] }],
     ['저승의 손', 'A', 30, 1, 'eany', { d: ['mag', 2.0], st: ['freeze', 2] }]] },
-  scripture: { n: '검은 경전', g: 1, trait: { supportOther: 0.25 }, cards: [
+  scripture: { n: '검은 경전', g: 1, trait: { supportOther: 0.4 }, cards: [
     ['축복', 'D', 20, 2, 'ally', { sh: ['mag', 1.2], st: ['regen', 2] }],
     ['검은 기도', 'S', 30, 1, 'allies', { st: ['enrage', 2], draw: 1 }],
     ['장례 기도', 'S', 60, 1, 'allies', { heal: ['mag', 2.0], cleanse1: true }]] },
-  cursedsoil: { n: '저주받은 흙', g: 0, trait: { curseTurns: 1 }, cards: [
+  cursedsoil: { n: '저주받은 흙', g: 0, trait: { curseTurns: 2 }, cards: [
     ['시드는 손길', 'A', 15, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 1] }],
     ['부패의 저주', 'S', 20, 1, 'eall', { d: ['mag', 0.4], st: ['decay', 1] }],
     ['저주 옮기기', 'S', 20, 1, 'none', { cleanseTransfer: true }]] },
   // 1막 엘리트 정수
   wardenE: { n: '수문장', g: 1, trait: { counterX2: true }, cards: [
     ['방패벽', 'D', 30, 2, 'allies', { sh: ['def', 1.5] }],
-    ['반격 태세', 'S', 20, 1, 'self', { sst: ['taunt', 2], sst2: ['counter', 2] }],
+    ['반격 태세', 'S', 20, 1, 'self', { sst: ['taunt', 2], sst2: ['counter', 2], sh: ['def', 1.0] }],
     ['창 찌르기', 'A', 20, 1, 'e1', { d: ['phys', 1.6], push: 1 }]] },
   headsmanE: { n: '처형인', g: 2, trait: { execute: 0.5 }, cards: [
     ['도끼질', 'A', 20, 2, 'e12', { d: ['phys', 1.8] }],
@@ -155,7 +155,7 @@ const ESS = {
     ['줄 당기기', 'S', 10, 1, 'self', { tollAdd: 2, draw: 1 }],
     ['메아리', 'D', 20, 1, 'self', { sh: ['def', 1.0], shPerToll: 0.3 }],
     ['장송', 'A', 50, 1, 'eall', { d: ['mag', 1.5], perToll: 0.5, perRes: 0.4, tollReset: true }]] },
-  diggerE: { n: '묘혈', g: 2, trait: { grave: 30 }, cards: [
+  diggerE: { n: '묘혈', g: 2, trait: { grave: 50 }, cards: [
     ['삽 휘두르기', 'A', 20, 2, 'e12', { d: ['phys', 1.5], push: 1 }],
     ['묘혈 옮기기', 'S', 0, 1, 'none', { moveGrave: true }],
     ['매장', 'A', 40, 1, 'grave', { d: ['phys', 2.5], st: ['stun', 1] }],
@@ -166,19 +166,19 @@ const ESS = {
     ['면사포 고르기', 'D', 10, 1, 'self', { sh: ['mag', 0.8], sst: ['veil', 1] }],
     ['혼례', 'S', 0, 1, 'none', { reserve: 10 }]] },
   // 2막 몬스터 정수 (essences-list-5.md)
-  escortE: { n: '호위 기사', g: 1, trait: { guardBack: 0.3 }, cards: [
+  escortE: { n: '호위 기사', g: 1, trait: { guardBack: 0.45 }, cards: [
     ['성벽 세우기', 'D', 20, 2, 'self', { sh: ['def', 1.4], backSh: 1.2 }],
     ['내리베기', 'A', 15, 1, 'e12', { d: ['phys', 1.9] }],
     ['진군', 'A', 20, 1, 'e1', { d: ['phys', 1.2], sst: ['enrage', 1], selfSh: ['def', 0.8] }]] },
-  heapE: { n: '뼈 무더기', g: 0, trait: { hitCap: 0.2 }, cards: [
+  heapE: { n: '뼈 무더기', g: 0, trait: { hitCap: 0.15 }, cards: [
     ['뼈 갑옷', 'D', 15, 1, 'self', { sh: ['def', 1.8] }],
     ['뼈 파편', 'A', 20, 1, 'eall', { d: ['phys', 1.0] }],
     ['다시 쌓기', 'S', 20, 1, 'self', { heal: ['def', 1.0] }]] },
-  spearE: { n: '창병', g: 0, trait: { pierceBack: 0.3 }, cards: [
-    ['찌르기', 'A', 10, 1, 'e12', { d: ['phys', 1.0] }],
+  spearE: { n: '창병', g: 0, trait: { pierceBack: 0.5 }, cards: [
+    ['찌르기', 'A', 10, 2, 'e12', { d: ['phys', 1.0] }],
     ['창 던지기', 'A', 20, 1, 'eany', { d: ['phys', 1.8] }],
     ['걸어 넘기기', 'A', 15, 1, 'e1', { d: ['phys', 1.0], push: 1 }]] },
-  zealotE: { n: '광신', g: 1, trait: { sacEnrage: 1 }, cards: [
+  zealotE: { n: '광신', g: 1, trait: { sacEnrage: 2 }, cards: [
     ['채찍 광란', 'A', 20, 2, 'eany', { d: ['phys', 0.9, 3] }],
     ['자기 채찍', 'S', 0, 1, 'none', { sac: 0.08, draw: 1 }],
     ['순교의 일격', 'A', 30, 1, 'e12', { d: ['phys', 2.8], martyr: 0.2 }]] },
@@ -186,8 +186,8 @@ const ESS = {
     ['진혼가', 'A', 25, 2, 'eall', { d: ['mag', 0.9] }],
     ['잊힌 가사', 'S', 20, 1, 'eall', { st: ['weak', 1] }],
     ['높은 음', 'A', 15, 1, 'eany', { d: ['mag', 1.8] }]] },
-  xbowE: { n: '석궁', g: 0, trait: { vsNoShield: 20 }, cards: [
-    ['볼트', 'A', 10, 1, 'eany', { d: ['phys', 1.1] }],
+  xbowE: { n: '석궁', g: 0, trait: { vsNoShield: 35 }, cards: [
+    ['볼트', 'A', 10, 2, 'eany', { d: ['phys', 1.1] }],
     ['철갑 볼트', 'A', 20, 1, 'eany', { d: ['phys', 1.4], breakShield: true }],
     ['표식', 'S', 10, 1, 'eany', { st: ['brand', 1], reserve: 5 }]] },
   embalmE: { n: '방부', g: 1, trait: { cleanseWard: true }, cards: [
@@ -199,7 +199,7 @@ const ESS = {
     ['자백 강요', 'S', 20, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 2] }],
     ['화형대', 'A', 40, 1, 'eany', { d: ['mag', 3.5], perDebuff: 0.5 }]] },
   // 2막 엘리트·보스 정수 (essences-list-6.md)
-  marshalE: { n: '결속', g: 2, trait: { allyDR: 7 }, cards: [
+  marshalE: { n: '결속', g: 2, trait: { allyDR: 10 }, cards: [
     ['결투 신청', 'S', 15, 1, 'self', { sst: ['taunt', 2] }],
     ['기사단 돌격', 'A', 30, 1, 'e12all', { d: ['phys', 1.9] }],
     ['맹세', 'D', 30, 1, 'allies', { sh: ['def', 1.3] }],
@@ -213,17 +213,17 @@ const ESS = {
     ['파문', 'A', 25, 2, 'eany', { d: ['mag', 2.2], st: ['weak', 1] }],
     ['봉헌', 'S', 30, 1, 'allies', { heal: ['mag', 0.6], st: ['oil', 1] }],
     ['유골 꺼내기', 'S', 10, 1, 'none', { draw: 2, once: true }]] },
-  twinE: { n: '일월', g: 2, trait: { multi: 15 }, cards: [
+  twinE: { n: '일월', g: 2, trait: { multi: 25 }, cards: [
     ['해와 달', 'A', 20, 2, 'e12all', { d: ['phys', 1.2] }],
     ['정오', 'A', 30, 1, 'e12all', { d: ['phys', 1.6], st: ['burn', 2] }],
     ['월식', 'S', 20, 1, 'e12all', { st: ['brand', 1], selfSh: ['def', 1.0] }],
     ['빛의 방패', 'D', 20, 1, 'allies', { sh: ['def', 1.0] }]] },
-  judgeE: { n: '판결', g: 3, trait: { verdictE: 8 }, cards: [
+  judgeE: { n: '판결', g: 3, trait: { verdictE: 10 }, cards: [
     ['죄목 기록', 'S', 0, 1, 'none', { exileDraw: 2 }],
     ['심문', 'A', 20, 2, 'eany', { d: ['mag', 1.6], perVerdict: 0.2 }],
     ['화형', 'A', 60, 1, 'eall', { d: ['mag', 2.4], perVerdict: 0.4 }],
     ['장부 덮기', 'S', 10, 1, 'none', { draw: 1, once: true }]] },
-  condE: { n: '지휘', g: 2, trait: { podium: 15 }, cards: [
+  condE: { n: '지휘', g: 2, trait: { podium: 25 }, cards: [
     ['지휘봉', 'A', 20, 2, 'baton', { d: ['mag', 1.4], baton: [2.4, 1.0, 1.4] }],
     ['박자 바꾸기', 'S', 10, 1, 'none', { draw: 1 }],
     ['합창', 'S', 30, 1, 'allies', { st: ['enrage', 1], sh: ['def', 0.6] }],

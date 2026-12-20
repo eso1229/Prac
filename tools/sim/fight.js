@@ -222,7 +222,7 @@ function evalCard(B, c, t, need) {
   if (f.reserve) v += Math.min(f.reserve, B.apMax - B.ap) * 0.6;
   if (f.lockOwner) v -= 8 * B.hand.filter(h => h !== c && h.owner === o && h.c <= B.ap).length;
   if (f.apFill) v += B.hand.some(h => h.c >= 40) ? (B.apMax - B.ap) * 0.7 : -1;
-  if (f.minion) v += o.minion < 3 ? 10 : -1;
+  if (f.minion) v += o.minion < 4 ? 10 : -1;
   if (f.sac) { const s = o.maxhp * f.sac; v -= s * (o.hp - s < 30 ? 3 : 0.9); if (o.hp <= s) return -999; }
   if (f.cleanse1) for (const x of tl.length ? tl : [o]) v += Object.keys(x.st).filter(k => DEBUFF.has(k)).length ? 6 + (x.st.poison || 0) * 2 : 0;
   if (f.cleanseTransfer) { const m = pl(B).map(p => Object.keys(p.st).filter(k => DEBUFF.has(k)).length).reduce((a, b) => Math.max(a, b), 0); v += m ? 6 * m : -1; }
@@ -322,12 +322,12 @@ function play(B, c, t) {
   if (f.shPerToll) gainShield(B, o, o.def * f.shPerToll * (o.tollE || 0));
   if (f.backSh) { const bk = pl(B)[pl(B).indexOf(o) + 1]; if (bk) gainShield(B, bk, o.def * f.backSh); }
   if (f.sac && o.tr.sacEnrage) addSt(B, o, 'enrage', o.tr.sacEnrage, o);
-  if (f.cleanse1 && o.tr.cleanseWard) for (const x of tl) if (x.side === 'p') addSt(B, x, 'ward', 1, o);
+  if (f.cleanse1 && o.tr.cleanseWard) for (const x of tl) if (x.side === 'p') addSt(B, x, 'ward', 2, o); // 방부: 수호 2턴
   if (f.selfUndying) o.essUndying = true;
   if (f.tollReset) { o.tollE = 0; for (const x of tl) if (x.st) delete x.st.res; }
-  else if (o.tr.tollE) o.tollE = Math.min(5, (o.tollE || 0) + 1 + (f.tollAdd || 0));
+  else if (o.tr.tollE) o.tollE = Math.min(7, (o.tollE || 0) + 1 + (f.tollAdd || 0));
   if (f.moveGrave) B.grave = en(B).slice().sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0] || B.grave;
-  if (c.tg === 'eall' && o.tr.allDraw && !(B.cnt && B.cnt.allDraw)) { B.cnt = B.cnt || {}; B.cnt.allDraw = 1; draw(B, 1); }
+  if (c.tg === 'eall' && o.tr.allDraw && !(B.cnt && B.cnt.allDraw >= 2)) { B.cnt = B.cnt || {}; B.cnt.allDraw = (B.cnt.allDraw || 0) + 1; draw(B, 1); } // 진혼곡: 턴당 2번
   if (f.exileDraw) { const h = B.hand.filter(x => x !== c).sort((a, b) => (b.fx.sin ? 1 : 0) - (a.fx.sin ? 1 : 0) || a.c - b.c)[0]; if (h) { B.hand.splice(B.hand.indexOf(h), 1); B.exile.push(h); X.exiled(B); } draw(B, f.exileDraw); }
   if (f.heal) for (const x of tl) {
     const amt = healBase(o, f, c) * (1 + (o.tr.healUp || 0)) * (x !== o ? 1 + (o.tr.supportOther || 0) : 1);
@@ -345,7 +345,7 @@ function play(B, c, t) {
     const tg = en(B).sort((a, b) => threat(B, b) - threat(B, a))[0]; if (keep && tg) addSt(B, tg, keep[0], keep[1]);
   }
   if (f.doublePoison && t && t.alive && t.st.poison) t.st.poison *= 2;
-  if (f.minion) o.minion = Math.min(3, (o.minion || 0) + 1);
+  if (f.minion) o.minion = Math.min(4, (o.minion || 0) + 1); // 강령의 정수: 최대 4
   if (f.draw) draw(B, f.draw);
   if (f.emptyDraw && !B.hand.length) draw(B, f.emptyDraw);
   if (f.lowHandDraw && B.hand.length <= 3) draw(B, f.lowHandDraw);
@@ -440,7 +440,7 @@ function fight(party, enemyKeys, rng, opt) {
     X.preEnd(B);
     B2.pEnd(B); if (!pl(B).length) return done(B, false);
     { const keep = X.pEnd(B) || []; B.disc.push(...B.hand.filter(c => !keep.includes(c) && !c.tmp)); B.hand = keep; }
-    for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.4, 'phys'); }
+    for (const p of pl(B)) if (p.minion > 0) { const t = en(B)[0]; if (t) for (let i = 0; i < p.minion; i++) hit(B, p, t, p.mag * 0.6, 'phys'); } // 강령의 정수: 하수인 공격 ×0.6
     for (const p of pl(B)) tick(p);
     if (B.e.some(u => u.alive && u.d.boss === 'bell') && B.bell.dealt >= B.bell.stop) {
       const bell = en(B).find(u => u.d.boss === 'bell');

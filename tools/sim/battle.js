@@ -91,7 +91,7 @@ function dmgMod(B, src, tgt, type, extra) {
   let m = extra || 0;
   if (src) {
     if (src.st.weak) m -= 25; if (src.st.enrage) m += 25; if ((src.st.freeze || 0) >= 4) m -= 25;
-    const lowT = tgt.hp <= tgt.maxhp * 0.3;
+    const lowT = tgt.hp <= tgt.maxhp * (src.tr && src.tr.execute ? 0.4 : 0.3); // 처형인의 정수: 40%
     if (src.d && src.d.execute && lowT) m += 50;
     if (src.d && src.d.zeal) m += 15 * Math.min(3, Math.floor((1 - src.hp / src.maxhp) / 0.25));
     if (src.d && src.d.bond && tgt.st.duel) m += 25;
@@ -143,7 +143,7 @@ function hit(B, src, tgt, base, type, o) {
   if (tgt.side === 'p' && o.single && !o.guarded && !o.raw) {
     const ps = pl(B), fr = ps[ps.indexOf(tgt) - 1];
     if (fr && fr.tr.guardBack) { const part = Math.floor(n * fr.tr.guardBack); n -= part; hit(B, src, fr, part, type, { raw: true, guarded: true, noCounter: true }); }
-    if (tgt.tr.firstHalf && !tgt.halfUsed) { tgt.halfUsed = true; n = Math.floor(n / 2); }
+    if (tgt.tr.firstHalf && !tgt.halfUsed) { tgt.halfUsed = true; n = Math.floor(n * 0.3); } // 질풍: -70%
   }
   if (o.single && tgt.side === 'p' && tgt.minion > 0 && !o.trueDmg) {
     const block = Math.min(n, Math.floor(tgt.mag * 1.5)); n -= block; tgt.minion--; if (tgt.tr.minionDraw) draw(B, 1);
