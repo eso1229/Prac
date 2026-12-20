@@ -165,6 +165,27 @@ const ESS = {
     ['부케 던지기', 'A', 30, 1, 'eall', { d: ['mag', 1.0], veilBonus: 0.5 }],
     ['면사포 고르기', 'D', 10, 1, 'self', { sh: ['mag', 0.8], sst: ['veil', 1] }],
     ['혼례', 'S', 0, 1, 'none', { reserve: 10 }]] },
+  // 공용 정수 3차: 행동력·식량 (essences-list-8.md, 2026-12-20 개편 4단계)
+  torch: { n: '횃불지기', g: 0, trait: { ember: 1 }, cards: [
+    ['기름 붓기', 'S', 0, 2, 'none', { ap: 15, once: true }],
+    ['횃불 휘두르기', 'A', 15, 1, 'e12', { d: ['phys', 1.3], st: ['burn', 2] }],
+    ['불씨 나누기', 'S', 0, 1, 'none', { draw: 2, once: true }]] },
+  cook: { n: '요리사', g: 0, trait: { cook: 1 }, cards: [
+    ['보존식 만들기', 'S', 10, 1, 'none', { food: 2, once: true }],
+    ['푸짐한 스튜', 'S', 0, 1, 'allies', { heal: ['mag', 0.8], ap: 20, foodCost: 2, once: true }],
+    ['식칼', 'A', 10, 1, 'e12', { d: ['phys', 1.3] }]] },
+  silent: { n: '묵언 수도자', g: 1, trait: { few: 1 }, cards: [
+    ['명상', 'S', 0, 1, 'none', { reserve: 25, endTurn: true }],
+    ['묵직한 일격', 'A', 40, 1, 'e12', { d: ['phys', 4.2] }],
+    ['침묵의 맹세', 'D', 20, 1, 'self', { sh: ['def', 2.0], sst: ['ward', 1] }]] },
+  changer: { n: '환전상', g: 1, trait: { winGold: 8 }, cards: [
+    ['금화 뿌리기', 'S', 0, 2, 'none', { ap: 20, goldCost: 12 }],
+    ['동전 주머니', 'A', 15, 1, 'e12', { d: ['phys', 1.4], goldGain: 3 }],
+    ['장부 방패', 'D', 15, 1, 'self', { sh: ['def', 1.6] }]] },
+  astro: { n: '점성술사', g: 2, trait: { star: 1 }, cards: [
+    ['별자리 읽기', 'S', 0, 1, 'none', { starNow: true, once: true }],
+    ['유성', 'A', 30, 1, 'eall', { d: ['mag', 1.5] }],
+    ['별빛 방패', 'D', 15, 1, 'ally', { sh: ['mag', 1.5], draw: 1 }]] },
   // 2막 몬스터 정수 (essences-list-5.md)
   escortE: { n: '호위 기사', g: 1, trait: { guardBack: 0.45 }, cards: [
     ['성벽 세우기', 'D', 20, 2, 'self', { sh: ['def', 1.4], backSh: 1.2 }],
@@ -236,7 +257,7 @@ const ESS = {
     ['약초 찜질', 'S', 15, 2, 'ally', { heal: ['mag', 1.2] }],
     ['해독제', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
   herald: { n: '전령', g: 0, trait: { startDraw: 1 }, cards: [
-    ['급보', 'S', 0, 1, 'none', { draw: 2, discard: 1 }],
+    ['급보', 'S', 0, 1, 'none', { draw: 2 }],
     ['질주', 'S', 5, 1, 'none', { draw: 1 }],
     ['단검 던지기', 'A', 10, 1, 'eany', { d: ['phys', 1.2] }]] },
   viper: { n: '독사 조련사', g: 1, trait: { poisonUp: 2 }, cards: [
@@ -268,7 +289,7 @@ const ESS = {
   jailer: { n: '쇠사슬 간수', g: 0, trait: { moveDmg: 0.5 }, cards: [
     ['갈고리', 'A', 15, 2, 'eany', { d: ['phys', 1.1], pull: 1 }],
     ['걷어차기', 'A', 15, 1, 'e1', { d: ['phys', 1.3], push: 1 }]] },
-  pilgrim: { n: '순례자', g: 0, trait: { lowAp: 10 }, cards: [
+  pilgrim: { n: '순례자', g: 0, trait: { lowAp: 15 }, cards: [
     ['순례길', 'S', 0, 1, 'none', { draw: 2, handDebt: 1 }],
     ['지팡이 짚기', 'A', 10, 1, 'e1', { d: ['phys', 1.3], emptyDraw: 2 }],
     ['기도문 외기', 'D', 15, 1, 'self', { sh: ['def', 1.6], lowHandDraw: 1 }]] },
@@ -288,7 +309,7 @@ const ESS = {
     ['소매치기', 'S', 15, 1, 'eany', { strip: 1, draw: 1 }],
     ['연막', 'S', 10, 1, 'self', { smoke: true, draw: 1 }]] },
   porter: { n: '짐꾼', g: 0, trait: { porter: 1 }, cards: [
-    ['짐 내려놓기', 'S', 0, 1, 'none', { discard: 1, reserve: 10 }],
+    ['짐 내려놓기', 'S', 0, 1, 'none', { discard: 1, reserve: 15, draw: 1 }],
     ['어깨 빌려주기', 'D', 15, 1, 'ally', { sh: ['def', 1.2] }],
     ['나눠 먹기', 'S', 20, 1, 'ally', { heal: ['mag', 1.0], cleanse1: true }]] },
   storm: { n: '폭풍 술사', g: 1, trait: { magShock: 1 }, cards: [
@@ -302,7 +323,7 @@ const ESS = {
   alchemist: { n: '연금술사', g: 1, trait: { tmpFree: 1 }, cards: [
     ['물약 조제', 'S', 10, 2, 'none', { brew: true }],
     ['산성 플라스크', 'A', 20, 1, 'eany', { d: ['mag', 1.2], st: ['decay', 2] }],
-    ['증류', 'S', 0, 1, 'none', { distill: 25 }]] },
+    ['증류', 'S', 0, 1, 'none', { distill: 35 }]] },
   frostM: { n: '서리 술사', g: 1, trait: { freezeHold: 1 }, cards: [
     ['냉기 화살', 'A', 20, 2, 'eany', { d: ['mag', 1.8], st: ['freeze', 1] }],
     ['눈보라', 'A', 30, 1, 'eall', { d: ['mag', 0.9], st: ['freeze', 1] }],
@@ -329,7 +350,7 @@ const ESS = {
     ['쉼표', 'S', 15, 1, 'allies', { st: ['regen', 1] }],
     ['결전의 북', 'S', 20, 1, 'ally', { st: ['enrage', 2], st2: ['ward', 2] }]] },
   tactician: { n: '전술가', g: 2, trait: { apHand: 20 }, cards: [
-    ['작전 회의', 'S', 5, 1, 'none', { draw: 2 }],
+    ['작전 회의', 'S', 0, 1, 'none', { draw: 2 }],
     ['기회 포착', 'S', 0, 2, 'none', { nextDisc: 10 }],
     ['명령', 'S', 20, 1, 'none', { freeCard: true }],
     ['진형 정비', 'S', 10, 1, 'ally', { sh: ['def', 0.8], selfSh: ['def', 0.8], notSelf: true }]] },
@@ -339,7 +360,7 @@ const ESS = {
     ['정화의 빛', 'S', 40, 1, 'allies', { cleanseAll: true }],
     ['심판', 'A', 40, 1, 'eany', { d: ['phys', 3.5] }]] },
   archivist: { n: '기록관', g: 2, trait: { keep: 1 }, cards: [
-    ['책갈피', 'S', 0, 1, 'none', { keepAdd: 1, draw: 1 }],
+    ['책갈피', 'S', 0, 1, 'none', { keepAdd: 1, draw: 2 }],
     ['색인', 'S', 0, 2, 'none', { tutor: true }],
     ['무거운 책', 'A', 15, 1, 'e1', { d: ['phys', 1.5], perKept: 0.5 }],
     ['필사', 'S', 5, 1, 'none', { copy: true }]] },
@@ -386,10 +407,10 @@ const ESS_BY_MONSTER = { skel: 'gravekeeper', bloat: 'rotflesh', ghoul: 'hunger'
   oknight: 'escortE', heap: 'heapE', spear: 'spearE', zealot: 'zealotE', choir: 'choirE', xbow: 'xbowE', embalm: 'embalmE', inquis: 'inquisE',
   marshal: 'marshalE', rider: 'riderE', arch: 'archE' };
 const ESS_BY_BOSS = { bell: 'bellE', digger: 'diggerE', bride: 'brideE', twin: 'twinE', judge: 'judgeE', cond: 'condE' };
-const COMMON_BY_GRADE = [ // 공용 정수 35종 (등급별)
-  ['soldier', 'herbalist', 'herald', 'hunter', 'jailer', 'pilgrim', 'apprentice', 'sentinel', 'wpriest', 'thief', 'porter'],
-  ['viper', 'flamemonk', 'shieldknight', 'storm', 'frostH', 'alchemist', 'frostM', 'hammer', 'giant', 'smith', 'tknight', 'drummer'],
-  ['bloodknight', 'tactician', 'wraithH', 'archivist', 'saint', 'weaver', 'duelist', 'ashMage'],
+const COMMON_BY_GRADE = [ // 공용 정수 40종 (등급별, 3차 5종 포함)
+  ['soldier', 'herbalist', 'herald', 'hunter', 'jailer', 'pilgrim', 'apprentice', 'sentinel', 'wpriest', 'thief', 'porter', 'torch', 'cook'],
+  ['viper', 'flamemonk', 'shieldknight', 'storm', 'frostH', 'alchemist', 'frostM', 'hammer', 'giant', 'smith', 'tknight', 'drummer', 'silent', 'changer'],
+  ['bloodknight', 'tactician', 'wraithH', 'archivist', 'saint', 'weaver', 'duelist', 'ashMage', 'astro'],
   ['commander', 'prophet', 'timeThief', 'redeemer']];
 
 if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R));

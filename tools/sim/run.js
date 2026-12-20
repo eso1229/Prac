@@ -133,7 +133,7 @@ function battle(S, kind, forced) {
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   S.log.trig = S.log.trig || {};
   if (S.opt.noExtra) { for (const m of S.party) m.fx = new Set(); }
-  const r = fight(S.party, keys, S.rng, { hpMul: R.eHp[S.act] || 1, atkMul: R.eAtk[S.act] || 1, ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
+  const r = fight(S.party, keys, S.rng, { gold: S.gold, foodSpare: S.food - S.party.filter(m => m.alive).length * 4, hpMul: R.eHp[S.act] || 1, atkMul: R.eAtk[S.act] || 1, ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
   tickMarks(S, 'battle');
   const hp1 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   const k = kind === 'first' ? 'battle' : kind;
@@ -141,8 +141,9 @@ function battle(S, kind, forced) {
   L.waste += r.waste; L.apLeft += r.apLeft; L.cards += r.cards; L.dealt += r.dealt; L.taken += r.taken; L.n++; L.win += r.win ? 1 : 0; L.turns += r.turns; L.lost += hp0 - hp1; L.deaths += r.deaths; L.timeout += r.timeout ? 1 : 0;
   const ck = keys.join('+'); const C = S.log.combos[ck] || (S.log.combos[ck] = { n: 0, lost: 0, turns: 0, deaths: 0 });
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
-  S.gold += r.gold || 0;
+  S.gold += r.gold || 0; S.food = Math.max(0, S.food + (r.food || 0));
   if (!r.win) return false;
+  if (S.party.some(m => m.alive && m.tr.winGold)) S.gold += 8; // 환전상
   if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); essReward(S, kind, keys); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   essReward(S, kind, keys, eliteKey);
@@ -182,7 +183,7 @@ function room(S, type) {
   switch (type) {
     case 'battle': case 'elite': return battle(S, type);
     case 'camp': if (S.relics && S.relics.has('censer') && avgHp(S) > 0.75 && tryRemove(S, 0)) return true; // 재 묻은 향로: 회복 대신 정수 1개 제거
-      if (S.food >= R.campFood) { S.food -= R.campFood; for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * R.campHeal)); } return true;
+      if (S.food >= R.campFood) { S.food -= R.campFood; { const k = R.campHeal + (S.party.some(m => m.alive && m.tr.cook) ? 0.15 : 0); for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * k)); } } return true; // 요리사: 야영지 회복 +15%p
     case 'chest': {
       const c = pickW(S.rng, R.chest);
       if (c === 'essence') pickEss(S, commonCands(S, R.essGrade.chest, [], 3)); // 정수 상자: 3개 중 1개
