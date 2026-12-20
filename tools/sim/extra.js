@@ -296,7 +296,7 @@ function turnStart(B) {
 function exiled(B) {
   B.exiledP = (B.exiledP || 0) + 1;
   if (H.pl(B).some(p => p.tr.verdictE)) B.verdict = Math.min(5, (B.verdict || 0) + 1);
-  for (const p of H.pl(B)) if (p.tr.onceDraw) { H.draw(B, 1); B.ap = Math.min(B.apMax, B.ap + 5); trig(B, 'onceDraw'); }
+  for (const p of H.pl(B)) if (p.tr.onceDraw) { H.draw(B, 1); B.ap = Math.min(B.apMax, B.ap + 5); H.gainShield(B, p, p.def * 0.8); trig(B, 'onceDraw'); }
 }
 // 아군 턴 끝, 손패를 버리기 전 (판결: 손패 1장 제외, 서약 판정)
 function preEnd(B) {
@@ -310,7 +310,7 @@ function preEnd(B) {
     if (h.fx.sin || B.hand.length >= 3) { B.hand.splice(B.hand.indexOf(h), 1); B.exile.push(h); B.vExile++; exiled(B); trig(B, 'verdictExile'); }
   }
   for (const p of H.pl(B)) if (p.tr.vow) {
-    if (B.rng() < 0.6) { B.reserve = (B.reserve || 0) + 15; p.st.veil = Math.min(3, (p.st.veil || 0) + 1); trig(B, 'vowKept'); }
+    if (B.rng() < 0.6) { B.reserve = (B.reserve || 0) + 20; p.st.veil = Math.min(3, (p.st.veil || 0) + 1); trig(B, 'vowKept'); }
     else H.lose(B, p, Math.floor(p.maxhp * 0.05), null);
   }
 }

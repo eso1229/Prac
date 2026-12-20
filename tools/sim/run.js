@@ -21,7 +21,7 @@ const eVal = e => GV[ESS[e.key].g] * (1 + 0.15 * (e.lv || 0));
 function weakest(S) { let w = null; for (const m of S.party) if (m.alive) for (const e of m.ess) { const v = eVal(e); if (!w || v < w.v) w = { m, e, v }; } return w; }
 function canGet(S, key) { return !MON_ESS.has(key) || S.party.some(m => m.alive && !m.ess.some(e => e.key === key)); } // 살아 있는 대원이 모두 가지면 후보에서 빠진다
 function equipTo(S, m, key) {
-  m.ess.push({ key, lv: 0 });
+  m.ess.push({ key, lv: MON_ESS.has(key) ? R.monLv : 0, mon: MON_ESS.has(key) }); // 몬스터·보스 정수: 강화 불가, 수치 고정
   const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; } if (t.hpPct) { const v = Math.floor(m.maxhp * t.hpPct); m.maxhp += v; m.hp += v; m.hpPctV = v; }
   retrait(m); S.log.ess++;
 }
