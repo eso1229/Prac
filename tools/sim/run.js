@@ -17,7 +17,8 @@ function retrait(m) { m.tr = {}; for (const e of m.ess) Object.assign(m.tr, ESS[
 function gainEss(S, key) {
   const alive = S.party.filter(m => m.alive);
   for (const m of alive) { const e = m.ess.find(x => x.key === key); if (e) { if (e.lv < 3) e.lv++; S.log.merge++; return; } }
-  const m = alive.filter(x => x.ess.length < 8).sort((a, b) => a.ess.length - b.ess.length)[0]; if (!m) return;
+  const m = alive.filter(x => x.ess.length < R.slots).sort((a, b) => a.ess.length - b.ess.length)[0];
+  if (!m) { S.essInv = S.essInv || []; if (S.essInv.length < R.essInvMax) S.essInv.push(key); S.log.full = (S.log.full || 0) + 1; return; } // 슬롯이 가득: 보유 칸으로
   m.ess.push({ key, lv: 0 });
   const t = ESS[key].trait; if (t.hp) { m.maxhp += t.hp; m.hp += t.hp; } if (t.hpPct) { const v = Math.floor(m.maxhp * t.hpPct); m.maxhp += v; m.hp += v; m.hpPctV = v; }
   retrait(m); S.log.ess++;
@@ -124,7 +125,8 @@ function score(S, type) {
 
 function enter(S) {
   const alive = S.party.filter(m => m.alive);
-  const need = alive.length + alive.filter(m => m.marks.some(x => x.k === 'hunger')).length + (S.ashRain ? 1 : 0);
+  const need = alive.length + alive.filter(m => m.marks.some(x => x.k === 'hunger')).length + (S.ashRain ? 1 : 0)
+    - (S.relics && S.relics.has('staff') && alive.length >= 2 ? 1 : 0); // 여행자의 지팡이: 식량 소모 -1 (최소 1)
   if (S.food >= need) S.food -= need;
   else { S.food = 0; S.log.starve++; for (const m of alive) { m.hp -= R.starve; if (m.hp <= 0) { m.alive = false; S.log.deathsOut++; } } }
   S.rooms++;

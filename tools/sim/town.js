@@ -7,7 +7,7 @@ const X = require('./extra');
 
 const T = {
   hireBase: 40, hireEss: 0.5, hireStat: 5,          // 영입: 기본 + 정수 가격 합 × 50% + 능력 점수 × 5
-  essCount: [[1, 30], [2, 30], [3, 20], [4, 12], [5, 8]],
+  essCount: [[1, 35], [2, 35], [3, 20], [4, 10]],
   grade1: [70, 25, 5, 0], grade2: [50, 35, 13, 2],
   hp: [85, 115], st: [8, 12],                        // 매물 능력치 범위
   special: 0,                                        // 특별 매물(이벤트) 확률은 실험 옵션
@@ -24,7 +24,7 @@ function recruit(S, special, brother) {
   const lo = special ? [100, 10] : [T.hp[0], T.st[0]];
   m.maxhp = m.hp = ri(rng, lo[0], T.hp[1]); m.atk = ri(rng, lo[1], T.st[1]); m.def = ri(rng, lo[1], T.st[1]); m.mag = ri(rng, lo[1], T.st[1]);
   const score = (m.maxhp - 100) / 10 + m.atk + m.def + m.mag - 30;
-  let n = pickW(rng, T.essCount); if (special) n = Math.min(5, n + 1);
+  let n = pickW(rng, T.essCount); if (special) n = Math.min(4, n + 1);
   const gt = special ? T.grade2 : T.grade1; let essCost = 0; const keys = [];
   if (brother) n = 2;
   for (let i = 0; i < n; i++) { const g = brother && i === 0 ? 2 : pickW(rng, gt.map((w, j) => [j, w])); const l = COMMON_BY_GRADE[g]; keys.push(l[Math.floor(rng() * l.length)]); essCost += R.essPrice[g]; }
@@ -93,6 +93,7 @@ function report(N, seed, noTown, opt) {
   out.push(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(avg(r => r.a2 ? 1 : 0))} · 전체 ${pct(A.filter(r => r.a2).length / N)}`);
   out.push(`마을 도착 인원 ${avg(r => r.size1).toFixed(2)} → 출발 ${avg(r => r.size2).toFixed(2)} · 도착 골드 ${avg(r => r.L.goldIn).toFixed(0)} · 남은 골드 ${avg(r => r.L.goldLeft).toFixed(0)}`);
   out.push(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(장비 있는 판 중 ${pct(avg(r => r.L.upg) / Math.max(0.01, avg(r => r.L.hasEq)))})`);
+  out.push(`정수(1막 클리어 판): 얻음 ${avg(r => r.log.ess || 0).toFixed(1)} · 합침 ${avg(r => r.log.merge || 0).toFixed(2)} · 슬롯이 가득 차 보유 칸으로 ${avg(r => r.log.full || 0).toFixed(2)} · 2막 끝 장착 ${avg(r => r.essList ? r.essList.length : 0, A.filter(r => r.a2)).toFixed(1)}`);
   for (const b of ['twin', 'judge', 'cond']) { const l = A.filter(r => r.boss === b); out.push(`  2막 보스 ${b}: ${pct(avg(r => r.a2 ? 1 : 0, l))}`); }
   const W = A.filter(r => r.a2); out.push(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 유물 ${avg(r => r.relics, W).toFixed(1)} · 장비 1막 끝 ${avg(r => r.gear1).toFixed(1)} → ${avg(r => r.gearN, W).toFixed(1)}(고유 ${avg(r => r.uniq, W).toFixed(1)})`);
   const wh = {}; for (const r of A) if (!r.a2) wh[r.where] = (wh[r.where] || 0) + 1; out.push('2막 패배 위치: ' + Object.entries(wh).map(([k, v]) => `${k} ${pct(v / A.length)}`).join(', '));

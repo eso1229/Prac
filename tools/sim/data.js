@@ -6,7 +6,7 @@ const R = {
   // 기본 규칙
   hp: 100, atk: 10, def: 10, mag: 10,
   apStart: 30, apGain: 30, apMax: 100, hand: 5, handMax: 10,
-  baseAtk: 4, baseDef: 4, moveCost: 10,
+  baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
   foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
