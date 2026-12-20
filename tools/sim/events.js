@@ -105,7 +105,36 @@ const COMMON = {
     return true;
   },
   gambler(S) { if (S.gold >= 100) { S.gold -= 50; if (S.rng() < 0.5) S.gold += 200; } return true; },
+  // 2차 점검 (2026-12-20): 강화 2 · 제거 1 · 식량 손실 3
+  jeweler(S) { // 떠돌이 세공사: [골드 50] 강화 확정 / 무료 60% (실패해도 저주 없음)
+    if (S.gold >= 110) { if (essUp(S, null, true)) S.gold -= 50; return true; }
+    const l = alive(S).flatMap(x => x.ess.filter(e => !e.mon && e.lv < 3)); if (l.length && S.rng() < 0.6) { pick(S, l).lv++; S.log.evUp = (S.log.evUp || 0) + 1; } return true;
+  },
+  vigil(S) { // 밤샘 수련: [식량 3] 강화 확정 / 몰아친다: 대원 1명 피해 HP×0.25 → 그 대원 정수 2개 강화 시도
+    const can = alive(S).filter(x => x.ess.some(e => !e.mon && e.lv < 3)); if (!can.length) return true;
+    if (S.food >= foodNeed(S) + 3) { S.food -= 3; essUp(S, null, true); return true; }
+    const m = can.sort((a, b) => b.hp / b.maxhp - a.hp / a.maxhp)[0]; if (m.hp < m.maxhp * 0.6) return true;
+    dmg(m, m.maxhp * 0.25); essUp(S, m); essUp(S, m); return true;
+  },
+  penance(S) { // 참회의 채찍: 대원 1명 피해 HP×0.15 → 그 대원 정수 1개 제거 + 강철 피부 3전투
+    const m = tryRemove(S, 0); if (m) { dmg(m, m.maxhp * 0.15); addMark(m, 'steel', 3); } return true;
+  },
+  rats(S) { // 쥐 떼 (함정형): 쫓는다 = 식량 -2 + 무작위 대원 피해 HP×0.1 / 내버려 둔다 = 식량 -4
+    if (avgHp(S) > 0.5 || S.food < 4) { S.food = Math.max(0, S.food - 2); const m = pick(S, alive(S)); dmg(m, m.maxhp * 0.1); } else S.food -= 4;
+    return true;
+  },
+  rot(S) { // 썩은 식량 (함정형): 버린다 = 식량 30% (최소 2) / 먹는다 = 전원 역병 2전투
+    const loss = Math.max(2, Math.floor(S.food * 0.3));
+    if (S.food - loss >= foodNeed(S) || avgHp(S) < 0.5) S.food = Math.max(0, S.food - loss); else for (const m of alive(S)) addMark(m, 'plague', 2);
+    return true;
+  },
+  dogs(S) { // 굶주린 들개 떼 (함정형): 던져 준다 = 식량 -4 / 쫓아낸다 = 전원 피해 HP×0.1 + 식량 -1
+    if (S.food >= foodNeed(S) + 4 && avgHp(S) < 0.8) S.food -= 4; else { S.food = Math.max(0, S.food - 1); for (const m of alive(S)) dmg(m, m.maxhp * 0.1); }
+    return true;
+  },
 };
+// 반복 이벤트 (2차 점검): 한 런에 여러 번 나온다. 바로 앞 이벤트와 같은 이벤트는 나오지 않는다
+const REPEAT = { forge: 3, altar: 3, jeweler: 3, vigil: 3, pyre: 3, hunter: 3, penance: 3, trader: 2, echo: 2, well: 2 };
 // ───── 1막 고유 6 (events-act1.md) ─────
 const ACT1 = {
   bellRope(S) {
@@ -182,11 +211,12 @@ function event(S, isSeries) {
     return alive(S).length > 0;
   }
   const pool = [];
-  for (const k of Object.keys(COMMON)) if (!S.seenEv.has(k)) pool.push([['c', k], 1]);
+  S.evN = S.evN || {};
+  for (const k of Object.keys(COMMON)) if (REPEAT[k] ? (S.evN[k] || 0) < REPEAT[k] && S.lastEv !== k : !S.seenEv.has(k)) pool.push([['c', k], REPEAT[k] === 3 ? 1.5 : 1]); // 강화·제거 이벤트는 가중치 1.5
   for (const k of Object.keys(ACT_EVENTS[S.act] || {})) if (!S.seenEv.has(k)) pool.push([['a', k], 1.5]);
   for (const [k, d] of Object.entries(SERIES)) if (!S.seenEv.has(k) && !S.series && (d.act === 0 || d.act === S.act)) pool.push([['s', k], 1.5]);
   if (!pool.length) { S.food += 1; return true; }
-  const [kind, k] = pickW(S.rng, pool); S.seenEv.add(k); S.log.ev[k] = (S.log.ev[k] || 0) + 1;
+  const [kind, k] = pickW(S.rng, pool); S.seenEv.add(k); S.evN[k] = (S.evN[k] || 0) + 1; S.lastEv = k; S.log.ev[k] = (S.log.ev[k] || 0) + 1;
   if (kind === 's') { const d = SERIES[k]; const path = d.steps[0](S); S.series = { id: k, step: 1, path, wait: d.crossAct ? 1e9 : 1, nextAct: S.act + 1, actOnly: !d.crossAct }; return true; }
   return (kind === 'c' ? COMMON : ACT_EVENTS[S.act])[k](S) && alive(S).length > 0;
 }
