@@ -190,11 +190,12 @@ function die(B, u, src) {
   X.onDeath(B, u, src);
 }
 
-function draw(B, n) {
+function draw(B, n, start) { // start = 턴 시작 뽑기 (뽑힘 효과가 발동하지 않는다)
   for (let i = 0; i < n; i++) {
     if (B.hand.length >= R.handMax) return;
     if (!B.deck.length) { B.deck = shuffle(B, B.disc); B.disc = []; if (!B.deck.length) return; X.onReshuffle(B); }
-    B.hand.push(B.deck.pop());
+    const c = B.deck.pop(); B.hand.push(c);
+    if (!start && c.fx.drawnAp) { B.ap = Math.min(B.apMax, B.ap + c.fx.drawnAp); B.stat.drawnAp = (B.stat.drawnAp || 0) + c.fx.drawnAp; } // 뽑힘: 카드 효과로 뽑히면 행동력
   }
 }
 function shuffle(B, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(B) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

@@ -36,7 +36,7 @@ function removeEss(S, m, e) { // 정수 제거 (신전·방랑 상인·이벤트
   m.ess.splice(m.ess.indexOf(e), 1); const t = ESS[e.key].trait; if (t.hp || t.hpPct) { m.maxhp -= t.hp || m.hpPctV || 0; m.hp = Math.max(1, Math.min(m.hp, m.maxhp)); }
   retrait(m); S.log.removed = (S.log.removed || 0) + 1;
 }
-function pickEss(S, cands) { // 후보 중 1개 고르기 또는 넘기기 (AI)
+function pickEss(S, cands, canRemove) { // 후보 중 1개 고르기 또는 넘기기 (AI). canRemove = 엘리트·보스: 대신 정수 1개 제거를 고를 수 있다
   let best = null, bv = 0; const w = weakest(S);
   for (const k of cands) {
     const g = ESS[k].g, mon = MON_ESS.has(k); let v;
@@ -44,6 +44,10 @@ function pickEss(S, cands) { // 후보 중 1개 고르기 또는 넘기기 (AI)
     else if (S.party.some(m => m.alive && m.ess.length < R.slots && !m.ess.some(e => e.key === k))) v = GV[g] * (mon ? R.essReward.monVal : 1);
     else v = (S.essInv || []).length < R.essInvMax && w ? Math.max(0, GV[g] - w.v - 0.3) * 0.5 : 0; // 보유 칸으로 (나중에 제거하고 바꿔 끼울 후보)
     if (v > bv) { bv = v; best = k; }
+  }
+  if (canRemove && w) { // 제거를 고르면 보유 칸의 더 좋은 정수로 바꿔 끼운다
+    const inv = S.essInv || []; const ok = inv.filter(k => !w.m.ess.some(e => e.key === k && e !== w.e)).sort((a, b) => ESS[b].g - ESS[a].g)[0];
+    if (ok && GV[ESS[ok].g] - w.v - 0.3 > bv && tryRemove(S, 0)) { S.log.rwRemove = (S.log.rwRemove || 0) + 1; return null; }
   }
   if (best) gainEss(S, best); else S.log.skip = (S.log.skip || 0) + 1;
   return best;
@@ -69,7 +73,7 @@ function essReward(S, kind, keys, eliteKey) { // 전투 정수 보상: 후보 3�
   else if (kind === 'elite') add(ESS_BY_MONSTER[eliteKey]);
   else { if (kind === 'first' && S.firstFight || S.rng() < RW.mon1) add(mons[0]); if (S.rng() < RW.mon2) add(mons[1]); }
   commonCands(S, RW.grade[gk][Math.min(2, S.act)], c, 3);
-  return pickEss(S, c);
+  return pickEss(S, c, kind === 'elite' || kind === 'boss');
 }
 // ───── 장비 (파티 보유, 대원당 4칸) ─────
 const SLOTS = ['wpn', 'head', 'body', 'legs'];
@@ -144,6 +148,7 @@ function battle(S, kind, forced) {
   S.gold += r.gold || 0; S.food = Math.max(0, S.food + (r.food || 0));
   if (!r.win) return false;
   if (S.party.some(m => m.alive && m.tr.winGold)) S.gold += 8; // 환전상
+  { const k = Math.max(0, ...S.party.filter(m => m.alive).map(m => m.tr.postHeal || 0)); if (k) for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * k)); } // 힐러: 전투 뒤 돌보기 (가장 높은 1개)
   if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); essReward(S, kind, keys); return true; }
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   essReward(S, kind, keys, eliteKey);
