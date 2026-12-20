@@ -2,12 +2,13 @@
 // 마을 금액 실험용. 게임 코드가 아니다. 금액은 아래 T 에서 고친다.
 'use strict';
 const { R, COMMON_BY_GRADE } = require('./data');
-const { act1, playAct, end, member, gainEss, rng32, pickW, equipItem, upgradeItem, ival } = require('./run');
+const { act1, playAct, end, member, gainEss, rng32, pickW, equipItem, upgradeItem, ival, tryRemove, fillInv } = require('./run');
 const X = require('./extra');
 
 const T = {
   hireBase: 40, hireEss: 0.5, hireStat: 5,          // 영입: 기본 + 정수 가격 합 × 50% + 능력 점수 × 5
   essCount: [[1, 35], [2, 35], [3, 20], [4, 10]],
+  temple: [25, 45, 70, 110], // 신전 정수 제거 (귀환마다 3번, 장의사의 집게면 반값)
   grade1: [70, 25, 5, 0], grade2: [50, 35, 13, 2],
   hp: [85, 115], st: [8, 12],                        // 매물 능력치 범위
   special: 0,                                        // 특별 매물(이벤트) 확률은 실험 옵션
@@ -53,6 +54,9 @@ function town(S, L) {
     if (S.party.length < 3 && S.gold >= cost(rc) + 90) { S.gold -= cost(rc); L.refresh++; rc += T.refresh[1]; offers = [0, 1, 2, 3].map(() => recruit(S, false)); continue; }
     break;
   }
+  // 신전: 보유 칸에 더 좋은 정수가 있으면 약한 정수를 빼고 바꿔 끼운다 (3번까지)
+  fillInv(S); const half = S.relics && S.relics.has('tongs') ? 0.5 : 1;
+  for (let i = 0; i < 3; i++) if (!tryRemove(S, g => cost(T.temple[g] * half))) break;
   // 정비 화면: 인벤토리 장비를 다시 입힌다
   const inv = S.inv || []; S.inv = []; for (const it of inv.sort((a, b) => ival(b) - ival(a))) equipItem(S, it);
   // 식량
@@ -93,7 +97,7 @@ function report(N, seed, noTown, opt) {
   out.push(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(avg(r => r.a2 ? 1 : 0))} · 전체 ${pct(A.filter(r => r.a2).length / N)}`);
   out.push(`마을 도착 인원 ${avg(r => r.size1).toFixed(2)} → 출발 ${avg(r => r.size2).toFixed(2)} · 도착 골드 ${avg(r => r.L.goldIn).toFixed(0)} · 남은 골드 ${avg(r => r.L.goldLeft).toFixed(0)}`);
   out.push(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(장비 있는 판 중 ${pct(avg(r => r.L.upg) / Math.max(0.01, avg(r => r.L.hasEq)))})`);
-  out.push(`정수(1막 클리어 판): 얻음 ${avg(r => r.log.ess || 0).toFixed(1)} · 합침 ${avg(r => r.log.merge || 0).toFixed(2)} · 슬롯이 가득 차 보유 칸으로 ${avg(r => r.log.full || 0).toFixed(2)} · 2막 끝 장착 ${avg(r => r.essList ? r.essList.length : 0, A.filter(r => r.a2)).toFixed(1)}`);
+  out.push(`정수(1막 클리어 판): 얻음 ${avg(r => r.log.ess || 0).toFixed(1)} · 합침 ${avg(r => r.log.merge || 0).toFixed(2)} · 넘김 ${avg(r => r.log.skip || 0).toFixed(2)} · 보유 칸으로 ${avg(r => r.log.full || 0).toFixed(2)} · 제거 ${avg(r => r.log.removed || 0).toFixed(2)} · 2막 끝 장착 ${avg(r => r.essList ? r.essList.length : 0, A.filter(r => r.a2)).toFixed(1)}`);
   for (const b of ['twin', 'judge', 'cond']) { const l = A.filter(r => r.boss === b); out.push(`  2막 보스 ${b}: ${pct(avg(r => r.a2 ? 1 : 0, l))}`); }
   const W = A.filter(r => r.a2); out.push(`2막 클리어 판: 생존 ${avg(r => r.alive2, W).toFixed(2)} · 유물 ${avg(r => r.relics, W).toFixed(1)} · 장비 1막 끝 ${avg(r => r.gear1).toFixed(1)} → ${avg(r => r.gearN, W).toFixed(1)}(고유 ${avg(r => r.uniq, W).toFixed(1)})`);
   const wh = {}; for (const r of A) if (!r.a2) wh[r.where] = (wh[r.where] || 0) + 1; out.push('2막 패배 위치: ' + Object.entries(wh).map(([k, v]) => `${k} ${pct(v / A.length)}`).join(', '));

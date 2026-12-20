@@ -4,7 +4,7 @@
 'use strict';
 const { R, COMMON_BY_GRADE, ESS_BY_MONSTER, ESS } = require('./data');
 const RUN = require('./run');
-const { gainEss, gainEquip, addMark, dropMark, CURSES, battle, retrait, pickW, equipItem, upgradeItem } = RUN;
+const { gainEss, gainEquip, addMark, dropMark, CURSES, battle, retrait, pickW, equipItem, upgradeItem, tryRemove, pickEss } = RUN;
 
 const alive = S => S.party.filter(m => m.alive);
 const pick = (S, l) => l[Math.floor(S.rng() * l.length)];
@@ -39,6 +39,21 @@ function fightEv(S, keys, three) { return battle(S, 'battle', keys || null) ; }
 // ───── 공통 12 (events-common.md) ─────
 const COMMON = {
   forge(S) { if (!essUp(S)) gearUp(S); return true; },
+  // 정수 제거 이벤트 3종 (2026-12-20 개편 2단계)
+  pyre(S) { // 식지 않은 화장로: 정수 1개 태우기(+그 대원 회복 20%), [골드 40] 2개
+    const m = tryRemove(S, 0); if (m) { m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * 0.2)); if (S.gold >= 100) { const m2 = tryRemove(S, () => 40); } } return true;
+  },
+  well(S) { S.food += 3; return true; }, // 망각의 우물: 대원 1명의 정수를 모두 버리는 선택은 AI가 쓰지 않는다 → 물을 긷는다
+  hunter(S) { // 이종족 정수 사냥꾼: 보유 정수 팔기 / [골드 90] 이번 막 몬스터 정수 3개 중 1개 사기
+    const inv = S.essInv || [];
+    if (inv.length) { const k = inv.sort((a, b) => ESS[a].g - ESS[b].g).shift(); S.gold += [20, 36, 60, 100][ESS[k].g]; return true; }
+    if (S.gold >= 150) {
+      const l = (S.act === 1 ? ['gravekeeper', 'rotflesh', 'hunger', 'crusher', 'firearrow', 'grudge', 'scripture', 'cursedsoil'] : ['escortE', 'heapE', 'spearE', 'zealotE', 'choirE', 'xbowE', 'embalmE', 'inquisE']).filter(k => RUN.canGet(S, k));
+      const c = []; for (let i = 0; i < 20 && c.length < 3 && l.length; i++) { const k = pick(S, l); if (!c.includes(k)) c.push(k); }
+      if (c.length) { S.gold -= 90; pickEss(S, c); }
+    }
+    return true;
+  },
   altar(S) {
     const m = alive(S).filter(x => x.ess.some(e => e.lv < 3) && x.maxhp > 80).sort((a, b) => b.hp - a.hp)[0];
     if (m) { m.maxhp -= 10; m.hp = Math.min(m.hp, m.maxhp); essUp(S, m, true); addMark(m, 'sharp', 3); }

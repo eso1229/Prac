@@ -8,10 +8,10 @@ function init(h) { H = h; }
 const RELICS = {
   // 일반
   bellWeight: { n: '장례 종의 추', g: 0 }, shackle: { n: '녹슨 족쇄', g: 0 }, lamp: { n: '묘지기의 등잔', g: 0 },
-  drum: { n: '녹슨 북', g: 0 }, frostBell: { n: '서리 낀 방울', g: 0 }, staff: { n: '여행자의 지팡이', g: 0 },
+  drum: { n: '녹슨 북', g: 0 }, frostBell: { n: '서리 낀 방울', g: 0 }, staff: { n: '여행자의 지팡이', g: 0 }, tongs: { n: '장의사의 집게', g: 0 },
   // 희귀
   bloodBowl: { n: '피 묻은 그릇', g: 1 }, scale: { n: '비뚤어진 저울', g: 1 }, bar: { n: '빗장 걸린 문짝', g: 1 },
-  shroud: { n: '낡은 성의', g: 1 }, herbs: { n: '약초 주머니', g: 1 }, bandage: { n: '약사의 붕대', g: 1 },
+  shroud: { n: '낡은 성의', g: 1 }, herbs: { n: '약초 주머니', g: 1 }, bandage: { n: '약사의 붕대', g: 1 }, censer: { n: '재 묻은 향로', g: 1 },
   // 에픽
   hourglass: { n: '종지기의 모래시계', g: 2 }, grail: { n: '검은 성배', g: 2 }, rope: { n: '처형대의 밧줄', g: 2 },
   clock: { n: '멈춘 시계', g: 2 }, oath: { n: '방패꾼의 맹세', g: 2 }, rings: { n: '맞물린 반지', g: 2 },
