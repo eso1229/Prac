@@ -129,6 +129,13 @@ function evalCard(B, c, t, need) {
   const tl = tgtList(B, c, t);
   const em = extraMod(B, c) + (o.tr.multi && tl.length >= 2 ? o.tr.multi : 0);
   if (f.boneBlast && !(o.minion > 0)) return -999;
+  if (f.goldCost && B.goldHave < f.goldCost) return -999; // 환전상: 골드가 모자라면 못 쓴다
+  if (f.foodCost && B.foodSpare < f.foodCost) return -999; // 요리사: 남는 식량이 모자라면 아낀다
+  if (f.goldCost) v -= f.goldCost * 0.3; if (f.goldGain) v += f.goldGain * 0.3;
+  if (f.food) v += f.food * 4; if (f.foodCost) v -= f.foodCost * 4;
+  if (f.starNow) v += Math.min(30, B.apMax - B.ap) * 0.5;
+  if (f.endTurn) v += Math.min(f.reserve || 0, B.apMax) * 0.4 - 4 * B.hand.filter(h => h !== c && cost(B, h) <= B.ap).length;
+  if (f.once) v += 1.5; // 일회용: 쓰면 덱이 얇아져 순환이 빨라진다
   if (f.notSelf && t === o) return -999;
   if (f.d || f.shieldDmg) {
     for (const x of tl) {
@@ -351,11 +358,18 @@ function play(B, c, t) {
   if (f.lowHandDraw && B.hand.length <= 3) draw(B, f.lowHandDraw);
   if (f.discard && B.hand.length) { const w = B.hand.sort((a, b) => a.c - b.c)[0]; B.hand.splice(B.hand.indexOf(w), 1); B.disc.push(w); }
   if (f.ap) B.ap = Math.min(B.apMax, B.ap + f.ap);
+  if (f.goldCost) { B.goldHave -= f.goldCost; B.stat.gold = (B.stat.gold || 0) - f.goldCost; }
+  if (f.goldGain) { B.goldHave += f.goldGain; B.stat.gold = (B.stat.gold || 0) + f.goldGain; }
+  if (f.food) { B.foodSpare += f.food; B.stat.food = (B.stat.food || 0) + f.food; }
+  if (f.foodCost) { B.foodSpare -= f.foodCost; B.stat.food = (B.stat.food || 0) - f.foodCost; }
+  if (f.starNow) { B.ap = Math.min(B.apMax, B.ap + 30); B.starNext = B.turn + 3; } // 점성술사: 별의 주기를 지금 일으키고 다시 센다
+  if (f.endTurn) B.stopTurn = true;
   if (f.reserve) B.reserve = (B.reserve || 0) + f.reserve;
   if (f.apFill) B.ap = B.apMax;
   if (f.lockOwner) B.locked.add(o);
   if (c.tmp) {} // 임시 카드: 쓰면 사라진다
   else if (f.once) { B.exile.push(c); X.exiled(B); } else B.disc.push(c);
+  if (B.ap <= 0 && !B.emberUsed && pl(B).some(p => p.tr.ember)) { B.ap += 15; B.emberUsed = true; } // 횃불지기: 처음 행동력이 0이 되면 +15
   X.afterPlay(B, c, info);
   B.stat.cards++; if (PLAYS) PLAYS[c.n] = (PLAYS[c.n] || 0) + 1;
 }
@@ -369,6 +383,7 @@ function aiTurn(B) {
     if (t && nb && nb.hp > t.hp + 15 && !nb.st.buried && !t.st.buried) { S.swapNeighbor(B, t, ps.indexOf(nb) - s); B.ap -= R.pitPull; }
   }
   for (let guard = 0; guard < 30; guard++) {
+    if (B.stopTurn) { B.stopTurn = false; return; } // 묵언 수도자 명상: 턴을 끝낸다
     if (!en(B).length || !pl(B).length) return;
     const need = incoming(B); const lam = lambda(B);
     let best = null, bv = 0.5;
@@ -395,7 +410,7 @@ function fight(party, enemyKeys, rng, opt) {
   const B = CB = { rng, p: party, e: enemyKeys.map(k => makeEnemy(k, (opt.hpMap && opt.hpMap[k]) || opt.hpMul, opt.atkMul)), ap: R.apStart, apMax: opt.apMax || R.apMax,
     hand: [], disc: [], exile: [], deck: [], fallen: [], stat: { dealt: 0, taken: 0, healed: 0, deaths: 0, cards: 0, turns: 0, waste: 0, apLeft: 0, shieldGot: 0 },
     bell: { count: 0, thr: 4, stop: 30, phase: 1, dealt: 0 }, dig: { phase: 1, grave: null }, bride: { phase: 1, calls: 1, last: null },
-    attacked: new Set(), locked: new Set(), killsThisTurn: 0, curKillAp: 0, tAtk: 0, tCost: 0, rel: opt.relics || new Set(), trig: opt.trig };
+    goldHave: opt.gold || 0, foodSpare: opt.foodSpare || 0, starNext: 3, attacked: new Set(), locked: new Set(), killsThisTurn: 0, curKillAp: 0, tAtk: 0, tCost: 0, rel: opt.relics || new Set(), trig: opt.trig };
   if (opt.bridePrep) {}
   for (const p of pl(B)) { p.shield = 0; p.st = {}; p.fresh = new Set(); p.minion = 0; p.viol = 0; }
   const bo = opt.bossOpt || {};
@@ -413,6 +428,7 @@ function fight(party, enemyKeys, rng, opt) {
     const exh = pl(B).some(p => p.st.exh);
     const gain = R.apGain + (pl(B).some(p => p.tr.apTurn) ? 10 : 0);
     { const raw = B.ap + (exh ? Math.floor(gain / 2) : gain) + (B.reserve || 0); B.stat.waste += Math.max(0, raw - B.apMax); B.stat.apLeft += B.ap; B.ap = Math.min(B.apMax, raw); } B.reserve = 0;
+    if (turn === B.starNext && pl(B).some(p => p.tr.star)) { B.ap = Math.min(B.apMax, B.ap + 30); B.starNext += 3; } // 점성술사: 3턴마다 +30
     if (B.frustrate) { if (!pl(B).some(p => p.tr.porter)) B.ap = Math.floor(B.ap / 2); B.frustrate = false; }
     for (const u of en(B)) u.dodged = false;
     B.magAttacked = new Set(); B.cardsTurn = 0; B.playedTurn = []; B.nextDisc = 0; B.free = null; B.cheapen = null; B.smithDrew = false; B.condN = 0; B.keepAdd = 0;
@@ -436,6 +452,7 @@ function fight(party, enemyKeys, rng, opt) {
     if (!en(B).length) return done(B, true);
     // 아군 턴 끝
     { const ta = Math.max(0, ...pl(B).map(p => p.tr.apHand || 0)); if (ta) extraDraw += Math.min(2, Math.floor(Math.max(0, B.ap) / ta)); }
+    if (B.cardsTurn <= 2 && pl(B).some(p => p.tr.few)) B.reserve = (B.reserve || 0) + 15; // 묵언 수도자: 카드 2장 이하면 다음 턴 +15
     if (B.ap < 0) { const tt = pl(B).find(p => p.tr.debt); if (tt) addSt(B, tt, 'exh', 1); }
     X.preEnd(B);
     B2.pEnd(B); if (!pl(B).length) return done(B, false);
