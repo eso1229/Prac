@@ -133,7 +133,7 @@ function battle(S, kind, forced) {
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   S.log.trig = S.log.trig || {};
   if (S.opt.noExtra) { for (const m of S.party) m.fx = new Set(); }
-  const r = fight(S.party, keys, S.rng, { gold: S.gold, foodSpare: S.food - S.party.filter(m => m.alive).length * 4, hpMul: R.eHp[S.act] || 1, atkMul: R.eAtk[S.act] || 1, ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
+  const r = fight(S.party, keys, S.rng, { gold: S.gold, foodSpare: S.food - S.party.filter(m => m.alive).length * 4, hpMul: (R.eHp[S.act] || 1) * (R.kindMul[kind === 'elite' ? 'elite' : 'battle'] && kind !== 'boss' ? R.kindMul[kind === 'elite' ? 'elite' : 'battle'].hp : 1), atkMul: (R.eAtk[S.act] || 1) * (kind !== 'boss' ? R.kindMul[kind === 'elite' ? 'elite' : 'battle'].atk : 1), ...S.opt, relics: S.opt.noExtra ? new Set() : S.relics, trig: S.log.trig, bossOpt: S.bossOpt });
   tickMarks(S, 'battle');
   const hp1 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   const k = kind === 'first' ? 'battle' : kind;

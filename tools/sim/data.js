@@ -9,13 +9,14 @@ const R = {
   baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, monLv: 2.5, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
-  foodStart: 24, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 5,
-  goldBattle: 35, goldElite: 80, goldBoss: 200,
+  foodStart: 18, campFood: 3, campHeal: 0.30, starve: 10, foodPrice: 7,
+  goldBattle: 45, goldElite: 100, goldBoss: 250,
   // 전투 정수 보상 (2026-12-20 개편 2단계): 후보 3개 중 1개 고르기 또는 넘기기. mon1/mon2 = 일반 전투에서 1·2번 자리가 이 전투 몬스터 정수일 확률
   essReward: { mon1: 0.7, mon2: 0.3, monVal: 1.1,
     grade: { battle: { 1: [60, 30, 9, 1], 2: [50, 34, 13, 3] }, elite: { 1: [35, 40, 20, 5], 2: [25, 42, 26, 7] }, boss: { 1: [15, 40, 30, 15], 2: [10, 35, 35, 20] } } },
   removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
+  kindMul: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 } }, // 개편 5단계: 일반·엘리트만 더 어렵게 (보스 전투는 그대로)
   eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.14, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
@@ -127,13 +128,13 @@ const ESS = {
     ['원한의 울음', 'S', 30, 1, 'eall', { st: ['weak', 2] }],
     ['저승의 손', 'A', 30, 1, 'eany', { d: ['mag', 2.0], st: ['freeze', 2] }]] },
   scripture: { n: '검은 경전', g: 1, trait: { supportOther: 0.4 }, cards: [
-    ['축복', 'D', 20, 2, 'ally', { sh: ['mag', 1.2], st: ['regen', 2] }],
+    ['축복', 'D', 15, 2, 'ally', { sh: ['mag', 1.2], st: ['regen', 2] }],
     ['검은 기도', 'S', 30, 1, 'allies', { st: ['enrage', 2], draw: 1 }],
-    ['장례 기도', 'S', 60, 1, 'allies', { heal: ['mag', 2.0], cleanse1: true }]] },
+    ['장례 기도', 'S', 45, 1, 'allies', { heal: ['mag', 2.0], cleanse1: true }]] },
   cursedsoil: { n: '저주받은 흙', g: 0, trait: { curseTurns: 2 }, cards: [
-    ['시드는 손길', 'A', 15, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 1] }],
+    ['시드는 손길', 'A', 10, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 1] }],
     ['부패의 저주', 'S', 20, 1, 'eall', { d: ['mag', 0.4], st: ['decay', 1] }],
-    ['저주 옮기기', 'S', 20, 1, 'none', { cleanseTransfer: true }]] },
+    ['저주 옮기기', 'S', 10, 1, 'none', { cleanseTransfer: true }]] },
   // 1막 엘리트 정수
   wardenE: { n: '수문장', g: 1, trait: { counterX2: true }, cards: [
     ['방패벽', 'D', 30, 2, 'allies', { sh: ['def', 1.5] }],
@@ -154,7 +155,7 @@ const ESS = {
     ['울림', 'A', 15, 2, 'eall', { d: ['mag', 0.6], st: ['res', 1] }],
     ['줄 당기기', 'S', 10, 1, 'self', { tollAdd: 2, draw: 1 }],
     ['메아리', 'D', 20, 1, 'self', { sh: ['def', 1.0], shPerToll: 0.3 }],
-    ['장송', 'A', 50, 1, 'eall', { d: ['mag', 1.5], perToll: 0.5, perRes: 0.4, tollReset: true }]] },
+    ['장송', 'A', 40, 1, 'eall', { d: ['mag', 1.5], perToll: 0.5, perRes: 0.4, tollReset: true }]] },
   diggerE: { n: '묘혈', g: 2, trait: { grave: 50 }, cards: [
     ['삽 휘두르기', 'A', 20, 2, 'e12', { d: ['phys', 1.5], push: 1 }],
     ['묘혈 옮기기', 'S', 0, 1, 'none', { moveGrave: true }],
@@ -167,16 +168,16 @@ const ESS = {
     ['혼례', 'S', 0, 1, 'none', { reserve: 10 }]] },
   // 공용 정수 3차: 행동력·식량 (essences-list-8.md, 2026-12-20 개편 4단계)
   torch: { n: '횃불지기', g: 0, trait: { ember: 1 }, cards: [
-    ['기름 붓기', 'S', 0, 2, 'none', { ap: 15, once: true }],
-    ['횃불 휘두르기', 'A', 15, 1, 'e12', { d: ['phys', 1.3], st: ['burn', 2] }],
-    ['불씨 나누기', 'S', 0, 1, 'none', { draw: 2, once: true }]] },
+    ['기름 붓기', 'S', 0, 1, 'none', { ap: 15, once: true }],
+    ['횃불 휘두르기', 'A', 15, 1, 'e12', { d: ['phys', 1.1], st: ['burn', 1] }],
+    ['불씨 나누기', 'S', 0, 1, 'none', { draw: 1, once: true }]] },
   cook: { n: '요리사', g: 0, trait: { cook: 1 }, cards: [
     ['보존식 만들기', 'S', 10, 1, 'none', { food: 2, once: true }],
     ['푸짐한 스튜', 'S', 0, 1, 'allies', { heal: ['mag', 0.8], ap: 20, foodCost: 2, once: true }],
     ['식칼', 'A', 10, 1, 'e12', { d: ['phys', 1.3] }]] },
   silent: { n: '묵언 수도자', g: 1, trait: { few: 1 }, cards: [
-    ['명상', 'S', 0, 1, 'none', { reserve: 25, endTurn: true }],
-    ['묵직한 일격', 'A', 40, 1, 'e12', { d: ['phys', 4.2] }],
+    ['명상', 'S', 0, 1, 'none', { reserve: 10, endTurn: true }],
+    ['묵직한 일격', 'A', 40, 1, 'e12', { d: ['phys', 3.2] }],
     ['침묵의 맹세', 'D', 20, 1, 'self', { sh: ['def', 2.0], sst: ['ward', 1] }]] },
   changer: { n: '환전상', g: 1, trait: { winGold: 8 }, cards: [
     ['금화 뿌리기', 'S', 0, 2, 'none', { ap: 20, goldCost: 12 }],
@@ -184,7 +185,7 @@ const ESS = {
     ['장부 방패', 'D', 15, 1, 'self', { sh: ['def', 1.6] }]] },
   astro: { n: '점성술사', g: 2, trait: { star: 1 }, cards: [
     ['별자리 읽기', 'S', 0, 1, 'none', { starNow: true, once: true }],
-    ['유성', 'A', 30, 1, 'eall', { d: ['mag', 1.5] }],
+    ['유성', 'A', 30, 1, 'eall', { d: ['mag', 1.2] }],
     ['별빛 방패', 'D', 15, 1, 'ally', { sh: ['mag', 1.5], draw: 1 }]] },
   // 2막 몬스터 정수 (essences-list-5.md)
   escortE: { n: '호위 기사', g: 1, trait: { guardBack: 0.45 }, cards: [
@@ -218,7 +219,7 @@ const ESS = {
   inquisE: { n: '심문', g: 1, trait: { stealBuff: true }, cards: [
     ['고발', 'A', 15, 2, 'eany', { d: ['mag', 1.0], st: ['brand', 1] }],
     ['자백 강요', 'S', 20, 1, 'eany', { d: ['mag', 0.8], st: ['weak', 2] }],
-    ['화형대', 'A', 40, 1, 'eany', { d: ['mag', 3.5], perDebuff: 0.5 }]] },
+    ['화형대', 'A', 30, 1, 'eany', { d: ['mag', 3.5], perDebuff: 0.5 }]] },
   // 2막 엘리트·보스 정수 (essences-list-6.md)
   marshalE: { n: '결속', g: 2, trait: { allyDR: 10 }, cards: [
     ['결투 신청', 'S', 15, 1, 'self', { sst: ['taunt', 2] }],
