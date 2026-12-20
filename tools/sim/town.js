@@ -83,7 +83,7 @@ function run(seed, noTown, opt) {
   const r2 = playAct(S);
   const gear = S.party.flatMap(m => Object.values(m.gear));
   return { a1: true, a2: r2.win, where: r2.where, L: L0, size1, size2, gold2: r2.gold, alive2: r2.alive, boss: S.boss, ...base, relics: S.relics ? S.relics.size : 0,
-    uniq: gear.filter(g => X.GEAR[g.key]).length, gearN: gear.length, gear1, relicList: relicAtTown, gearList: gear.map(g => g.key) };
+    uniq: gear.filter(g => X.GEAR[g.key]).length, gearN: gear.length, gear1, relicList: relicAtTown, gearList: gear.map(g => g.key), essList: S.party.flatMap(m => m.ess.map(e => e.key)) };
 }
 
 function report(N, seed, noTown, opt) {

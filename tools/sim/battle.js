@@ -4,7 +4,8 @@ const { R, E, ESS } = require('./data');
 const B2 = require('./boss2');
 const X = require('./extra');
 
-const DEBUFF = new Set(['duel', 'weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried']);
+const DEBUFF = new Set(['duel', 'weak', 'burn', 'poison', 'stun', 'exh', 'frac', 'freeze', 'brand', 'decay', 'res', 'buried', 'shock']);
+const PBUFF = ['enrage', 'regen', 'taunt', 'counter', 'ward'];
 const LONGER = new Set(['taunt', 'stun', 'buried', 'oil', 'duel']);
 
 function rnd(B) { return B.rng(); }
@@ -29,6 +30,10 @@ function addSt(B, u, name, val, src) {
   if (!u.alive || val <= 0) return;
   if (DEBUFF.has(name) && u.st.ward) return;
   val = X.stIn(B, u, name, val, src); if (val <= 0) return;
+  if (name === 'stun' && u.stunImm) return; // 보스 기절 내성 (bosses.md)
+  if (src && src.tr && src.tr.buffDur && u.side === 'p' && PBUFF.includes(name)) val += src.tr.buffDur;
+  if (name === 'regen' && src && src.tr && src.tr.regenK) u.regenK = Math.max(u.regenK || 0.05, src.tr.regenK);
+  if (name === 'freeze' && src && src.tr && src.tr.freezeHold) u.freezeHold = true;
   if (u.side === 'e' && ['exh', 'frac', 'buried'].includes(name)) return;
   if (src && src.tr && src.tr.curseTurns && (name === 'weak' || name === 'decay')) val += src.tr.curseTurns;
   if (src && src.tr && src.tr.poisonUp && name === 'poison') val += src.tr.poisonUp;
@@ -37,23 +42,30 @@ function addSt(B, u, name, val, src) {
     const v = Math.min(5, cur + val);
     if (v >= 5) { u.st.freeze = 0; addSt(B, u, 'stun', 1); lose(B, u, Math.floor(u.maxhp * 0.05), null); return; }
     u.st.freeze = v;
+  } else if (name === 'shock') {
+    const v = Math.min(5, cur + val);
+    if (v >= 5) { u.st.shock = 0; delete u.st.shock; addSt(B, u, 'stun', 2); return; }
+    u.st.shock = v;
   } else if (name === 'res') u.st.res = Math.min(5, cur + val);
   else if (name === 'veil') u.st.veil = Math.min(u.side === 'p' ? 3 : 6, cur + val);
   else if (LONGER.has(name)) u.st[name] = Math.max(cur, val);
   else u.st[name] = cur + val;
   if (name === 'burn' && src && src.tr && src.tr.burnBonus) u.st.burnB = Math.max(u.st.burnB || 0, src.tr.burnBonus);
-  u.fresh.add(name);
+  if (!B.phase || (B.phase === 'p') === (u.side === 'p')) u.fresh.add(name); // 자기 턴에 걸린 것만 그 턴 끝에 줄지 않는다
   X.stAfter(B, u, name);
 }
 
 function tick(u) {
+  const hadStun = !!u.st.stun; if (u.stunImm) u.stunImm--;
   for (const k of Object.keys(u.st)) {
     if (['poison', 'veil', 'burnB'].includes(k)) continue;
     if (u.fresh.has(k)) continue;
+    if (k === 'freeze' && u.freezeHold) { u.freezeHold = false; continue; }
     u.st[k] -= 1;
     if (u.st[k] <= 0) delete u.st[k];
   }
   if (!u.st.burn) delete u.st.burnB;
+  if (hadStun && !u.st.stun && u.d && u.d.boss) u.stunImm = 2;
   u.fresh.clear();
 }
 
@@ -92,6 +104,7 @@ function dmgMod(B, src, tgt, type, extra) {
   m += B2.mod(B, src, tgt);
   m += X.mod(B, src, tgt, type);
   if (tgt.st.brand) m += 25;
+  if ((tgt.st.shock || 0) >= 4) m += 25;
   if (type === 'mag' && tgt.st.res) m += 6 * tgt.st.res;
   if (tgt.st.veil) m -= 10 * tgt.st.veil;
   if (tgt.st.oil) m -= 20;
@@ -166,6 +179,7 @@ function die(B, u, src) {
     if (src && src.side === 'p') {
       B.killsThisTurn++;
       if (src.tr.killHeal) heal(B, src, src.tr.killHeal);
+      if (src.tr.killGold) B.stat.gold = (B.stat.gold || 0) + src.tr.killGold;
       if (B.curKillAp) B.ap = Math.min(B.apMax, B.ap + B.curKillAp);
     }
   } else {

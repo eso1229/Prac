@@ -13,7 +13,7 @@ const R = {
   goldBattle: 35, goldElite: 80, goldBoss: 200,
   dropNormal: 0.20, dropElite: 0.40, dropBoss: 0.60,
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
-  eHp: { 1: 1.08, 2: 1.36 }, eAtk: { 1: 1.12, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
+  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.14, 2: 1.28 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
   candN: [[2, 35], [3, 45], [4, 20]],
@@ -234,8 +234,8 @@ const ESS = {
     ['해독제', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
   herald: { n: '전령', g: 0, trait: { startDraw: 1 }, cards: [
     ['급보', 'S', 0, 1, 'none', { draw: 2, discard: 1 }],
-    ['질주', 'S', 10, 1, 'none', { draw: 1 }],
-    ['단검 던지기', 'A', 10, 1, 'eany', { d: ['phys', 0.9] }]] },
+    ['질주', 'S', 5, 1, 'none', { draw: 1 }],
+    ['단검 던지기', 'A', 10, 1, 'eany', { d: ['phys', 1.2] }]] },
   viper: { n: '독사 조련사', g: 1, trait: { poisonUp: 2 }, cards: [
     ['독 묻은 칼', 'A', 15, 2, 'e12', { d: ['phys', 0.8], st: ['poison', 3] }],
     ['독안개', 'S', 30, 1, 'eall', { st: ['poison', 3] }],
@@ -258,13 +258,136 @@ const ESS = {
     ['군기', 'D', 30, 1, 'allies', { sh: ['def', 1.5] }],
     ['기사단의 검', 'A', 20, 2, 'e12', { d: ['phys', 2.0] }],
     ['마지막 명령', 'S', 0, 1, 'none', { apFill: true, once: true }]] },
+  // ───── 공용 정수 나머지 (essences-list-3.md, essences-list-7.md) ─────
+  hunter: { n: '사냥꾼', g: 0, trait: { backAtk: 20 }, cards: [
+    ['조준 사격', 'A', 15, 2, 'eany', { d: ['phys', 1.3] }],
+    ['후퇴', 'S', 0, 1, 'self', { retreat: true, selfSh: ['def', 0.5] }]] },
+  jailer: { n: '쇠사슬 간수', g: 0, trait: { moveDmg: 0.5 }, cards: [
+    ['갈고리', 'A', 15, 2, 'eany', { d: ['phys', 1.1], pull: 1 }],
+    ['걷어차기', 'A', 15, 1, 'e1', { d: ['phys', 1.3], push: 1 }]] },
+  pilgrim: { n: '순례자', g: 0, trait: { lowAp: 10 }, cards: [
+    ['순례길', 'S', 0, 1, 'none', { draw: 2, handDebt: 1 }],
+    ['지팡이 짚기', 'A', 10, 1, 'e1', { d: ['phys', 1.3], emptyDraw: 2 }],
+    ['기도문 외기', 'D', 15, 1, 'self', { sh: ['def', 1.6], lowHandDraw: 1 }]] },
+  apprentice: { n: '마도 견습생', g: 0, trait: { firstMag: 20 }, cards: [
+    ['마력 화살', 'A', 10, 2, 'eany', { d: ['mag', 1.3] }],
+    ['마력 방벽', 'D', 10, 1, 'self', { sh: ['mag', 1.3] }]] },
+  sentinel: { n: '파수꾼', g: 0, trait: { tauntDR: 15 }, cards: [
+    ['외침', 'S', 10, 1, 'self', { sst: ['taunt', 1], sh: ['def', 0.6] }],
+    ['방패 내밀기', 'D', 15, 1, 'self', { sh: ['def', 1.8] }],
+    ['버티기', 'D', 20, 1, 'self', { sh: ['def', 1.4], sst: ['counter', 2] }]] },
+  wpriest: { n: '떠돌이 사제', g: 0, trait: { regenK: 0.07 }, cards: [
+    ['축복의 물', 'S', 15, 1, 'ally', { st: ['regen', 3] }],
+    ['짧은 기도', 'S', 10, 1, 'ally', { heal: ['mag', 1.0] }],
+    ['함께 견디기', 'S', 30, 1, 'allies', { st: ['regen', 2] }]] },
+  thief: { n: '도둑', g: 0, trait: { vsFull: 30, killGold: 5 }, cards: [
+    ['기습 단검', 'A', 15, 1, 'eany', { d: ['phys', 1.4] }],
+    ['소매치기', 'S', 15, 1, 'eany', { strip: 1, draw: 1 }],
+    ['연막', 'S', 10, 1, 'self', { smoke: true, draw: 1 }]] },
+  porter: { n: '짐꾼', g: 0, trait: { porter: 1 }, cards: [
+    ['짐 내려놓기', 'S', 0, 1, 'none', { discard: 1, reserve: 10 }],
+    ['어깨 빌려주기', 'D', 15, 1, 'ally', { sh: ['def', 1.2] }],
+    ['나눠 먹기', 'S', 20, 1, 'ally', { heal: ['mag', 1.0], cleanse1: true }]] },
+  storm: { n: '폭풍 술사', g: 1, trait: { magShock: 1 }, cards: [
+    ['번개', 'A', 15, 2, 'eany', { d: ['mag', 1.4] }],
+    ['연쇄 번개', 'A', 40, 1, 'eall', { d: ['mag', 1.2] }],
+    ['방전', 'A', 20, 1, 'eany', { d: ['mag', 0], discharge: 1.2 }]] },
+  frostH: { n: '서리 사냥꾼', g: 1, trait: { vsFrozen: 40 }, cards: [
+    ['서리 화살', 'A', 10, 2, 'eany', { d: ['phys', 1.2], st: ['freeze', 1] }],
+    ['얼음 감옥', 'S', 20, 1, 'eany', { st: ['freeze', 3] }],
+    ['깨뜨리기', 'A', 30, 1, 'e12', { d: ['phys', 1.8], shatter: true }]] },
+  alchemist: { n: '연금술사', g: 1, trait: { tmpFree: 1 }, cards: [
+    ['물약 조제', 'S', 10, 2, 'none', { brew: true }],
+    ['산성 플라스크', 'A', 20, 1, 'eany', { d: ['mag', 1.2], st: ['decay', 2] }],
+    ['증류', 'S', 0, 1, 'none', { distill: 25 }]] },
+  frostM: { n: '서리 술사', g: 1, trait: { freezeHold: 1 }, cards: [
+    ['냉기 화살', 'A', 20, 2, 'eany', { d: ['mag', 1.8], st: ['freeze', 1] }],
+    ['눈보라', 'A', 30, 1, 'eall', { d: ['mag', 0.9], st: ['freeze', 1] }],
+    ['얼음 방패', 'D', 15, 1, 'ally', { sh: ['mag', 1.8] }]] },
+  hammer: { n: '망치 수도사', g: 1, trait: { vsStun: 30 }, cards: [
+    ['흔들기', 'A', 15, 2, 'e1', { d: ['phys', 1.4], cheapen: ['정수리 치기', 10] }],
+    ['정수리 치기', 'A', 30, 1, 'e1', { d: ['phys', 2.0], st: ['stun', 1] }],
+    ['수행', 'D', 20, 1, 'self', { sh: ['def', 1.8], sst: ['ward', 1] }]] },
+  giant: { n: '거한', g: 1, trait: { hpPct: 0.15, regenDR: 10 }, cards: [
+    ['버티는 몸', 'S', 20, 1, 'self', { sst: ['regen', 3], sst2: ['taunt', 1] }],
+    ['몸으로 막기', 'D', 15, 2, 'ally', { sh: ['def', 1.0], shHp: 0.05 }],
+    ['육탄 돌진', 'A', 30, 1, 'e1', { d: ['phys', 0], hpDmg: 0.25, push: 1 }]] },
+  smith: { n: '종군 대장장이', g: 1, trait: { smithDraw: 1 }, cards: [
+    ['날 갈기', 'S', 0, 2, 'ally', { hone: 50 }],
+    ['갑옷 손질', 'S', 5, 1, 'ally', { armor: 50 }],
+    ['급조 망치', 'A', 15, 1, 'e1', { d: ['phys', 1.8] }]] },
+  tknight: { n: '벼락 기사', g: 1, trait: { conductor: 2 }, cards: [
+    ['전류 창', 'A', 15, 2, 'e12', { d: ['phys', 1.3], st: ['shock', 1] }],
+    ['낙뢰', 'A', 40, 1, 'eany', { d: ['phys', 3.5], shockX2: true }],
+    ['도체 갑옷', 'D', 20, 1, 'self', { sh: ['def', 1.6], sst: ['counter', 1] }]] },
+  drummer: { n: '군악대 고수', g: 1, trait: { buffDur: 1 }, cards: [
+    ['진군 북', 'S', 10, 1, 'allies', { st: ['enrage', 1] }],
+    ['박자', 'S', 5, 1, 'ally', { st: ['counter', 1], sh: ['def', 0.6] }],
+    ['쉼표', 'S', 15, 1, 'allies', { st: ['regen', 1] }],
+    ['결전의 북', 'S', 20, 1, 'ally', { st: ['enrage', 2], st2: ['ward', 2] }]] },
+  tactician: { n: '전술가', g: 2, trait: { apHand: 20 }, cards: [
+    ['작전 회의', 'S', 5, 1, 'none', { draw: 2 }],
+    ['기회 포착', 'S', 0, 2, 'none', { nextDisc: 10 }],
+    ['명령', 'S', 20, 1, 'none', { freeCard: true }],
+    ['진형 정비', 'S', 10, 1, 'ally', { sh: ['def', 0.8], selfSh: ['def', 0.8], notSelf: true }]] },
+  wraithH: { n: '망령 사냥꾼', g: 2, trait: { perDeb: 10 }, cards: [
+    ['은 화살', 'A', 20, 2, 'eany', { d: ['phys', 1.8] }],
+    ['성수', 'S', 20, 1, 'eany', { st: ['brand', 2], strip: 1 }],
+    ['정화의 빛', 'S', 40, 1, 'allies', { cleanseAll: true }],
+    ['심판', 'A', 40, 1, 'eany', { d: ['phys', 3.5] }]] },
+  archivist: { n: '기록관', g: 2, trait: { keep: 1 }, cards: [
+    ['책갈피', 'S', 0, 1, 'none', { keepAdd: 1, draw: 1 }],
+    ['색인', 'S', 0, 2, 'none', { tutor: true }],
+    ['무거운 책', 'A', 15, 1, 'e1', { d: ['phys', 1.5], perKept: 0.5 }],
+    ['필사', 'S', 5, 1, 'none', { copy: true }]] },
+  saint: { n: '자비의 성녀', g: 2, trait: { overflow: 1 }, cards: [
+    ['치유의 손', 'S', 15, 2, 'ally', { heal: ['mag', 1.6] }],
+    ['성역', 'S', 40, 1, 'allies', { heal: ['mag', 1.0], st: ['ward', 1] }],
+    ['정화의 기도', 'S', 20, 1, 'ally', { cleanseAll: true, once: true }],
+    ['대신 아파하기', 'S', 0, 1, 'ally', { sac: 0.1, heal: ['mhp', 0.2], notSelf: true }]] },
+  weaver: { n: '저주 직조사', g: 2, trait: { weakAura: 25 }, cards: [
+    ['저주 엮기', 'S', 15, 2, 'eany', { d: ['mag', 1.0], sts: [['weak', 1], ['decay', 1], ['brand', 1]] }],
+    ['고통 잇기', 'S', 20, 1, 'eany', { spread: true }],
+    ['쇠약의 노래', 'S', 20, 1, 'eall', { sts: [['weak', 1], ['decay', 1]] }],
+    ['저주 터뜨리기', 'A', 30, 1, 'eany', { d: ['mag', 1.5], perDebuff: 1.2, clearDebuff: true }]] },
+  duelist: { n: '결투사', g: 2, trait: { oneOnOne: 15 }, cards: [
+    ['겨누기', 'S', 10, 1, 'eany', { st: ['brand', 1], aim: true }],
+    ['찌르고 빠지기', 'A', 20, 2, 'eany', { d: ['phys', 1.9], duelDraw: 1 }],
+    ['받아치기', 'S', 15, 1, 'self', { sst: ['counter', 2], selfSh: ['def', 0.8] }],
+    ['결판', 'A', 50, 1, 'eany', { d: ['phys', 4.5], duelKillAp: 30 }]] },
+  ashMage: { n: '재의 마도사', g: 2, trait: { aftermath: 10 }, cards: [
+    ['마력탄', 'A', 10, 2, 'eany', { d: ['mag', 1.3] }],
+    ['응축', 'S', 0, 1, 'self', { condense: 50 }],
+    ['재 폭풍', 'A', 50, 1, 'eall', { d: ['mag', 2.4] }],
+    ['마력 장막', 'D', 20, 1, 'ally', { sh: ['mag', 2.2] }]] },
+  prophet: { n: '재의 예언자', g: 3, trait: { handPlus: 1 }, cards: [
+    ['예지', 'S', 0, 2, 'none', { foresee: 3 }],
+    ['운명 비틀기', 'S', 10, 1, 'eany', { reroll: true }],
+    ['재의 비', 'A', 40, 1, 'eall', { d: ['mag', 2.4], st: ['weak', 1] }],
+    ['되감기', 'S', 0, 1, 'none', { rewind: 2, once: true }]] },
+  timeThief: { n: '시간 도둑', g: 3, trait: { debt: 30 }, cards: [
+    ['훔친 숨', 'S', 0, 1, 'none', { ap: 20, handDebt: 1 }],
+    ['모래 뒤집기', 'S', 20, 1, 'none', { recall: true }],
+    ['멈춘 순간', 'S', 20, 1, 'eany', { st: ['stun', 1], once: true }],
+    ['시간의 칼날', 'A', 30, 1, 'e12', { d: ['phys', 2.5], perCard: 0.4 }],
+    ['되돌림', 'S', 10, 1, 'ally', { cleanse1: true, draw: 1 }]] },
+  redeemer: { n: '대속의 성인', g: 3, trait: { redeem: 0.15 }, cards: [
+    ['손을 얹다', 'S', 20, 1, 'ally', { heal: ['mag', 1.4], st: ['regen', 2] }],
+    ['수호의 빛', 'S', 30, 1, 'allies', { st: ['ward', 2], sh: ['def', 0.6] }],
+    ['짐을 지다', 'S', 0, 1, 'ally', { bear: true, notSelf: true }],
+    ['성인의 행진', 'S', 40, 1, 'allies', { st: ['enrage', 2], st2: ['regen', 2] }],
+    ['마지막 기적', 'S', 0, 1, 'allies', { heal: ['mag', 2.0], once: true }]] },
 };
 const ESS_BY_MONSTER = { skel: 'gravekeeper', bloat: 'rotflesh', ghoul: 'hunger', breaker: 'crusher', archer: 'firearrow',
   wraith: 'grudge', priest: 'scripture', witch: 'cursedsoil', warden: 'wardenE', headsman: 'headsmanE', necro: 'necroE',
   oknight: 'escortE', heap: 'heapE', spear: 'spearE', zealot: 'zealotE', choir: 'choirE', xbow: 'xbowE', embalm: 'embalmE', inquis: 'inquisE',
   marshal: 'marshalE', rider: 'riderE', arch: 'archE' };
 const ESS_BY_BOSS = { bell: 'bellE', digger: 'diggerE', bride: 'brideE', twin: 'twinE', judge: 'judgeE', cond: 'condE' };
-const COMMON_BY_GRADE = [['soldier', 'herbalist', 'herald'], ['viper', 'flamemonk', 'shieldknight'], ['bloodknight'], ['commander']];
+const COMMON_BY_GRADE = [ // 공용 정수 35종 (등급별)
+  ['soldier', 'herbalist', 'herald', 'hunter', 'jailer', 'pilgrim', 'apprentice', 'sentinel', 'wpriest', 'thief', 'porter'],
+  ['viper', 'flamemonk', 'shieldknight', 'storm', 'frostH', 'alchemist', 'frostM', 'hammer', 'giant', 'smith', 'tknight', 'drummer'],
+  ['bloodknight', 'tactician', 'wraithH', 'archivist', 'saint', 'weaver', 'duelist', 'ashMage'],
+  ['commander', 'prophet', 'timeThief', 'redeemer']];
 
 if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R));
 module.exports = { R, E, COMBOS, ESS, ESS_BY_MONSTER, ESS_BY_BOSS, COMMON_BY_GRADE };
