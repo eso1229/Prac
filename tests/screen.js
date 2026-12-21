@@ -88,6 +88,9 @@ const SCREENS = [
   ['run-chest-gold', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { equip: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
   ['run-chest-trap', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { trap: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
   ['run-chest-ess', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { essence: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }; document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
+  ['run-shop', 'startNewRun(5); run.gold = 160; run.food = 4; run.party.members[0].essences.push({ key: "hunter", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id)'],
+  ['run-shop-buy', 'startNewRun(5); run.gold = 160; var r = Run.addRoom("shop", true); startNode(r.id); document.querySelector(".rchoice[data-buy]:not([disabled])").click(); document.querySelector(".rchoice[data-m]").click()'],
+  ['run-shop-remove', 'startNewRun(5); run.gold = 160; run.party.members[0].essences.push({ key: "hunter", lv: 0 }, { key: "ghoul", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id); document.getElementById("shop-remove").click(); document.querySelector(".rchoice[data-rm]").click()'],
   ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -368,6 +371,26 @@ async function rewardCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 방랑 상인: 식량 사기 → 위쪽 바 갱신, 정수 사서 장착, 떠나면 탐색 화면
+async function shopCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(6); run.gold = 300; var r = Run.addRoom("shop", true); startNode(r.id)');
+  const f0 = await page.evaluate(() => run.food);
+  await page.click('.rchoice[data-food="5"]');
+  if (await page.evaluate(() => run.food) !== f0 + 5) bad.push('식량 +5를 누르면 식량이 5 늘어야 한다');
+  if (!(await page.textContent('#map .resbar')).includes('골드 265')) bad.push('위쪽 바 골드가 300 - 35 = 265가 되어야 한다');
+  await page.click('.rchoice[data-buy="0"]');
+  const m0 = await page.evaluate(() => run.party.members[0].key);
+  await page.click(`.rchoice[data-m="${m0}"]`);
+  await page.click('#reward-ok');
+  if (await page.evaluate(() => run.party.members[0].essences.length) !== 1) bad.push('산 정수가 대원에게 장착되어야 한다');
+  if (!(await page.isDisabled('.rchoice[data-buy="0"]'))) bad.push('팔린 정수는 다시 살 수 없어야 한다');
+  await page.click('#shop-leave');
+  if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('떠나면 창이 닫히고 [탐색]이 보여야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  방랑 상인 (식량·정수 사기·떠나기) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 모든 카드: 이름이 잘리지 않고, 긴 이름이 카드를 넓히지 않는다 (6장씩 손패에 놓고 잰다)
 async function cardNameCheck(page, w, h) {
   const bad = await page.evaluate(() => {
@@ -411,6 +434,7 @@ async function cardNameCheck(page, w, h) {
     fail += await essCheck(page, w, h);
     fail += await cardNameCheck(page, w, h);
     fail += await rewardCheck(page, w, h);
+    fail += await shopCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

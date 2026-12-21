@@ -10,14 +10,41 @@ function onBattleEnd(st) {
   else showRunOver(r.result, died);
 }
 
+// ---- 정수 창 공용 조각 (보상 창·방랑 상인이 함께 쓴다) ----
+function essBtn(cls, attrs, label, small, off) {
+  return '<button class="rchoice ' + cls + '"' + attrs + (off ? " disabled" : "") + ">" + label + (small ? "<small>" + small + "</small>" : "") + "</button>";
+}
+function essName(k) { const d = GAME_ESSENCES[k]; return '<span class="g-' + d.grade + '">' + d.name + "</span>"; }
+// 받을 대원 고르기 (U62): 대원 버튼(미리보기, 안 되는 이유) + 보유 칸 + 확인(#reward-ok) + 뒤로(#reward-back). pick = 고른 대원 키 또는 "inv"
+function essMemberView(key, pick, okLabel) {
+  const T = TEXT.run, P = TEXT.party, party = run.party, inv = T.toInv(party.inv.length, GAME_RULES.essInvMax);
+  return "<h3>" + essName(key) + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
+    party.members.map(function (m) {
+      const why = Party.blockFor(m, key), pv = why ? null : Party.equipPreview(party, m.key, key);
+      return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, GAME_RULES.slots) + "</em>", why || P.equipChange(pv), !!why);
+    }).join("") +
+    essBtn("rest-go" + (pick === "inv" ? " sel" : ""), ' data-m="inv"', inv, null, party.inv.length >= GAME_RULES.essInvMax) +
+    (pick ? '<button class="punequip" id="reward-ok">' + (okLabel || (pick === "inv" ? inv : T.equipOk)) + "</button>" : "") +
+    essBtn("rest-go", ' id="reward-back"', T.back);
+}
+// 제거할 장착 정수 고르기: pick = [대원 키, 정수 번호]. price(정수 키) = 버튼에 붙일 글 (없으면 카드 목록)
+function essRemoveView(pick, okLabel, price) {
+  const T = TEXT.run, list = [];
+  run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { list.push([m, e, i]); }); });
+  return "<h3>" + T.removeTitle + '</h3><div class="ptrait">' + T.removeText + "</div>" +
+    (list.length ? list.map(function (x) {
+      const on = pick && pick[0] === x[0].key && pick[1] === x[2];
+      return essBtn(on ? "sel" : "", ' data-rm="' + x[0].key + '" data-i="' + x[2] + '"', Party.fullName(x[0]) + " · " + essName(x[1].key) + (price ? ' <em class="rkind">' + price(x[1].key) + "</em>" : ""),
+        TEXT.party.cardList(GAME_ESSENCES[x[1].key].cards));
+    }).join("") : '<div class="cempty">' + T.noEquipped + "</div>") +
+    (pick ? '<button class="punequip" id="reward-ok">' + okLabel + "</button>" : "") + essBtn("rest-go", ' id="reward-back"', T.back);
+}
+
 // 보상 창 (U61·U62): 후보 3개 → 받을 대원 고르기(미리보기) → 장착. 엘리트·보스는 후보 대신 정수 제거
 function showReward(note) {
-  const box = document.getElementById("result"), T = TEXT.run, P = TEXT.party, R = run.pendingReward, party = run.party;
+  const box = document.getElementById("result"), T = TEXT.run, P = TEXT.party, R = run.pendingReward;
   let view = "list", key = null, pick = null; // pick = 고른 대원 키 또는 [대원 키, 정수 번호]
-  const btn = function (cls, attrs, label, small, off) {
-    return '<button class="rchoice ' + cls + '"' + attrs + (off ? " disabled" : "") + ">" + label + (small ? "<small>" + small + "</small>" : "") + "</button>";
-  };
-  const essName = function (k) { const d = GAME_ESSENCES[k]; return '<span class="g-' + d.grade + '">' + d.name + "</span>"; };
+  const btn = essBtn;
   const draw = function () {
     let h = "";
     if (view === "list") {
@@ -29,25 +56,8 @@ function showReward(note) {
             TEXT.grade[d.grade] + " · " + d.trait.name + " · " + P.cardList(d.cards));
         }).join("") +
         (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', T.skip);
-    } else if (view === "member") {
-      h = "<h3>" + essName(key) + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
-        party.members.map(function (m) {
-          const why = Party.blockFor(m, key), pv = why ? null : Party.equipPreview(party, m.key, key);
-          return btn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, GAME_RULES.slots) + "</em>", why || P.equipChange(pv), !!why);
-        }).join("") +
-        btn("rest-go" + (pick === "inv" ? " sel" : ""), ' data-m="inv"', T.toInv(party.inv.length, GAME_RULES.essInvMax), null, party.inv.length >= GAME_RULES.essInvMax) +
-        (pick ? '<button class="punequip" id="reward-ok">' + (pick === "inv" ? T.toInv(party.inv.length, GAME_RULES.essInvMax) : T.equipOk) + "</button>" : "") +
-        btn("rest-go", ' id="reward-back"', T.back);
-    } else {
-      const list = [];
-      party.members.forEach(function (m) { m.essences.forEach(function (e, i) { list.push([m, e, i]); }); });
-      h = "<h3>" + T.removeTitle + '</h3><div class="ptrait">' + T.removeText + "</div>" +
-        (list.length ? list.map(function (x) {
-          const on = pick && pick[0] === x[0].key && pick[1] === x[2];
-          return btn(on ? "sel" : "", ' data-rm="' + x[0].key + '" data-i="' + x[2] + '"', Party.fullName(x[0]) + " · " + essName(x[1].key), P.cardList(GAME_ESSENCES[x[1].key].cards));
-        }).join("") : '<div class="cempty">' + T.noEquipped + "</div>") +
-        (pick ? '<button class="punequip" id="reward-ok">' + T.removeOk + "</button>" : "") + btn("rest-go", ' id="reward-back"', T.back);
-    }
+    } else if (view === "member") h = essMemberView(key, pick);
+    else h = essRemoveView(pick, T.removeOk);
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
     wire();
   };

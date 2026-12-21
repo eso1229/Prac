@@ -291,9 +291,9 @@ const Run = {
   },
 
   // ---- 보물방 (rooms.md "보물방과 상자", 수치는 data/map.js TREASURE_CONFIG) ----
-  // 막 보정을 더한 등급 확률표
+  // 막 보정을 더한 등급 확률표 (kind = 상자 종류, 또는 등급표 배열)
   chestGrades: function (kind, act) {
-    const T = TREASURE_CONFIG, base = T.grades[kind], top = Math.max.apply(null, Object.keys(T.actShift).map(Number));
+    const T = TREASURE_CONFIG, base = Array.isArray(kind) ? kind : T.grades[kind], top = Math.max.apply(null, Object.keys(T.actShift).map(Number));
     const sh = act > 1 ? T.actShift[Math.min(act, top)] : [0, 0, 0, 0];
     return base.map(function (v, i) { return Math.max(0, v + sh[i]); });
   },
@@ -317,6 +317,50 @@ const Run = {
     Run.resolve();
     if (out.choices) run.pendingReward = { gold: 0, loot: 0, choices: out.choices, remove: false, src: "chest" };
     return out;
+  },
+  // ---- 방랑 상인 (수치는 data/economy.js SHOP_CONFIG). 진열은 방에 저장해 이어하기에도 같다 ----
+  // { stock: [{ key, price, sold }], removed } 또는 null (상인 방 밖)
+  shop: function () {
+    const n = runIndex[run.inNode], C = SHOP_CONFIG;
+    if (!n || n.type !== "shop") return null;
+    if (!n.shop) {
+      const w = Run.chestGrades(C.grades, n.act), keys = [];
+      for (let g = 0; keys.length < C.essences && g < 50; g++) { const k = Run.commonPick(w, keys); if (k) keys.push(k); }
+      n.shop = { stock: keys.map(function (k) { return { key: k, price: C.essPrice[GAME_ESSENCES[k].grade], sold: false }; }), removed: false };
+    }
+    return n.shop;
+  },
+  // 정수 사기: i번 진열품을 memberKey 대원에게 바로 장착("inv"면 보유 칸). 성공하면 true
+  buyEssence: function (i, memberKey) {
+    const sh = Run.shop(), it = sh && sh.stock[i];
+    if (!it || it.sold || run.gold < it.price) return false;
+    if (memberKey && memberKey !== "inv" ? !Party.equipNew(run.party, memberKey, it.key) : !Party.gain(run.party, it.key)) return false;
+    run.gold -= it.price;
+    it.sold = true;
+    return true;
+  },
+  // 식량 n개 사기 (최대 60까지). 산 개수
+  buyFood: function (n) {
+    if (!Run.shop()) return 0;
+    const k = Math.max(0, Math.min(n, ECONOMY.maxFood - run.food, Math.floor(run.gold / SHOP_CONFIG.foodPrice)));
+    run.food += k;
+    run.gold -= k * SHOP_CONFIG.foodPrice;
+    return k;
+  },
+  shopRemovePrice: function (key) { return SHOP_CONFIG.removePrice[GAME_ESSENCES[key].grade]; },
+  // 정수 제거 (들를 때마다 1번): 장착한 정수 1개, 등급에 따른 골드. 제거한 정수 또는 null
+  shopRemove: function (memberKey, idx) {
+    const sh = Run.shop(), m = Party.member(run.party, memberKey), e = m && m.essences[idx];
+    if (!sh || sh.removed || !e || run.gold < Run.shopRemovePrice(e.key)) return null;
+    run.gold -= Run.shopRemovePrice(e.key);
+    sh.removed = true;
+    return Party.removeEssence(run.party, memberKey, idx);
+  },
+  // 상인을 떠난다 (방을 끝낸다)
+  leaveShop: function () {
+    if (!Run.shop()) return false;
+    Run.resolve();
+    return true;
   },
   // 상자를 열지 않고 지나간다
   passChest: function () {
