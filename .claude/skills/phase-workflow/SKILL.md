@@ -24,7 +24,7 @@ description: 이 저장소(덱빌딩 RPG "재의 원정")에서 PLAN.md/PLAN2.md
 - 수정은 필요한 부분만. 카드·정수·적·수치는 코드에 쓰지 말고 `data/`에 둔다. 규칙(`js/battle.js`, `js/run.js`)은 화면(DOM)을 직접 만지지 않는다.
 - 브라우저(Playwright)가 설치돼 있다. 폰 크기(360×600, 360×640)로 열어 확인한다:
   ① 스크롤 없이 한 화면(`scrollHeight <= innerHeight`) ② `pageerror` 없음 ③ `page.evaluate`로 상태를 만들어 규칙 점검.
-  스크립트는 scratchpad에 쓴다. 저장소 `tests/`가 생기면 거기 있는 것을 쓴다.
+  저장소의 `tests/`를 쓴다: 규칙 테스트 `node tests/run.js`, 화면 점검 `node tests/screen.js <사진 폴더>` (자세한 것은 스킬 `playtest-check`).
 - 사용자가 "이상하다"고 하면 고치기 전에 **원인부터 확인**한다 (합치지 않은 PR로 옛 버전을 보고 있을 수 있음, PC 브라우저 캐시는 `Ctrl+Shift+R`).
 
 ## 4. 문서 갱신 (매번)
