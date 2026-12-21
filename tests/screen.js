@@ -108,6 +108,22 @@ async function battle2Check(page, w, h) {
     if (await page.isVisible('.b2-choose')) bad.push('고른 뒤에도 고르기 창이 남아 있다');
     if (await page.evaluate(() => BattleView.st.phase) !== 'player') bad.push('고른 뒤 아군 차례로 돌아오지 않는다');
   }
+  // 키워드 (U14·U55): 카드 글의 키워드는 굵게, 길게 누르면 설명 창 (카드는 골라지지 않는다)
+  await page.evaluate('BattleView.open(DEV_SETUPS.status2, 3); BattleView.st.hand.push({ uid: 990, id: "devFreeze", owner: BattleView.st.allies[0].uid }); BattleView.render()');
+  await idle();
+  if (!(await page.$$eval('.b2-card[data-uid="990"] b.kw', l => l.length))) bad.push('카드 글의 키워드(빙결)가 굵게 안 보인다');
+  const box = await page.$('.b2-card[data-uid="990"]');
+  const bb = await box.boundingBox();
+  await page.mouse.move(bb.x + 20, bb.y + 30);
+  await page.mouse.down();
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  await page.waitForTimeout(50);
+  const pop = await page.evaluate(() => { const p = document.querySelector('#battle2 .b2-pop'); return p.hidden ? '' : p.textContent; });
+  if (!pop.includes('빙결') || !pop.includes('스택형')) bad.push('길게 누르면 빙결 설명이 떠야 한다: ' + pop.slice(0, 40));
+  await page.screenshot({ path: path.join(OUT, `battle2-keyword-${w}x${h}.png`) });
+  if (await page.evaluate(() => BattleView.sel) !== null) bad.push('길게 누른 뒤 카드가 골라지면 안 된다');
+  await page.click('#battle2 .b2-pop');
   // 위치: 갈고리로 맨 뒤 적을 당기면 미끄러지고, 끝나면 1번 칸에 그려진다
   await page.evaluate('BattleView.open(DEV_SETUPS.pos, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 980, id: "devHook", owner: BattleView.st.allies[0].uid }); BattleView.render()');
   await idle();
