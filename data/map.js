@@ -9,8 +9,6 @@ const MAP_CONFIG = {
   rewardChoices: 3,              // 승리 보상: 정수 후보 수 (임시, 26번 보상 화면에서 바뀐다)
 };
 
-// 일반 전투의 적은 data/encounters.js의 조합표에서 뽑는다 (18번).
-// 엘리트도 조합표에서 뽑는다 (19번). 아래는 아직 진짜가 없는 보스(21번)의 임시 조합: 적 키 목록. 임시 적은 data/game_temp.js
-const ENCOUNTERS = {
-  boss: [["tempBoss"], ["tempBoss"]], // 막 번호 순서
-};
+// 일반 전투·엘리트의 적은 data/encounters.js의 조합표(18·19번), 보스는 data/game_bosses.js의 BOSS_POOL(21번)에서 정한다.
+// ENCOUNTERS: 그 밖의 칸 종류가 쓸 고정 조합 (지금은 없다)
+const ENCOUNTERS = {};

@@ -52,6 +52,12 @@ const SCREENS = [
   ['battle2-curse', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st; s.ap = 100; s.allies[1].status = { weak: 2, burn: 3, poison: 4, exhaust: 1 };' +
     ' s.hand.push({ uid: 720, id: "curseShift", owner: s.allies[2].uid }); Combat.play(s, 720, [s.allies[1].uid, s.enemies[2].uid]); BattleView.chosen = ["burn"]; BattleView.refresh()'],
   ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
+  ['battle2-boss', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
+    ' var s = BattleView.st; s.enemies[0].gimmick = { toll: 2 }; s.enemies[0].turnDmg = 12; Status.apply(s, s.allies[0], "resonance", 2); Events.take(s); BattleView.render()'],
+  ['battle2-boss2', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
+    ' var s = BattleView.st, b = s.enemies[0]; Combat.damage(s, s.allies[0], b, 130, "phys", true); b.gimmick.toll = 3; b.intent = { act: "knell", target: null }; Events.take(s); BattleView.render()'],
+  ['battle2-bossunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
+  ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 
@@ -225,6 +231,24 @@ async function partyCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 보스 (21번): 등장 배너가 이름과 문구를 보여 주고, 보스방에 들어가면 장송의 종이 나온다
+async function bossCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleFx.instant = false; BattleFx.speed = 1; BattleView.open({ title: "보스", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3)');
+  await page.waitForTimeout(500);
+  const banner = await page.evaluate(() => { const b = document.querySelector('.b2-banner.boss'); return b ? b.textContent : ''; });
+  if (!banner.includes('장송의 종') || !banner.includes('종이 울린다')) bad.push('보스 등장 배너가 없다: ' + banner);
+  await page.screenshot({ path: path.join(OUT, `battle2-bossintro-${w}x${h}.png`) });
+  await page.evaluate('BattleFx.instant = true');
+  await page.waitForTimeout(2500);
+  if (await page.$$eval('.b2-row.enemy .b2-slot.big', l => l.length) !== 1) bad.push('큰 보스 칸(2칸 넓이)이 없다');
+  if (!(await page.textContent('.b2-gauge')).includes('타종 0/4')) bad.push('타종 수치가 안 보인다');
+  await page.evaluate('startNewRun(5); var b = run.map.acts[0].boss; Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd)');
+  if (!(await page.textContent('.b2-top')).includes('장송의 종')) bad.push('보스방 전투 제목에 보스 이름이 없다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  보스 등장·큰 보스·기믹 표시 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 1막 정수 (20번): 저주 옮기기를 손가락으로 (아군 → 적 → 디버프 고르기), 숨 고르기 잠금 안내
 async function essCheck(page, w, h) {
   const bad = [];
@@ -280,6 +304,7 @@ async function essCheck(page, w, h) {
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);
+    fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();

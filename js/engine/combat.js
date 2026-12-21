@@ -30,6 +30,7 @@ const Combat = {
     });
     const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     BattleState.start(st);
+    Boss.intro(st); // 보스 등장 문구
     Combat.startTurn(st);
     return st;
   },
@@ -60,6 +61,7 @@ const Combat = {
     Piles.endTurnHand(st);
     Status.turnEnd(st, "ally");
     Trait.turnEnd(st);
+    Boss.allyTurnEnd(st); // 종 멈추기 등
     st.phase = "enemy";
     Combat.enemyTurn(st);
     if (Combat.result(st)) return;
@@ -73,19 +75,34 @@ const Combat = {
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
     Status.tick(st, "enemy");
+    Boss.flush(st);
     if (Combat.result(st)) return;
     BattleState.living(st, "enemy").forEach(function (u) {
       if (u.hp <= 0 || st.over) return;
-      if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; return; }
+      if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; u.intent2 = null; return; }
       if (Mon.avoidFront(st, u)) return; // 해골 궁수: 1열이면 뒤로 숨는다
       Combat.enemyAct(st, u);
+      Boss.flush(st); // 적 턴 중의 페이즈 전환은 행동이 끝난 뒤
     });
-    if (!st.over) Status.turnEnd(st, "enemy");
+    if (st.over) return;
+    Boss.enemyTurnEnd(st); // 타종 +1 등
+    Status.turnEnd(st, "enemy");
   },
 
   // ---- 적 행동 (content/enemies.md "적 공통 규칙") ----
-  acts: function (u) { return (GAME_ENEMIES[u.key] && GAME_ENEMIES[u.key].acts) || []; },
-  act: function (u, id) { return Combat.acts(u).find(function (a) { return a.id === id; }) || null; },
+  // 지금 고를 수 있는 행동표 (보스는 지금 페이즈의 표)
+  acts: function (u) {
+    const d = GAME_ENEMIES[u.key];
+    if (!d) return [];
+    return d.phases ? d.phases[u.phase || 0].acts : (d.acts || []);
+  },
+  // id로 행동 찾기 (보스는 모든 페이즈와 기믹 행동에서. 이미 공개한 행동은 페이즈가 바뀌어도 그대로 한다)
+  act: function (u, id) {
+    const d = GAME_ENEMIES[u.key];
+    if (!d) return null;
+    const all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts); }, []).concat(d.extraActs || []) : (d.acts || []);
+    return all.find(function (a) { return a.id === id; }) || null;
+  },
   // 예고 아이콘 종류: 적어 둔 kind, 없으면 효과로 (피해 = 공격, 방어막 = 방어)
   actKind: function (a) {
     if (a.kind) return a.kind;
@@ -97,30 +114,38 @@ const Combat = {
   // 같은 행동은 actRepeatMax번까지만 연속 (다음은 그 행동을 빼고 다시 뽑는다, 연계는 예외)
   chooseIntents: function (st) {
     BattleState.living(st, "enemy").forEach(function (u) {
-      const list = Combat.acts(u);
-      if (!list.length) { u.intent = null; return; }
-      let a = u.nextAct ? Combat.act(u, u.nextAct) : null;
-      if (!a) {
-        const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
-        const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
-        let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired; });
-        if (!pool.length) pool = list.filter(function (x) { return x.w > 0; });
-        a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
-      }
-      a = Mon.resolve(st, u, a) || a; // 조건이 맞지 않으면 대체 행동
-      u.nextAct = null;
-      u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
-      // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음). 앞 행동(preAim)이 미리 정한 대상이 있으면 그 대상
-      let target = null;
-      if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(BattleState.living(st, "ally")) : Combat.aimAlly(st, u);
-      else if (a.telegraph && a.target === "ally") {
-        const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
-        target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
-      }
-      u.nextTarget = null;
-      u.intent = { act: a.id, target: target ? target.uid : null };
-      Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: u.intent.target });
+      u.intent2 = null;
+      if (!Combat.acts(u).length) { u.intent = null; return; }
+      u.intent = Combat.pickIntent(st, u, null);
+      if (Boss.actionCount(u) > 1 && u.intent) u.intent2 = Combat.pickIntent(st, u, u.intent.act); // 다중 행동: 서로 다른 행동 하나 더
     });
+  },
+  // 행동 하나를 고르고 공개한다. skip = 이번 턴에 이미 고른 행동 (다중 행동의 두 번째)
+  pickIntent: function (st, u, skip) {
+    const list = Combat.acts(u);
+    let a = !skip && u.nextAct ? Combat.act(u, u.nextAct) : null;
+    if (!a) {
+      const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
+      const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
+      let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired && x.id !== skip; });
+      if (!pool.length) pool = list.filter(function (x) { return x.w > 0 && x.id !== skip; });
+      if (!pool.length && skip) return null;
+      a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
+    }
+    a = Mon.resolve(st, u, a) || a; // 조건이 맞지 않으면 대체 행동
+    if (!skip) u.nextAct = null;
+    u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
+    // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음). 앞 행동(preAim)이 미리 정한 대상이 있으면 그 대상
+    let target = null;
+    if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(BattleState.living(st, "ally")) : Combat.aimAlly(st, u);
+    else if (a.telegraph && a.target === "ally") {
+      const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
+      target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
+    }
+    if (!skip) u.nextTarget = null;
+    const it = { act: a.id, target: target ? target.uid : null };
+    Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: it.target, second: !!skip });
+    return it;
   },
   // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → (몬스터 패시브는 18번) → 피격 편향. 동점이면 앞 칸
   aimAlly: function (st, u, fixedUid) {
@@ -148,8 +173,19 @@ const Combat = {
       default: return [];
     }
   },
-  // 적 한 명의 행동: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
+  // 적 한 명의 차례: 공개한 행동을 차례로 (다중 행동이면 둘)
   enemyAct: function (st, u) {
+    const list = [u.intent, u.intent2].filter(Boolean);
+    u.intent2 = null;
+    list.forEach(function (it, i) {
+      if (u.hp <= 0 || st.over || (i > 0 && !Status.canAct(u))) return;
+      u.intent = it;
+      Combat.enemyActOne(st, u);
+      if (i > 0) Boss.flush(st);
+    });
+  },
+  // 행동 하나: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
+  enemyActOne: function (st, u) {
     const a = u.intent ? Mon.resolve(st, u, Combat.act(u, u.intent.act)) : null;
     if (!a) return;
     if (a.once) { u.used = u.used || {}; u.used[a.id] = true; }
@@ -321,6 +357,7 @@ const Combat = {
       Pos.fill(st, t.side);
       Mon.refresh(st);
     }
+    if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {
       Events.emit(st, "undying", { unit: t.uid });
       Combat.gainShield(st, t, Math.floor(t.def * Mon.passive(t).undying.k));
@@ -350,7 +387,8 @@ const Combat = {
   // 'win' / 'lose' / null. 처음 정해질 때 이벤트를 남긴다
   result: function (st) {
     if (st.over) return st.over;
-    if (!BattleState.living(st, "enemy").length) st.over = "win";
+    if (Boss.allDown(st)) { Boss.vanishRest(st); st.over = "win"; } // 보스가 쓰러지면 승리, 남은 적은 사라진다
+    else if (!BattleState.living(st, "enemy").length) st.over = "win";
     else if (!BattleState.living(st, "ally").length) st.over = "lose";
     if (st.over) { st.phase = "over"; Events.emit(st, "battle_end", { result: st.over }); }
     return st.over || null;

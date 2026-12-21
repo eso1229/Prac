@@ -62,6 +62,8 @@ const Run = {
       acts.push({ floors: floors, boss: boss });
     }
     for (let a = 0; a < acts.length - 1; a++) acts[a].boss.next = acts[a + 1].floors[0].map(function (n) { return n.id; }); // 보스 뒤 다음 막 1층
+    // 막마다 보스 1종 (후보 중 같은 확률). 막이 시작될 때 정해 둔 것으로 치고 지도와 함께 저장한다
+    acts.forEach(function (a, i) { const pool = BOSS_POOL[i + 1] || BOSS_POOL[1]; a.boss.key = pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]; });
     return { acts: acts };
   },
   buildIndex: function () {
@@ -101,12 +103,22 @@ const Run = {
     let keys;
     if (type === "battle") keys = Run.pickCombo(n).enemies;
     else if (type === "elite") keys = Run.pickElite(n);
-    else { const list = ENCOUNTERS[type]; keys = list[kind ? 0 : Math.min(n.enc, list.length - 1)]; }
+    else keys = Run.bossLineup(n.act);
     return {
-      title: TEXT.run.battleTitle(n.act, type),
+      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[keys[0]].name : ""),
       allies: Party.battleAllies(run.party),
       enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
+  },
+  // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
+  bossKey: function (act) {
+    const b = run.map.acts[act - 1] && run.map.acts[act - 1].boss;
+    return (b && b.key) || (BOSS_POOL[act] || BOSS_POOL[1])[0];
+  },
+  // 보스 전투의 적: 보스 + 함께 나오는 적 (조합표를 쓰지 않는다)
+  bossLineup: function (act) {
+    const k = Run.bossKey(act);
+    return [k].concat(GAME_ENEMIES[k].companions || []);
   },
   // 막 보정 × 종류 보정 (data/encounters.js). 체력 버림, 공격·마법 반올림. 소환체는 그대로
   scaled: function (key, act, type) {

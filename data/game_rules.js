@@ -13,4 +13,6 @@ const GAME_RULES = {
   // 적: 아군 1명을 노릴 때 살아 있는 인원별 칸 확률(%, 앞칸부터, GAME_DESIGN.md 3-3), 같은 행동 연속 최대 (3번째는 다시 뽑음)
   hitBias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   actRepeatMax: 2,
+  // 보스 (content/bosses.md): 기절에서 풀리면 이 턴 수만큼 기절 내성
+  bossStunGuard: 2,
 };

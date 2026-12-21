@@ -11,7 +11,7 @@ const Status = {
     const d = Status.data(key);
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
-    if (d.type === "debuff" && Status.has(u, "ward")) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
+    if ((d.type === "debuff" && Status.has(u, "ward")) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;
     let next;
     if (d.stack === "longer") next = Math.max(cur, n);
@@ -31,7 +31,7 @@ const Status = {
     Events.emit(st, "status_full", { unit: u.uid, key: key });
     Status.remove(st, u, key);
     if (d.full.dmg) Combat.damage(st, null, u, Math.floor(u.maxHp * d.full.dmg), key, true);
-    if (d.full.stun && u.hp > 0) {
+    if (d.full.stun && u.hp > 0 && !Status.has(u, "stunGuard")) {
       const cur = u.status.stun || 0;
       u.status.stun = Math.max(cur, d.full.stun); // 넘친 스택이 거는 기절 (수호와 무관하게 이미 걸린 빙결·감전의 결과)
       if (Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh.stun = true; }
@@ -87,7 +87,7 @@ const Status = {
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
   },
 
-  // 피해·방어막 계산에 더할 % (효과의 pct에서 부른다). field = dmgOut | dmgIn | shield
+  // 피해·방어막 계산에 더할 % (효과의 pct에서 부른다). field = dmgOut | dmgIn | magIn(받는 마법 피해) | shield
   mod: function (u, field) {
     if (!u || !u.status) return 0;
     let p = 0;
@@ -97,6 +97,7 @@ const Status = {
       if (d[field]) p += d[field];
       if (field === "dmgIn" && d.allyDmgIn && u.side === "ally") p += d.allyDmgIn;
       if (d.at && v >= d.at.stacks && d.at[field]) p += d.at[field]; // 스택형: 일정 스택 이상일 때
+      if (d.perStack && d.perStack[field]) p += d.perStack[field] * v; // 공명: 스택마다
     });
     return p;
   },
@@ -121,7 +122,7 @@ const Status = {
         if (!d || d.stack === "amount" || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
-        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; }
+        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "stun") Boss.onStunEnd(st, u); }
       });
       u.fresh = {};
     });

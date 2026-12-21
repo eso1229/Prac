@@ -44,6 +44,11 @@ const TEXT = {
     aimed: "노림", allTargets: "전원",
     bannerEnemy: "적 차례", bannerAlly: function (n) { return n + "턴 · 아군 차례"; }, blocked: "막",
   },
+  boss: {
+    title: "보스", phase: function (n) { return n + "페이즈"; },
+    gauge: { toll: "타종", stop: "멈춤" },
+    bellStop: "종이 멈칫한다", knellCancel: "장송 취소!",
+  },
   party: {
     title: "원정대",
     count: function (n, max) { return n + " / " + max + "명"; },
@@ -109,6 +114,7 @@ const TEXT = {
     push: function (v) { return "밀기 " + (v || 1); },
     pull: function (v) { return "당기기 " + (v || 1); },
     swap: function () { return "자리 교환"; },
+    gimmick: function () { return ""; },
   },
   ownerPos: function (list) { return list.join("·") + "열: "; }, // 칸 조건 앞말
 };

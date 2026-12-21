@@ -25,8 +25,8 @@ const Mon = {
     if (!n) return true;
     if (n.notSelf && Status.has(u, n.notSelf)) return false;
     if (n.dead && !Mon.deadOf(st, u.side).length) return false;
-    if (n.dead && BattleState.living(st, u.side).length >= 4) return false;
-    if (n.slot && (BattleState.living(st, u.side).length >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
+    if (n.dead && BattleState.slots(st, u.side) >= 4) return false;
+    if (n.slot && (BattleState.slots(st, u.side) >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
     if (n.summon && !Mon.summonsOf(st, u).length) return false;
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
@@ -46,10 +46,11 @@ const Mon = {
   // 되살리기: 가장 최근에 쓰러진 적을 최대 체력 k로 맨 뒤 빈 칸에 (상태·방어막은 없이)
   revive: function (st, owner, k) {
     const dead = Mon.deadOf(st, owner.side).sort(function (a, b) { return (b.diedAt || 0) - (a.diedAt || 0); })[0];
-    if (!dead || BattleState.living(st, owner.side).length >= 4) return null;
+    if (!dead || BattleState.slots(st, owner.side) + (dead.size || 1) > 4) return null;
+    const pos = BattleState.slots(st, owner.side) + 1;
     dead.hp = Math.max(1, Math.floor(dead.maxHp * k));
     dead.shield = 0; dead.status = {}; dead.fresh = {}; dead.intent = null; dead.nextAct = null; dead.revived = true;
-    dead.pos = BattleState.living(st, owner.side).length; // 살아난 자신을 포함한 수 = 맨 뒤
+    dead.pos = pos; // 맨 뒤 빈 칸
     Events.emit(st, "revive", { unit: dead.uid, by: owner.uid, hp: dead.hp, pos: dead.pos });
     return dead;
   },
@@ -76,9 +77,9 @@ const Mon = {
   },
   // 소환: 맨 뒤 빈 칸에 (칸이 없으면 안 된다)
   summon: function (st, owner, key) {
-    if (BattleState.living(st, owner.side).length >= 4) return null;
+    if (BattleState.slots(st, owner.side) >= 4) return null;
     const d = GAME_ENEMIES[key];
-    const u = BattleState.makeUnit(st, owner.side, Object.assign({ atk: 0, def: 0, mag: 0 }, d, { key: key }), BattleState.living(st, owner.side).length + 1);
+    const u = BattleState.makeUnit(st, owner.side, Object.assign({ atk: 0, def: 0, mag: 0 }, d, { key: key }), BattleState.slots(st, owner.side) + 1);
     u.summon = true;
     u.summoner = owner.uid;
     st[owner.side === "ally" ? "allies" : "enemies"].push(u);

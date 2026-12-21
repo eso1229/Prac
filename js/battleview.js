@@ -53,6 +53,8 @@ const BattleView = {
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
+      else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
+      else if (e.type === "bell_stop") BattleView.logs.push(u.name + " " + (e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop));
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
@@ -82,7 +84,9 @@ const BattleView = {
     else if (selCard) prev = Combat.preview(st, selCard.uid);
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
     const aimed = {};
-    BattleState.living(st, "enemy").forEach(function (u) { if (u.intent && u.intent.target) aimed[u.intent.target] = (aimed[u.intent.target] || 0) + 1; });
+    BattleState.living(st, "enemy").forEach(function (u) {
+      [u.intent, u.intent2].forEach(function (it) { if (it && it.target) aimed[it.target] = (aimed[it.target] || 0) + 1; });
+    });
     const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed };
     const logText = selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
@@ -109,11 +113,12 @@ const BattleView = {
   slotHtml: function (side, pos, view) {
     const st = BattleView.st, u = BattleState.unitAt(st, side, pos);
     if (!u) return '<div class="b2-slot empty" data-pos="' + pos + '"></div>';
+    if (u.pos !== pos) return ""; // 큰 보스의 두 번째 칸 (앞 칸에서 2칸 넓이로 그렸다)
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
-      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "");
-    const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : "";
+      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "");
+    const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
@@ -125,6 +130,7 @@ const BattleView = {
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
       '<div class="b2-hp">' + u.hp + "/" + u.maxHp + "</div>" +
+      BattleView.gaugeHtml(u) +
       '<div class="b2-status">' + BattleView.statusHtml(u) + "</div>" +
       "</div>";
   },
@@ -150,14 +156,25 @@ const BattleView = {
       .concat(Status.list(u).map(function (s) {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
       }));
-    BattleView.popup(u.name + (d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
+    BattleView.popup(u.name + (d.boss ? " · " + TEXT.boss.title + (d.phases ? " " + TEXT.boss.phase(u.phase + 1 || 1) : "") : d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
   },
 
-  // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!"
+  // 보스 기믹 수치 (bosses.md "기믹 표시"): 칸 안에 늘 보인다. 예) 타종 2/4 · 멈춤 12/30
+  gaugeHtml: function (u) {
+    const g = Boss.gauges(u);
+    return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
+      return '<span class="g-' + x.key + (x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + "/" + x.max + "</span>";
+    }).join(" · ") + "</div>" : "";
+  },
+  // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!". 다중 행동은 둘 다
   intentHtml: function (u) {
     if (Status.has(u, "stun")) return '<span class="b2-int k-stun">' + TEXT.battle.stunned + "</span>";
-    const a = u.intent ? Combat.act(u, u.intent.act) : null;
+    return [u.intent, u.intent2].map(function (it) { return it ? BattleView.intentOne(u, it) : ""; }).join("");
+  },
+  intentOne: function (u, it) {
+    const a = Combat.act(u, it.act);
     if (!a) return "";
+    if (!a.fx.length) return '<span class="b2-int k-' + Combat.actKind(a) + '">' + a.name + "</span>"; // 비틀거림처럼 아무것도 안 하는 행동
     const kind = Combat.actKind(a);
     let n = 0;
     let hits = 1;
