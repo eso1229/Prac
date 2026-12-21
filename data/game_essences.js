@@ -19,6 +19,9 @@
 //   sturdyBack 1  파티의 탈진·좌절 지속 -n   lastEmber 15  처음 행동력 0이 되면 +n
 //   statusStat { 키: { stat, k } }  이 대원이 거는 그 상태의 양 +stat×k   vs { 상태: { at, dmgOut } }  그 상태가 at 이상인 적에게 피해 +%
 //   magShock 1  이 대원의 마법 공격은 대상에게 감전 +n   freezeHold  이 대원이 건 빙결은 그 적의 다음 턴 끝에 줄지 않는다   conduct { n, perTurn }  감전 걸린 적을 공격하면 감전 +n (턴당)
+//   shareShield 0.5  다른 아군에게 방어막을 주면 자신도 그 비율   tempFree  이 대원이 만든 임시 카드 비용 0   maxHpPct 0.15  최대 체력 +% (장착할 때)
+//   regenGuard -10  재생이 걸려 있으면 받는 피해 %   smithDraw 1  다른 아군의 다음 카드를 강화하면 뽑기 (턴당 1번)   buffPlus 1  아군에게 거는 버프 지속 +n (스택형 제외)
+//   quiet { max, reserve }  아군 턴에 쓴 카드가 max장 이하면 비축   winGold 8  살아 있으면 이긴 전투 골드 +n
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
   // ---- 1막 일반 몬스터 정수 (구현 20번, essences-list-1.md) ----
@@ -128,10 +131,33 @@ const GAME_ESSENCES = {
   thunderKnight: { name: "벼락 기사의 정수", grade: "rare",
     trait: { name: "도체", desc: "이 대원이 감전 걸린 적을 공격하면 감전 +1 (턴당 2번)", conduct: { n: 1, perTurn: 2 } },
     cards: [{ id: "shockSpear", n: 2 }, { id: "thunderbolt", n: 1 }, { id: "conductArmor", n: 1 }] },
+  // ---- 공용 정수 희귀 2차 7: 방어·버프·유틸 (구현 33번, essences-list-3.md·-7.md·-8.md) ----
+  shieldKnight: { name: "방패 기사의 정수", grade: "rare",
+    trait: { name: "나눠 막기", desc: "이 대원이 다른 아군에게 방어막을 주면 자신도 그 절반을 얻는다", shareShield: 0.5 },
+    cards: [{ id: "stepIn", n: 2 }, { id: "shieldCharge", n: 1 }, { id: "steadfast", n: 1 }] },
+  alchemist: { name: "연금술사의 정수", grade: "rare",
+    trait: { name: "조제", desc: "이 대원이 만든 임시 카드는 비용 0", tempFree: true },
+    cards: [{ id: "brewPotion", n: 2 }, { id: "acidFlask", n: 1 }, { id: "distill", n: 1 }] },
+  giant: { name: "거한의 정수", grade: "rare",
+    trait: { name: "큰 몸집", desc: "이 대원 최대 체력 +15%. 재생이 걸려 있으면 받는 피해 -10%", maxHpPct: 0.15, regenGuard: -10 },
+    cards: [{ id: "endureBody", n: 1 }, { id: "bodyBlock", n: 2 }, { id: "bodySlam", n: 1 }] },
+  warSmith: { name: "종군 대장장이의 정수", grade: "rare",
+    trait: { name: "손질", desc: "이 대원이 다른 아군의 다음 카드를 강화하면 카드 1장 뽑기 (턴당 1번)", smithDraw: 1 },
+    cards: [{ id: "honeBlade", n: 2 }, { id: "mendArmor", n: 1 }, { id: "makeshiftHammer", n: 1 }] },
+  drummer: { name: "군악대 고수의 정수", grade: "rare",
+    trait: { name: "북소리", desc: "이 대원이 아군에게 거는 버프의 지속 +1턴 (스택형 제외)", buffPlus: 1 },
+    cards: [{ id: "marchDrum", n: 1 }, { id: "beat", n: 1 }, { id: "restBeat", n: 1 }, { id: "warDrum", n: 1 }] },
+  silentMonk: { name: "묵언 수도자의 정수", grade: "rare",
+    trait: { name: "묵언", desc: "아군 턴에 쓴 카드가 2장 이하이면 다음 턴 행동력 +10 (비축)", quiet: { max: 2, reserve: 10 } },
+    cards: [{ id: "meditate", n: 1 }, { id: "heavyBlow", n: 1 }, { id: "silentVow", n: 1 }] },
+  moneyChanger: { name: "환전상의 정수", grade: "rare",
+    trait: { name: "넉넉한 지갑", desc: "이 대원이 살아 있으면 전투에서 이길 때 골드 +8", winGold: 8 },
+    cards: [{ id: "scatterCoins", n: 2 }, { id: "coinPurse", n: 1 }, { id: "ledgerShield", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
-  rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"] };
-ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
+  rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],
+  rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"] };
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다

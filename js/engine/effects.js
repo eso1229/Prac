@@ -25,6 +25,8 @@
 //   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
 //   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움(key 'longest' = 가장 오래 남은 것)     reduce { key, n } 감소: 1종을 n만큼
 //   multStatus { key, mul } 대상의 그 상태 값 ×mul   costCut { id, n } 이번 턴 이 대원의 그 카드 비용 -n   dmg의 ifTarget { key, at, dmgOut } 대상의 그 상태가 at 이상이면 +%
+//   makeTempRandom { ids } 임시 카드 1장(무작위)   nextBuff { type, pct } 이번 턴 대상이 다음에 쓰는 그 종류 카드 +%   endTurn {} 아군 턴을 바로 끝낸다   gold { n } 골드 ±n
+//   discard의 apHalf max = 버린 카드 비용 절반만큼 행동력   dmg의 fromShield max = 쓰는 사람 방어막만큼 (최대 DEF×max)   plus { stat, k } = 다른 스탯 × k를 더한다
 //   killDraw { n } 허기: 이번 턴 쓰는 대원이 적을 쓰러뜨리면(이미 쓰러뜨렸으면 바로) n장 뽑기   lock {} 숨 고르기: 이번 턴 쓰는 대원의 카드를 더 못 쓴다
 //   transferDebuff {} 저주 옮기기: 대상 [아군, 적]. 아군의 디버프를 모두 지우고 1종(고른다)을 같은 값으로 적에게 (플레이어 전용 디버프는 지우기만)
 //   push { n } 밀기: 뒤로 1칸씩 n번(뒤 유닛과 자리 교환)   pull { n } 당기기: 앞으로   swap {} 자리 교환: 대상 둘(allyN n:2)의 자리를 바꾼다
@@ -49,15 +51,19 @@ const Fx = {
       if (f && f.kind === "mag") p += Status.mod(t, "magIn"); // 공명
       if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
+      p += Trait.cardBoost(src, card, kind); // 날 갈기
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
-      if (kind === "shield") p += Status.mod(t, "shield"); // 부패: 얻는 방어막 감소
+      if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind); // 부패: 얻는 방어막 감소, 갑옷 손질
     }
     return p;
   },
-  base: function (u, f) { return (u[f.stat] || 0) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)); }, // 타종 1당
+  base: function (u, f) {
+    if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
+    return (u[f.stat] || 0) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0); // 타종 1당, 다른 스탯 더하기(몸으로 막기)
+  },
   // 대상의 상태 1당 더하는 계수 (장송: 공명)
   perStatus: function (u, t, f) { return f.perStatus && t ? (u[f.stat] || 0) * f.perStatus.k * (t.status[f.perStatus.key] || 0) : 0; },
   // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
@@ -138,7 +144,14 @@ const Fx = {
           if (t.hp > 0 && t.shield > 0) { Events.emit(st, "shield", { unit: t.uid, amount: -t.shield, value: 0, broken: true }); t.shield = 0; }
         });
         break;
-      case "shield": tl.forEach(function (t) { if (t.hp > 0) Combat.gainShield(st, t, Fx.calc(owner, t, f)); }); break;
+      case "shield":
+        tl.forEach(function (t) {
+          if (t.hp <= 0) return;
+          const n = Fx.calc(owner, t, f, ctx.card), share = Trait.get(owner).shareShield; // 나눠 막기 (방패 기사): 다른 아군에게 주면 자신도 절반
+          Combat.gainShield(st, t, n);
+          if (share && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
+        });
+        break;
       case "heal": tl.forEach(function (t) { Fx.heal(st, t, Fx.calc(owner, t, f)); }); break;
       case "sacrifice": {
         const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
@@ -146,12 +159,7 @@ const Fx = {
         Events.emit(st, "sacrifice", { unit: owner.uid, amount: n, left: owner.hp });
         break;
       }
-      case "ap": {
-        const before = st.ap;
-        st.ap = Math.min(st.apMax, st.ap + f.n);
-        Events.emit(st, "ap", { from: before, to: st.ap, gain: f.n, fx: true });
-        break;
-      }
+      case "ap": Fx.addAp(st, f.n); break;
       case "onKill": if (ctx.kills > 0) ctx.queue = f.fx.concat(ctx.queue); break;
       case "draw": {
         const got = Piles.draw(st, f.n);
@@ -173,10 +181,12 @@ const Fx = {
         const n = Math.min(f.n, st.hand.length);
         if (!n) break;
         if (f.random || ctx.noWait) {
-          for (let i = 0; i < n; i++) Piles.discardCard(st, Rng.pick(st.rng, st.hand));
+          const out = [];
+          for (let i = 0; i < n; i++) { const c = Rng.pick(st.rng, st.hand); out.push(c); Piles.discardCard(st, c); }
+          if (f.apHalf) Fx.distill(st, out, f.apHalf, true);
           break;
         }
-        st.pending = { kind: "discard", n: n, options: st.hand.map(function (c) { return c.uid; }) };
+        st.pending = { kind: "discard", n: n, options: st.hand.map(function (c) { return c.uid; }), apHalf: f.apHalf || 0 };
         return "wait";
       }
       case "search": {
@@ -186,6 +196,10 @@ const Fx = {
         return "wait";
       }
       case "makeTemp": Piles.makeTemp(st, owner, f.id, f.n || 1); break;
+      case "makeTempRandom": Piles.makeTemp(st, owner, Rng.pick(st.rng, f.ids), 1); break; // 물약 조제
+      case "nextBuff": tl.forEach(function (t) { Trait.nextBuff(st, owner, t, f.type, f.pct); }); break; // 날 갈기·갑옷 손질
+      case "endTurn": st.endAfter = true; break; // 명상: 카드가 끝나면 아군 턴을 끝낸다 (Piles.finishPlay)
+      case "gold": st.gold = (st.gold || 0) + f.n; Events.emit(st, "gold", { unit: owner.uid, gain: f.n, total: st.gold }); break; // 금화 뿌리기·동전 주머니
       case "reserve":
         st.reserve = (st.reserve || 0) + f.n;
         Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
@@ -240,6 +254,18 @@ const Fx = {
     Combat.damage(st, owner, t, Fx.calc(owner, t, { op: "dmg", kind: "phys", stat: "atk", k: k }), "phys");
     if (t.hp <= 0) Trait.onKill(st, owner);
   },
+  // 행동력 +n (최대 100)
+  addAp: function (st, n) {
+    const before = st.ap;
+    st.ap = Math.min(st.apMax, st.ap + n);
+    Events.emit(st, "ap", { from: before, to: st.ap, gain: n, fx: true });
+  },
+  // 증류: 버린 카드 비용의 절반만큼 행동력 (최대 max). costs = 버리기 전에 잰 비용이면 numbers, 카드면 다시 잰다
+  distill: function (st, cards, max, measured) {
+    const sum = cards.reduce(function (n, c) { return n + (typeof c === "number" ? c : Combat.cost(st, c)); }, 0);
+    const n = Math.min(max, Math.floor(sum / 2));
+    if (n > 0) Fx.addAp(st, n);
+  },
   // 적힌 디버프 중 가장 오래 남은 것 (나눠 먹기)
   longestOf: function (t, keys) {
     return keys.filter(function (k) { return Status.has(t, k); }).sort(function (a, b) { return t.status[b] - t.status[a]; })[0] || null;
@@ -258,6 +284,7 @@ const Fx = {
       if (list[i].op === "sacrifice" && owner.hp <= Fx.sacrificeAmount(owner, list[i])) return TEXT.battle.noHp;
       if (list[i].op === "breakBone" && !Status.has(owner, "boneMinion")) return TEXT.battle.noBone;
       if (list[i].op === "food" && list[i].n < 0 && st && (st.food || 0) < -list[i].n) return TEXT.battle.noFood; // 푸짐한 스튜
+      if (list[i].op === "gold" && list[i].n < 0 && st && (st.purse || 0) + (st.gold || 0) < -list[i].n) return TEXT.battle.noGold; // 금화 뿌리기 (런 골드 + 이 전투에서 얻은 골드)
     }
     return null;
   },

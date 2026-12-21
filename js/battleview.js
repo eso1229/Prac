@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.logs = [];
@@ -61,6 +61,8 @@ const BattleView = {
       else if (e.type === "vow_break") BattleView.logs.push(TEXT.boss.logVowBreak(u.name, BattleView.vowNames(BattleState.unitById(st, e.boss || e.holder), e.keys)));
       else if (e.type === "vow_kept") BattleView.logs.push(e.n ? TEXT.boss.logVowKeptMine(u.name, e.n) : TEXT.boss.logVowKept);
       else if (e.type === "bone_break") BattleView.logs.push(TEXT.battle.logBoneBreak(u.name, e.blocked));
+      else if (e.type === "next_buff") BattleView.logs.push(T.logNextBuff(u.name, e.kind, e.pct));
+      else if (e.type === "reserve" && u) BattleView.logs.push(T.logQuiet(u.name, e.gain));
       else if (e.type === "gold") BattleView.logs.push(T.logGold(u.name, e.gain));
       else if (e.type === "ember") BattleView.logs.push(T.logEmber(u.name, e.ap));
       else if (e.type === "low_ap") BattleView.logs.push(T.logLowAp(u.name, e.ap));
@@ -88,7 +90,7 @@ const BattleView = {
   // ---- 그리기 ----
   // 위쪽 바의 식량·골드 (런이면 런의 골드 + 이 전투에서 얻은 골드). 방에 들어가며 먹은 식량은 첫 그림에서만 떠오른다
   res: function () {
-    const st = BattleView.st, g = (typeof run !== "undefined" && run ? run.gold || 0 : 0) + (st.gold || 0), loss = BattleView.setup.foodLoss;
+    const st = BattleView.st, g = (typeof run !== "undefined" && run ? run.gold || 0 : st.purse || 0) + (st.gold || 0), loss = BattleView.setup.foodLoss;
     BattleView.setup.foodLoss = 0;
     return resBar(st.food || 0, g, loss);
   },
@@ -306,10 +308,12 @@ const BattleView = {
   fxText: function (owner, list, card) {
     return list.map(function (f) {
       let v = null;
-      const baseOf = function () { return Math.floor((f.stat === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + f.stat.charAt(0).toUpperCase() + f.stat.slice(1)]) * f.k); };
+      const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
+      const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
       const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
       if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
       else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
+      else if (f.fromShield) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막
       else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
       else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);

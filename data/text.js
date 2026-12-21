@@ -10,8 +10,11 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
-    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFood: "식량이 모자라다",
-    logGold: function (name, n) { return name + " 골드 +" + n; }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
+    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
+    logNextBuff: function (name, kind, pct) { return name + " 다음 " + (kind === "attack" ? "공격" : "방어") + " +" + pct + "%"; },
+    nextBuff: function (kind, pct) { return "다음 " + (kind === "attack" ? "공격" : "방어") + " +" + pct + "%"; },
+    logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
+    logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
     logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },
     logHandDebt: function (n) { return "다음 턴 손패 -" + n; }, logResist: function (name, st) { return name + " " + st + " 버팀"; }, boneBreak: "하수인이 부서졌다",
     logBoneBreak: function (name, n) { return name + "의 뼈 하수인이 부서졌다" + (n ? " (" + n + " 막음)" : ""); },
@@ -133,6 +136,7 @@ const TEXT = {
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
+      if (f.fromShield) return "피해 " + v + " (내 방어막, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
@@ -156,7 +160,7 @@ const TEXT = {
     swapOwner: function () { return "대상과 자리 교환"; },
     stealBuff: function () { return "버프 1종 빼앗기"; },
     food: function (v, f) { return "식량 " + (f.n > 0 ? "+" : "") + f.n; },
-    discard: function (v, f) { return (f.random ? "무작위 버리기 " : "버리기 ") + v; },
+    discard: function (v, f) { return (f.random ? "무작위 버리기 " : "버리기 ") + v + (f.apHalf ? " → 그 비용의 절반만큼 행동력 (최대 " + f.apHalf + ")" : ""); },
     search: function (v, f) { return "찾기: " + (f.filter && f.filter.type ? TEXT.cardType[f.filter.type] : "카드"); },
     makeTemp: function (v, f) { return "임시 " + GAME_CARDS[f.id].name + " ×" + (f.n || 1); },
     reserve: function (v) { return "비축 " + v; },
@@ -174,6 +178,10 @@ const TEXT = {
     gimmick: function () { return ""; },
     multStatus: function (v, f) { return GAME_STATUS[f.key].name + (GAME_STATUS[f.key].stack === "amount" ? " X " : " ") + f.mul + "배"; },
     costCut: function (v, f) { return "이번 턴 " + GAME_CARDS[f.id].name + " 비용 -" + f.n; },
+    makeTempRandom: function (v, f) { return "임시 물약 1장 (" + f.ids.map(function (id) { return GAME_CARDS[id].name.split(" ")[0]; }).join("·") + " 중 무작위)"; },
+    nextBuff: function (v, f) { return "이번 턴 다음 " + (f.type === "attack" ? "공격 카드 피해" : "방어 카드 방어막") + " +" + f.pct + "%"; },
+    endTurn: function () { return "턴을 바로 끝낸다"; },
+    gold: function (v, f) { return "골드 " + (f.n > 0 ? "+" : "") + f.n; },
   },
   // 타종·상태 1당 더하는 양 (카드 글): o = 쓰는 대원. 예) 마법 피해 35 (타종×6) +공명×4
   fxPer: function (f, o) {

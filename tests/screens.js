@@ -73,6 +73,14 @@ const SCREENS = [
     ' s.hand = [["chainLightning", 2], ["discharge", 2], ["frostArrow", 1], ["iceJail", 1], ["shatter", 1], ["coldBolt", 3], ["blizzard", 3]].map(function (x, i) { return { uid: 860 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['battle2-rare1c', 'BattleView.open(DEV_SETUPS.rare1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; P[0].costCut = { crownStrike: 10 };' +
     ' s.hand = [["iceShield", 3], ["rattle", 0], ["crownStrike", 0], ["discipline", 0], ["shockSpear", 1], ["thunderbolt", 1], ["conductArmor", 1]].map(function (x, i) { return { uid: 870 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-rare2', 'BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100; P[0].shield = 22;' +
+    ' s.hand = [["stepIn", 0], ["shieldCharge", 0], ["steadfast", 0], ["endureBody", 0], ["bodyBlock", 0], ["bodySlam", 0], ["brewPotion", 2]].map(function (x, i) { return { uid: 890 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-rare2b', 'BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100; P[0].nextBuff = { attack: 50 };' +
+    ' s.hand = [["acidFlask", 2], ["distill", 2], ["honeBlade", 1], ["mendArmor", 1], ["makeshiftHammer", 1], ["bodySlam", 0], ["potionVital", 2]].map(function (x, i) { return { uid: 900 + i, id: x[0], owner: P[x[1]].uid, temp: x[0] === "potionVital" }; }); BattleView.render()'],
+  ['battle2-rare2c', 'BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100;' +
+    ' s.hand = [["marchDrum", 3], ["beat", 3], ["restBeat", 3], ["warDrum", 3], ["meditate", 2], ["heavyBlow", 2], ["silentVow", 2]].map(function (x, i) { return { uid: 910 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-rare2d', 'BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100;' +
+    ' s.hand = [["scatterCoins", 1], ["coinPurse", 1], ["ledgerShield", 1], ["potionAwaken", 2], ["potionCatalyst", 2]].map(function (x, i) { return { uid: 920 + i, id: x[0], owner: P[x[1]].uid, temp: x[0].indexOf("potion") === 0 }; }); BattleView.render()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],

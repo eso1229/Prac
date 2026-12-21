@@ -30,7 +30,8 @@ const Combat = {
     });
     const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     st.scale = opt.scale || { hp: 1, atk: 1 }; // 이 전투의 막 보정 (전투 중에 바뀌어 나오는 적용, 예: 관 → 구울)
-    st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은 골드(도둑) — 전투 뒤 런에 돌려준다
+    st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은(쓴) 골드(도둑·환전상) — 전투 뒤 런에 돌려준다
+    st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.enemies.forEach(Mon.prepare);
     BattleState.start(st);
     Boss.intro(st); // 보스 등장 문구
@@ -45,6 +46,7 @@ const Combat = {
   startTurn: function (st) {
     st.turn++;
     st.phase = "player";
+    st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
@@ -72,6 +74,7 @@ const Combat = {
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
     Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
+    Trait.quietCheck(st); // 묵언: 카드를 적게 쓴 턴이면 비축
     if (Combat.result(st)) return;
     Status.turnEnd(st, "ally");
     Trait.turnEnd(st);
@@ -230,6 +233,7 @@ const Combat = {
   // 카드의 실제 비용: 흔들기(costCut)처럼 이번 턴 그 대원의 그 카드 비용이 줄었으면 뺀다 (0 아래로는 안 간다)
   cost: function (st, c) {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0;
+    if (c.temp && Trait.get(o).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     return Math.max(0, Combat.data(c).cost - cut);
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
@@ -370,6 +374,8 @@ const Combat = {
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
     st.played = st.played || {}; st.played[c.id] = (st.played[c.id] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
+    st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
+    Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)

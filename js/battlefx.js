@@ -90,6 +90,7 @@ const BattleFx = {
       case "counter": F.float(e.unit, GAME_STATUS.counter.name, "buff"); return null;
       case "stunned": return F.bubbleAt(e.unit, TEXT.battle.stunned);
       case "make_temp": after.temps.push(e.card); return null;
+      case "next_buff": return F.float(e.unit, TEXT.battle.nextBuff(e.kind, e.pct), "buff");
       case "discard": return F.flyToPile(e.card, "discard");
       case "to_exile": return e.temp ? F.fadeCard(e.card) : null;
       case "ap": after.ap = e; return null;

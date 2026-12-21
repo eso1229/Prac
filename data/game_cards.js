@@ -168,3 +168,36 @@ Object.assign(GAME_CARDS, {
   thunderbolt: { name: "낙뢰", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }, { op: "multStatus", key: "shock", mul: 2 }] },
   conductArmor: { name: "도체 갑옷", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "status", key: "counter", n: 1 }] },
 });
+
+// ---- 공용 정수 희귀 2차 7 카드 (구현 33번, content/essences-list-3.md·-7.md·-8.md): 방어·버프·유틸 ----
+// 새 효과: makeTempRandom { ids } 임시 카드 1장(무작위) / nextBuff { type, pct } 이번 턴 대상이 다음에 쓰는 그 종류 카드 +% / endTurn {} 아군 턴을 바로 끝낸다
+//   gold { n } 골드 ±n (모자라면 못 쓴다) / discard의 apHalf max = 버린 카드 비용의 절반만큼 행동력 (최대 max)
+//   dmg의 fromShield max = 쓰는 사람 방어막만큼 (최대 DEF×max) / dmg·shield의 plus { stat, k } = 다른 스탯 × k를 더한다
+// 물약 3종(potion*)은 물약 조제가 만드는 임시 카드다 (연금술사가 만들면 비용 0)
+Object.assign(GAME_CARDS, {
+  stepIn: { name: "막아서기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+  shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
+  steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
+  brewPotion: { name: "물약 조제", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTempRandom", ids: ["potionVital", "potionAwaken", "potionCatalyst"] }] },
+  potionVital: { name: "활력 물약", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.2 }] },
+  potionAwaken: { name: "각성 물약", type: "skill", cost: 10, target: "none", fx: [{ op: "ap", n: 15 }] },
+  potionCatalyst: { name: "촉매 물약", type: "skill", cost: 10, target: "none", fx: [{ op: "draw", n: 2 }] },
+  acidFlask: { name: "산성 플라스크", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "rot", n: 2 }] },
+  distill: { name: "증류", type: "skill", cost: 0, target: "none", fx: [{ op: "discard", n: 1, apHalf: 35 }] },
+  endureBody: { name: "버티는 몸", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "regen", n: 3 }, { op: "status", key: "taunt", n: 1 }] },
+  bodyBlock: { name: "몸으로 막기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.0, plus: { stat: "maxHp", k: 0.05 } }] },
+  bodySlam: { name: "육탄 돌진", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "maxHp", k: 0.25 }, { op: "push", n: 1 }] },
+  honeBlade: { name: "날 갈기", type: "skill", cost: 0, target: "ally", fx: [{ op: "nextBuff", type: "attack", pct: 50 }] },
+  mendArmor: { name: "갑옷 손질", type: "skill", cost: 5, target: "ally", fx: [{ op: "nextBuff", type: "defense", pct: 50 }] },
+  makeshiftHammer: { name: "급조 망치", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }] },
+  marchDrum: { name: "진군 북", type: "skill", cost: 10, target: "allyAll", fx: [{ op: "status", key: "rage", n: 1 }] },
+  beat: { name: "박자", type: "skill", cost: 5, target: "ally", fx: [{ op: "status", key: "counter", n: 1 }, { op: "shield", stat: "def", k: 0.6 }] },
+  restBeat: { name: "쉼표", type: "skill", cost: 15, target: "allyAll", fx: [{ op: "status", key: "regen", n: 1 }] },
+  warDrum: { name: "결전의 북", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "ward", n: 2 }] },
+  meditate: { name: "명상", type: "skill", cost: 0, target: "none", fx: [{ op: "reserve", n: 10 }, { op: "endTurn" }] },
+  heavyBlow: { name: "묵직한 일격", type: "attack", cost: 40, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.2 }] },
+  silentVow: { name: "침묵의 맹세", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "status", key: "ward", n: 1 }] },
+  scatterCoins: { name: "금화 뿌리기", type: "skill", cost: 0, target: "none", fx: [{ op: "gold", n: -12 }, { op: "ap", n: 20 }], onDrawn: [{ op: "ap", n: 5 }] },
+  coinPurse: { name: "동전 주머니", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "gold", n: 3 }] },
+  ledgerShield: { name: "장부 방패", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }] },
+});
