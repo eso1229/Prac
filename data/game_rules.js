@@ -1,0 +1,14 @@
+// 새 전투 엔진(js/engine/)이 쓰는 기본 규칙 수치. 밸런스 수정은 여기서. (GAME_DESIGN.md, content/cards.md)
+// 옛 data/rules.js는 구현 순서 17번에서 옛 엔진과 함께 지운다.
+const GAME_RULES = {
+  // 대원 기본 스탯
+  baseHp: 100, baseAtk: 10, baseDef: 10, baseMag: 10,
+  // 행동력
+  apMax: 100, apStart: 30, apGain: 40,
+  // 손패
+  handSize: 5, handMax: 10,
+  // 파티·정수
+  partyMax: 4, slots: 4, essInvMax: 20,
+  // 기본 카드: 공격·방어 각 4장, 정수 1개당 2장씩 빠짐
+  baseAttack: 4, baseDefense: 4, basePerEssence: 2,
+};
