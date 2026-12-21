@@ -1,0 +1,228 @@
+// 새 전투 연출 (구현 8번): 엔진이 남긴 이벤트 목록을 화면에서 차례로 재생한다.
+// 엔진은 연출을 기다리지 않는다. 재생하는 동안은 화면(DOM)만 고치고, 끝나면 BattleView.render()로 최종 상태를 그린다.
+// content/ui.md: U23 뽑기, U24 사용, U26 턴 끝 쓸기, U27 섞기, U33 튀어나옴, U34 흔들림, U35 피해 숫자, U37 회복,
+//                U38 쓰러짐, U41 적 차례 강조·말풍선, U42 턴 배너, U43 큰 피해 화면 흔들림, U47 속도, U73 모션 줄이기
+const BattleFx = {
+  busy: false,
+  instant: false, // true면 연출 없이 바로 그린다 (화면 점검용)
+  speed: 1,       // 1배·2배 (U47). 모션 줄이기 설정이면 처음부터 2배 (U73)
+  T: { card: 250, hit: 200, death: 320, banner: 560, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
+
+  init: function () {
+    let saved = null;
+    try { saved = localStorage.getItem("darkdeck_fx_speed"); } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    BattleFx.speed = saved ? +saved : (reduce ? 2 : 1);
+  },
+  toggleSpeed: function () {
+    BattleFx.speed = BattleFx.speed === 1 ? 2 : 1;
+    try { localStorage.setItem("darkdeck_fx_speed", String(BattleFx.speed)); } catch (e) { /* 무시 */ }
+  },
+  ms: function (t) { return t / BattleFx.speed; },
+  wait: function (t) { return new Promise(function (ok) { setTimeout(ok, BattleFx.ms(t)); }); },
+
+  root: function () { return document.getElementById("battle2"); },
+  slot: function (uid) { return BattleFx.root().querySelector('.b2-slot[data-uid="' + uid + '"]'); },
+  // el의 위치를 #battle2 기준으로
+  rect: function (el) {
+    const r = el.getBoundingClientRect(), b = BattleFx.root().getBoundingClientRect();
+    return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height, cx: r.left - b.left + r.width / 2, cy: r.top - b.top + r.height / 2 };
+  },
+  // keep = 끝난 모양을 남긴다 (날아가 사라지는 카드, 쓰러진 유닛)
+  anim: function (el, frames, t, easing, keep) {
+    if (!el || !el.animate) return null;
+    return el.animate(frames, { duration: BattleFx.ms(t), easing: easing || "ease-out", fill: keep ? "forwards" : "none" });
+  },
+
+  // 이벤트 목록 재생. 끝나면 done() (보통 BattleView.render)
+  play: function (events, done) {
+    if (BattleFx.instant || !events.length) { done(); return; }
+    BattleFx.busy = true;
+    BattleFx.root().classList.add("b2-busy");
+    const after = { draws: [], ap: null };
+    let p = Promise.resolve();
+    events.forEach(function (e, i) {
+      const next = events[i + 1]; // 한 행동이 여럿을 맞히면 동시에 (마지막 대상에서만 기다린다)
+      e.chain = e.type === "damage" && next && next.type === "damage" && next.src === e.src && next.unit !== e.unit;
+      p = p.then(function () { return BattleFx.step(e, after); });
+    });
+    p.catch(function (err) { console.error(err); }).then(function () {
+      BattleFx.busy = false;
+      BattleFx.root().classList.remove("b2-busy");
+      done();
+      BattleFx.afterRender(after);
+    });
+  },
+
+  // 이벤트 하나. 기다릴 것이 있으면 Promise를 돌려준다
+  step: function (e, after) {
+    const st = BattleView.st, F = BattleFx;
+    switch (e.type) {
+      case "play": return F.playCard(e);
+      case "damage": return F.damage(e, BattleState.unitById(st, e.unit));
+      case "shield": return F.shield(e);
+      case "heal": return F.float(e.unit, "+" + e.amount, "heal");
+      case "death": return F.death(e);
+      case "discard_hand": return F.sweep();
+      case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
+      case "enemy_act": return F.enemyAct(e);
+      case "draw": after.draws.push(e.card); return null;
+      case "ap": after.ap = e; return null;
+      case "shuffle": F.anim(F.root().querySelector('.b2-pile[data-pile="deck"]'), [{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 300); return null;
+      case "battle_end": return F.wait(300);
+      default: return null;
+    }
+  },
+
+  // 카드 사용 (U24): 카드가 떠올라 첫 대상 쪽으로 날아가며 사라진다. 주인이 공격하면 적 쪽으로 튀어나온다 (U33)
+  playCard: function (e) {
+    const F = BattleFx, card = F.root().querySelector('.b2-card[data-uid="' + e.card + '"]');
+    const tgt = e.targets.length ? F.slot(e.targets[0]) : F.slot(e.owner);
+    F.root().querySelectorAll(".b2-preview, .b2-pick").forEach(function (x) { x.remove(); });
+    F.root().querySelectorAll(".b2-slot.can, .b2-slot.picked, .b2-slot.owner").forEach(function (x) { x.classList.remove("can", "picked", "owner"); });
+    if (card && tgt) {
+      const a = F.rect(card), b = F.rect(tgt);
+      card.classList.remove("sel");
+      card.style.zIndex = 20;
+      F.anim(card, [{ transform: "translate(0,-14px) scale(1.1)", opacity: 1 },
+        { transform: "translate(" + (b.cx - a.cx) + "px," + (b.cy - a.cy) + "px) scale(0.4)", opacity: 0 }], F.T.card, "ease-in", true);
+    }
+    if (GAME_CARDS[e.id].type === "attack") F.lunge(F.slot(e.owner), -1);
+    return F.wait(F.T.card);
+  },
+  // 앞으로 살짝 튀어나왔다 돌아오기. dir = -1 위로(아군), 1 아래로(적)
+  lunge: function (el, dir) {
+    BattleFx.anim(el, [{ transform: "translateY(0)" }, { transform: "translateY(" + (8 * dir) + "px)" }, { transform: "translateY(0)" }], 150);
+  },
+
+  // 피해 (U34·U35·U43): 체력 막대·숫자 고치기, 흔들림, 떠오르는 숫자 (물리 흰색, 마법 보라, 막힌 양 파랑)
+  damage: function (e, u) {
+    const F = BattleFx, el = F.slot(e.unit);
+    if (!el || !u) return null;
+    F.setHp(el, e.left, u.maxHp, e.shield);
+    if (e.hp) F.float(e.unit, "-" + e.hp, e.kind === "mag" ? "mag" : "phys", e.hp >= u.maxHp * 0.2);
+    if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block", false, e.hp ? 14 : 0);
+    if (e.hp) {
+      F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
+        { transform: "translateX(-3px)" }, { transform: "translateX(0)", filter: "brightness(1)" }], 260);
+      if (e.hp >= u.maxHp * 0.2) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
+    }
+    return e.chain ? null : F.wait(F.T.hit);
+  },
+  setHp: function (el, hp, maxHp, shield) {
+    const fill = el.querySelector(".b2-hpfill"), txt = el.querySelector(".b2-hp"), bar = el.querySelector(".b2-hpbar");
+    if (fill) fill.style.width = Math.max(0, Math.round(100 * hp / maxHp)) + "%";
+    if (txt) txt.textContent = hp + "/" + maxHp;
+    if (bar && shield !== undefined) {
+      let s = bar.querySelector(".b2-shield");
+      if (shield > 0) { if (!s) { s = document.createElement("span"); s.className = "b2-shield"; bar.appendChild(s); } s.textContent = shield; }
+      else if (s) s.remove();
+    }
+  },
+  // 방어막 얻기(+N 파랑) / 사라짐
+  shield: function (e) {
+    const F = BattleFx, el = F.slot(e.unit);
+    if (!el) return null;
+    const bar = el.querySelector(".b2-hpbar");
+    let s = bar && bar.querySelector(".b2-shield");
+    if (e.value > 0) {
+      if (!s && bar) { s = document.createElement("span"); s.className = "b2-shield"; bar.appendChild(s); }
+      if (s) { s.textContent = e.value; F.anim(s, [{ transform: "scale(1.6)" }, { transform: "scale(1)" }], 250); }
+    } else if (s) s.remove();
+    if (e.amount > 0) { F.float(e.unit, "+" + e.amount, "shield"); return F.wait(F.T.hit); }
+    return null;
+  },
+  // 쓰러짐 (U38): 흑백으로 바래며 가라앉는다 (뒤 칸이 당겨지는 것은 15번)
+  death: function (e) {
+    const F = BattleFx, el = F.slot(e.unit);
+    if (el) F.anim(el, [{ filter: "grayscale(0)", opacity: 1, transform: "translateY(0)" }, { filter: "grayscale(1)", opacity: 0.15, transform: "translateY(10px)" }], F.T.death, "ease-out", true);
+    return F.wait(F.T.death);
+  },
+  // 떠오르는 숫자. cls = phys / mag / block / shield / heal, big = 큰 글씨, dy = 아래로 밀기
+  float: function (uid, text, cls, big, dy) {
+    const F = BattleFx, el = F.slot(uid);
+    if (!el) return null;
+    const r = F.rect(el), f = document.createElement("div");
+    f.className = "b2-float f-" + cls + (big ? " big" : "");
+    f.textContent = text;
+    f.style.left = r.cx + "px";
+    f.style.top = (r.y + 30 + (dy || 0)) + "px";
+    F.root().appendChild(f);
+    const a = F.anim(f, [{ transform: "translate(-50%,0) scale(1.3)", opacity: 1 }, { transform: "translate(-50%,-10px) scale(1)", opacity: 1, offset: 0.3 },
+      { transform: "translate(-50%,-28px)", opacity: 0 }], 900);
+    if (a) a.onfinish = function () { f.remove(); }; else setTimeout(function () { f.remove(); }, 900);
+    return null;
+  },
+  // 턴 끝 (U26): 남은 손패가 버림 더미 쪽으로 쓸려 간다
+  sweep: function () {
+    const F = BattleFx, pile = F.root().querySelector('.b2-pile[data-pile="discard"]');
+    const cards = F.root().querySelectorAll(".b2-card");
+    if (!pile || !cards.length) return null;
+    const p = F.rect(pile);
+    cards.forEach(function (c, i) {
+      const a = F.rect(c);
+      setTimeout(function () {
+        F.anim(c, [{ transform: "translate(0,0)", opacity: 1 }, { transform: "translate(" + (p.cx - a.cx) + "px," + (p.cy - a.cy) + "px) scale(0.3)", opacity: 0 }], F.T.sweep, "ease-in", true);
+      }, F.ms(30 * i));
+    });
+    return F.wait(F.T.sweep + 30 * cards.length);
+  },
+  // 턴 배너 (U42)
+  banner: function (text, side) {
+    const F = BattleFx, b = document.createElement("div");
+    b.className = "b2-banner " + side;
+    b.textContent = text;
+    F.root().appendChild(b);
+    const a = F.anim(b, [{ transform: "translate(-120%,-50%)", opacity: 0 }, { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.25 },
+      { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.75 }, { transform: "translate(20%,-50%)", opacity: 0 }], F.T.banner, "linear");
+    if (a) a.onfinish = function () { b.remove(); }; else b.remove();
+    if (side === "enemy") F.root().querySelectorAll(".b2-row.enemy .b2-slot").forEach(function (s) { s.classList.add("enemy-phase"); });
+    return F.wait(F.T.banner);
+  },
+  // 적 한 명의 행동 (U41): 커지며 앞으로 나오고, 행동 이름 말풍선. 예고 아이콘은 지운다
+  enemyAct: function (e) {
+    const F = BattleFx, el = F.slot(e.unit);
+    const log = F.root().querySelector(".b2-log"), u = BattleState.unitById(BattleView.st, e.unit);
+    if (log && u) log.textContent = TEXT.battle.logEnemy(u.name, e.name);
+    if (!el) return null;
+    const intent = el.querySelector(".b2-intent");
+    if (intent) intent.innerHTML = "";
+    F.anim(el, [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(" + (e.kind === "attack" ? 10 : 0) + "px) scale(1.08)", offset: 0.4 },
+      { transform: "translateY(0) scale(1)" }], F.T.act);
+    const r = F.rect(el), bub = document.createElement("div");
+    bub.className = "b2-bubble";
+    bub.textContent = e.name;
+    bub.style.left = r.cx + "px";
+    bub.style.top = (r.y + r.h + 2) + "px";
+    F.root().appendChild(bub);
+    setTimeout(function () { bub.remove(); }, F.ms(600));
+    return F.wait(F.T.act);
+  },
+
+  // 다 그린 뒤: 새로 뽑은 카드가 덱 더미에서 날아오고 (U23), 행동력 "+40"이 게이지로 (U6)
+  afterRender: function (after) {
+    const F = BattleFx, root = F.root(), pile = root.querySelector('.b2-pile[data-pile="deck"]');
+    if (pile && after.draws.length) {
+      const p = F.rect(pile);
+      after.draws.forEach(function (uid, i) {
+        const c = root.querySelector('.b2-card[data-uid="' + uid + '"]');
+        if (!c) return;
+        const a = F.rect(c);
+        c.style.opacity = 0;
+        setTimeout(function () {
+          c.style.opacity = "";
+          F.anim(c, [{ transform: "translate(" + (p.cx - a.cx) + "px," + (p.cy - a.cy) + "px) scale(0.3)", opacity: 0.2 }, { transform: "translate(0,0) scale(1)", opacity: 1 }], 260);
+        }, F.ms(F.T.draw * i));
+      });
+    }
+    const ap = root.querySelector(".b2-ap");
+    if (ap && after.ap && after.ap.to > after.ap.from) {
+      const f = document.createElement("div");
+      f.className = "b2-apgain";
+      f.textContent = "+" + (after.ap.to - after.ap.from);
+      ap.appendChild(f);
+      const a = F.anim(f, [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "translateY(-14px)", opacity: 1, offset: 0.4 }, { transform: "translateY(0)", opacity: 0 }], 700);
+      if (a) a.onfinish = function () { f.remove(); }; else f.remove();
+    }
+  },
+};

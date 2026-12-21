@@ -270,7 +270,7 @@ const Combat = {
     t.shield -= blocked;
     const hpLoss = Math.min(t.hp, n - blocked);
     t.hp -= hpLoss;
-    Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp });
+    Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
     if (t.hp <= 0) Events.emit(st, "death", { unit: t.uid });
   },
   gainShield: function (st, t, n) {
