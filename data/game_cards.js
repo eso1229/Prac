@@ -48,3 +48,40 @@ Object.assign(GAME_CARDS, {
   rotCurse: { name: "부패의 저주", type: "skill", cost: 20, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "status", key: "rot", n: 1 }] },
   curseShift: { name: "저주 옮기기", type: "skill", cost: 10, target: "allyThenEnemy", n: 2, fx: [{ op: "transferDebuff" }] },
 });
+
+// ---- 1막 엘리트·보스 정수 카드 (구현 24번, content/essences-list-2.md) ----
+// 새 효과 옵션: perToll 0.3 = 쓰는 대원의 타종 1당 계수 +0.3 / perStatus { key, k } = 대상의 그 상태 1스택당 계수 +k / ifStatus { key, dmgOut } = 쓰는 대원에게 그 상태가 있으면 피해 +%
+//   noToll = 타종 특성이 세지 않는 카드 (장송)   효과의 text = 카드 글을 이 글로 바꾼다 (빈 글이면 숨김)
+// 새 대상: enemySlot = 적 1명의 칸(고름, 도발과 상관없이) / graveEnemy = 이 대원의 묘혈 칸에 선 적
+Object.assign(GAME_CARDS, {
+  // 수문장의 정수
+  shieldWall: { name: "방패벽", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 2.0 }] },
+  counterStance: { name: "반격 태세", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
+  spearThrust: { name: "창 찌르기", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "push", n: 1 }] },
+  // 처형인의 정수
+  axeChop: { name: "도끼질", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
+  chainPull: { name: "사슬 끌기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9 }, { op: "pull", n: 2 }] },
+  sentence: { name: "처형 선고", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 2 }] },
+  behead: { name: "참수", type: "attack", cost: 60, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 5.5 }, { op: "onKill", fx: [{ op: "ap", n: 30 }] }] },
+  // 강령의 정수
+  raiseBone: { name: "뼈 일으키기", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "boneMinion", n: 1 }] },
+  lifeDrain: { name: "생명 흡수", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, drainTo: "lowest" }] },
+  boneBurst: { name: "뼈 폭발", type: "attack", cost: 0, target: "enemyAll", fx: [{ op: "breakBone" }, { op: "dmg", kind: "mag", stat: "mag", k: 1.1 }, { op: "status", key: "rot", n: 2 }] },
+  bloodPrice: { name: "피의 대가", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.08 }, { op: "ap", n: 20 }] },
+  // 조종의 정수
+  tollRing: { name: "울림", type: "attack", cost: 15, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "resonance", n: 1 }] },
+  pullRope: { name: "줄 당기기", type: "skill", cost: 10, target: "self", fx: [{ op: "toll", add: 2 }, { op: "draw", n: 1 }] },
+  echo: { name: "메아리", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.1, perToll: 0.3 }] },
+  knellCard: { name: "장송", type: "attack", cost: 40, target: "enemyAll", noToll: true,
+    fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.7, perToll: 0.6, perStatus: { key: "resonance", k: 0.4 } }, { op: "cure", key: "resonance", text: "" }, { op: "toll", set: 0, text: "" }] },
+  // 묘혈의 정수
+  digSwing: { name: "삽 휘두르기", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "push", n: 1 }] },
+  moveGrave: { name: "묘혈 옮기기", type: "skill", cost: 0, target: "enemySlot", fx: [{ op: "moveGrave" }] },
+  buryCard: { name: "매장", type: "attack", cost: 40, target: "graveEnemy", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.8 }, { op: "status", key: "stun", n: 1 }] },
+  dirtCover: { name: "흙 덮기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.7 }, { op: "status", key: "regen", n: 2 }] },
+  // 서약의 정수
+  ashKiss: { name: "재의 입맞춤", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.9 }, { op: "status", key: "burn", n: 3 }] },
+  bouquetToss: { name: "부케 던지기", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1, ifStatus: { key: "veil", dmgOut: 50 } }] },
+  veilMend: { name: "면사포 고르기", type: "defense", cost: 10, target: "self", fx: [{ op: "veil", n: 1, max: 3 }, { op: "shield", stat: "mag", k: 0.9 }] },
+  wedding: { name: "혼례", type: "skill", cost: 0, target: "none", fx: [{ op: "extraVow" }] },
+});

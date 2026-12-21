@@ -167,10 +167,15 @@ const Run = {
     return { result: "win", dead: dead };
   },
   // 보상 후보 (임시, 26번에서 보상 규칙으로 바뀐다): 이번 전투에 나온 몬스터의 정수 최대 2개 + 나머지는 임시 정수
+  // 엘리트·보스의 정수는 후보에 꼭 들어간다 (essences.md "전투 정수 보상")
   rewardChoices: function (st) {
-    const mon = [];
-    ((st && st.enemies) || []).forEach(function (u) { if (!u.summon && GAME_ESSENCES[u.key] && mon.indexOf(u.key) < 0) mon.push(u.key); });
-    const pick = Rng.shuffle(run.rng, mon).slice(0, 2);
+    const mon = [], sure = [];
+    ((st && st.enemies) || []).forEach(function (u) {
+      if (u.summon || !GAME_ESSENCES[u.key] || mon.indexOf(u.key) >= 0 || sure.indexOf(u.key) >= 0) return;
+      const d = GAME_ENEMIES[u.key] || {};
+      (d.boss || d.elite ? sure : mon).push(u.key);
+    });
+    const pick = sure.concat(Rng.shuffle(run.rng, mon)).slice(0, 2);
     return pick.concat(Rng.shuffle(run.rng, TEMP_ESSENCE_KEYS.slice()).slice(0, MAP_CONFIG.rewardChoices - pick.length));
   },
   // 보상 고르기 (key가 없으면 넘기기). 보유 칸이 가득 차면 false

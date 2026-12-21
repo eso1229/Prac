@@ -70,10 +70,10 @@ test('순종: 아군의 자리를 바꾸는 카드(자리 교환·후퇴)는 위
   eq(ev('A.vowBreaks'), 2, '자리 교환');
 });
 
-test('한 카드가 서약 둘을 어겨도 위반은 1번. 어기는 카드는 미리 알 수 있다 (Boss.vowBreaks)', () => {
+test('한 카드가 서약 둘을 어겨도 위반은 1번. 어기는 카드는 미리 알 수 있다 (Vow.breaksOf)', () => {
   const ev = setup();
   ev(`vows(["silence", "temper"]); var c = card("skill", 50)`);
-  eq(ev('Boss.vowBreaks(st, c)'), ['silence', 'temper']);
+  eq(ev('Vow.breaksOf(st, R, c)'), ['silence', 'temper']);
   ev('play(c)');
   eq(ev('[A.vowBreaks, A.hp, R.status.veil]'), [1, 89, 4]);
 });
@@ -158,7 +158,7 @@ test('재의 신부와 여러 시드로 무작위 전투: 오류 없이 끝나�
       while (!st.over && st.turn < 60 && guard++ < 3000) {
         if (st.pending) { Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st))); continue; }
         var can = st.hand.filter(function (c) { return !Combat.cannotPlay(st, c); });
-        var safe = can.filter(function (c) { return !Boss.vowBreaks(st, c).length; });
+        var safe = can.filter(function (c) { return !Vow.breaks(st, c); });
         if (safe.length && Rng.next(r) < 0.85) can = safe; // 대체로 서약을 지키려 한다
         if (!can.length || Rng.next(r) < 0.1) { Combat.endTurn(st); continue; }
         var c = Rng.pick(r, can), picks = [];

@@ -156,3 +156,9 @@ DEV_SETUPS.ess1 = {
     { key: "a3", name: "토비", essences: ["archer", "graveWitch"] }, { key: "a4", name: "미라", essences: ["weeper", "corpsePriest"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 1막 엘리트·보스 정수 시험 (구현 24번): 3명이 2개씩 (수문장+조종, 처형인+묘혈, 강령+서약)
+DEV_SETUPS.ess2 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["gatekeeper", "funeralBell"] }, { key: "a2", name: "리아", essences: ["executioner", "graveDigger"] },
+    { key: "a3", name: "토비", essences: ["necromancer", "ashBride"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};

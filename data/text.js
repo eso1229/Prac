@@ -10,7 +10,9 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
-    noHp: "체력이 모자라다",
+    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", boneBreak: "하수인이 부서졌다",
+    logBoneBreak: function (name, n) { return name + "의 뼈 하수인이 부서졌다" + (n ? " (" + n + " 막음)" : ""); },
+    logAllyGrave: function (name, pos) { return name + " 묘혈 파기 · 적 " + pos + "열"; },
     stunnedCard: "기절한 대원의 카드", buriedCard: "묻힌 대원의 카드",
     apShort: function (n) { return "행동력 " + n + " 부족"; }, lockedCard: "숨을 고르는 중이다 (이번 턴)",
     trait: "특성", chooseStatus: "적에게 옮길 디버프를 고른다",
@@ -55,7 +57,8 @@ const TEXT = {
     bellStop: "종이 멈칫한다", knellCancel: "장송 취소!",
     vow: "서약", vowBroke: "어김", vowBreak: "서약 위반!", vowKept: "서약을 지켰다", cardVow: "위반", vowKinds: "서약 종류",
     logVow: function (names) { return "서약 · " + names; }, logVowBreak: function (who, names) { return who + " 서약을 어겼다 (" + names + ")"; },
-    logVowKept: "서약을 지켰다 · 면사포가 벗겨진다", vowEnd: "서약이 끝났다",
+    logVowKept: "서약을 지켰다 · 면사포가 벗겨진다",
+    vowOf: function (name) { return name + "의 서약"; }, logVowKeptMine: function (name, n) { return name + " 서약을 지켰다 ×" + n + " · 비축·면사포"; }, vowEnd: "서약이 끝났다",
   },
   party: {
     title: "원정대",
@@ -93,14 +96,21 @@ const TEXT = {
   cardType: { attack: "공격", defense: "방어", skill: "스킬" },
   target: { enemy1: "적 1열", enemy12: "적 1·2열", enemyAny: "적 1명", enemyN: function (n) { return "적 " + n + "명"; },
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
-    self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적" },
+    self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적",
+    enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적" },
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
-    dmg: function (v, f) {
+    dmg: function (v, f, o) {
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
-        (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "");
+        (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
+        (f.drainTo ? " 흡수" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "");
     },
-    shield: function (v) { return "방어막 " + v; },
+    shield: function (v, f, o) { return "방어막 " + v + TEXT.fxPer(f, o); },
+    toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
+    moveGrave: function () { return "묘혈 옮기기"; },
+    breakBone: function () { return "하수인 부숨"; },
+    veil: function (v, f) { return "면사포 +" + f.n; },
+    extraVow: function () { return "서약 1개 더"; },
     heal: function (v) { return "회복 " + v; },
     sacrifice: function (v) { return "희생 " + v; },
     breakShield: function () { return "방어막 파괴"; },
@@ -123,6 +133,11 @@ const TEXT = {
     pull: function (v) { return "당기기 " + (v || 1); },
     swap: function () { return "자리 교환"; },
     gimmick: function () { return ""; },
+  },
+  // 타종·상태 1당 더하는 양 (카드 글): o = 쓰는 대원. 예) 마법 피해 35 (타종×6) +공명×4
+  fxPer: function (f, o) {
+    const per = function (k) { return o ? Math.floor((o[f.stat] || 0) * k) : 0; };
+    return (f.perToll ? " (타종×" + per(f.perToll) + ")" : "") + (f.perStatus ? " +" + GAME_STATUS[f.perStatus.key].name + "×" + per(f.perStatus.k) : "");
   },
   ownerPos: function (list) { return list.join("·") + "열: "; }, // 칸 조건 앞말
 };

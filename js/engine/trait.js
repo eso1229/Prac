@@ -27,8 +27,44 @@ const Trait = {
     if (t && (!f || f.kind !== "mag")) p += Trait.get(t).physIn || 0;
     const big = Trait.get(src).bigHit, d = card && GAME_CARDS[card.id];
     if (big && d && d.type === "attack" && d.cost >= big.cost) p += big.dmgOut;
+    const foe = t && src && t.side !== src.side;
+    const ex = Trait.get(src).execute; // 처형자
+    if (ex && foe && t.hp / t.maxHp <= ex.below) p += ex.dmgOut;
+    const gm = Trait.get(src).graveMark; // 묘혈 파기: 묘혈 칸에 선 적
+    if (gm && foe && src.graveMark && t.pos <= src.graveMark && src.graveMark < t.pos + (t.size || 1)) p += gm.dmgOut;
     return p;
   },
+  // 수문장의 의지: 방어막이 있는 동안 반격 배율
+  counterMul: function (u) { const m = Trait.get(u).counterShield; return m && u.shield > 0 ? m : 1; },
+  // 상태의 최대 스택 (강령: 뼈 하수인 4)
+  statusMax: function (u, key) { const b = Trait.get(u).bone; return key === "boneMinion" && b ? b.max : 0; },
+
+  // ---- 타종 (조종의 정수): 이 대원의 카드를 쓸 때마다 +1 (장송 제외), 최대 max. u.toll ----
+  onPlay: function (st, c, owner) {
+    if (Trait.get(owner).toll && !GAME_CARDS[c.id].noToll) Trait.setToll(st, owner, (owner.toll || 0) + 1);
+  },
+  setToll: function (st, u, v) {
+    const t = Trait.get(u).toll, max = t ? t.max : 7;
+    v = Math.max(0, Math.min(max, v));
+    if ((u.toll || 0) === v) return;
+    u.toll = v;
+    Events.emit(st, "gimmick", { unit: u.uid, key: "toll", value: v });
+  },
+  // ---- 묘혈 파기 (묘혈의 정수): 아군 턴 시작에 적이 있는 칸 하나(무작위). u.graveMark = 적 칸 번호 ----
+  allyTurnStart: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) {
+      if (!Trait.get(u).graveMark) return;
+      const slots = [];
+      BattleState.living(st, "enemy").forEach(function (e) { for (let i = 0; i < (e.size || 1); i++) slots.push(e.pos + i); });
+      if (slots.length) Trait.markGrave(st, u, Rng.pick(st.rng, slots));
+    });
+  },
+  markGrave: function (st, u, pos) {
+    u.graveMark = pos;
+    Events.emit(st, "ally_grave", { unit: u.uid, pos: pos });
+  },
+  // 칸 위에 보일 정수 수치 (타종)
+  gauges: function (u) { const t = Trait.get(u).toll; return t ? [{ key: "toll", value: u.toll || 0, max: t.max }] : []; },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {
     const n = Trait.get(src).otherSupport;

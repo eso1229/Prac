@@ -57,9 +57,11 @@ const BattleView = {
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
       else if (e.type === "miss") BattleView.logs.push(u.name + " " + TEXT.boss.miss);
       else if (e.type === "pull_out") BattleView.logs.push(TEXT.boss.pullOut(e.cost) + " · " + u.name + " ↔ " + BattleState.unitById(st, e.other).name);
-      else if (e.type === "vow") BattleView.logs.push(e.vows.length ? TEXT.boss.logVow(BattleView.vowNames(u, e.vows)) : TEXT.boss.vowEnd);
-      else if (e.type === "vow_break") BattleView.logs.push(TEXT.boss.logVowBreak(u.name, BattleView.vowNames(BattleState.unitById(st, e.boss), e.keys)));
-      else if (e.type === "vow_kept") BattleView.logs.push(TEXT.boss.logVowKept);
+      else if (e.type === "vow") BattleView.logs.push(e.vows.length ? (u.side === "ally" ? TEXT.boss.vowOf(u.name) + " · " + BattleView.vowNames(u, e.vows) : TEXT.boss.logVow(BattleView.vowNames(u, e.vows))) : TEXT.boss.vowEnd);
+      else if (e.type === "vow_break") BattleView.logs.push(TEXT.boss.logVowBreak(u.name, BattleView.vowNames(BattleState.unitById(st, e.boss || e.holder), e.keys)));
+      else if (e.type === "vow_kept") BattleView.logs.push(e.n ? TEXT.boss.logVowKeptMine(u.name, e.n) : TEXT.boss.logVowKept);
+      else if (e.type === "bone_break") BattleView.logs.push(TEXT.battle.logBoneBreak(u.name, e.blocked));
+      else if (e.type === "ally_grave") BattleView.logs.push(TEXT.battle.logAllyGrave(u.name, e.pos));
       else if (e.type === "bell_stop") BattleView.logs.push(u.name + " " + (e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop));
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
@@ -95,7 +97,7 @@ const BattleView = {
     });
     const g = Boss.grave(st), gi = g && g.boss.intent;
     const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed,
-      grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
+      marks: BattleView.graveMarks(st), grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
     const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
@@ -121,6 +123,8 @@ const BattleView = {
   slotHtml: function (side, pos, view) {
     const st = BattleView.st, u = BattleState.unitAt(st, side, pos);
     const grave = side === "ally" && view.grave === pos ? '<span class="b2-gravemark' + (view.bury ? " bury" : "") + '">' + (view.bury ? TEXT.boss.bury : TEXT.boss.grave) + "</span>" : "";
+    // 묘혈의 정수: 대원이 표시한 적 칸 (대원 색 테두리)
+    const mark = side === "enemy" ? (view.marks[pos] || []).map(function (a) { return '<span class="b2-gravemark mine" style="border-color:' + BattleView.color(a) + '">' + TEXT.boss.grave + "</span>"; }).join("") : "";
     if (!u) return '<div class="b2-slot empty' + (grave ? " grave" : "") + '" data-pos="' + pos + '">' + grave + "</div>";
     if (u.pos !== pos) return ""; // 큰 보스의 두 번째 칸 (앞 칸에서 2칸 넓이로 그렸다)
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
@@ -132,7 +136,7 @@ const BattleView = {
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
-      (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + grave +
+      (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + grave + mark +
       (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
       '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS[side] + "</svg>" +
@@ -170,17 +174,27 @@ const BattleView = {
     BattleView.popup(u.name + (d.boss ? " · " + TEXT.boss.title + (d.phases ? " " + TEXT.boss.phase(u.phase + 1 || 1) : "") : d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
   },
 
-  // 보스 기믹 수치 (bosses.md "기믹 표시"): 칸 안에 늘 보인다. 예) 타종 2/4 · 멈춤 12/30
-  // 재의 신부의 서약 띠 (적 줄과 아군 줄 사이). 이번 턴에 어겼으면 붉게
+  // 서약 띠 (적 줄과 아군 줄 사이): 재의 신부의 서약, 서약의 정수를 가진 대원의 서약. 이번 턴에 어겼으면 붉게
   vowHtml: function (st) {
-    const b = Boss.vowBoss(st);
-    if (!b) return "";
-    const V = Mon.data(b).vows, broke = b.vowTurn && b.vowTurn.broke;
-    return '<div class="b2-vow' + (broke ? " broke" : "") + '">' + TEXT.boss.vow + " · " +
-      b.vows.map(function (k) { return "<b>" + V[k].name + "</b> " + V[k].short; }).join(" · ") +
-      (broke ? ' <span class="b2-vowx">' + TEXT.boss.vowBroke + "</span>" : "") + "</div>";
+    return Vow.holders(st).map(function (h) {
+      const V = Vow.kinds(h), broke = h.vowTurn && h.vowTurn.broke, mine = h.side === "ally";
+      return '<div class="b2-vow' + (mine ? " mine" : "") + (broke ? " broke" : "") + '">' + (mine ? TEXT.boss.vowOf(h.name) : TEXT.boss.vow) + " · " +
+        h.vows.map(function (k) { return "<b>" + V[k].name + "</b> " + V[k].short; }).join(" · ") +
+        (broke ? ' <span class="b2-vowx">' + TEXT.boss.vowBroke + "</span>" : "") + "</div>";
+    }).join("");
   },
-  vowNames: function (b, keys) { const V = b ? Mon.data(b).vows || {} : {}; return keys.map(function (k) { return V[k] ? V[k].name : k; }).join(" · "); },
+  // 대원이 표시한 묘혈 칸: { 적 칸 번호: [대원...] } (큰 적은 앞 칸에 모은다)
+  graveMarks: function (st) {
+    const m = {};
+    BattleState.living(st, "ally").forEach(function (a) {
+      if (!a.graveMark || !Trait.get(a).graveMark) return;
+      const t = BattleState.unitAt(st, "enemy", a.graveMark), p = t ? t.pos : a.graveMark;
+      (m[p] = m[p] || []).push(a);
+    });
+    return m;
+  },
+  vowNames: function (h, keys) { const V = Vow.kinds(h); return keys.map(function (k) { return V[k] ? V[k].name : k; }).join(" · "); },
+  // 기믹 수치 (bosses.md "기믹 표시"): 칸 안에 늘 보인다. 예) 타종 2/4 · 멈춤 12/30, 대원의 타종 3/7
   gaugeHtml: function (u) {
     const g = Boss.gauges(u);
     return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
@@ -258,7 +272,7 @@ const BattleView = {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
     const text = Kw.mark(BattleView.cardText(c)), tag = BattleView.cardTag(c);
-    const vowx = !choosing && !off && Boss.vowBreaks(st, c).length; // 쓰면 서약 위반
+    const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
     const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
@@ -269,7 +283,7 @@ const BattleView = {
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
       '<div class="b2-cname">' + d.name + "</div>" +
-      '<div class="b2-ctext">' + text + "</div>" +
+      '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 26 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 4줄
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
       "</div>";
@@ -287,10 +301,10 @@ const BattleView = {
       else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
       else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);
-      const s = TEXT.fx[f.op] ? TEXT.fx[f.op](v, f) : "";
+      const s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
       // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
       return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
-    }).join(", ");
+    }).filter(Boolean).join(", ");
   },
 
   targetLabel: function (d) {

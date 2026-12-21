@@ -15,7 +15,7 @@ const Status = {
     const cur = u.status[key] || 0;
     let next;
     if (d.stack === "longer") next = Math.max(cur, n);
-    else if (d.stack === "stacks") next = Math.min(d.max || 99, cur + n);
+    else if (d.stack === "stacks") next = Math.min(Trait.statusMax(u, key) || d.max || 99, cur + n);
     else next = cur + n; // turns, amount
     u.status[key] = next;
     if (next > cur && Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh[key] = true; }
@@ -130,11 +130,43 @@ const Status = {
   // 반격: 상대 유닛에게 공격받으면 공격자에게 물리 피해 (반격으로는 반격하지 않는다)
   counter: function (st, src, t) {
     if (!src || src.side === t.side || t.hp <= 0 || src.hp <= 0 || !Status.has(t, "counter")) return;
-    const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK });
+    const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK * Trait.counterMul(t) }); // 수문장의 의지: 방어막이 있으면 2배
     Events.emit(st, "counter", { unit: t.uid, target: src.uid });
     Combat.damage(st, t, src, n, "phys");
   },
   canAct: function (u) { return !Status.has(u, "stun"); },
+
+  // ---- 뼈 하수인 (강령의 정수, status.md) ----
+  // 단일 대상 공격을 받을 때: 하수인 1개가 MAG×1.5까지 막고 부서진다. 남은 피해를 돌려준다
+  boneGuard: function (st, u, n) {
+    if (!Status.has(u, "boneMinion") || n <= 0) return n;
+    const blocked = Math.min(n, Math.floor((u.mag || 0) * GAME_STATUS.boneMinion.minion.guard));
+    Status.breakBone(st, u, blocked);
+    return n - blocked;
+  },
+  // 하수인 1개가 부서진다 (막은 양 blocked). 강령이면 카드 뽑기
+  breakBone: function (st, u, blocked) {
+    if (!Status.has(u, "boneMinion")) return;
+    const cur = u.status.boneMinion;
+    if (cur > 1) u.status.boneMinion = cur - 1; else delete u.status.boneMinion;
+    Events.emit(st, "bone_break", { unit: u.uid, blocked: blocked, left: cur - 1 });
+    const b = Trait.get(u).bone;
+    if (b && b.breakDraw && u.side === "ally") Piles.draw(st, b.breakDraw);
+  },
+  // 턴 끝: 하수인 1개당 상대 1열에 물리 피해 MAG×0.4 (강령 ×0.6)
+  minionTurn: function (st, side) {
+    BattleState.living(st, side).forEach(function (u) {
+      const n = u.status.boneMinion || 0, b = Trait.get(u).bone, k = b ? b.k : GAME_STATUS.boneMinion.minion.k;
+      for (let i = 0; i < n && u.hp > 0 && !st.over; i++) {
+        const foes = side === "ally" ? BattleState.living(st, "enemy") : Combat.aimable(st), t = foes[0];
+        if (!t) break;
+        Events.emit(st, "bone_attack", { unit: u.uid, target: t.uid });
+        Combat.damage(st, u, t, Fx.calc(u, t, { op: "dmg", kind: "phys", stat: "mag", k: k }), "phys");
+        if (t.hp <= 0) Trait.onKill(st, u);
+        Combat.result(st);
+      }
+    });
+  },
   // 칸에 보여 줄 목록: [{ key, value, data }] 버프 먼저
   list: function (u) {
     return Object.keys(u.status || {}).filter(function (k) { return u.status[k] > 0 && GAME_STATUS[k]; })
