@@ -45,3 +45,9 @@
 .p2-pbtns button { flex: 1; height: 44px; border-radius: 6px; border: 1px solid var(--line); background: #2c241e; color: var(--text); font-size: 15px; }
 .p2-pbtns .p2-ok { border-color: var(--gold); color: var(--gold); }
 .p2-toast { position: absolute; left: 16px; right: 16px; bottom: 70px; z-index: 45; background: rgba(0,0,0,0.85); color: var(--text); font-size: 12px; text-align: center; padding: 8px; border-radius: 6px; }
+/* 정수·장비 탭, 장비 칸 (36번) */
+.p2-tabs { display: flex; gap: 6px; }
+.p2-tab { flex: 1; height: 34px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 14px; }
+.p2-tab.on { border-color: var(--gold); color: var(--gold); font-weight: bold; }
+.g2-stats { font-size: 11px; color: var(--dim); margin: -2px 0 4px; }
+.p2-slot.g2-empty { font-size: 10px; color: #5a4c3c; text-align: center; line-height: 20px; }

@@ -370,6 +370,12 @@ const Run = {
     return Party.removeEssence(run.party, memberKey, idx);
   },
   // 상인을 떠난다 (방을 끝낸다)
+  // 장비 팔기 (구현 36번): 보유 칸의 장비를 기준 가격의 20%에. 받은 골드 (없으면 0)
+  sellGear: function (invIdx) {
+    const g = Gear.sell(run.party, invIdx);
+    run.gold += g;
+    return g;
+  },
   leaveShop: function () {
     if (!Run.shop()) return false;
     Run.resolve();
@@ -399,6 +405,7 @@ const Run = {
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
     run.gold = run.gold || 0; run.wins = run.wins || 0;
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
+    Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     Run.buildIndex();
     return true;
   },

@@ -1,10 +1,10 @@
 // 파티 (content/party.md): 시작 2명, 최대 4명, 앞칸부터, 영구 사망. 런 상태의 일부이며 화면을 모른다.
-// 파티: { rng, members: [대원], inv: [보유 정수], used: { names, titles }, nextId }
-// 대원: { key, name(이름), title(별칭), hp, maxHp, atk, def, mag, essences: [{ key, lv }] }  (members 순서 = 칸 순서, 1번이 맨 앞)
+// 파티: { rng, members: [대원], inv: [보유 정수], gear: [보유 장비], used: { names, titles }, nextId }
+// 대원: { key, name(이름), title(별칭), hp, maxHp, atk, def, mag, essences: [{ key, lv }], gear: { 칸: { key, lv } } }  (장비 규칙은 gear.js. maxHp에는 장비 체력이 들어 있다)  (members 순서 = 칸 순서, 1번이 맨 앞)
 const Party = {
   // 새 파티: 무작위 이름 2명, 정수 없음
   create: function (seed) {
-    const p = { rng: Rng.make(seed), members: [], inv: [], used: { names: [], titles: [] }, nextId: 1 };
+    const p = { rng: Rng.make(seed), members: [], inv: [], gear: [], used: { names: [], titles: [] }, nextId: 1 };
     for (let i = 0; i < 2; i++) Party.recruit(p);
     return p;
   },
@@ -26,16 +26,17 @@ const Party = {
     const n = Party.makeName(p), o = opt || {};
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
-      essences: [] };
+      essences: [], gear: {} };
     (o.essences || []).forEach(function (k) { const e = { key: k, lv: 0 }; m.essences.push(e); Party.addTrait(m, e); });
     p.members.push(m);
     return m;
   },
   member: function (p, key) { return p.members.find(function (m) { return m.key === key; }) || null; },
-  // 영구 사망: 파티에서 빠지고 장착한 정수도 함께 사라진다. 뒤 대원이 앞칸으로
+  // 영구 사망: 파티에서 빠지고 장착한 정수도 함께 사라진다. 장비는 보유 칸으로 돌아온다. 뒤 대원이 앞칸으로
   kill: function (p, key) {
     const m = Party.member(p, key);
     if (!m) return null;
+    Gear.dropAll(p, m);
     p.members.splice(p.members.indexOf(m), 1);
     return m;
   },
@@ -104,10 +105,11 @@ const Party = {
     return true;
   },
 
-  // 전투에 넘길 아군 재료 (칸 = members 순서)
+  // 전투에 넘길 아군 재료 (칸 = members 순서). 장비의 ATK·DEF·MAG를 더하고(체력은 이미 maxHp에), 장비 카드용 키 목록
   battleAllies: function (p) {
     return p.members.map(function (m) {
-      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk, def: m.def, mag: m.mag, essences: m.essences };
+      const g = Gear.total(m);
+      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m) };
     });
   },
   // 전투가 끝나면 체력을 그대로 가져온다 (자동 회복 없음). 쓰러진 대원은 사망. 돌려주는 값: 죽은 대원 목록
