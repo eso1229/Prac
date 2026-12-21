@@ -4,7 +4,9 @@
 //              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X(× plusMul)를 % 증감 뒤에 더한다
 //   insert { key, at } 끼워 넣기 소환 (관 놓기)   openCoffins {} 관 모두 열기   toFront {} 쓰는 유닛이 맨 앞으로 끼어든다   markGrave {} 묘혈 파기
 //   to: 'sides' = 대상(첫 번째) 양옆 칸의 유닛
-//   veil { n } 면사포 +n (재의 신부, 3페이즈 뒤에는 생기지 않는다)   reviveAll { k } 쓰러진 자기편 모두 되살리기   endVows {} 서약 끝 (면사포 모두 사라짐)
+//   toll { add | set } 쓰는 대원의 타종   moveGrave {} 묘혈을 대상의 칸으로   breakBone {} 뼈 하수인 1개 부수기 (없으면 카드를 못 쓴다)   extraVow {} 서약 1개 더
+//   dmg·shield의 perToll k = 타종 1당 계수 +k, perStatus { key, k } = 대상의 그 상태 1당 계수 +k, ifStatus { key, dmgOut } = 쓰는 사람에게 그 상태가 있으면 +%
+//   veil { n, max } 면사포 +n (재의 신부, 3페이즈 뒤에는 생기지 않는다)   reviveAll { k } 쓰러진 자기편 모두 되살리기   endVows {} 서약 끝 (면사포 모두 사라짐)
 //   gimmick { key, add | set }  보스 기믹 값 바꾸기 (js/engine/boss.js, 예: 장송의 종 타종)
 //   breakShield 방어막 파괴: 대상의 방어막을 모두 없앤다 (피해보다 앞에 적는다)
 //   shield     { stat, k }          방어막
@@ -42,6 +44,7 @@ const Fx = {
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
       if (f && f.kind === "mag") p += Status.mod(t, "magIn"); // 공명
+      if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
@@ -49,11 +52,13 @@ const Fx = {
     }
     return p;
   },
-  base: function (u, f) { return (u[f.stat] || 0) * f.k; },
+  base: function (u, f) { return (u[f.stat] || 0) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)); }, // 타종 1당
+  // 대상의 상태 1당 더하는 계수 (장송: 공명)
+  perStatus: function (u, t, f) { return f.perStatus && t ? (u[f.stat] || 0) * f.perStatus.k * (t.status[f.perStatus.key] || 0) : 0; },
   // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
   calc: function (src, t, f, card) {
     const kind = f.op === "dmg" ? "dmg" : f.op;
-    return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0);
+    return Math.floor((Fx.base(src, f) + Fx.perStatus(src, t, f)) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0);
   },
   // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
   flat: function (src, t, f) {
@@ -97,10 +102,10 @@ const Fx = {
     return true;
   },
   // 멈춘 효과를 상태에 담기 (유닛 대신 uid로)
-  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue, card: !!ctx.card }; },
+  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue, card: !!ctx.card, single: !!ctx.single }; },
   unpack: function (st, p) {
     return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, queue: p.queue,
-      card: p.card ? st.playing : null };
+      card: p.card ? st.playing : null, single: p.single };
   },
   one: function (st, ctx, f) {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
@@ -109,7 +114,9 @@ const Fx = {
         tl.forEach(function (t) {
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
-            const lost = Combat.damage(st, owner, t, Fx.calc(owner, t, f, ctx.card), f.kind);
+            let n = Fx.calc(owner, t, f, ctx.card);
+            if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
+            const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind) : 0;
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
@@ -187,7 +194,11 @@ const Fx = {
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;
       case "markGrave": Boss.markGrave(st, owner); break;
-      case "veil": Boss.addVeil(st, owner, f.n); break;
+      case "veil": Boss.addVeil(st, owner, f.n, f.max); break;
+      case "extraVow": Vow.extra(st, owner); break;
+      case "toll": Trait.setToll(st, owner, f.set !== undefined ? f.set : (owner.toll || 0) + (f.add || 0)); break;
+      case "moveGrave": if (tl[0]) Trait.markGrave(st, owner, tl[0].pos); break;
+      case "breakBone": Status.breakBone(st, owner, 0); break;
       case "reviveAll": while (Mon.revive(st, owner, f.k)); break;
       case "endVows": Boss.endVows(st, owner); break;
       case "explodeSummon": Mon.explode(st, owner); break;
@@ -208,6 +219,7 @@ const Fx = {
   blocker: function (owner, list) {
     for (let i = 0; i < list.length; i++) {
       if (list[i].op === "sacrifice" && owner.hp <= Fx.sacrificeAmount(owner, list[i])) return TEXT.battle.noHp;
+      if (list[i].op === "breakBone" && !Status.has(owner, "boneMinion")) return TEXT.battle.noBone;
     }
     return null;
   },

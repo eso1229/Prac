@@ -77,10 +77,13 @@ const BattleFx = {
       case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
-      case "gimmick": if (e.key === "grave" && e.value) { const t = BattleState.unitAt(st, "ally", e.value); if (t) return F.bubbleAt(t.uid, TEXT.boss.grave); } return null;
+      case "gimmick": if (e.key === "toll" && BattleState.unitById(st, e.unit).side === "ally") return F.float(e.unit, TEXT.boss.gauge.toll + " " + e.value, "buff");
+        if (e.key === "grave" && e.value) { const t = BattleState.unitAt(st, "ally", e.value); if (t) return F.bubbleAt(t.uid, TEXT.boss.grave); } return null;
       case "vow": return e.vows.length ? F.bubbleAt(e.unit, TEXT.boss.vow + " · " + BattleView.vowNames(BattleState.unitById(st, e.unit), e.vows)) : null;
       case "vow_break": return F.bubbleAt(e.unit, TEXT.boss.vowBreak);
       case "vow_kept": return F.bubbleAt(e.unit, TEXT.boss.vowKept);
+      case "bone_break": return F.bubbleAt(e.unit, TEXT.battle.boneBreak);
+      case "bone_attack": return F.float(e.target, GAME_STATUS.boneMinion.name, "debuff");
       case "bell_stop": return F.bubbleAt(e.unit, e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop);
       case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");

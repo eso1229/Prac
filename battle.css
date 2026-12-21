@@ -159,3 +159,6 @@
 .b2-vowx { color: #ff6a5a; font-weight: bold; }
 .b2-cvow { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 9px; line-height: 12px; padding: 0 4px; border-radius: 3px; background: #a3271c; color: #fff; white-space: nowrap; }
 .b2-card.vowx { box-shadow: 0 0 0 1px #ff6a5a; }
+.b2-vow.mine { border-color: #c9a55a; background: #262014; }
+.b2-row.enemy .b2-gravemark.mine { bottom: -9px; background: #3a2e1a; }
+.b2-ctext.dense { font-size: 9px; line-height: 1.15; max-height: 42px; letter-spacing: -0.4px; }

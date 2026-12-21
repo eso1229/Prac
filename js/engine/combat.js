@@ -58,11 +58,16 @@ const Combat = {
     BattleState.draw(st, Math.max(0, GAME_RULES.handSize - st.hand.length), true);
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
+    Vow.allyTurnStart(st); // 서약의 정수
+    Trait.allyTurnStart(st); // 묘혈 파기 (묘혈의 정수)
   },
   // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
   endTurn: function (st) {
     if (st.phase !== "player") return;
     Piles.endTurnHand(st);
+    Status.minionTurn(st, "ally"); // 뼈 하수인 공격
+    Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
+    if (Combat.result(st)) return;
     Status.turnEnd(st, "ally");
     Trait.turnEnd(st);
     Boss.allyTurnEnd(st); // 종 멈추기 등
@@ -90,6 +95,8 @@ const Combat = {
       Boss.flush(st); // 적 턴 중의 페이즈 전환은 행동이 끝난 뒤
     });
     if (st.over) return;
+    Status.minionTurn(st, "enemy");
+    if (Combat.result(st)) return;
     Boss.enemyTurnEnd(st); // 타종 +1 등
     Status.turnEnd(st, "enemy");
   },
@@ -205,7 +212,7 @@ const Combat = {
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
-    Fx.run(st, { owner: u, targets: tl, kills: 0 }, a.fx);
+    Fx.run(st, { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 }, a.fx);
     u.nextAct = a.next || null;
     u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
@@ -223,7 +230,11 @@ const Combat = {
   //   self 자신 / ally 아군 1명(고름, 자신 포함) / allyOther 다른 아군 1명(고름) / allyN 아군 n명(고름) / allyAll 아군 전원 / none 없음
   //   byPos 칸에 따라: 카드의 byPos { 칸: 대상 종류 }에서 쓰는 대원의 칸으로 고른다
   //   allyThenEnemy 아군 1명을 고른 뒤 적 1명(모든 칸)을 고른다 (저주 옮기기)
-  CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1, allyThenEnemy: 1 },
+  //   enemySlot 적 1명의 칸(고름, 도발과 상관없이) / graveEnemy 이 대원의 묘혈 칸에 선 적
+  CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1, allyThenEnemy: 1, enemySlot: 1 },
+  // 단일 대상 공격 (뼈 하수인이 대신 맞는다): 카드 대상 종류, 적 행동 대상 종류
+  SINGLE: { enemy1: 1, enemy12: 1, enemyAny: 1, enemyBack: 1, enemyRandom: 1, graveEnemy: 1, ally: 1, allyOther: 1 },
+  SINGLE_ACT: ["ally", "allyFront", "allyBack", "graveSlot", "mostBroken"],
   // 이 카드의 지금 대상 종류와 고를 수 { type, n }
   spec: function (st, c) {
     const d = Combat.data(c);
@@ -247,6 +258,7 @@ const Combat = {
     switch (sp.type) {
       case "enemy12": return ids(Combat.tauntFilter(E.filter(function (u) { return u.pos <= 2; })));
       case "enemyAny": case "enemyN": return ids(Combat.tauntFilter(E));
+      case "enemySlot": return ids(E);
       case "ally": case "allyN": return ids(A);
       case "allyOther": return ids(A.filter(function (u) { return u !== owner; }));
       case "allyThenEnemy": return (picks || []).length ? ids(Combat.tauntFilter(E)) : ids(A);
@@ -264,6 +276,7 @@ const Combat = {
       case "enemyBack": return E.length ? [E[E.length - 1]] : [];
       case "allyAll": return A;
       case "self": return owner && owner.hp > 0 ? [owner] : [];
+      case "graveEnemy": { const t = owner && owner.graveMark ? BattleState.unitAt(st, "enemy", owner.graveMark) : null; return t ? [t] : []; }
       default: return [];
     }
   },
@@ -347,10 +360,11 @@ const Combat = {
     st.hand.splice(st.hand.indexOf(c), 1);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
-    Boss.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
+    Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
+    Trait.onPlay(st, c, owner); // 타종 +1 (조종의 정수)
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
-    if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c }, d.fx)) Piles.finishPlay(st);
+    if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, d.fx)) Piles.finishPlay(st);
     return true;
   },
 

@@ -61,6 +61,7 @@ DEV.add("새 전투 (개발 중)", "상태 시험", function () { BattleView.ope
 DEV.add("새 전투 (개발 중)", "상태 시험 2", function () { BattleView.open(DEV_SETUPS.status2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "위치 시험", function () { BattleView.open(DEV_SETUPS.pos, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "1막 정수 시험", function () { BattleView.open(DEV_SETUPS.ess1, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "1막 엘리트·보스 정수 시험", function () { BattleView.open(DEV_SETUPS.ess2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
 DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
 DEV.add("새 파티 (개발 중)", "대원 영입", function () {

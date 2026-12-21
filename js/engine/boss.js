@@ -90,6 +90,7 @@ const Boss = {
   },
   // 칸 위에 늘 보여 줄 기믹 수치: [{ key, value, max }] (max가 없으면 값만). 빈 관은 열릴 때까지 남은 턴
   gauges: function (u) {
+    if (u.side === "ally") return Trait.gauges(u); // 타종 (조종의 정수)
     if (u.openIn) return [{ key: "open", value: u.openIn }];
     const h = Boss.gimmicks[Mon.data(u).gimmick];
     return h && h.gauges ? h.gauges(u) : [];
@@ -139,65 +140,20 @@ const Boss = {
     return true;
   },
 
-  // ---- 재의 신부: 서약 (u.vows = 이번 아군 턴 서약 키 목록, u.vowTurn = { attack, cost, broke } 이번 턴 기록) ----
-  // 서약을 건 살아 있는 보스 (없으면 null)
+  // ---- 재의 신부 (서약 판정은 js/engine/vow.js) ----
   vowBoss: function (st) {
     return BattleState.living(st, "enemy").find(function (u) { return Mon.data(u).gimmick === "vow" && (u.vows || []).length; }) || null;
-  },
-  // 이 카드가 아군의 자리를 바꾸는가 (밀기·당기기·자리 교환이 아군에게 들어간다)
-  movesAllies: function (st, c) {
-    const d = Combat.data(c), t = Combat.spec(st, c).type;
-    const allyCard = t === "self" || t.indexOf("ally") === 0;
-    return d.fx.some(function (f) {
-      if (["push", "pull", "swap", "toFront"].indexOf(f.op) < 0) return false;
-      return f.to ? (f.to === "self" || f.to === "allies") : allyCard;
-    });
-  },
-  // 지금 이 카드를 쓰면 어기는 서약 키 목록 (어기지 않으면 빈 목록)
-  vowBreaks: function (st, c) {
-    const b = Boss.vowBoss(st);
-    if (!b) return [];
-    const d = Combat.data(c), V = Mon.data(b).vows, cost = Combat.cost(st, c), t = b.vowTurn || {};
-    return b.vows.filter(function (k) {
-      if (k === "silence") return d.type === "skill";
-      if (k === "peace") return d.type === "attack" && (t.attack || 0) >= 1;
-      if (k === "obey") return Boss.movesAllies(st, c);
-      if (k === "temper") return cost > 0 && (t.cost || 0) + cost > V.temper.costMax;
-      return false;
-    });
-  },
-  // 카드를 쓸 때 (Combat.play, 비용을 낸 뒤): 어겼는지 보고 이번 턴 기록을 더한다. 한 카드가 서약 둘을 어겨도 위반 1번
-  onPlay: function (st, c, owner, cost) {
-    const b = Boss.vowBoss(st);
-    if (!b) return;
-    const broke = Boss.vowBreaks(st, c), t = b.vowTurn = b.vowTurn || { attack: 0, cost: 0, broke: 0 };
-    if (Combat.data(c).type === "attack") t.attack++;
-    t.cost += cost;
-    if (!broke.length) return;
-    t.broke++;
-    st.vowDue = { boss: b.uid, owner: owner.uid, keys: broke };
-  },
-  // 카드 효과가 끝난 뒤 (Piles.finishPlay): 어긴 대원이 마법 피해(방어막 무시), 신부 면사포 +1. 그 사이 서약이 끝났으면 없던 일로
-  afterPlay: function (st) {
-    const due = st.vowDue;
-    st.vowDue = null;
-    if (!due) return;
-    const b = BattleState.unitById(st, due.boss), a = BattleState.unitById(st, due.owner);
-    if (!b || b.hp <= 0 || !(b.vows || []).length || !a) return;
-    const V = Mon.data(b).vow;
-    a.vowBreaks = (a.vowBreaks || 0) + 1;
-    Events.emit(st, "vow_break", { unit: a.uid, boss: b.uid, keys: due.keys });
-    if (a.hp > 0) Combat.damage(st, b, a, Fx.calc(b, a, V.dmg), "mag", true);
-    Boss.addVeil(st, b, V.breakVeil);
   },
   // 배신자의 벌의 대상: 이번 전투 위반이 가장 많은 살아 있는 대원 (동점이면 앞 칸). 없으면 null
   mostBroken: function (st) {
     return BattleState.living(st, "ally").filter(function (a) { return a.vowBreaks > 0; })
       .sort(function (x, y) { return y.vowBreaks - x.vowBreaks || x.pos - y.pos; })[0] || null;
   },
-  // 면사포 ±n. 3페이즈(veilGone) 뒤에는 생기지 않는다
-  addVeil: function (st, u, n) {
+  // 면사포 ±n (max가 있으면 그 이하까지만). 3페이즈(veilGone) 뒤에는 생기지 않는다
+  addVeil: function (st, u, n, max) {
+    if (max) n = Math.min(n, max - (u.status.veil || 0));
     if (n > 0) { if (!u.veilGone) Status.apply(st, u, "veil", n); return; }
+    if (n === 0) return;
     const cur = u.status.veil || 0, v = Math.max(0, cur + n);
     if (cur === v) return;
     if (v) u.status.veil = v; else delete u.status.veil;
@@ -214,16 +170,7 @@ const Boss = {
   gimmicks: {
     // 재의 신부: 아군 턴 시작에 서약 공개 (바로 앞 서약은 빼고), 아군 턴 끝에 한 번도 어기지 않았으면 면사포 -2 · 방어막 사라짐
     vow: {
-      allyTurnStart: function (st, u) {
-        const n = Boss.phaseData(u).vows || 0, all = Object.keys(Mon.data(u).vows), prev = u.vows || [];
-        let pool = all.filter(function (k) { return prev.indexOf(k) < 0; });
-        if (pool.length < n) pool = all.slice();
-        const pick = [];
-        while (pick.length < n && pool.length) { const k = Rng.pick(st.rng, pool); pick.push(k); pool = pool.filter(function (x) { return x !== k; }); }
-        u.vows = all.filter(function (k) { return pick.indexOf(k) >= 0; }); // 데이터 순서로
-        u.vowTurn = { attack: 0, cost: 0, broke: 0 };
-        if (n) Events.emit(st, "vow", { unit: u.uid, vows: u.vows.slice() });
-      },
+      allyTurnStart: function (st, u) { Vow.reveal(st, u, Boss.phaseData(u).vows || 0); },
       allyTurnEnd: function (st, u) {
         if (!(u.vows || []).length || (u.vowTurn && u.vowTurn.broke)) return;
         Events.emit(st, "vow_kept", { unit: u.uid });

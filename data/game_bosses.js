@@ -67,16 +67,18 @@ const BRIDE_ACTS = {
   // 배신자의 벌: 이번 전투 위반이 가장 많은 대원 (동점이면 앞 칸). 위반이 없으면 부케 던지기
   punish: { id: "punish", name: "배신자의 벌", target: "mostBroken", need: { vowBreaks: true }, alt: "bouquet", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }] },
 };
+// 서약 종류 (재의 신부와 서약의 정수가 함께 쓴다). short = 화면 띠에 보이는 짧은 글
+const GAME_VOWS = {
+  silence: { name: "침묵", short: "스킬 카드 금지", desc: "스킬 카드를 쓰지 않는다" },
+  peace: { name: "평화", short: "공격 카드 1장까지", desc: "공격 카드를 2장 이상 쓰지 않는다" },
+  obey: { name: "순종", short: "자리 바꾸기 금지", desc: "아군의 자리를 바꾸는 카드를 쓰지 않는다" },
+  temper: { name: "절제", short: "비용 합 40까지", desc: "이번 턴 쓴 카드 비용 합이 40을 넘지 않는다", costMax: 40 },
+};
 function brideAct(id, w, extra) { return Object.assign({}, BRIDE_ACTS[id], { w: w }, extra || {}); }
 GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 180, atk: 6, def: 5, mag: 14, gimmick: "vow",
   intro: "면사포 아래에서 재가 흩날린다. '맹세하세요.'", lineup: ["graveKeeper", "ashBride", "corpsePriest"], startStatus: { veil: 3 },
   passiveName: "서약", passiveDesc: "아군 턴마다 서약을 공개한다. 어기면 그 카드의 대원이 마법 피해를 입고 면사포 +1. 한 턴 동안 지키면 면사포 -2, 신부의 방어막이 사라진다",
-  vows: {
-    silence: { name: "침묵", short: "스킬 카드 금지", desc: "스킬 카드를 쓰지 않는다" },
-    peace: { name: "평화", short: "공격 카드 1장까지", desc: "공격 카드를 2장 이상 쓰지 않는다" },
-    obey: { name: "순종", short: "자리 바꾸기 금지", desc: "아군의 자리를 바꾸는 카드를 쓰지 않는다" },
-    temper: { name: "절제", short: "비용 합 40까지", desc: "이번 턴 쓴 카드 비용 합이 40을 넘지 않는다", costMax: 40 },
-  },
+  vows: GAME_VOWS,
   vow: { dmg: { op: "dmg", kind: "mag", stat: "mag", k: 0.8 }, breakVeil: 1, keepVeil: 2 },
   phases: [
     { below: 1, vows: 1, acts: [brideAct("kiss", 35), brideAct("bouquet", 25), brideAct("veil", 20),
