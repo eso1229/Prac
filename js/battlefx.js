@@ -61,7 +61,7 @@ const BattleFx = {
       case "play": return F.playCard(e);
       case "damage": return F.damage(e, BattleState.unitById(st, e.unit));
       case "shield": return F.shield(e);
-      case "heal": return F.float(e.unit, "+" + e.amount, "heal");
+      case "heal": case "sacrifice": return F.hpChange(e, BattleState.unitById(st, e.unit));
       case "death": return F.death(e);
       case "discard_hand": return F.sweep();
       case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
@@ -119,7 +119,16 @@ const BattleFx = {
       else if (s) s.remove();
     }
   },
-  // 방어막 얻기(+N 파랑) / 사라짐
+  // 회복(초록 +N, U37) · 희생(-N): 체력만 바뀐다
+  hpChange: function (e, u) {
+    const F = BattleFx, el = F.slot(e.unit);
+    if (!el || !u || !e.amount) return null;
+    F.setHp(el, e.left, u.maxHp);
+    F.float(e.unit, (e.type === "heal" ? "+" : "-") + e.amount, e.type === "heal" ? "heal" : "sac");
+    if (e.type === "heal") F.anim(el, [{ boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }, { boxShadow: "inset 0 -20px 18px -6px rgba(143,220,122,0.55)" }, { boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }], 500);
+    return F.wait(F.T.hit);
+  },
+  // 방어막 얻기(+N 파랑) / 사라짐 / 파괴
   shield: function (e) {
     const F = BattleFx, el = F.slot(e.unit);
     if (!el) return null;
@@ -129,6 +138,7 @@ const BattleFx = {
       if (!s && bar) { s = document.createElement("span"); s.className = "b2-shield"; bar.appendChild(s); }
       if (s) { s.textContent = e.value; F.anim(s, [{ transform: "scale(1.6)" }, { transform: "scale(1)" }], 250); }
     } else if (s) s.remove();
+    if (e.broken) { F.float(e.unit, TEXT.battle.broken, "block"); return F.wait(F.T.hit); }
     if (e.amount > 0) { F.float(e.unit, "+" + e.amount, "shield"); return F.wait(F.T.hit); }
     return null;
   },

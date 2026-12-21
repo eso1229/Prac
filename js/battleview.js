@@ -49,6 +49,8 @@ const BattleView = {
       else if (e.type === "damage") BattleView.logs.push(T.logDamage(u.name, e.amount, e.blocked));
       else if (e.type === "shield" && e.amount > 0) BattleView.logs.push(T.logShield(u.name, e.amount));
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
+      else if (e.type === "heal" && e.amount) BattleView.logs.push(T.logHeal(u.name, e.amount));
+      else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
       else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
     });
@@ -123,9 +125,10 @@ const BattleView = {
     if (!a) return "";
     const kind = Combat.actKind(a);
     let n = 0;
-    a.fx.forEach(function (f) { if (f.op === "dmg") n += Combat.amount(u, f); });
+    let hits = 1;
+    a.fx.forEach(function (f) { if (f.op === "dmg") { n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || 1); } });
     return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
-      (n ? n : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
+      (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
   },
 
   // 예상 수치 (U17): 잃는 체력(빨강, 쓰러지면 해골), 방어막이 막는 양, 얻는 방어막(파랑), 회복(초록)
@@ -141,11 +144,7 @@ const BattleView = {
   cardHtml: function (c, i, n) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = Combat.cannotPlay(st, c);
-    const text = d.fx.map(function (f) {
-      const v = Combat.amount(owner, f), base = Math.floor(GAME_RULES["base" + f.stat.charAt(0).toUpperCase() + f.stat.slice(1)] * f.k);
-      const cls = v > base ? "up" : v < base ? "down" : "";
-      return TEXT.fx[f.op](cls ? '<b class="' + cls + '">' + v + "</b>" : v, f.kind);
-    }).join(", ");
+    const text = BattleView.fxText(owner, d.fx);
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + '" data-uid="' + c.uid + '"' +
@@ -157,6 +156,21 @@ const BattleView = {
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
       "</div>";
+  },
+
+  // 카드 글: 계산된 수치만 (U21). 기본 스탯일 때보다 크면 초록, 작으면 빨강 (U22)
+  fxText: function (owner, list) {
+    return list.map(function (f) {
+      let v = null;
+      if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
+      else if (f.stat) {
+        v = Fx.calc(owner, null, f);
+        const base = Math.floor((f.stat === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + f.stat.charAt(0).toUpperCase() + f.stat.slice(1)]) * f.k);
+        if (v !== base) v = '<b class="' + (v > base ? "up" : "down") + '">' + v + "</b>";
+      } else if (f.n !== undefined) v = f.n;
+      if (f.op === "onKill") v = BattleView.fxText(owner, f.fx);
+      return TEXT.fx[f.op] ? TEXT.fx[f.op](v, f) : "";
+    }).join(", ");
   },
 
   targetLabel: function (d) {

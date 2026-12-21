@@ -133,7 +133,7 @@ const Combat = {
     if (!a) return;
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
-    a.fx.forEach(function (f) { tl.forEach(function (t) { if (t.hp > 0) Combat.applyFx(st, u, t, f); }); });
+    Fx.run(st, { owner: u, targets: tl, kills: 0 }, a.fx);
     u.nextAct = a.next || null;
     u.intent = null;
     Combat.result(st);
@@ -206,6 +206,8 @@ const Combat = {
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
     const cost = Combat.cost(st, c);
     if (cost > st.ap) return "행동력 " + (cost - st.ap) + " 부족";
+    const fxBlock = Fx.blocker(owner, Combat.data(c).fx);
+    if (fxBlock) return fxBlock;
     const t = Combat.spec(st, c).type;
     if (Combat.needsTarget(st, c) ? !Combat.targets(st, c).length
       : (t !== "none" && t !== "enemyRandom" && !Combat.autoTargets(st, c).length)) return "대상이 없다";
@@ -235,11 +237,12 @@ const Combat = {
       ? (picks || []).map(function (id) { return BattleState.unitById(copy, id); }).filter(function (u) { return u && u.hp > 0; })
       : Combat.autoTargets(copy, c);
     const owner = BattleState.unitById(copy, c.owner), out = {};
-    Combat.data(c).fx.forEach(function (f) { tl.forEach(function (t) { if (t.hp > 0) Combat.applyFx(copy, owner, t, f); }); });
+    Fx.run(copy, { owner: owner, targets: tl, kills: 0 }, Combat.data(c).fx);
     copy.events.forEach(function (e) {
       if (!e.unit) return;
       const o = out[e.unit] || (out[e.unit] = { hp: 0, blocked: 0, shield: 0, heal: 0, lethal: false });
       if (e.type === "damage") { o.hp += e.hp; o.blocked += e.blocked; }
+      else if (e.type === "sacrifice") o.hp += e.amount;
       else if (e.type === "shield" && e.amount > 0) o.shield += e.amount;
       else if (e.type === "heal") o.heal += e.amount;
       else if (e.type === "death") o.lethal = true;
@@ -259,21 +262,15 @@ const Combat = {
     st.ap -= cost;
     st.hand.splice(st.hand.indexOf(c), 1);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap });
-    d.fx.forEach(function (f) { tl.forEach(function (t) { if (t.hp > 0) Combat.applyFx(st, owner, t, f); }); });
+    Fx.run(st, { owner: owner, targets: tl, kills: 0 }, d.fx);
     st.discard.push(c);
     Events.emit(st, "to_discard", { card: c.uid });
     Combat.result(st);
     return true;
   },
 
-  // ---- 효과 (11번에서 계산 규칙과 함께 늘어난다) ----
-  // 카드에 보여 줄 수치 (스탯 반영)
-  amount: function (owner, f) { return Math.floor(owner[f.stat] * f.k); },
-  applyFx: function (st, src, t, f) {
-    if (f.op === "dmg") Combat.damage(st, src, t, Combat.amount(src, f), f.kind);
-    else if (f.op === "shield") Combat.gainShield(st, t, Combat.amount(src, f));
-  },
-  // 피해: 방어막이 먼저 막고 남은 만큼 체력
+  // ---- 피해·방어막 바탕 (효과는 js/engine/effects.js) ----
+  // 피해: 방어막이 먼저 막고 남은 만큼 체력. 돌려주는 값: 실제로 줄어든 체력
   damage: function (st, src, t, n, kind) {
     const blocked = Math.min(t.shield, n);
     t.shield -= blocked;
@@ -284,6 +281,7 @@ const Combat = {
       Events.emit(st, "death", { unit: t.uid });
       if (t.side === "ally") Combat.exileOwner(st, t);
     }
+    return hpLoss;
   },
   // 쓰러진 대원의 카드는 덱·손패·버림 더미에서 모두 제외된다 (cards.md)
   exileOwner: function (st, u) {
