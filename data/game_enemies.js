@@ -67,3 +67,33 @@ Object.assign(GAME_ENEMIES, {
       { id: "transfer", name: "저주 옮기기", w: 25, target: "ally", kind: "debuff", need: { debuffs: true }, alt: "wither", fx: [{ op: "transferCurse" }] },
     ] },
 });
+
+// ---- 1막 엘리트 3종 + 소환체 (구현 19번, content/enemies-act1-elite.md) ----
+Object.assign(GAME_ENEMIES, {
+  gatekeeper: { name: "녹슨 수문장", elite: true, hp: 85, atk: 10, def: 15, mag: 0,
+    passive: { undying: { k: 2 } }, passiveName: "불굴", passiveDesc: "처음으로 체력이 0이 되면 체력 1로 버티고 방어막 DEF×2 (전투당 1번)",
+    acts: [
+      { id: "wall", name: "방패벽", w: 35, target: "enemyAll", fx: [{ op: "shield", stat: "def", k: 0.8 }] },
+      { id: "spear", name: "창 찌르기", w: 40, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
+      { id: "stance", name: "반격 태세", w: 25, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "status", key: "counter", n: 2 }] },
+    ] },
+  executioner: { name: "목 없는 처형인", elite: true, hp: 80, atk: 14, def: 5, mag: 0,
+    passive: { executioner: { below: 0.3, dmgOut: 50 } }, passiveName: "처형자", passiveDesc: "체력이 30% 이하인 아군에게 주는 피해 +50%",
+    acts: [
+      { id: "axe", name: "도끼질", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "fracture", n: 1 }] },
+      { id: "chain", name: "사슬 끌기", w: 30, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
+      { id: "sentence", name: "처형 선고", w: 25, target: "none", kind: "charge", preAim: "lowHp", next: "behead", fx: [] },
+      { id: "behead", name: "참수", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
+    ] },
+  necromancer: { name: "뼈를 엮는 강령술사", elite: true, hp: 70, atk: 4, def: 5, mag: 12,
+    passive: { necro: { dmgIn: -20 }, onDeath: [{ op: "killSummons" }] },
+    passiveName: "강령", passiveDesc: "소환체가 하나라도 있으면 받는 피해 20% 감소. 쓰러지면 소환체도 모두 쓰러진다",
+    acts: [
+      { id: "raise", name: "뼈 일으키기", w: 40, target: "none", kind: "summon", need: { slot: true, maxSummons: 2 }, alt: "drain", fx: [{ op: "summon", key: "risenBone" }] },
+      { id: "drain", name: "생명 흡수", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0, drainTo: "lowest" }] },
+      { id: "burst", name: "뼈 폭발", w: 25, target: "allyAll", need: { summon: true }, alt: "drain",
+        fx: [{ op: "explodeSummon" }, { op: "dmg", kind: "mag", stat: "mag", k: 0.8 }, { op: "status", key: "rot", n: 1 }] },
+    ] },
+  risenBone: { name: "되살아난 뼈", summon: true, hp: 15, atk: 6, def: 0, mag: 0,
+    acts: [{ id: "claw", name: "할퀴기", w: 100, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] }] },
+});

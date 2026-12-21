@@ -51,6 +51,8 @@ const BattleView = {
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
       else if (e.type === "heal" && e.amount) BattleView.logs.push(T.logHeal(u.name, e.amount));
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
+      else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
+      else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
@@ -109,13 +111,14 @@ const BattleView = {
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
-      (view.aimed[u.uid] ? " aimed" : "");
+      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
       (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") +
+      (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
       '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS[side] + "</svg>" +
       '<div class="b2-name">' + u.name + "</div>" +
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
@@ -144,7 +147,7 @@ const BattleView = {
       .concat(Status.list(u).map(function (s) {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
       }));
-    BattleView.popup(u.name, lines);
+    BattleView.popup(u.name + (d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
   },
 
   // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!"

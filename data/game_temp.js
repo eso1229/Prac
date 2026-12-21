@@ -1,21 +1,7 @@
 // 임시 콘텐츠 (구현 17번): 새 전투로 한 판을 돌려 보기 위한 옛 프로토타입 적·정수의 새 형식판.
-// 일반 적은 18번에서 진짜로 바뀌었다. 엘리트(19번), 보스(21~23번), 정수(20·24·25번)가 들어오면 이 파일과 data/map.js의 ENCOUNTERS를 바꾼다.
+// 일반 적(18번)·엘리트(19번)는 진짜로 바뀌었다. 보스(21~23번), 정수(20·24·25번)가 들어오면 이 파일과 data/map.js의 ENCOUNTERS를 바꾼다.
 // 키가 temp로 시작한다. 보상 후보는 이 파일의 정수만 쓴다 (TEMP_ESSENCE_KEYS).
 const TEMP_ENEMIES = {
-  tempArcher: { name: "해골 궁수", hp: 30, atk: 8, acts: [
-    { id: "shoot", name: "사격", w: 70, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
-    { id: "fire", name: "불화살", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "status", key: "burn", n: 2 }] },
-  ] },
-  tempCultist: { name: "광신도", hp: 34, atk: 6, mag: 10, acts: [
-    { id: "curse", name: "저주", w: 40, target: "ally", kind: "debuff", fx: [{ op: "status", key: "weak", n: 2 }] },
-    { id: "slash", name: "베기", w: 60, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
-  ] },
-  tempKnight: { name: "해골 기사", hp: 90, atk: 12, def: 12, acts: [
-    { id: "slash", name: "베기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
-    { id: "guard", name: "방패", w: 30, target: "self", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
-    { id: "raise", name: "검 치켜들기", w: 30, target: "self", kind: "charge", next: "smash", fx: [] },
-    { id: "smash", name: "강타", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
-  ] },
   tempBoss: { name: "타락한 기사단장", hp: 200, atk: 12, def: 12, mag: 10, acts: [
     { id: "slam", name: "내려찍기", w: 35, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.6 }] },
     { id: "guard", name: "방어", w: 25, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }] },

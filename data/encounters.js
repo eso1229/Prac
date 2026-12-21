@@ -1,6 +1,6 @@
 // 적 조합표와 막 보정 (구현 18번~, content/enemies.md "적 조합 규칙"·"막 보정", content/enemies-act1-combos.md)
 // 조합 하나: { id, name, w: 가중치, enemies: [적 키...] (앞부터 1번 칸) }
-// 풀: first 막의 첫 전투 / two 일반 2마리 / three 일반 3마리 / elite 엘리트(19번)
+// 풀: first 막의 첫 전투 / two 일반 2마리 / three 일반 3마리 / elite 엘리트 { id, name, base: [...], strong: [...] }
 const GAME_ENCOUNTERS = {
   1: {
     first: [
@@ -23,6 +23,12 @@ const GAME_ENCOUNTERS = {
       { id: "wall", name: "쌓이는 성벽", w: 14, enemies: ["graveKeeper", "archer", "corpsePriest"] },
       { id: "frontHammer", name: "앞줄의 망치", w: 13, enemies: ["graveKeeper", "crusher", "graveWitch"] },
       { id: "endless", name: "끝나지 않는 시체", w: 13, enemies: ["bloated", "ghoul", "corpsePriest"] },
+    ],
+    // 엘리트: 3종 중 하나(같은 확률). 탐색도 60 미만이면 base, 이상이면 strong
+    elite: [
+      { id: "gatekeeper", name: "녹슨 수문장", base: ["gatekeeper", "archer"], strong: ["gatekeeper", "archer", "graveWitch"] },
+      { id: "executioner", name: "목 없는 처형인", base: ["executioner", "weeper"], strong: ["executioner", "weeper", "graveWitch"] },
+      { id: "necromancer", name: "뼈를 엮는 강령술사", base: ["graveKeeper", "necromancer"], strong: ["ghoul", "necromancer", "corpsePriest"] },
     ],
   },
 };

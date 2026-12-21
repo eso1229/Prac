@@ -6,7 +6,11 @@
 //   aim 'lowHp'      아군 1명을 노릴 때 피격 편향 대신 체력 비율이 가장 낮은 아군 (피 냄새)
 //   avoidFront       1열이면 그 턴 행동 대신 뒤 칸 적과 자리를 바꾼다 (앞열 기피)
 //   physIn -50       받는 물리 피해 % (비물질)
-// 행동의 조건: need { notSelf: 상태 키 | dead | debuffs }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
+//   undying { k }    처음으로 체력이 0이 되면 체력 1로 버티고 방어막 DEF×k (전투당 1번, 불굴)
+//   executioner { below, dmgOut }  체력 비율이 below 이하인 상대에게 주는 피해 +dmgOut% (처형자)
+//   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
+// 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
+// 행동의 조건: need { notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
 const Mon = {
   data: function (u) { return (u && u.side === "enemy" && GAME_ENEMIES[u.key]) || {}; },
   passive: function (u) { return Mon.data(u).passive || {}; },
@@ -22,6 +26,8 @@ const Mon = {
     if (n.notSelf && Status.has(u, n.notSelf)) return false;
     if (n.dead && !Mon.deadOf(st, u.side).length) return false;
     if (n.dead && BattleState.living(st, u.side).length >= 4) return false;
+    if (n.slot && (BattleState.living(st, u.side).length >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
+    if (n.summon && !Mon.summonsOf(st, u).length) return false;
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
   },
@@ -63,6 +69,54 @@ const Mon = {
   lowest: function (list) {
     return list.slice().sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp || a.pos - b.pos; })[0] || null;
   },
+  // ---- 소환 (19번) ----
+  // owner가 부른 살아 있는 소환체
+  summonsOf: function (st, owner) {
+    return BattleState.living(st, owner.side).filter(function (x) { return x.summon && x.summoner === owner.uid; });
+  },
+  // 소환: 맨 뒤 빈 칸에 (칸이 없으면 안 된다)
+  summon: function (st, owner, key) {
+    if (BattleState.living(st, owner.side).length >= 4) return null;
+    const d = GAME_ENEMIES[key];
+    const u = BattleState.makeUnit(st, owner.side, Object.assign({ atk: 0, def: 0, mag: 0 }, d, { key: key }), BattleState.living(st, owner.side).length + 1);
+    u.summon = true;
+    u.summoner = owner.uid;
+    st[owner.side === "ally" ? "allies" : "enemies"].push(u);
+    Events.emit(st, "summon", { unit: u.uid, by: owner.uid, key: key, pos: u.pos });
+    Mon.refresh(st);
+    return u;
+  },
+  // 소환체 1마리를 터뜨린다 (가장 나중에 부른 것). 쓰러질 때 효과는 없다
+  explode: function (st, owner) {
+    const s = Mon.summonsOf(st, owner).pop();
+    if (s) Combat.damage(st, owner, s, s.hp, "phys", true);
+    return s;
+  },
+  // 강령술사가 쓰러지면 그 소환체도 모두 쓰러진다
+  killSummons: function (st, owner) {
+    Mon.summonsOf(st, owner).forEach(function (s) { Combat.damage(st, null, s, s.hp, "phys", true); });
+  },
+  // 강령: 소환체가 있는지 유닛에 적어 둔다 (피해 계산은 전투 상태 없이 유닛만 본다)
+  refresh: function (st) {
+    st.enemies.concat(st.allies).forEach(function (u) { if (Mon.passive(u).necro) u.guarded = u.hp > 0 && Mon.summonsOf(st, u).length > 0; });
+  },
+  // 불굴: 이번 피해로 쓰러질 때 체력 1로 버틴다. 버텼으면 true (방어막은 Combat.damage가 준다)
+  undying: function (t) {
+    const p = Mon.passive(t).undying;
+    if (!p || t.undyingUsed) return false;
+    t.undyingUsed = true;
+    return true;
+  },
+  // 패시브 피해 증감 (Fx.pct): 비물질·처형자·강령
+  dmgPct: function (src, t, f) {
+    let p = 0;
+    const sp = Mon.passive(src), tp = Mon.passive(t);
+    if (t && (!f || f.kind !== "mag")) p += tp.physIn || 0;
+    if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
+    if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
+    return p;
+  },
+
   // 앞열 기피: 1열이면 뒤 칸과 자리를 바꾸고 true (행동을 건너뛴다)
   avoidFront: function (st, u) {
     if (!Mon.passive(u).avoidFront || u.pos !== 1 || !BattleState.unitAt(st, u.side, 2)) return false;
