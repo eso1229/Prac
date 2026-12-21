@@ -1,0 +1,93 @@
+// 개발자 메뉴: 주소 끝에 ?dev=1 을 붙이면 왼쪽 위에 [DEV] 버튼이 생긴다 (폰에서 확인용, 일반 플레이에는 보이지 않는다).
+// ?dev=1&seed=123 처럼 시드를 주면 무작위 결과가 매번 같다. 시드를 안 주면 새로 만들어 메뉴에 보여 준다.
+// 새 기능이 생기면 DEV.add(묶음, 이름, 함수)로 명령을 추가한다 (골드·장비는 그 시스템을 만드는 단계에서).
+const DEV = {
+  on: false, seed: null, commands: [],
+  add: function (group, label, run) { DEV.commands.push({ group: group, label: label, run: run }); },
+};
+
+(function () {
+  const params = new URLSearchParams(location.search);
+  if (params.get("dev") !== "1") return;
+  DEV.on = true;
+  // 시드 고정: 옛 코드는 Math.random을 쓰므로 그것을 시드 난수로 바꾼다 (개발자 메뉴에서만)
+  DEV.seed = params.has("seed") ? (parseInt(params.get("seed"), 10) >>> 0) : Math.floor(Math.random() * 1000000);
+  const r = Rng.make(DEV.seed);
+  Math.random = function () { return Rng.next(r); };
+})();
+
+// ---- 명령 목록 ----
+function devEnsureRun() { if (!run.map) startNewRun(); }
+function devInBattle() { return !document.getElementById("game").hidden; }
+
+// 전투를 바로 연다. 결과 처리가 지도 칸을 쓰므로 지금 갈 수 있는 첫 칸에 들어간 것으로 친다
+function devBattle(kind) {
+  devEnsureRun();
+  enterNode(reachableIds()[0]);
+  startBattle(ENCOUNTERS[kind][0], 1);
+}
+DEV.add("전투", "일반 전투", function () { devBattle("battle"); });
+DEV.add("전투", "엘리트", function () { devBattle("elite"); });
+DEV.add("전투", "보스", function () { devBattle("boss"); });
+DEV.add("전투", "즉시 승리", function () {
+  if (!devInBattle() || busy) return "전투 중(아군 차례)에만 됩니다";
+  ENEMIES.forEach(function (e) { e.hp = 0; });
+  afterAction();
+});
+DEV.add("파티", "전원 회복", function () { devEnsureRun(); healParty(100); if (devInBattle()) render(); });
+Object.keys(ESSENCES).forEach(function (k) {
+  DEV.add("정수 받기", ESSENCES[k].name, function () { devEnsureRun(); ownedEssences.push(k); saveRun(); return ESSENCES[k].name + " 받음 (정비에서 장착)"; });
+});
+DEV.add("런", "새 판", function () { startNewRun(); });
+DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
+DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
+DEV.add("시드", "새 시드로 다시 시작", function () { location.search = "?dev=1"; });
+
+// ---- 화면 ----
+function devToast(text) {
+  const t = document.getElementById("dev-toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(devToast.timer);
+  devToast.timer = setTimeout(function () { t.hidden = true; }, 1500);
+}
+
+function devOpen() {
+  const panel = document.getElementById("dev-panel");
+  const groups = [];
+  DEV.commands.forEach(function (c) { if (groups.indexOf(c.group) < 0) groups.push(c.group); });
+  panel.innerHTML = '<div class="dev-box"><div class="dev-head">개발자 메뉴 · 시드 ' + DEV.seed +
+    '<button class="dev-close">×</button></div>' +
+    groups.map(function (g) {
+      return '<div class="dev-group">' + g + "</div>" + DEV.commands.map(function (c, i) {
+        return c.group === g ? '<button class="dev-cmd" data-i="' + i + '">' + c.label + "</button>" : "";
+      }).join("");
+    }).join("") + "</div>";
+  panel.querySelector(".dev-close").onclick = function () { panel.hidden = true; };
+  panel.onclick = function (ev) { if (ev.target === panel) panel.hidden = true; };
+  panel.querySelectorAll(".dev-cmd").forEach(function (b) {
+    b.onclick = function () {
+      const msg = DEV.commands[+b.dataset.i].run();
+      panel.hidden = true;
+      devToast(msg || b.textContent);
+    };
+  });
+  panel.hidden = false;
+}
+
+(function () {
+  if (!DEV.on) return;
+  const btn = document.createElement("button");
+  btn.id = "dev-btn";
+  btn.textContent = "DEV";
+  btn.onclick = devOpen;
+  const panel = document.createElement("div");
+  panel.id = "dev-panel";
+  panel.hidden = true;
+  const toast = document.createElement("div");
+  toast.id = "dev-toast";
+  toast.hidden = true;
+  document.body.appendChild(btn);
+  document.body.appendChild(panel);
+  document.body.appendChild(toast);
+})();

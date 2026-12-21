@@ -17,6 +17,28 @@ const SCREENS = [
   ['camp', 'startNewRun(); showCamp()'],
 ];
 
+// 개발자 메뉴(?dev=1): 버튼 → 메뉴 → 일반 전투 → 즉시 승리가 되는지
+async function devCheck(browser, w, h) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('file://' + path.join(ROOT, 'index.html') + '?dev=1&seed=5');
+  const bad = [];
+  await page.click('#dev-btn');
+  await page.screenshot({ path: path.join(OUT, `dev-menu-${w}x${h}.png`) });
+  const seed = await page.evaluate(() => DEV.seed);
+  if (seed !== 5) bad.push('시드가 고정되지 않음: ' + seed);
+  await page.click('.dev-cmd >> text=일반 전투');
+  if (await page.evaluate(() => document.getElementById('game').hidden)) bad.push('일반 전투가 열리지 않음');
+  await page.click('#dev-btn'); await page.click('.dev-cmd >> text=즉시 승리');
+  await page.waitForTimeout(100);
+  if (await page.evaluate(() => document.getElementById('result').hidden)) bad.push('즉시 승리 뒤 결과 창이 없음');
+  await page.screenshot({ path: path.join(OUT, `dev-win-${w}x${h}.png`) });
+  if (errors.length) bad.push('오류: ' + errors.join(' / '));
+  console.log(`  ${bad.length ? '실패' : '통과'}  개발자 메뉴 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  await page.close();
+  return bad.length ? 1 : 0;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -39,7 +61,9 @@ const SCREENS = [
       if (bad.length) fail++;
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
+    if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
+    fail += await devCheck(browser, w, h);
   }
   await browser.close();
   console.log(`\n화면 점검 끝 (실패 ${fail}), 사진: ${OUT}`);
