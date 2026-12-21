@@ -96,6 +96,12 @@ const TEXT = {
     restTitle: "야영지", campLine: "꺼진 모닥불 자리가 있다. 식량을 풀면 쉴 수 있다.", pass: "그냥 지나간다",
     campText: function (food, pct) { return "식량 " + food + "을 써서 살아 있는 대원이 최대 체력의 " + pct + "%를 회복한다"; },
     campRest: function (food) { return "쉰다 (식량 -" + food + ")"; },
+    shop: {
+      line: "등이 굽은 이종족 상인이 짐을 푼다. 말없이 값을 가리킨다.", essences: "정수", sold: "팔림", price: function (n) { return n + "골드"; },
+      foodH: function (p) { return "식량 (1개 " + p + "골드)"; }, buyFood: function (n, g) { return "식량 +" + n + " (" + g + "골드)"; }, gotFood: function (n) { return "식량 +" + n; },
+      removeH: "정수 제거", removeBtn: "장착한 정수 제거 (들를 때마다 1번)", removeNote: "그 카드도 사라지고 기본 카드가 돌아온다", removed: "이번에는 더 제거할 수 없다",
+      removeOk: function (g) { return "제거 (" + g + "골드)"; }, buyOk: function (g) { return "사서 장착 (" + g + "골드)"; }, buyInv: function (g) { return "사서 보유 칸으로 (" + g + "골드)"; }, noGold: "골드가 모자라다", leave: "떠난다",
+    },
     chestLine: "상자가 하나 놓여 있다. 자물쇠는 이미 녹슬었다.", chestOpen: "연다", chestEssTitle: "정수 상자",
     chest: {
       equip: { title: "장비 상자", text: function (g) { return "아직 쓸 수 있는 장비가 없다. 대신 골드 +" + g; } },

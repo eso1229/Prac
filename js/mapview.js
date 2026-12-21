@@ -40,11 +40,8 @@ function startNode(id) {
   const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
   if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
   const go = function () {
-    if (n.type === "rest" || n.type === "treasure") { // 야영지·보물방 창 (js/roomview.js)
-      showMap(move && move.ate);
-      (n.type === "rest" ? showCamp : showTreasure)();
-      return;
-    }
+    const room = { rest: showCamp, treasure: showTreasure, shop: showShop }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js)
+    if (room) { showMap(move && move.ate); room(); return; }
     BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd);
   };
   if (move && move.hunger) showHunger(move, died, go); else go();

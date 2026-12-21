@@ -1,4 +1,4 @@
-// 전투가 아닌 방의 창 (그리기와 입력): 야영지, 보물방. 규칙은 js/run.js (Run.camp, Run.openChest)
+// 전투가 아닌 방의 창 (그리기와 입력): 야영지, 보물방, 방랑 상인. 규칙은 js/run.js (Run.camp, Run.openChest, Run.shop)
 // 방 창은 방을 끝내기 전까지 다시 열린다 (끄고 이어하면 같은 창)
 
 function roomPopup(html) {
@@ -45,4 +45,49 @@ function showTreasure() {
       (r.kind === "trap" ? C.text(r.dmg) : C.text(r.gold)) + '</div><button class="punequip" id="chest-ok">' + T.go + "</button>");
     document.getElementById("chest-ok").onclick = function () { b2.hidden = true; showMap(); };
   };
+}
+
+// 방랑 상인: 공용 정수 3개(사면 받을 대원 고르기), 식량, 정수 제거(1번), [떠난다]
+function showShop() {
+  const T = TEXT.run, S = T.shop, box = document.getElementById("result");
+  let view = "list", idx = -1, pick = null, msg = "";
+  const draw = function () {
+    const sh = Run.shop();
+    let h;
+    if (view === "list") {
+      const fp = SHOP_CONFIG.foodPrice, room = ECONOMY.maxFood - run.food;
+      h = "<h3>" + T.room.shop + '</h3><div class="ex-line">' + S.line + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
+        '<div class="shop-h">' + S.essences + "</div>" +
+        sh.stock.map(function (it, i) {
+          const d = GAME_ESSENCES[it.key];
+          return essBtn("g-" + d.grade, ' data-buy="' + i + '"', essName(it.key) + ' <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+            TEXT.grade[d.grade] + " · " + d.trait.name + " · " + TEXT.party.cardList(d.cards), it.sold || run.gold < it.price);
+        }).join("") +
+        '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
+        [1, 5].map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
+        '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed) +
+        '<button class="punequip" id="shop-leave">' + S.leave + "</button>";
+    } else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
+    else h = essRemoveView(pick, pick ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
+    box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
+    msg = "";
+    wire();
+  };
+  const back = function () { saveRun(); showMap(); view = "list"; pick = null; draw(); box.hidden = false; }; // 위쪽 바의 골드·식량도 새로
+  const wire = function () {
+    const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
+    on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
+    on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
+    on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
+    on("#reward-back", function () { view = "list"; pick = null; draw(); });
+    on(".rchoice[data-m]", function (b) { pick = b.dataset.m; draw(); });
+    on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
+    on("#reward-ok", function () {
+      const ok = view === "remove" ? Run.shopRemove(pick[0], pick[1]) : Run.buyEssence(idx, pick);
+      if (ok) back(); else { msg = view === "remove" ? S.noGold : (pick === "inv" ? TEXT.party.invFull : S.noGold); draw(); }
+    });
+    on("#shop-leave", function () { Run.leaveShop(); roomDone(box); });
+  };
+  draw();
+  box.hidden = false;
 }

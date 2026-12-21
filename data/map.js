@@ -7,7 +7,7 @@ const MAP_CONFIG = {
   gain: [12, 22],                // 방을 끝낼 때 오르는 탐색도 (보스방 제외)
   need: { 1: 120, 2: 130, 3: 140 }, needPerAct: 10, // 필요 탐색도: 4막부터 막마다 +10
   typeWeights: { battle: 34, elite: 8, event: 18, rest: 12, treasure: 18, shop: 10 }, // 방 비율 (막의 첫 방은 전투만)
-  ready: ["battle", "elite", "rest", "treasure"], // 만든 방만 후보에 나온다 (상인 30번, 이벤트 31번(빈 방)·42번~에서 더한다)
+  ready: ["battle", "elite", "rest", "treasure", "shop"], // 만든 방만 후보에 나온다 ( 이벤트 31번(빈 방)·42번~에서 더한다)
   restNearBoss: { at: 0.85, mul: 2 }, // 탐색도가 필요치의 85%를 넘으면 야영지 비율 2배
   restHeal: 0.3,                 // 야영지: 식량을 쓰면 살아 있는 대원이 최대 체력의 30% 회복 (요리사 45%)
   campFood: 3,                   // 야영지에서 쉬는 데 드는 식량
