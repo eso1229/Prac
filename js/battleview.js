@@ -50,6 +50,8 @@ const BattleView = {
       else if (e.type === "shield" && e.amount > 0) BattleView.logs.push(T.logShield(u.name, e.amount));
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
       else if (e.type === "heal" && e.amount) BattleView.logs.push(T.logHeal(u.name, e.amount));
+      else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
+      else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
       else if (e.type === "stunned") BattleView.logs.push(T.logStunned(u.name));
@@ -134,9 +136,14 @@ const BattleView = {
   // 유닛 상세 (U51·U52·U53 일부): 스탯과 걸린 상태의 설명·남은 턴
   showUnit: function (uid) {
     const u = BattleState.unitById(BattleView.st, uid), T = TEXT.battle;
-    const lines = [TEXT.party.stats(u)].concat(Status.list(u).map(function (s) {
-      return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
-    }));
+    const d = Mon.data(u), acts = Combat.acts(u).filter(function (a) { return a.w > 0; }), total = acts.reduce(function (s, a) { return s + a.w; }, 0);
+    // 적 상세 (U51): 스탯, 패시브, 행동표(확률), 걸린 상태
+    const lines = [TEXT.party.stats(u)]
+      .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
+      .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
+      .concat(Status.list(u).map(function (s) {
+        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
+      }));
     BattleView.popup(u.name, lines);
   },
 

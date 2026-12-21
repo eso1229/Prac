@@ -23,12 +23,13 @@ test('같은 시드면 같은 지도', () => {
   eq(ev('JSON.stringify(run.map)'), a);
 });
 
-test('전투 준비: 파티 대원 + 그 칸의 임시 적 (막 체력 배율)', () => {
+test('전투 준비: 파티 대원 + 첫 방 풀의 적 2마리', () => {
   const ev = newRun();
   const id = ev('Run.reachable()[0]');
   const s = ev(`Run.battleSetup('${id}')`);
   eq(s.allies.length, 2);
-  ok(s.enemies.length >= 2 && s.enemies.every(e => e.key.indexOf('temp') === 0), JSON.stringify(s.enemies));
+  eq(s.enemies.length, 2);
+  ok(ev(`GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === run.pick.combo; })`), '첫 전투는 첫 방 풀');
 });
 
 test('승리: 체력이 이어지고, 칸을 지나고, 정수 3개 중 하나를 고른다', () => {

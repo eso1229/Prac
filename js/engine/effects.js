@@ -16,15 +16,17 @@
 //   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
 //   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움     reduce { key, n } 감소: 1종을 n만큼
 //   push { n } 밀기: 뒤로 1칸씩 n번(뒤 유닛과 자리 교환)   pull { n } 당기기: 앞으로   swap {} 자리 교환: 대상 둘(allyN n:2)의 자리를 바꾼다
+//   revive { k } 되살리기: 쓰러진 자기편(소환체 제외)을 최대 체력 k로 맨 뒤 칸에   transferCurse {} 저주 옮기기 (js/engine/monster.js)
 //   ownerPos: [칸...]  칸 조건: 쓰는 유닛이 이 칸에 있을 때만 이 효과가 들어간다 (어느 효과에나 붙일 수 있다)
 //   to: 'self'(쓰는 사람) | 'allies'(쓰는 쪽 전원) | 'foes'(상대 전원). 없으면 카드의 대상
 //   stat에는 atk·def·mag·maxHp를 쓸 수 있다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
-  pct: function (src, t, kind) {
+  pct: function (src, t, kind, f) {
     let p = 0;
     if (kind === "dmg") {
+      if (t && (!f || f.kind !== "mag")) p += Mon.passive(t).physIn || 0; // 비물질: 받는 물리 피해 감소
       if (src && src.mods) p += src.mods.dmgOut || 0;
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
@@ -38,7 +40,7 @@ const Fx = {
   // 최종 수치. t가 없으면 받는 쪽 증감은 빼고 계산한다 (카드에 보여 줄 값)
   calc: function (src, t, f) {
     const kind = f.op === "dmg" ? "dmg" : f.op;
-    return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind) / 100));
+    return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind, f) / 100));
   },
   sacrificeAmount: function (u, f) { return Math.floor(u.maxHp * f.k); },
   statusAmount: function (u, f) { return f.stat ? Math.floor((u[f.stat] || 0) * f.k) : f.n; },
@@ -140,6 +142,8 @@ const Fx = {
       case "push": tl.forEach(function (t) { Pos.shift(st, t, 1, f.n || 1); }); break;
       case "pull": tl.forEach(function (t) { Pos.shift(st, t, -1, f.n || 1); }); break;
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
+      case "revive": Mon.revive(st, owner, f.k); break;
+      case "transferCurse": Mon.transferCurse(st, owner, tl[0]); break;
       case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;
     }
     return null;
