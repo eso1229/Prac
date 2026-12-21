@@ -24,17 +24,17 @@ test('대원 기본 스탯: HP 100, ATK·DEF·MAG 10', () => {
   eq(ev('[st.allies[0].maxHp, st.allies[0].atk, st.allies[0].def, st.allies[0].mag]'), [100, 10, 10, 10]);
 });
 
-test('첫 턴: 행동력 30 + 40 = 70, 손패 5장', () => {
+test('첫 턴: 행동력 40, 손패 5장', () => {
   const ev = begin();
-  eq(ev('st.ap'), 70);
+  eq(ev('st.ap'), 40);
   eq(ev('st.hand.length'), 5);
   eq(ev('st.turn'), 1);
 });
 
 test('행동력은 이월되고 최대 100을 넘지 않는다', () => {
   const ev = begin();
-  ev('Combat.endTurn(st)');
-  eq(ev('st.ap'), 100, '70 + 40 → 100에서 멈춤');
+  ev('Combat.endTurn(st); Combat.endTurn(st)');
+  eq(ev('st.ap'), 100, '40 + 40 + 40 → 100에서 멈춤');
   ev(`Combat.play(st, ${firstOf('basicDefense')}.uid, st.allies[0].uid) || Combat.play(st, ${firstOf('basicAttack')}.uid, st.enemies[0].uid)`);
   eq(ev('st.ap'), 90);
   ev('Combat.endTurn(st)');
@@ -49,7 +49,7 @@ test('기본 공격: 비용 10, 물리 피해 ATK×1.0 = 10, 적 1·2열만', ()
   ok(!ev(`Combat.play(st, 999, st.enemies[2].uid)`), '3번 칸 적에게는 못 쓴다');
   ok(ev(`Combat.play(st, 999, st.enemies[0].uid)`));
   eq(ev('st.enemies[0].hp'), 50);
-  eq(ev('st.ap'), 60);
+  eq(ev('st.ap'), 30);
   ok(ev('st.discard.some(function(c){ return c.uid === 999; })'), '쓴 카드는 버림 더미로');
 });
 
