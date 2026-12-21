@@ -1,10 +1,20 @@
-// 저장 형식 v2: 런 상태를 글자(JSON)로 바꾸고 되돌린다. 실제로 기기에 쓰는 일(localStorage)은 화면 쪽이 한다.
+// 저장 형식 v3 (구현 28번: 갈래 지도 → 탐색): 런 상태를 글자(JSON)로 바꾸고 되돌린다. 실제로 기기에 쓰는 일(localStorage)은 화면 쪽이 한다.
 // 저장은 방 사이와 마을에서만 한다 (GAME_DESIGN.md). 전투 중 상태는 저장하지 않는다.
 const SaveData = {
-  VERSION: 2,
+  VERSION: 3,
   KEY: 'darkdeck_run_v2', // 기기 저장 이름 (옛 v1은 darkdeck_run_v1)
   // 옛 버전 → 새 버전 바꾸기. 키 = 바꾸기 전 버전. 형식이 바뀔 때마다 하나씩 추가한다
-  MIGRATE: {},
+  MIGRATE: {
+    // v2 갈래 지도 → v3 탐색: 지금 막과 막별 보스만 남기고 탐색도 0에서 다시 (들어가 있던 칸은 버린다, 보상 대기는 그대로)
+    2: function (r) {
+      const acts = (r.map && r.map.acts) || [], cur = r.current ? /^a(\d+)(boss)?/.exec(r.current) : null;
+      const act = cur ? Math.min(Number(cur[1]) + (cur[2] ? 1 : 0), acts.length || 1) : 1;
+      const out = Object.assign({}, r, { act: act, progress: 0, rooms: [], room: null, done: cur && !cur[2] ? 1 : 0, roomNo: 1, inNode: null,
+        bosses: acts.map(function (a) { return a.boss && a.boss.key; }) });
+      delete out.map; delete out.current; delete out.visited;
+      return out;
+    },
+  },
   // 런 상태 → 글자
   write: function (run) {
     return JSON.stringify({ v: SaveData.VERSION, run: run });

@@ -1,6 +1,6 @@
-// 시작 화면과 지도 화면 (그리기와 입력). 규칙은 js/run.js
-const NODE_ICON = { battle: "⚔", elite: "☠", rest: "🔥", boss: "👑" };
-const NODE_NAME = { battle: "전투", elite: "강적", rest: "휴식", boss: "보스" };
+// 시작 화면과 탐색 화면 (그리기와 입력). 규칙은 js/run.js
+// 방 아이콘 (U59): 전투 = 칼, 엘리트 = 해골, 이벤트 = 물음표, 야영지 = 모닥불, 보물 = 상자, 상인 = 저울, 보스 = 큰 해골
+const NODE_ICON = { battle: "⚔", elite: "☠", event: "?", rest: "🔥", treasure: "▣", shop: "⚖", boss: "💀", unknown: "？" };
 
 function showTitle() {
   showScreen("title");
@@ -83,38 +83,30 @@ function openParty(msg) {
   PartyView.open(run.party, msg, function () { saveRun(); showMap(); });
 }
 
+// 탐색 화면 (rooms.md, U58): 막 · 탐색도 게이지 · 후보 방 카드(차례로 뒤집힌다) 또는 [탐색] · 원정대 · 정비
+let mapShown = { act: 0, progress: 0 }; // 게이지가 지난 값에서 차오르게
 function showMap(loss) {
   showScreen("map");
-  const root = document.getElementById("map"), T = TEXT.run;
-  const act = Run.viewAct(), data = run.map.acts[act - 1], reach = Run.reachable(), rows = MAP_CONFIG.floorsPerAct;
-  const pos = function (n) { return { x: (n.idx + 0.5) / n.count * 100, y: 90 - (n.floor - 1) * (80 / rows) }; }; // 아래가 1층, 위가 보스
-  const nodes = [];
-  data.floors.forEach(function (row) { row.forEach(function (n) { nodes.push(n); }); });
-  nodes.push(data.boss);
-
-  let lines = "";
-  nodes.forEach(function (n) {
-    n.next.forEach(function (tid) {
-      const t = Run.node(tid);
-      if (t.act !== n.act) return;
-      const a = pos(n), b = pos(t), hot = run.current === n.id && reach.indexOf(tid) >= 0;
-      lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="' + (hot ? "hot" : "") + '"/>';
-    });
-  });
-  root.innerHTML = resBar(run.food, run.gold, loss) + "<h2>" + T.act(act, MAP_CONFIG.acts) + '</h2><div class="mapbox"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + "</svg></div>";
-  const box = root.querySelector(".mapbox");
-  nodes.forEach(function (n) {
-    const p = pos(n), b = document.createElement("button"), can = reach.indexOf(n.id) >= 0;
-    b.className = "node " + n.type + (can ? " can" : "") + (run.visited.indexOf(n.id) >= 0 ? " done" : "") + (run.current === n.id ? " here" : "");
-    b.style.left = p.x + "%";
-    b.style.top = p.y + "%";
-    // 보스방은 후보가 되면(또는 지난 뒤) 보스 이름을 공개한다 (bosses.md)
-    const label = n.type === "boss" && (can || run.visited.indexOf(n.id) >= 0) ? GAME_ENEMIES[Run.bossKey(n.act)].name : NODE_NAME[n.type];
-    b.innerHTML = NODE_ICON[n.type] + "<small>" + label + "</small>";
-    b.disabled = !can;
-    b.onclick = function () { startNode(n.id); };
-    box.appendChild(b);
-  });
+  const root = document.getElementById("map"), T = TEXT.run, act = Run.viewAct(), need = Run.need(act);
+  const from = mapShown.act === act ? Math.min(mapShown.progress, run.progress) : 0, pct = function (v) { return Math.min(100, v / need * 100); };
+  mapShown = { act: act, progress: run.progress };
+  const rooms = run.rooms.map(function (r) { return Run.node(r.id); });
+  let body;
+  if (rooms.length) {
+    body = '<div class="ex-line">' + (rooms[0].type === "boss" ? T.bossNear : T.forkLine) + '</div><div class="ex-rooms n' + rooms.length + '">' +
+      rooms.map(function (r, i) {
+        const k = r.known ? r.type : "unknown";
+        const label = r.type === "boss" ? GAME_ENEMIES[Run.bossKey(r.act)].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md)
+        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small></button>";
+      }).join("") + "</div>";
+  } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";
+  root.innerHTML = resBar(run.food, run.gold, loss) + "<h2>" + T.act(act, MAP_CONFIG.acts) + "</h2>" +
+    '<div class="ex-gauge"><div class="ex-fill" style="width:' + pct(from) + '%"></div><span>' + T.progress(run.progress, need) + "</span></div>" +
+    '<div class="ex-box">' + body + "</div>";
+  requestAnimationFrame(function () { const f = root.querySelector(".ex-fill"); if (f) f.style.width = pct(run.progress) + "%"; });
+  root.querySelectorAll(".ex-room").forEach(function (b) { b.onclick = function () { startNode(b.dataset.id); }; });
+  const go = document.getElementById("ex-go");
+  if (go) go.onclick = function () { Run.explore(); saveRun(); showMap(); };
 
   const party = document.createElement("div");
   party.className = "party";
@@ -130,6 +122,7 @@ function showMap(loss) {
   }
   const camp = document.createElement("button");
   camp.className = "end-turn cstart";
+  camp.id = "map-camp";
   camp.textContent = T.toParty;
   camp.onclick = function () { openParty(); };
   root.appendChild(camp);

@@ -17,23 +17,23 @@ body {
 .popup .punequip { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #a63a32; background: #3a2a28; color: #e8dcc8; font-size: 14px; }
 .rchoice { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 8px; border-radius: 6px; border: 1px solid #6b5a42; background: #2a211b; color: #e8dcc8; font-size: 13px; }
 .rchoice small { display: block; color: #a89a80; font-size: 11px; margin-top: 2px; }
-.mapbox { position: relative; height: 330px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 8px; }
-.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mapbox line { stroke: #4a3d30; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.mapbox line.hot { stroke: #d9b45a; }
-.node {
-  position: absolute; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%;
-  background: #2a211b; border: 2px solid #4a3d30; color: #e8dcc8; font-size: 20px; line-height: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0;
-}
-.node small { font-size: 9px; margin-top: 1px; color: #a89a80; }
-.node.elite { border-color: #a63a32; }
-.node.rest { border-color: #4f7fa3; }
-.node.boss { border-color: #d9b45a; width: 60px; height: 60px; }
-.node:disabled { opacity: 0.45; }
-.node.can { opacity: 1; box-shadow: 0 0 8px #d9b45a; border-color: #d9b45a; }
-.node.done { opacity: 0.35; }
-.node.here { box-shadow: 0 0 0 3px #6fa3c7; opacity: 1; }
+/* 탐색 화면 (구현 28번, U58·U59) */
+.ex-gauge { position: relative; height: 18px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 9px; overflow: hidden; }
+.ex-fill { height: 100%; width: 0; background: linear-gradient(90deg, #6b5222, #d9b45a); transition: width 0.8s ease-out; }
+.ex-gauge span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; color: #e8dcc8; text-shadow: 0 0 3px #000; }
+.ex-box { min-height: 250px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 8px; padding: 12px 8px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.ex-line { text-align: center; font-size: 12px; color: #8a7a60; }
+.ex-rooms { display: flex; justify-content: center; gap: 8px; }
+.ex-room { flex: 0 1 76px; height: 108px; border-radius: 8px; background: #2a211b; border: 2px solid #6b5a42; color: #e8dcc8; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; padding: 0; animation: exflip 0.4s ease-out both; box-shadow: 0 0 8px rgba(217,180,90,0.35); }
+.ex-ic { font-size: 28px; line-height: 1; }
+.ex-room small { font-size: 11px; color: #a89a80; }
+.ex-room.elite { border-color: #a63a32; } .ex-room.rest { border-color: #4f7fa3; } .ex-room.treasure { border-color: #b8913a; } .ex-room.shop { border-color: #4f8a5a; }
+.ex-room.event { border-color: #8a6fb0; } .ex-room.unknown { border-style: dashed; color: #8a7a60; }
+.ex-room.boss { flex-basis: 120px; height: 130px; border-color: #d9b45a; box-shadow: 0 0 12px rgba(217,180,90,0.6); }
+.ex-room.boss small { color: #d9b45a; font-weight: bold; }
+@keyframes exflip { from { transform: perspective(400px) rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.ex-go { align-self: center; width: 70%; }
 .party { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .chip { background: #231d18; border: 1px solid #3d5a45; border-radius: 6px; padding: 4px; text-align: center; font-size: 11px; }
 .rest-go { text-align: center; margin: 6px 0 0; }

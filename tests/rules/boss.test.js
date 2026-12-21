@@ -153,15 +153,15 @@ test('2페이즈: 장송 문턱 3·멈추기 문턱 25, 종소리 부르기는 �
 // ---------- 런 ----------
 test('보스 고르기: 막마다 후보 중 1종을 정해 저장하고, 보스 전투는 보스 + 동반 적 (막 보정, 종류 보정 없음)', () => {
   const ev = load();
-  ev(`run = Run.create(9); ok1 = BOSS_POOL[1].indexOf(run.map.acts[0].boss.key) >= 0; run.map.acts[0].boss.key = 'funeralBell'; var id = run.map.acts[0].boss.id; Run.enter(id); var s = Run.battleSetup(id)`);
+  ev(`run = Run.create(9); ok1 = BOSS_POOL[1].indexOf(run.bosses[0]) >= 0; run.bosses[0] = 'funeralBell'; var id = Run.addRoom('boss', true).id; Run.enter(id); var s = Run.battleSetup(id)`);
   ok(ev('ok1'), '1막 후보 중 하나');
-  const keys = ev('var k = {}; for (var i = 1; i <= 40; i++) k[Run.create(i).map.acts[0].boss.key] = 1; Object.keys(k).sort()');
+  const keys = ev('var k = {}; for (var i = 1; i <= 40; i++) k[Run.create(i).bosses[0]] = 1; Object.keys(k).sort()');
   eq(keys, BOSSES_ACT1, '시드가 다르면 다른 보스도 나온다');
   eq(ev('s.enemies.map(function (e) { return e.key; })'), ['funeralBell', 'archer']);
   eq(ev('[s.enemies[0].hp, s.enemies[0].atk, s.enemies[0].mag]'), [235, 18, 18], '210×1.12, 14×1.3');
   ok(ev('s.title.indexOf("장송의 종") >= 0'), '제목에 보스 이름');
-  ev('run = Run.create(9); run.map.acts[0].boss.key = "funeralBell"; var saved = JSON.parse(JSON.stringify(run))');
-  eq(ev('saved.map.acts[0].boss.key'), 'funeralBell', '저장에 들어간다');
+  ev('run = Run.create(9); run.bosses[0] = "funeralBell"; var saved = JSON.parse(JSON.stringify(run))');
+  eq(ev('saved.bosses[0]'), 'funeralBell', '저장에 들어간다');
 });
 
 test('장송의 종과 여러 시드로 무작위 전투: 오류 없이 끝나고, 2페이즈·장송·종 멈추기가 실제로 일어난다', () => {
