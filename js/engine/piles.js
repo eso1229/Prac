@@ -28,10 +28,11 @@ const Piles = {
     Fx.run(st, { owner: owner, targets: [owner], kills: 0, noWait: true }, d[key]);
   },
   // 임시 카드 n장을 손패에 만든다 (손패 최대를 넘으면 만들지 않는다)
-  makeTemp: function (st, owner, id, n) {
+  // by = 만든 대원 (필사: 주인은 원래 카드 주인, 만든 사람은 기록관). 조제(연금술사)는 만든 사람을 본다
+  makeTemp: function (st, owner, id, n, by) {
     for (let i = 0; i < n; i++) {
       if (st.hand.length >= GAME_RULES.handMax) break;
-      const c = { uid: st.nextUid++, id: id, owner: owner.uid, temp: true };
+      const c = { uid: st.nextUid++, id: id, owner: owner.uid, temp: true, by: (by || owner).uid };
       st.hand.push(c);
       Events.emit(st, "make_temp", { card: c.uid, id: id });
     }
@@ -68,7 +69,13 @@ const Piles = {
       Rng.shuffle(st.rng, st.deck);
       Events.emit(st, "shuffle", { count: st.deck.length, search: true });
       Piles.trigger(st, c, "onDrawn");
+    } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
+      const c = st.hand.find(function (x) { return x.uid === uids[0]; });
+      if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }
+      else if (p.kind === "copy") { const ctx = Fx.unpack(st, p.ctx); Piles.makeTemp(st, BattleState.unitById(st, c.owner), c.id, 1, ctx.owner); }
+      else { uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; }); Events.emit(st, "retain", { count: uids.length, pick: true }); }
     }
+    if (p.kind === "keep") { Combat.endTurn(st); return true; } // 기록: 고른 뒤 턴을 마저 끝낸다
     if (Fx.resume(st, Fx.unpack(st, p.ctx))) Piles.finishPlay(st);
     return true;
   },
@@ -76,7 +83,7 @@ const Piles = {
   finishPlay: function (st) {
     const c = st.playing;
     st.playing = null;
-    if (c) delete c.boost; // 날 갈기·갑옷 손질은 이 카드로 끝
+    if (c) { delete c.boost; delete c.free; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
     if (c) {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }

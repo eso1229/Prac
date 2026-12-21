@@ -135,6 +135,7 @@ const Status = {
   // 반격: 상대 유닛에게 공격받으면 공격자에게 물리 피해 (반격으로는 반격하지 않는다)
   counter: function (st, src, t) {
     if (!src || src.side === t.side || t.hp <= 0 || src.hp <= 0 || !Status.has(t, "counter")) return;
+    Trait.aura(st, t); // 쇠약: 반격하는 적
     const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK * Trait.counterMul(t) }); // 수문장의 의지: 방어막이 있으면 2배
     Events.emit(st, "counter", { unit: t.uid, target: src.uid });
     Combat.damage(st, t, src, n, "phys");

@@ -340,6 +340,36 @@ async function rare2Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 에픽 1차 (구현 34번): 기록관 → 턴을 끝내면 보존할 카드 고르기 창, 고르면 턴이 넘어가고 그 카드가 남는다. 명령 → 고른 카드 비용 0
+async function epic1Check(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.deck = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { uid: 1010 + i, id: "basicAttack", owner: P[0].uid }; }); s.hand = [{ uid: 1001, id: "command", owner: P[1].uid }, { uid: 1002, id: "judgment", owner: P[3].uid }, { uid: 1003, id: "meteor", owner: P[2].uid }]; BattleView.render()');
+  await page.click('.b2-card[data-uid="1001"]');
+  await page.click('.b2-slot[data-uid="' + await page.evaluate(() => BattleView.st.allies[3].uid) + '"]').catch(() => bad.push('명령 대상(미라)을 누를 수 없다'));
+  await page.waitForTimeout(200);
+  if (!(await page.$('.b2-chcards .b2-card[data-uid="1002"]'))) bad.push('명령: 미라의 손패(심판)를 고르는 창이 떠야 한다');
+  else {
+    await page.click('.b2-chcards .b2-card[data-uid="1002"]'); await page.click('.b2-chok');
+    await page.waitForTimeout(200);
+    const c = await page.textContent('.b2-hand .b2-card[data-uid="1002"] .b2-cost');
+    if (c !== '040') bad.push('명령 뒤 심판 비용이 0(원래 40 취소선)이어야 한다: ' + c);
+  }
+  const t0 = await page.evaluate(() => BattleView.st.turn);
+  await page.click('.b2-end'); await page.waitForTimeout(200);
+  const title = await page.textContent('.b2-choose h3').catch(() => '');
+  if (!title.includes('기록')) bad.push('턴을 끝내면 기록(보존할 카드) 창이 떠야 한다: ' + title);
+  else {
+    await page.click('.b2-chcards .b2-card[data-uid="1003"]'); await page.click('.b2-chok');
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => [BattleView.st.turn, BattleView.st.hand.some(c => c.uid === 1003), BattleView.st.hand.some(c => c.uid === 1002)]);
+    if (r[0] !== t0 + 1 || !r[1] || r[2]) bad.push('고른 유성만 남고 턴이 넘어가야 한다: ' + JSON.stringify(r));
+    const c = await page.textContent('.b2-hand .b2-card[data-uid="1003"] .b2-cost').catch(() => '');
+    if (c !== '30') bad.push('다음 턴에는 명령이 풀려 비용이 원래대로: ' + c);
+  }
+  console.log(`  ${bad.length ? '실패' : '통과'}  에픽 1차 (명령·기록) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 1막 끝 (구현 31번): 이벤트방 지나가기, 보스를 이기면 막 돌파 창 → 보스 보상 → 2막 탐색, 전멸하면 기록 창 → 새 원정
 async function actCheck(page, w, h) {
   const bad = [];
@@ -425,6 +455,7 @@ async function cardNameCheck(page, w, h) {
     fail += await actCheck(page, w, h);
     fail += await costCheck(page, w, h);
     fail += await rare2Check(page, w, h);
+    fail += await epic1Check(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

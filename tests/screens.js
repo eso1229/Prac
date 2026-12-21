@@ -81,6 +81,18 @@ const SCREENS = [
     ' s.hand = [["marchDrum", 3], ["beat", 3], ["restBeat", 3], ["warDrum", 3], ["meditate", 2], ["heavyBlow", 2], ["silentVow", 2]].map(function (x, i) { return { uid: 910 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['battle2-rare2d', 'BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100;' +
     ' s.hand = [["scatterCoins", 1], ["coinPurse", 1], ["ledgerShield", 1], ["potionAwaken", 2], ["potionCatalyst", 2]].map(function (x, i) { return { uid: 920 + i, id: x[0], owner: P[x[1]].uid, temp: x[0].indexOf("potion") === 0 }; }); BattleView.render()'],
+  ['battle2-epic1', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; P[0].hp = 40; P[0].duelT = s.enemies[0].uid; P[0].duelN = 2;' +
+    ' s.hand = [["bloodStrike", 0], ["bloodOath", 0], ["thirst", 0], ["crimsonArmor", 0], ["takeAim", 0], ["thrustRetreat", 0], ["showdown", 0]].map(function (x, i) { return { uid: 940 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-epic1b', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.nextCut = 10;' +
+    ' s.hand = [["parry", 0], ["warCouncil", 1], ["seizeChance", 1], ["command", 1], ["formation", 1], ["bookmark", 1], ["indexCard", 1]].map(function (x, i) { return { uid: 950 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-epic1c', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100;' +
+    ' s.hand = [["heavyTome", 1], ["transcribe", 1], ["manaShot", 2], ["condense", 2], ["ashStorm", 2], ["manaVeil", 2], ["readStars", 2]].map(function (x, i) { return { uid: 960 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-epic1d', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.enemies[0].status.weak = 2; s.enemies[0].status.rot = 2;' +
+    ' s.hand = [["meteor", 2], ["starShield", 2], ["weaveCurse", 2], ["linkPain", 2], ["witherSong", 2], ["curseBurst", 2], ["healingHand", 3]].map(function (x, i) { return { uid: 970 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-epic1e', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.enemies[0].status.brand = 2;' +
+    ' s.hand = [["sanctuary", 3], ["purifyPrayer", 3], ["sufferFor", 3], ["silverArrow", 3], ["blessedWater", 3], ["purifyingLight", 3], ["judgment", 3]].map(function (x, i) { return { uid: 980 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-epic1-keep', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 30;' +
+    ' s.hand = [["judgment", 3], ["heavyTome", 1], ["meteor", 2]].map(function (x, i) { return { uid: 990 + i, id: x[0], owner: P[x[1]].uid }; }); Combat.endTurn(s); BattleView.refresh()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],

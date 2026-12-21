@@ -201,3 +201,47 @@ Object.assign(GAME_CARDS, {
   coinPurse: { name: "동전 주머니", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "gold", n: 3 }] },
   ledgerShield: { name: "장부 방패", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }] },
 });
+
+// ---- 공용 정수 에픽 9 카드 (구현 34번, content/essences-list-3.md·-7.md·-8.md) ----
+// 새 효과: nextCut { n } 이번 턴 다음에 쓰는 카드(비용 0 제외) 비용 -n / pickFree {} 대상 대원의 손패 1장(고름) 이번 턴 비용 0 / retainPick { n } 손패 n장(고름) 보존
+//   copyCard {} 손패 1장(고름)과 같은 임시 카드 / copyDebuffs {} 첫 적의 디버프를 둘째 적에게 / duel {} 일대일 +1 / duelDraw { n } 그 적과 일대일 중이면 뽑기
+//   noDefense {} 이번 턴 이 대원은 방어 카드를 못 쓴다 / starNow {} 별의 주기를 지금 (행동력, 다음 주기는 이번 턴부터 다시 센다)
+//   dmg의 perRetain k = 보존 중인 손패 1장당 계수 +k, perDebuffK k = 대상 디버프 1종당 스탯×k / onKill의 duelMax = 일대일이 가득 찬 적을 쓰러뜨렸을 때만
+//   stat 'lostHp' = 잃은 체력 / nextBuff의 type 'mag' = 다음 마법 공격 카드
+Object.assign(GAME_CARDS, {
+  bloodStrike: { name: "피의 일격", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "sacrifice", k: 0.05 }, { op: "dmg", kind: "phys", stat: "atk", k: 2.2 }] },
+  bloodOath: { name: "피의 서약", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.1 }, { op: "ap", n: 30 }] },
+  thirst: { name: "갈증", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0, drain: 1.0 }] },
+  crimsonArmor: { name: "붉은 갑주", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "lostHp", k: 0.3 }] },
+  warCouncil: { name: "작전 회의", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }] },
+  seizeChance: { name: "기회 포착", type: "skill", cost: 0, target: "none", fx: [{ op: "nextCut", n: 10 }] },
+  command: { name: "명령", type: "skill", cost: 20, target: "ally", fx: [{ op: "pickFree" }] },
+  formation: { name: "진형 정비", type: "skill", cost: 10, target: "allyN", n: 2, fx: [{ op: "swap" }, { op: "shield", stat: "def", k: 0.8 }] },
+  silverArrow: { name: "은 화살", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }] },
+  blessedWater: { name: "성수", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 2 }, { op: "stealBuff" }] },
+  purifyingLight: { name: "정화의 빛", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "cleanse" }] },
+  judgment: { name: "심판", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }] },
+  bookmark: { name: "책갈피", type: "skill", cost: 0, target: "none", fx: [{ op: "retainPick", n: 1 }, { op: "draw", n: 2 }] },
+  indexCard: { name: "색인", type: "skill", cost: 0, target: "none", fx: [{ op: "search" }] },
+  heavyTome: { name: "무거운 책", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, perRetain: 0.5 }] },
+  transcribe: { name: "필사", type: "skill", cost: 5, target: "none", fx: [{ op: "copyCard" }] },
+  healingHand: { name: "치유의 손", type: "skill", cost: 15, target: "ally", fx: [{ op: "heal", stat: "mag", k: 2.0 }] },
+  sanctuary: { name: "성역", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 1.3 }, { op: "status", key: "ward", n: 1 }] },
+  purifyPrayer: { name: "정화의 기도", type: "skill", cost: 20, target: "ally", once: true, fx: [{ op: "cleanse" }] },
+  sufferFor: { name: "대신 아파하기", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "sacrifice", k: 0.1 }, { op: "heal", stat: "maxHp", k: 0.2 }] },
+  weaveCurse: { name: "저주 엮기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "status", key: "weak", n: 1 }, { op: "status", key: "rot", n: 1 }, { op: "status", key: "brand", n: 1 }] },
+  linkPain: { name: "고통 잇기", type: "skill", cost: 20, target: "enemyN", n: 2, fx: [{ op: "copyDebuffs" }] },
+  witherSong: { name: "쇠약의 노래", type: "skill", cost: 20, target: "enemyAll", fx: [{ op: "status", key: "weak", n: 1 }, { op: "status", key: "rot", n: 1 }] },
+  curseBurst: { name: "저주 터뜨리기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, perDebuffK: 1.2 }, { op: "cleanse" }] },
+  takeAim: { name: "겨누기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 1 }, { op: "duel" }] },
+  thrustRetreat: { name: "찌르고 빠지기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "duelDraw", n: 1 }, { op: "dmg", kind: "phys", stat: "atk", k: 1.9 }] },
+  parry: { name: "받아치기", type: "skill", cost: 15, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 0.8 }] },
+  showdown: { name: "결판", type: "attack", cost: 50, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 4.5 }, { op: "onKill", duelMax: true, fx: [{ op: "ap", n: 30 }] }] },
+  manaShot: { name: "마력탄", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3 }] },
+  condense: { name: "응축", type: "skill", cost: 0, target: "self", fx: [{ op: "nextBuff", type: "mag", pct: 50 }, { op: "noDefense" }] },
+  ashStorm: { name: "재 폭풍", type: "attack", cost: 50, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.4 }] },
+  manaVeil: { name: "마력 장막", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "mag", k: 2.2 }] },
+  readStars: { name: "별자리 읽기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "starNow" }], onDrawn: [{ op: "ap", n: 10 }] },
+  meteor: { name: "유성", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
+  starShield: { name: "별빛 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.5 }, { op: "draw", n: 1 }] },
+});

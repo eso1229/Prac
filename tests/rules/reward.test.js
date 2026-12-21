@@ -64,11 +64,11 @@ test('엘리트: 1번 자리 그 엘리트 정수, 나머지 공용. 보스: 1�
   }
 });
 
-test('공용 등급: 지금은 일반·희귀만 있어서 에픽·레전더리가 나와도 가까운 아래 등급(희귀)에서 채운다', () => {
+test('공용 등급: 일반·희귀·에픽이 나오고, 레전더리가 나와도 없으면 가까운 아래 등급(에픽)에서 채운다', () => {
   const ev = newRun();
   const c = ev(`var all = []; for (var i = 0; i < 50; i++) all = all.concat(Run.rewardChoices({ enemies: [] }, 'elite', 2)); all`);
   const gs = c.map(k => ev(`GAME_ESSENCES['${k}'].grade`));
-  ok(gs.every(g => g === 'common' || g === 'rare') && gs.filter(g => g === 'rare').length > c.length * 0.4, JSON.stringify(gs.slice(0, 12)));
+  ok(gs.every(g => g === 'common' || g === 'rare' || g === 'epic') && gs.filter(g => g === 'epic').length > 0 && gs.filter(g => g === 'rare').length > 0, JSON.stringify(gs.slice(0, 12)));
   ev(`GAME_ESSENCES.testLegend = { name: '시험', grade: 'legend', trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('testLegend');
     ['rare', 'epic'].forEach(function (g) { GAME_ESSENCES['t' + g] = { name: g, grade: g, trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('t' + g); })`);
   const n = ev(`var n = 0; for (var i = 0; i < 2000; i++) if (Run.commonPick(REWARD_CONFIG.grades.boss[1], []) === 'testLegend') n++; n / 2000`);

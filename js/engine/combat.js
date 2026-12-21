@@ -48,6 +48,7 @@ const Combat = {
     st.phase = "player";
     st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
+    st.keepAsked = false; // 기록 (기록관)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다
@@ -56,13 +57,13 @@ const Combat = {
     Status.clearTurnStart(st); // 연막
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st); // ③ 탈진이면 40의 절반. 비축·고행은 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n
-    st.handDebt = 0;
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + (st.handBonus || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수: +n
+    st.handDebt = 0; st.handBonus = 0;
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
@@ -71,6 +72,8 @@ const Combat = {
   // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
   endTurn: function (st) {
     if (st.phase !== "player") return;
+    if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
+    Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
     Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
@@ -231,10 +234,12 @@ const Combat = {
   card: function (st, cardUid) { return st.hand.find(function (c) { return c.uid === cardUid; }) || null; },
   data: function (c) { return GAME_CARDS[c.id]; },
   // 카드의 실제 비용: 흔들기(costCut)처럼 이번 턴 그 대원의 그 카드 비용이 줄었으면 뺀다 (0 아래로는 안 간다)
+  // 기회 포착(st.nextCut)은 원래 비용이 0이 아닌 카드에, 명령(c.free)은 그 카드만 0
   cost: function (st, c) {
-    const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0;
-    if (c.temp && Trait.get(o).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    return Math.max(0, Combat.data(c).cost - cut);
+    const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0, base = Combat.data(c).cost;
+    if (c.free) return 0;
+    if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
+    return Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0));
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
@@ -310,6 +315,7 @@ const Combat = {
     if (!Status.canAct(owner)) return TEXT.battle.stunnedCard;
     if (Status.has(owner, "buried")) return TEXT.battle.buriedCard;
     if (owner.locked) return TEXT.battle.lockedCard; // 숨 고르기
+    if (owner.noDefense && Combat.data(c).type === "defense") return TEXT.battle.noDefense; // 응축
     const cost = Combat.cost(st, c);
     if (cost > st.ap) return TEXT.battle.apShort(cost - st.ap);
     const fxBlock = Fx.blocker(owner, Combat.data(c).fx, st);
@@ -371,6 +377,7 @@ const Combat = {
     if (!tl) return false;
     const cost = Combat.cost(st, c);
     st.ap -= cost;
+    if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
     st.played = st.played || {}; st.played[c.id] = (st.played[c.id] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
