@@ -1,7 +1,7 @@
 // 상태 이상·버프 데이터 (content/status.md). 수치를 바꾸려면 여기서.
 // type: buff | debuff     stack (중첩 방식): turns 지속 턴 합연산 / longer 더 긴 쪽만 / amount 수치(X)가 쌓이고 턴이 지나도 안 줄어듦 / stacks 스택(최대 max)
 // mark: 칸에 보이는 한 글자 (그림 대신)     desc: 설명 (길게 누르거나 유닛을 누르면 보인다)
-// 수치: dmgOut 가하는 피해 % / dmgIn 받는 피해 % / allyDmgIn 아군만 받는 피해 % / dot 턴 시작 피해(최대 체력 비율) / regen 턴 시작 회복(최대 체력 비율)
+// 수치: dmgOut 가하는 피해 % / dmgIn 받는 피해 % / allyDmgIn 아군만 받는 피해 % / dot 턴 시작 피해(최대 체력 비율) / magK·min 화상: 건 쪽 MAG × magK (최소 min) / regen 턴 시작 회복(최대 체력 비율)
 //       counterK 반격 계수(ATK×) / shield 얻는 방어막 % / playerOnly 아군에게만 걸린다
 //       apMul 턴 시작 행동력 배율(탈진) / apHalf 턴 시작에 보유 행동력 절반(좌절) / cardDmg 카드를 쓸 때 피해(최대 체력 비율, 골절)
 //       perStack { magIn | dmgIn } 스택마다 더하는 % (magIn = 받는 마법 피해, 공명)   noDecay 턴이 지나도 줄지 않는다 (면사포)
@@ -9,7 +9,7 @@
 const GAME_STATUS = {
   // 디버프 (13번)
   weak: { name: "약화", type: "debuff", stack: "turns", mark: "약", dmgOut: -25, desc: "가하는 피해 25% 감소" },
-  burn: { name: "화상", type: "debuff", stack: "turns", mark: "화", dot: 0.01, desc: "턴 시작에 최대 체력의 1% 피해 (방어막 무시)" },
+  burn: { name: "화상", type: "debuff", stack: "turns", mark: "화", magK: 0.4, min: 1, desc: "턴 시작에 건 쪽 MAG의 40% 피해 (방어막 무시, 최소 1)" }, // 구현 34번 뒤 조정: 최대 체력 1% → 건 쪽 MAG × 0.4
   poison: { name: "중독", type: "debuff", stack: "amount", mark: "독", desc: "턴 시작에 X 피해 (방어막 무시). 해제할 때까지 남는다" },
   stun: { name: "기절", type: "debuff", stack: "longer", mark: "기", desc: "행동할 수 없다 (대원이면 그 대원의 카드를 못 쓴다)" },
   // 버프 (13번)

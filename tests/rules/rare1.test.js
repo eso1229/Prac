@@ -141,3 +141,13 @@ test('공용 희귀 정수 시험 파티로 여러 시드 전투: 무작위로 �
   ok(['poison', 'burn', 'shock', 'freeze', 'stun'].every(k => out.status[k]), JSON.stringify(out.status));
   ok(out.win > 0, '이기는 판이 있다');
 });
+
+test('화상 (조정): 턴마다 건 쪽 MAG × 0.4 (버림, 최소 1, 방어막 무시). 더 센 화상이 남고, 옮긴 화상은 피해도 그대로. 카드 글·상세에 턴당 피해', () => {
+  const ev = setup(['flameMonk']);
+  ev('A.mag = 25; Status.apply(st, E[0], "burn", 2, A); Status.apply(st, E[0], "burn", 1, B); E[0].shield = 50; var h = E[0].hp; Combat.endTurn(st)');
+  eq(ev('[h - E[0].hp, E[0].burnDmg, E[0].shield]'), [10, 10, 0], 'MAG 25 × 0.4 = 10, 더 약한 화상(4)이 덮지 않는다');
+  ev('Status.apply(st, E[1], "burn", 1); var h1 = E[1].hp; Combat.endTurn(st)'); eq(ev('h1 - E[1].hp'), 1, '건 쪽이 없으면 최소 1');
+  ev('Status.apply(st, B, "burn", 2, A); Status.transfer(st, B, E[2], "burn")'); eq(ev('[E[2].status.burn, E[2].burnDmg, B.burnDmg]'), [2, 10, undefined]);
+  eq(ev('TEXT.fx.status(2, { op: "status", key: "burn", n: 2 }, B)'), '화상 2 (턴당 4)');
+  eq(ev('GAME_ENEMIES.archer.mag'), 6);
+});
