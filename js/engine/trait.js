@@ -12,6 +12,13 @@ const Trait = {
         const v = d.trait[k];
         if (typeof v === "number") t[k] = (t[k] || 0) + v;
         else if (k === "statusPlus") { t[k] = Object.assign({}, t[k]); Object.keys(v).forEach(function (s) { t[k][s] = (t[k][s] || 0) + v[s]; }); }
+        else if (k === "statusStat" || k === "vs") { // 상태마다 묶음: 같은 상태면 계수·%를 더한다
+          t[k] = Object.assign({}, t[k]);
+          Object.keys(v).forEach(function (s) {
+            const o = t[k][s], add = k === "vs" ? "dmgOut" : "k";
+            t[k][s] = o ? Object.assign({}, o, { [add]: o[add] + v[s][add] }) : v[s];
+          });
+        }
         else t[k] = v;
       });
     });
@@ -38,6 +45,7 @@ const Trait = {
     if (s.backRow && foe && src.pos >= s.backRow.from) p += s.backRow.dmgOut; // 원거리
     if (s.fullHp && foe && t.hp >= t.maxHp) p += s.fullHp; // 도둑의 첫 일격
     if (t && Trait.get(t).tauntGuard && Status.has(t, "taunt")) p += Trait.get(t).tauntGuard; // 버팀목
+    if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
   // 회복 % (약초 지식)
@@ -115,11 +123,22 @@ const Trait = {
     return n && t && t !== src && t.side === src.side ? n : 0;
   },
   // 저주 손길: 거는 상태의 지속 +n
-  statusPlus: function (src, key) { const s = Trait.get(src).statusPlus; return (s && s[key]) || 0; },
+  statusPlus: function (src, key) {
+    const s = Trait.get(src).statusPlus, m = Trait.get(src).statusStat, x = m && m[key]; // 독샘: 스탯 × k
+    return ((s && s[key]) || 0) + (x ? Math.floor((src[x.stat] || 0) * x.k) : 0);
+  },
+  // 이 유닛이 공격(카드 피해)을 한 뒤 대상마다: 대전(마법 공격 → 감전), 도체(감전 걸린 적 → 감전 +n, 턴당). had = 맞기 전에 감전이 있었나
+  afterHit: function (st, owner, t, f, had) {
+    const s = Trait.get(owner);
+    if (!t || t.hp <= 0 || t.side === owner.side) return;
+    if (s.magShock && f.kind === "mag") Status.apply(st, t, "shock", s.magShock, owner);
+    if (s.conduct && had && (owner.conductN || 0) < s.conduct.perTurn) { owner.conductN = (owner.conductN || 0) + 1; Status.apply(st, t, "shock", s.conduct.n, owner); }
+  },
   // 상태를 건 뒤 (Status.apply): 불붙은 화살촉이면 대상의 화상에 추가 피해를 적어 둔다 (더 큰 값만)
   onApply: function (src, u, key) {
     const b = Trait.get(src).burnBonus;
     if (key === "burn" && b) u.burnExtra = Math.max(u.burnExtra || 0, Math.floor((src[b.stat] || 0) * b.k));
+    if (key === "freeze" && Trait.get(src).freezeHold) u.freezeHold = true; // 혹한: 그 적의 다음 턴 끝에 빙결이 줄지 않는다
     const r = Trait.get(src).regenRate; // 깊은 재생: 더 큰 비율만
     if (key === "regen" && r) u.regenRate = Math.max(u.regenRate || 0, r);
   },
@@ -134,6 +153,6 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; });
   },
 };

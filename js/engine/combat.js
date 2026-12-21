@@ -227,8 +227,11 @@ const Combat = {
   // ---- 카드 ----
   card: function (st, cardUid) { return st.hand.find(function (c) { return c.uid === cardUid; }) || null; },
   data: function (c) { return GAME_CARDS[c.id]; },
-  // 카드의 실제 비용 (나중에 비용 변화가 여기 붙는다)
-  cost: function (st, c) { return Combat.data(c).cost; },
+  // 카드의 실제 비용: 흔들기(costCut)처럼 이번 턴 그 대원의 그 카드 비용이 줄었으면 뺀다 (0 아래로는 안 간다)
+  cost: function (st, c) {
+    const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0;
+    return Math.max(0, Combat.data(c).cost - cut);
+  },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
   //   enemy12All 1·2열 둘 다 / enemyAll 적 전원 / enemyBack 맨 뒤 적 / enemyRandom 무작위 적

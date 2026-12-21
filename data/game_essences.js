@@ -17,6 +17,8 @@
 //   pushHit 0.5  적을 밀거나 당기면 ATK×k   startDraw 1  전투 시작 뽑기   lowAp { at, ap }  턴 시작 행동력이 at 이하면 +ap
 //   tauntGuard -15  도발 중 받는 피해 %   regenRate 0.07  건 재생의 회복 비율   fullHp 30  체력이 가득한 적에게 +%   killGold 5  처치 골드
 //   sturdyBack 1  파티의 탈진·좌절 지속 -n   lastEmber 15  처음 행동력 0이 되면 +n
+//   statusStat { 키: { stat, k } }  이 대원이 거는 그 상태의 양 +stat×k   vs { 상태: { at, dmgOut } }  그 상태가 at 이상인 적에게 피해 +%
+//   magShock 1  이 대원의 마법 공격은 대상에게 감전 +n   freezeHold  이 대원이 건 빙결은 그 적의 다음 턴 끝에 줄지 않는다   conduct { n, perTurn }  감전 걸린 적을 공격하면 감전 +n (턴당)
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
   // ---- 1막 일반 몬스터 정수 (구현 20번, essences-list-1.md) ----
@@ -104,9 +106,32 @@ const GAME_ESSENCES = {
   cook: { name: "요리사의 정수", grade: "common",
     trait: { name: "든든한 한 끼", desc: "이 대원이 살아 있으면 야영지(휴식) 회복 30% → 45%", camp: 0.45 },
     cards: [{ id: "preserveFood", n: 1 }, { id: "heartyStew", n: 1 }, { id: "kitchenKnife", n: 1 }] },
+  // ---- 공용 정수 희귀 1차 7: 상태 이상 계열 (구현 32번, essences-list-3.md·-7.md) ----
+  viperTamer: { name: "독사 조련사의 정수", grade: "rare",
+    trait: { name: "독샘", desc: "이 대원이 거는 중독 X +MAG×0.2", statusStat: { poison: { stat: "mag", k: 0.2 } } },
+    cards: [{ id: "poisonBlade", n: 2 }, { id: "poisonFog", n: 1 }, { id: "venom", n: 1 }] },
+  flameMonk: { name: "불꽃 수도사의 정수", grade: "rare",
+    trait: { name: "불의 수행", desc: "화상 걸린 적에게 주는 이 대원 피해 +20%", vs: { burn: { at: 1, dmgOut: 20 } } },
+    cards: [{ id: "flameFist", n: 2 }, { id: "fireRing", n: 1 }, { id: "innerFire", n: 1 }] },
+  stormMage: { name: "폭풍 술사의 정수", grade: "rare",
+    trait: { name: "대전", desc: "이 대원의 마법 공격은 대상에게 감전 1스택을 더 건다", magShock: 1 },
+    cards: [{ id: "lightning", n: 2 }, { id: "chainLightning", n: 1 }, { id: "discharge", n: 1 }] },
+  frostHunter: { name: "서리 사냥꾼의 정수", grade: "rare",
+    trait: { name: "얼음 사냥", desc: "빙결 4스택 이상인 적에게 주는 이 대원 피해 +40%", vs: { freeze: { at: 4, dmgOut: 40 } } },
+    cards: [{ id: "frostArrow", n: 2 }, { id: "iceJail", n: 1 }, { id: "shatter", n: 1 }] },
+  frostMage: { name: "서리 술사의 정수", grade: "rare",
+    trait: { name: "혹한", desc: "이 대원이 빙결을 건 적은 그 적의 다음 턴 끝에 빙결이 줄지 않는다", freezeHold: true },
+    cards: [{ id: "coldBolt", n: 2 }, { id: "blizzard", n: 1 }, { id: "iceShield", n: 1 }] },
+  hammerMonk: { name: "망치 수도사의 정수", grade: "rare",
+    trait: { name: "내려치기", desc: "기절한 적에게 주는 이 대원 피해 +30%", vs: { stun: { at: 1, dmgOut: 30 } } },
+    cards: [{ id: "rattle", n: 2 }, { id: "crownStrike", n: 1 }, { id: "discipline", n: 1 }] },
+  thunderKnight: { name: "벼락 기사의 정수", grade: "rare",
+    trait: { name: "도체", desc: "이 대원이 감전 걸린 적을 공격하면 감전 +1 (턴당 2번)", conduct: { n: 1, perTurn: 2 } },
+    cards: [{ id: "shockSpear", n: 2 }, { id: "thunderbolt", n: 1 }, { id: "conductArmor", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
-  common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"] };
-ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.slice(); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
+  common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
+  rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"] };
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
