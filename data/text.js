@@ -10,7 +10,11 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
-    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", boneBreak: "하수인이 부서졌다",
+    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFood: "식량이 모자라다",
+    food: function (n) { return "식량 " + n; },
+    logGold: function (name, n) { return name + " 금화 +" + n; }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
+    logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },
+    logHandDebt: function (n) { return "다음 턴 손패 -" + n; }, logResist: function (name, st) { return name + " " + st + " 버팀"; }, boneBreak: "하수인이 부서졌다",
     logBoneBreak: function (name, n) { return name + "의 뼈 하수인이 부서졌다" + (n ? " (" + n + " 막음)" : ""); },
     logAllyGrave: function (name, pos) { return name + " 묘혈 파기 · 적 " + pos + "열"; },
     stunnedCard: "기절한 대원의 카드", buriedCard: "묻힌 대원의 카드",
@@ -88,6 +92,8 @@ const TEXT = {
     toParty: "정비 (원정대·정수)", toMap: "지도로",
     invNotice: function (n) { return "장착하지 않은 정수 " + n + "개 · 정비에서 장착"; },
     restTitle: "휴식", restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
+    care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
+    loot: function (gold, food) { return "금화 " + gold + " · 식량 " + food; },
     winTitle: "승리", rewardPick: "정수를 하나 고른다 (보유 칸으로)", skip: "넘기기",
     loseTitle: "원정 실패", loseText: "원정대가 모두 쓰러졌다. 이번 원정은 여기서 끝난다.",
     clearTitle: "원정 완료", clearText: "마지막 보스를 쓰러뜨렸다.", again: "새 원정 시작",
@@ -97,13 +103,13 @@ const TEXT = {
   target: { enemy1: "적 1열", enemy12: "적 1·2열", enemyAny: "적 1명", enemyN: function (n) { return "적 " + n + "명"; },
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
     self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적",
-    enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적" },
+    enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적", allyAdj: "옆 칸 아군" },
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "");
+        (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "");
     },
     shield: function (v, f, o) { return "방어막 " + v + TEXT.fxPer(f, o); },
     toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
@@ -116,7 +122,12 @@ const TEXT = {
     breakShield: function () { return "방어막 파괴"; },
     ap: function (v) { return "행동력 +" + v; },
     onKill: function (v) { return "처치: " + v; },
-    draw: function (v) { return "뽑기 " + v; },
+    draw: function (v, f) { return "뽑기 " + v + (f.apPerSkill ? " (스킬 1장당 행동력 +" + f.apPerSkill + ")" : ""); },
+    drawIf: function (v, f) { return (f.max ? "손패 " + f.max + "장 이하면" : "손패가 없으면") + " 뽑기 " + f.n; },
+    handDebt: function (v, f) { return "다음 턴 손패 -" + f.n; },
+    swapOwner: function () { return "대상과 자리 교환"; },
+    stealBuff: function () { return "버프 1종 빼앗기"; },
+    food: function (v, f) { return "식량 " + (f.n > 0 ? "+" : "") + f.n; },
     discard: function (v, f) { return (f.random ? "무작위 버리기 " : "버리기 ") + v; },
     search: function (v, f) { return "찾기: " + (f.filter && f.filter.type ? TEXT.cardType[f.filter.type] : "카드"); },
     makeTemp: function (v, f) { return "임시 " + GAME_CARDS[f.id].name + " ×" + (f.n || 1); },
@@ -124,7 +135,7 @@ const TEXT = {
     retainHand: function () { return "손패 보존"; },
     status: function (v, f) { return GAME_STATUS[f.key].name + " " + v; },
     cleanse: function () { return "정화"; },
-    cure: function (v, f) { return f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },
+    cure: function (v, f) { return f.keys ? "해독: " + f.keys.map(function (k) { return GAME_STATUS[k].name; }).join("·") + " 중 1" : f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },
     killDraw: function (v) { return "이번 턴 처치: 뽑기 " + v; },
     lock: function () { return "잠금"; },
     transferDebuff: function () { return "디버프 옮기기"; },

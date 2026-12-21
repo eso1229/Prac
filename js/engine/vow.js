@@ -33,7 +33,7 @@ const Vow = {
     const d = Combat.data(c), t = Combat.spec(st, c).type;
     const allyCard = t === "self" || t.indexOf("ally") === 0;
     return d.fx.some(function (f) {
-      if (["push", "pull", "swap", "toFront"].indexOf(f.op) < 0) return false;
+      if (["push", "pull", "swap", "swapOwner", "toFront"].indexOf(f.op) < 0) return false;
       return f.to ? (f.to === "self" || f.to === "allies") : allyCard;
     });
   },

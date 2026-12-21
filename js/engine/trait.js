@@ -32,7 +32,51 @@ const Trait = {
     if (ex && foe && t.hp / t.maxHp <= ex.below) p += ex.dmgOut;
     const gm = Trait.get(src).graveMark; // 묘혈 파기: 묘혈 칸에 선 적
     if (gm && foe && src.graveMark && t.pos <= src.graveMark && src.graveMark < t.pos + (t.size || 1)) p += gm.dmgOut;
+    const s = Trait.get(src), atkCard = d && d.type === "attack";
+    if (s.firstAttack && atkCard && !src.atkUsed) p += s.firstAttack; // 선제공격: 이번 턴 첫 공격 카드
+    if (s.firstMag && atkCard && f && f.kind === "mag" && !src.magUsed) p += s.firstMag; // 마력 집중: 이번 턴 첫 마법 공격
+    if (s.backRow && foe && src.pos >= s.backRow.from) p += s.backRow.dmgOut; // 원거리
+    if (s.fullHp && foe && t.hp >= t.maxHp) p += s.fullHp; // 도둑의 첫 일격
+    if (t && Trait.get(t).tauntGuard && Status.has(t, "taunt")) p += Trait.get(t).tauntGuard; // 버팀목
     return p;
+  },
+  // 회복 % (약초 지식)
+  healPct: function (src) { return Trait.get(src).healOut || 0; },
+  // 카드를 다 쓴 뒤 (Piles.finishPlay): 이번 턴 첫 공격·첫 마법 공격을 썼다고 적는다
+  afterCard: function (owner, c) {
+    const d = GAME_CARDS[c.id];
+    if (!owner || d.type !== "attack") return;
+    owner.atkUsed = true;
+    if (d.fx.some(function (f) { return f.op === "dmg" && f.kind === "mag"; })) owner.magUsed = true;
+  },
+  // 파티 대원 목록에서 정수 특성 값 중 가장 높은 것 (전투 뒤 돌보기, 요리사 야영지). members = [{ hp, essences }]
+  best: function (members, key) {
+    let v = 0;
+    members.forEach(function (m) {
+      if (m.hp <= 0) return;
+      (m.essences || []).forEach(function (e) { const d = GAME_ESSENCES[typeof e === "string" ? e : e.key]; if (d && d.trait && d.trait[key] > v) v = d.trait[key]; });
+    });
+    return v;
+  },
+  // 행동력이 0이 되면 (카드·끌어내기 비용을 낸 뒤): 마지막 불씨 (전투당 1번)
+  checkEmber: function (st) {
+    if (st.ap !== 0) return;
+    const u = BattleState.living(st, "ally").find(function (a) { return Trait.get(a).lastEmber && !a.emberUsed; });
+    if (!u) return;
+    u.emberUsed = true;
+    st.ap = Math.min(st.apMax, Trait.get(u).lastEmber);
+    Events.emit(st, "ember", { unit: u.uid, ap: st.ap });
+    Events.emit(st, "ap", { from: 0, to: st.ap, gain: st.ap, fx: true });
+  },
+  // 고행: 아군 턴 시작에 (받기 전) 행동력이 at 이하이면 +ap
+  lowApBonus: function (st) {
+    let n = 0;
+    BattleState.living(st, "ally").forEach(function (u) { const l = Trait.get(u).lowAp; if (l && st.ap <= l.at) { n += l.ap; Events.emit(st, "low_ap", { unit: u.uid, ap: l.ap }); } });
+    return n;
+  },
+  // 든든한 등: 짐꾼이 살아 있으면 탈진·좌절 지속 -n
+  fatigueCut: function (st) {
+    return BattleState.living(st, "ally").reduce(function (n, u) { return Math.max(n, Trait.get(u).sturdyBack || 0); }, 0);
   },
   // 수문장의 의지: 방어막이 있는 동안 반격 배율
   counterMul: function (u) { const m = Trait.get(u).counterShield; return m && u.shield > 0 ? m : 1; },
@@ -76,16 +120,20 @@ const Trait = {
   onApply: function (src, u, key) {
     const b = Trait.get(src).burnBonus;
     if (key === "burn" && b) u.burnExtra = Math.max(u.burnExtra || 0, Math.floor((src[b.stat] || 0) * b.k));
+    const r = Trait.get(src).regenRate; // 깊은 재생: 더 큰 비율만
+    if (key === "regen" && r) u.regenRate = Math.max(u.regenRate || 0, r);
   },
   // 이 유닛이 효과 피해로 상대를 쓰러뜨렸을 때: 포식(회복), 허기(이번 턴 처치하면 뽑기)
   onKill: function (st, owner) {
     owner.killsTurn = (owner.killsTurn || 0) + 1;
+    const g = Trait.get(owner).killGold; // 도둑: 그 전투 골드
+    if (g) { st.gold = (st.gold || 0) + g; Events.emit(st, "gold", { unit: owner.uid, gain: g, total: st.gold }); }
     const k = Trait.get(owner).killHeal;
     if (k) Fx.heal(st, owner, Math.floor(owner.maxHp * k));
     if (owner.killDraw) { const n = owner.killDraw; owner.killDraw = 0; Piles.draw(st, n); }
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; });
   },
 };

@@ -70,6 +70,12 @@ const SCREENS = [
     ' s.hand = ["knellCard", "echo", "buryCard", "boneBurst", "wedding"].map(function (id, i) { return { uid: 800 + i, id: id, owner: [A, A, B, C, C][i].uid }; }); BattleView.render()'],
   ['battle2-ess2b', 'BattleView.open(DEV_SETUPS.ess2, 3); var s = BattleView.st, A = s.allies[0], B = s.allies[1], C = s.allies[2]; s.ap = 100;' +
     ' s.hand = ["shieldWall", "counterStance", "behead", "lifeDrain", "bouquetToss", "moveGrave"].map(function (id, i) { return { uid: 810 + i, id: id, owner: [A, A, B, C, C, B][i].uid }; }); BattleView.render()'],
+  ['battle2-com1', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 2;' +
+    ' s.hand = [["dispatch", 2], ["dash", 2], ["throwDagger", 2], ["pilgrimage", 2], ["staffStrike", 2], ["recitePrayer", 2], ["pourOil", 2]].map(function (x, i) { return { uid: 820 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-com1b', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 0;' +
+    ' s.hand = [["dropLoad", 0], ["lendShoulder", 0], ["shareMeal", 0], ["holdFast", 0], ["kick", 1], ["pickpocket", 1], ["smokeBomb", 1]].map(function (x, i) { return { uid: 830 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-com1c', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 2;' +
+    ' s.hand = [["heartyStew", 3], ["preserveFood", 3], ["antidote", 3], ["endureTogether", 3], ["fallBack", 1], ["chainHook", 1], ["torchSwing", 2]].map(function (x, i) { return { uid: 840 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -312,6 +318,21 @@ async function essCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 모든 카드: 이름이 잘리지 않고, 긴 이름이 카드를 넓히지 않는다 (6장씩 손패에 놓고 잰다)
+async function cardNameCheck(page, w, h) {
+  const bad = await page.evaluate(() => {
+    BattleView.open(DEV_SETUPS.common1, 3); const s = BattleView.st, out = [], ids = Object.keys(GAME_CARDS); s.ap = 100;
+    for (let i = 0; i < ids.length; i += 6) {
+      s.hand = ids.slice(i, i + 6).map(function (id, j) { return { uid: 900 + j, id: id, owner: s.allies[0].uid }; }); BattleView.render();
+      document.querySelectorAll('.b2-hand .b2-card').forEach(function (e) { const n = e.querySelector('.b2-cname');
+        if (n.scrollWidth > n.clientWidth + 1 || e.getBoundingClientRect().width > 65) out.push(n.textContent); });
+    }
+    return out;
+  });
+  console.log(`  ${bad.length ? '실패' : '통과'}  카드 이름 폭 (${await page.evaluate(() => Object.keys(GAME_CARDS).length)}장) ${w}×${h}${bad.length ? '\n        넘침: ' + bad.join(', ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -338,6 +359,7 @@ async function essCheck(page, w, h) {
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);
+    fail += await cardNameCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

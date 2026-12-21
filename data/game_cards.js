@@ -85,3 +85,59 @@ Object.assign(GAME_CARDS, {
   veilMend: { name: "면사포 고르기", type: "defense", cost: 10, target: "self", fx: [{ op: "veil", n: 1, max: 3 }, { op: "shield", stat: "mag", k: 0.9 }] },
   wedding: { name: "혼례", type: "skill", cost: 0, target: "none", fx: [{ op: "extraVow" }] },
 });
+
+// ---- 공용 정수 일반 13 카드 (구현 25번, content/essences-list-3.md·-7.md·-8.md) ----
+// 새 효과: drawIf { max, n } 손패가 max장 이하면 n장 뽑기 / handDebt { n } 다음 턴 손패 -n / swapOwner {} 이 대원과 대상의 자리 교환
+//   stealBuff {} 대상의 버프 1종 지우기 / food { n } 식량 ±n (모자라면 카드를 못 쓴다) / cure의 keys [...] = 그중 가장 오래 남은 1종
+//   draw의 apPerSkill n = 뽑은 스킬 카드 1장당 행동력 +n / to: 'randomFoe' = 무작위 상대 1명
+// 새 대상: allyAdj = 옆 칸 아군 1명(고름)
+Object.assign(GAME_CARDS, {
+  // 떠돌이 병사
+  slash: { name: "베기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }] },
+  raiseShield: { name: "방패 올리기", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 1.3 }] },
+  // 사냥꾼
+  aimShot: { name: "조준 사격", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
+  fallBack: { name: "후퇴", type: "skill", cost: 0, target: "self", fx: [{ op: "push", n: 1 }, { op: "shield", stat: "def", k: 0.5 }] },
+  // 약초꾼
+  herbPack: { name: "약초 찜질", type: "skill", cost: 15, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.6 }] },
+  antidote: { name: "해독제", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", key: "longest" }, { op: "draw", n: 1 }] },
+  // 쇠사슬 간수
+  chainHook: { name: "갈고리", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "pull", n: 1 }] },
+  kick: { name: "걷어차기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
+  // 전령
+  dispatch: { name: "급보", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2, apPerSkill: 5 }] },
+  dash: { name: "질주", type: "skill", cost: 5, target: "allyAdj", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
+  throwDagger: { name: "단검 던지기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }],
+    onDiscard: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9, to: "randomFoe" }] },
+  // 순례자
+  pilgrimage: { name: "순례길", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }, { op: "handDebt", n: 1 }] },
+  staffStrike: { name: "지팡이 짚기", type: "attack", cost: 10, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "drawIf", max: 0, n: 2 }] },
+  recitePrayer: { name: "기도문 외기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "drawIf", max: 3, n: 1 }] },
+  // 마도 견습생
+  manaBolt: { name: "마력 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
+  manaWard: { name: "마력 방벽", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.3 }] },
+  // 파수꾼
+  sentinelShout: { name: "외침", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.0 }] },
+  shieldPush: { name: "방패 내밀기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.8 }] },
+  holdFast: { name: "버티기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.4 }, { op: "status", key: "counter", n: 2 }] },
+  // 떠돌이 사제
+  holyWater: { name: "축복의 물", type: "skill", cost: 15, target: "ally", fx: [{ op: "status", key: "regen", n: 3 }] },
+  shortPrayer: { name: "짧은 기도", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.4 }] },
+  endureTogether: { name: "함께 견디기", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "regen", n: 2 }] },
+  // 도둑
+  ambush: { name: "기습 단검", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
+  pickpocket: { name: "소매치기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "stealBuff" }, { op: "draw", n: 1 }] },
+  smokeBomb: { name: "연막", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "smoke", n: 1 }, { op: "draw", n: 1 }] },
+  // 짐꾼
+  dropLoad: { name: "짐 내려놓기", type: "skill", cost: 0, target: "none", fx: [{ op: "discard", n: 1 }, { op: "reserve", n: 15 }, { op: "draw", n: 1 }] },
+  lendShoulder: { name: "어깨 빌려주기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.2 }, { op: "swapOwner" }] },
+  shareMeal: { name: "나눠 먹기", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.0 }, { op: "cure", keys: ["exhaust", "despair", "fracture"] }] },
+  // 횃불지기
+  pourOil: { name: "기름 붓기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "ap", n: 15 }], onDrawn: [{ op: "ap", n: 10 }] },
+  torchSwing: { name: "횃불 휘두르기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "status", key: "burn", n: 1 }] },
+  shareEmber: { name: "불씨 나누기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "draw", n: 1 }] },
+  // 요리사
+  preserveFood: { name: "보존식 만들기", type: "skill", cost: 10, target: "none", once: true, fx: [{ op: "food", n: 2 }] },
+  heartyStew: { name: "푸짐한 스튜", type: "skill", cost: 0, target: "allyAll", once: true, fx: [{ op: "food", n: -2 }, { op: "heal", stat: "mag", k: 0.8 }, { op: "ap", n: 20 }] },
+  kitchenKnife: { name: "식칼", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
+});

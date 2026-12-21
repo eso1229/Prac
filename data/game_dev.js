@@ -162,3 +162,10 @@ DEV_SETUPS.ess2 = {
     { key: "a3", name: "토비", essences: ["necromancer", "ashBride"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 공용 일반 정수 시험 (구현 25번): 13개를 4명에게 나눠 장착
+DEV_SETUPS.common1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["wanderSoldier", "sentinel", "porter"] }, { key: "a2", name: "리아", essences: ["hunter", "jailer", "thief"] },
+    { key: "a3", name: "토비", essences: ["herald", "pilgrim", "torchbearer"] }, { key: "a4", name: "미라", essences: ["herbalist", "apprentice", "wanderPriest", "cook"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+  food: 2,
+};

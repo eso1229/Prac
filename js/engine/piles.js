@@ -7,7 +7,9 @@ const Piles = {
   draw: function (st, n) {
     const before = st.hand.length;
     BattleState.draw(st, n, false);
-    st.hand.slice(before).forEach(function (c) { Piles.trigger(st, c, "onDrawn"); });
+    const got = st.hand.slice(before);
+    got.forEach(function (c) { Piles.trigger(st, c, "onDrawn"); });
+    return got;
   },
   // 카드 한 장을 효과로 버림 더미로: "버림:" 효과가 발동한다
   discardCard: function (st, c) {
@@ -76,6 +78,7 @@ const Piles = {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
     }
+    if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
   },

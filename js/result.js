@@ -5,7 +5,8 @@
 function onBattleEnd(st) {
   const r = Run.afterBattle(st);
   saveRun();
-  const died = r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "";
+  const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
+    (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
   if (r.result === "win") { showMap(); showReward(died); }
   else showRunOver(r.result, died);
 }

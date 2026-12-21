@@ -12,6 +12,11 @@
 //   statusPlus { 키: n }  이 대원이 거는 그 상태의 지속 +n턴
 //   counterShield 2      방어막이 있는 동안 반격 피해 ×2       execute { below, dmgOut }  체력 비율 below 이하 적에게 피해 +%
 //   bone { max, k, breakDraw }  뼈 하수인 최대·공격 계수·부서지면 뽑기   toll { max }  카드를 쓸 때마다 타종 +1
+//   firstAttack 15 / firstMag 15  매 턴 처음 쓰는 공격 카드 / 마법 공격 피해 +%   backRow { from, dmgOut }  그 칸 이상이면 공격 피해 +%
+//   healOut 20  회복 +%   care 0.06  전투 뒤 돌보기 (이기면 살아 있는 대원 전원 회복, 가장 높은 1개만)   camp 0.45  휴식 회복 비율
+//   pushHit 0.5  적을 밀거나 당기면 ATK×k   startDraw 1  전투 시작 뽑기   lowAp { at, ap }  턴 시작 행동력이 at 이하면 +ap
+//   tauntGuard -15  도발 중 받는 피해 %   regenRate 0.07  건 재생의 회복 비율   fullHp 30  체력이 가득한 적에게 +%   killGold 5  처치 골드
+//   sturdyBack 1  파티의 탈진·좌절 지속 -n   lastEmber 15  처음 행동력 0이 되면 +n
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
   // ---- 1막 일반 몬스터 정수 (구현 20번, essences-list-1.md) ----
@@ -59,7 +64,48 @@ const GAME_ESSENCES = {
     trait: { name: "서약", desc: "아군 턴 시작에 서약 1개를 공개한다. 지키면 턴 끝에 비축 20, 이 대원 면사포 +1 (최대 3). 어기면 위반마다 이 대원 체력 5% 잃음",
       vow: { reserve: 20, veil: 1, veilMax: 3, hpLoss: 0.05 } },
     cards: [{ id: "ashKiss", n: 2 }, { id: "bouquetToss", n: 1 }, { id: "veilMend", n: 1 }, { id: "wedding", n: 1 }] },
+  // ---- 공용 정수 일반 13 (구현 25번, essences-list-3.md·-7.md·-8.md). 상점·상자·선술집·보상에서 나온다 ----
+  wanderSoldier: { name: "떠돌이 병사의 정수", grade: "common",
+    trait: { name: "선제공격", desc: "이 대원이 매 턴 처음 쓰는 공격 카드 피해 +15%", firstAttack: 15 },
+    cards: [{ id: "slash", n: 2 }, { id: "raiseShield", n: 1 }] },
+  hunter: { name: "사냥꾼의 정수", grade: "common",
+    trait: { name: "원거리", desc: "이 대원이 3·4열이면 공격 피해 +20%", backRow: { from: 3, dmgOut: 20 } },
+    cards: [{ id: "aimShot", n: 2 }, { id: "fallBack", n: 1 }] },
+  herbalist: { name: "약초꾼의 정수", grade: "common",
+    trait: { name: "약초 지식", desc: "이 대원의 회복 +20%. 전투 뒤 돌보기 6%", healOut: 20, care: 0.06 },
+    cards: [{ id: "herbPack", n: 2 }, { id: "antidote", n: 1 }] },
+  jailer: { name: "쇠사슬 간수의 정수", grade: "common",
+    trait: { name: "쇠사슬", desc: "이 대원이 적을 밀거나 당기면 그 적에게 물리 피해 ATK×0.5", pushHit: 0.5 },
+    cards: [{ id: "chainHook", n: 2 }, { id: "kick", n: 1 }] },
+  herald: { name: "전령의 정수", grade: "common",
+    trait: { name: "빠른 발", desc: "전투 시작 때 카드 1장 더 뽑는다", startDraw: 1 },
+    cards: [{ id: "dispatch", n: 1 }, { id: "dash", n: 1 }, { id: "throwDagger", n: 1 }] },
+  pilgrim: { name: "순례자의 정수", grade: "common",
+    trait: { name: "고행", desc: "아군 턴 시작에 (받기 전) 행동력이 20 이하이면 행동력 +15", lowAp: { at: 20, ap: 15 } },
+    cards: [{ id: "pilgrimage", n: 1 }, { id: "staffStrike", n: 1 }, { id: "recitePrayer", n: 1 }] },
+  apprentice: { name: "마도 견습생의 정수", grade: "common",
+    trait: { name: "마력 집중", desc: "이 대원이 매 턴 처음 쓰는 마법 공격 피해 +15%", firstMag: 15 },
+    cards: [{ id: "manaBolt", n: 2 }, { id: "manaWard", n: 1 }] },
+  sentinel: { name: "파수꾼의 정수", grade: "common",
+    trait: { name: "버팀목", desc: "이 대원이 도발 중이면 받는 피해 -15% (도발 -20%와 합쳐 -35%)", tauntGuard: -15 },
+    cards: [{ id: "sentinelShout", n: 1 }, { id: "shieldPush", n: 1 }, { id: "holdFast", n: 1 }] },
+  wanderPriest: { name: "떠돌이 사제의 정수", grade: "common",
+    trait: { name: "깊은 재생", desc: "이 대원이 건 재생은 매 턴 최대 체력의 7%. 전투 뒤 돌보기 6%", regenRate: 0.07, care: 0.06 },
+    cards: [{ id: "holyWater", n: 1 }, { id: "shortPrayer", n: 1 }, { id: "endureTogether", n: 1 }] },
+  thief: { name: "도둑의 정수", grade: "common",
+    trait: { name: "첫 일격", desc: "체력이 가득한 적에게 주는 이 대원 피해 +30%. 이 대원이 적을 처치하면 그 전투 골드 +5", fullHp: 30, killGold: 5 },
+    cards: [{ id: "ambush", n: 1 }, { id: "pickpocket", n: 1 }, { id: "smokeBomb", n: 1 }] },
+  porter: { name: "짐꾼의 정수", grade: "common",
+    trait: { name: "든든한 등", desc: "이 대원이 살아 있으면 파티가 받는 탈진·좌절의 지속 -1 (0이면 걸리지 않는다)", sturdyBack: 1 },
+    cards: [{ id: "dropLoad", n: 1 }, { id: "lendShoulder", n: 1 }, { id: "shareMeal", n: 1 }] },
+  torchbearer: { name: "횃불지기의 정수", grade: "common",
+    trait: { name: "마지막 불씨", desc: "전투마다 처음으로 행동력이 0이 되면 행동력 +15 (전투당 1번)", lastEmber: 15 },
+    cards: [{ id: "pourOil", n: 1 }, { id: "torchSwing", n: 1 }, { id: "shareEmber", n: 1 }] },
+  cook: { name: "요리사의 정수", grade: "common",
+    trait: { name: "든든한 한 끼", desc: "이 대원이 살아 있으면 야영지(휴식) 회복 30% → 45%", camp: 0.45 },
+    cards: [{ id: "preserveFood", n: 1 }, { id: "heartyStew", n: 1 }, { id: "kitchenKnife", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
-  act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"] };
+  act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
+  common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"] };

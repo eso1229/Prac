@@ -11,6 +11,8 @@ const Status = {
     const d = Status.data(key);
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
+    if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
+    if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;
     let next;
@@ -84,6 +86,7 @@ const Status = {
     delete u.status[key];
     if (key === "burn") delete u.burnExtra;
     if (u.fresh) delete u.fresh[key];
+    if (key === "regen") delete u.regenRate;
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
   },
 
@@ -110,7 +113,7 @@ const Status = {
         const d = GAME_STATUS[k];
         if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot) + (k === "burn" ? u.burnExtra || 0 : 0), k, true); // 화상: 불붙은 화살촉 추가 피해
         else if (k === "poison") Combat.damage(st, null, u, u.status.poison, k, true);
-        else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * d.regen));
+        else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * (u.regenRate || d.regen))); // 깊은 재생 7%
       });
     });
   },
@@ -122,7 +125,7 @@ const Status = {
         if (!d || d.stack === "amount" || d.noDecay || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
-        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "stun") Boss.onStunEnd(st, u); }
+        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "regen") delete u.regenRate; if (k === "stun") Boss.onStunEnd(st, u); }
       });
       u.fresh = {};
     });
@@ -135,6 +138,12 @@ const Status = {
     Combat.damage(st, t, src, n, "phys");
   },
   canAct: function (u) { return !Status.has(u, "stun"); },
+  // 아군 턴 시작: 그 턴까지만 가는 상태(연막)를 지운다
+  clearTurnStart: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) {
+      Object.keys(u.status).forEach(function (k) { if (GAME_STATUS[k] && GAME_STATUS[k].clearAtTurn) Status.remove(st, u, k); });
+    });
+  },
 
   // ---- 뼈 하수인 (강령의 정수, status.md) ----
   // 단일 대상 공격을 받을 때: 하수인 1개가 MAG×1.5까지 막고 부서진다. 남은 피해를 돌려준다

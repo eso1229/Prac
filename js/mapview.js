@@ -50,7 +50,7 @@ function startNode(id) {
 
 function showRest(healed) {
   const box = document.getElementById("result"), T = TEXT.run;
-  box.innerHTML = '<div class="popup"><h3>' + T.restTitle + '</h3><div class="ptrait">' + T.restText(Math.round(MAP_CONFIG.restHeal * 100), healed) + "</div>" +
+  box.innerHTML = '<div class="popup"><h3>' + T.restTitle + '</h3><div class="ptrait">' + T.restText(Math.round(Run.restRate() * 100), healed) + "</div>" +
     '<button class="punequip" id="rest-camp">' + T.toParty + '</button><button class="rchoice rest-go" id="rest-go">' + T.toMap + "</button></div>";
   box.hidden = false;
   document.getElementById("rest-camp").onclick = function () { box.hidden = true; openParty(); };
