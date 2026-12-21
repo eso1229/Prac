@@ -1,0 +1,70 @@
+// 전투 상태 만들기와 기본 조작 (덱·손패·유닛 찾기). 화면을 모른다.
+// 유닛: { uid, side: 'ally'|'enemy', key, name, pos(1~4), hp, maxHp, atk, def, mag, shield, status: {} }
+// 카드: { uid, id, owner }  (id = 카드 데이터 키, owner = 소유 대원의 uid)
+const BattleState = {
+  // 새 전투 상태. opt = { seed, allies: [유닛 재료], enemies: [유닛 재료], deck: [카드 재료] }
+  // 유닛 재료: { key, name, hp, maxHp, atk, def, mag }   카드 재료: { id, owner(대원 key) }
+  create: function (opt) {
+    const st = {
+      rng: Rng.make(opt.seed), events: [], eventSeq: 0, nextUid: 1,
+      turn: 0, phase: 'start',
+      ap: GAME_RULES.apStart, apMax: GAME_RULES.apMax,
+      deck: [], hand: [], discard: [], exile: [],
+      allies: [], enemies: [],
+    };
+    (opt.allies || []).forEach(function (u, i) { st.allies.push(BattleState.makeUnit(st, 'ally', u, i + 1)); });
+    (opt.enemies || []).forEach(function (u, i) { st.enemies.push(BattleState.makeUnit(st, 'enemy', u, i + 1)); });
+    (opt.deck || []).forEach(function (c) {
+      const owner = st.allies.find(function (a) { return a.key === c.owner; });
+      st.deck.push({ uid: st.nextUid++, id: c.id, owner: owner ? owner.uid : null });
+    });
+    return st;
+  },
+  makeUnit: function (st, side, u, pos) {
+    const maxHp = u.maxHp || u.hp || GAME_RULES.baseHp;
+    return {
+      uid: st.nextUid++, side: side, key: u.key, name: u.name || u.key, pos: pos,
+      hp: u.hp === undefined ? maxHp : u.hp, maxHp: maxHp,
+      atk: u.atk === undefined ? GAME_RULES.baseAtk : u.atk,
+      def: u.def === undefined ? GAME_RULES.baseDef : u.def,
+      mag: u.mag === undefined ? GAME_RULES.baseMag : u.mag,
+      shield: 0, status: {},
+    };
+  },
+  // 살아 있는 유닛 (칸 순서)
+  living: function (st, side) {
+    return st[side === 'ally' ? 'allies' : 'enemies']
+      .filter(function (u) { return u.hp > 0; })
+      .sort(function (a, b) { return a.pos - b.pos; });
+  },
+  unitAt: function (st, side, pos) {
+    return BattleState.living(st, side).find(function (u) { return u.pos === pos; }) || null;
+  },
+  unitById: function (st, uid) {
+    return st.allies.concat(st.enemies).find(function (u) { return u.uid === uid; }) || null;
+  },
+  // 전투 시작: 덱을 섞는다
+  start: function (st) {
+    Rng.shuffle(st.rng, st.deck);
+    st.phase = 'player';
+    Events.emit(st, 'battle_start', {});
+  },
+  // n장 뽑기. 덱이 비면 버림 더미를 섞어 덱으로. 손패는 최대 handMax장. start = 턴 시작 뽑기
+  draw: function (st, n, start) {
+    let got = 0;
+    for (let i = 0; i < n; i++) {
+      if (st.hand.length >= GAME_RULES.handMax) break;
+      if (!st.deck.length) {
+        if (!st.discard.length) break;
+        st.deck = Rng.shuffle(st.rng, st.discard);
+        st.discard = [];
+        Events.emit(st, 'shuffle', { count: st.deck.length });
+      }
+      const c = st.deck.pop();
+      st.hand.push(c);
+      got++;
+      Events.emit(st, 'draw', { card: c.uid, start: !!start });
+    }
+    return got;
+  },
+};
