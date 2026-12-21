@@ -4,7 +4,7 @@ const GAME_RULES = {
   // 대원 기본 스탯
   baseHp: 100, baseAtk: 10, baseDef: 10, baseMag: 10,
   // 행동력
-  apMax: 100, apStart: 30, apGain: 40,
+  apMax: 100, apStart: 0, apGain: 40, // 전투 시작 0 → 첫 턴 40 (턴 시작마다 +40)
   // 손패
   handSize: 5, handMax: 10,
   // 파티·정수

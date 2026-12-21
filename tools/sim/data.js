@@ -5,7 +5,7 @@
 const R = {
   // 기본 규칙
   hp: 100, atk: 10, def: 10, mag: 10,
-  apStart: 30, apGain: 40, tauntDR: 20, healVal: 1.2, apMax: 100, hand: 5, handMax: 10,
+  apStart: 0, apGain: 40, tauntDR: 20, healVal: 1.2, apMax: 100, hand: 5, handMax: 10,
   baseAtk: 4, baseDef: 4, basePer: 2, slots: 4, essInvMax: 20, monLv: 2.5, pitPull: 10, // 기본 카드: 정수 1개당 공격·방어 2장씩 빠짐, 직접 이동 없음(묘혈꾼 전투 전용 끌어내기만)
   bias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
   // 경제
@@ -17,7 +17,7 @@ const R = {
   removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
   kindMul: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 } }, // 개편 5단계: 일반·엘리트만 더 어렵게 (보스 전투는 그대로)
-  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.54, 2: 1.86 }, // 막별 적 보정 (체력, 공격·마법)
+  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.3, 2: 1.65 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
   need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
   candN: [[2, 35], [3, 45], [4, 20]],
