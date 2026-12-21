@@ -14,6 +14,11 @@ const DEV_ENEMIES = {
     { id: "smash", name: "분쇄", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
   ] },
 };
+DEV_ENEMIES.hexer = { name: "저주 인형", hp: 45, atk: 6, mag: 10, acts: [
+  { id: "hex", name: "저주", w: 35, target: "ally", kind: "debuff", fx: [{ op: "status", key: "weak", n: 2 }] },
+  { id: "fume", name: "독 연기", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.3 }] },
+  { id: "mend", name: "실 꿰매기", w: 30, target: "self", kind: "buff", fx: [{ op: "status", key: "regen", n: 2 }] },
+] };
 Object.assign(GAME_ENEMIES, DEV_ENEMIES);
 
 // 개발용 시험 전투 (개발자 메뉴에서만 연다)
@@ -62,6 +67,16 @@ const DEV_CARDS = {
   devHold: { name: "버티는 자세", type: "defense", cost: 10, target: "ally", retain: true, fx: [{ op: "shield", stat: "def", k: 1.5 }] },
   devReserve: { name: "숨 아끼기", type: "skill", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 0.5 }, { op: "reserve", n: 20 }] },
   devOil: { name: "기름 붓기", type: "attack", cost: 10, target: "enemy12", onDrawn: [{ op: "ap", n: 10 }], fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }] },
+  // 상태 시험 (13번)
+  devWeak: { name: "힘 빼기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.5 }, { op: "status", key: "weak", n: 2 }] },
+  devBurn: { name: "불붙이기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "burn", n: 3 }] },
+  devPoison: { name: "독 뿌리기", type: "skill", cost: 15, target: "enemyAll", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.5 }] },
+  devStun: { name: "머리 치기", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.5 }, { op: "status", key: "stun", n: 1 }] },
+  devRage: { name: "분노", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "rage", n: 2 }] },
+  devRegen: { name: "약초", type: "skill", cost: 10, target: "ally", fx: [{ op: "status", key: "regen", n: 3 }] },
+  devTaunt: { name: "도발", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 0.5 }, { op: "status", key: "taunt", n: 2 }] },
+  devCounter: { name: "가시 갑옷", type: "defense", cost: 10, target: "self", fx: [{ op: "status", key: "counter", n: 2 }] },
+  devWard: { name: "가호", type: "skill", cost: 10, target: "ally", fx: [{ op: "status", key: "ward", n: 2 }] },
   devJunk: { name: "고철", type: "attack", cost: 5, target: "enemy12", onDiscard: [{ op: "draw", n: 1 }], fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6 }] },
 };
 Object.assign(GAME_CARDS, DEV_CARDS);
@@ -85,6 +100,12 @@ DEV_SETUPS.piles = {
   enemies: [{ key: "dummy" }, { key: "straw" }, { key: "straw" }],
   deck: ["devDraw", "devSift", "devToss", "devSeek", "devOnce", "devSpark", "devHold", "devReserve", "devOil", "devOil", "devJunk", "devJunk",
     "basicAttack", "basicAttack", "basicDefense", "devDraw", "devSift", "basicAttack"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
+};
+DEV_SETUPS.status = {
+  allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
+  enemies: [{ key: "dummy" }, { key: "hexer" }, { key: "straw" }],
+  deck: ["devWeak", "devBurn", "devPoison", "devStun", "devRage", "devRegen", "devTaunt", "devCounter", "devWard", "devWeak", "devStun", "devTaunt",
+    "basicAttack", "basicAttack", "basicDefense"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
 };
 DEV_SETUPS.targets = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],

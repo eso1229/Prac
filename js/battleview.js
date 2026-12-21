@@ -51,6 +51,8 @@ const BattleView = {
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
       else if (e.type === "heal" && e.amount) BattleView.logs.push(T.logHeal(u.name, e.amount));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
+      else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
+      else if (e.type === "stunned") BattleView.logs.push(T.logStunned(u.name));
       else if (e.type === "trigger") BattleView.logs.push(T.logTrigger(GAME_CARDS[e.id].name, e.kind));
       else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
       else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
@@ -117,12 +119,30 @@ const BattleView = {
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
       '<div class="b2-hp">' + u.hp + "/" + u.maxHp + "</div>" +
-      '<div class="b2-status"></div>' +
+      '<div class="b2-status">' + BattleView.statusHtml(u) + "</div>" +
       "</div>";
+  },
+
+  // 상태 아이콘 줄 (U3): 한 글자 + 남은 턴(중독은 X, 스택형은 스택). 칸이 좁아 3개까지, 넘치면 2개 + "+N" (전부는 칸을 눌러서)
+  statusHtml: function (u) {
+    const l = Status.list(u), show = l.length > 3 ? 2 : 3;
+    return l.slice(0, show).map(function (s) {
+      return '<span class="b2-st ' + s.data.type + '">' + s.data.mark + "<small>" + s.value + "</small></span>";
+    }).join("") + (l.length > show ? '<span class="b2-st more">+' + (l.length - show) + "</span>" : "");
+  },
+
+  // 유닛 상세 (U51·U52·U53 일부): 스탯과 걸린 상태의 설명·남은 턴
+  showUnit: function (uid) {
+    const u = BattleState.unitById(BattleView.st, uid), T = TEXT.battle;
+    const lines = [TEXT.party.stats(u)].concat(Status.list(u).map(function (s) {
+      return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
+    }));
+    BattleView.popup(u.name, lines);
   },
 
   // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!"
   intentHtml: function (u) {
+    if (Status.has(u, "stun")) return '<span class="b2-int k-stun">' + TEXT.battle.stunned + "</span>";
     const a = u.intent ? Combat.act(u, u.intent.act) : null;
     if (!a) return "";
     const kind = Combat.actKind(a);
@@ -277,7 +297,8 @@ const BattleView = {
   // 대상 탭: 고른 순서대로 모으고, 다 고르면 쓴다. 고른 대상을 다시 누르면 빠진다
   tapUnit: function (uid) {
     const st = BattleView.st;
-    if (BattleView.sel === null || BattleFx.busy) return; // 유닛 상세 보기는 뒤 단계 (U51·U52)
+    if (BattleFx.busy) return;
+    if (BattleView.sel === null) { BattleView.showUnit(uid); return; } // 카드를 고르지 않았으면 유닛 상세
     const c = Combat.card(st, BattleView.sel);
     if (!Combat.needsTarget(st, c)) { BattleView.tapCard(c.uid); return; } // 고르지 않는 카드는 아무 칸이나 눌러도 쓴다
     const i = BattleView.picks.indexOf(uid);

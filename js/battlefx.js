@@ -67,6 +67,10 @@ const BattleFx = {
       case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
+      case "status": return (e.tick || !(e.value > (e.from || 0))) ? null : F.float(e.unit, GAME_STATUS[e.key].name + " " + e.value, GAME_STATUS[e.key].type);
+      case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");
+      case "counter": F.float(e.unit, GAME_STATUS.counter.name, "buff"); return null;
+      case "stunned": return F.bubbleAt(e.unit, TEXT.battle.stunned);
       case "make_temp": after.temps.push(e.card); return null;
       case "discard": return F.flyToPile(e.card, "discard");
       case "to_exile": return e.temp ? F.fadeCard(e.card) : null;
@@ -109,7 +113,7 @@ const BattleFx = {
     const F = BattleFx, el = F.slot(e.unit);
     if (!el || !u) return null;
     F.setHp(el, e.left, u.maxHp, e.shield);
-    if (e.hp) F.float(e.unit, "-" + e.hp, e.kind === "mag" ? "mag" : "phys", e.hp >= u.maxHp * 0.2);
+    if (e.hp) F.float(e.unit, "-" + e.hp, e.kind === "mag" || e.kind === "burn" || e.kind === "poison" ? e.kind : "phys", e.hp >= u.maxHp * 0.2);
     if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block", false, e.hp ? 14 : 0);
     if (e.hp) {
       F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
@@ -226,6 +230,20 @@ const BattleFx = {
     const r = F.rect(el), bub = document.createElement("div");
     bub.className = "b2-bubble";
     bub.textContent = e.name;
+    bub.style.left = r.cx + "px";
+    bub.style.top = (r.y + r.h + 2) + "px";
+    F.root().appendChild(bub);
+    setTimeout(function () { bub.remove(); }, F.ms(600));
+    return F.wait(F.T.act);
+  },
+
+  // 칸 아래 말풍선 (기절 등)
+  bubbleAt: function (uid, text) {
+    const F = BattleFx, el = F.slot(uid);
+    if (!el) return null;
+    const r = F.rect(el), bub = document.createElement("div");
+    bub.className = "b2-bubble";
+    bub.textContent = text;
     bub.style.left = r.cx + "px";
     bub.style.top = (r.y + r.h + 2) + "px";
     F.root().appendChild(bub);
