@@ -86,6 +86,12 @@ const BattleView = {
   color: function (unit) { return ALLY_COLORS[BattleView.st.allies.indexOf(unit)] || "#888"; },
 
   // ---- 그리기 ----
+  // 위쪽 바의 식량·골드 (런이면 런의 골드 + 이 전투에서 얻은 골드). 방에 들어가며 먹은 식량은 첫 그림에서만 떠오른다
+  res: function () {
+    const st = BattleView.st, g = (typeof run !== "undefined" && run ? run.gold || 0 : 0) + (st.gold || 0), loss = BattleView.setup.foodLoss;
+    BattleView.setup.foodLoss = 0;
+    return resBar(st.food || 0, g, loss);
+  },
   render: function () {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
     const selCard = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
@@ -107,7 +113,7 @@ const BattleView = {
     const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
-      '<div class="b2-top"><span>' + (BattleView.setup.title || TEXT.party.testBattle) + '</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
+      '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.vowHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +

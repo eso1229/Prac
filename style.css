@@ -58,3 +58,15 @@ body {
 .rchoice.sel { border-color: #d9b45a; background: #3a2e20; }
 .rchoice:disabled { opacity: 0.45; }
 .rkind { font-style: normal; font-size: 11px; color: #a89a80; margin-left: 4px; }
+/* 식량·골드 바 (구현 27번, U60): 지도·전투 위쪽 */
+.resbar { display: flex; justify-content: center; gap: 14px; font-size: 12px; color: #a89a80; position: sticky; top: 0; z-index: 2; }
+.resbar b { color: #e8dcc8; }
+.rb-food, .rb-gold { position: relative; }
+.rb-gold b { color: #d9b45a; }
+.rb-food.empty b { color: #d0463a; animation: rbblink 1s steps(2) infinite; }
+.rb-loss { display: inline-block; margin-left: 3px; color: #d0463a; font-weight: bold; animation: rbloss 1.4s ease-out forwards; }
+@keyframes rbloss { from { transform: translateY(4px); opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
+@keyframes rbblink { 50% { opacity: 0.35; } }
+.b2-top .resbar { font-size: 11px; gap: 8px; position: static; }
+.b2-ttl { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptrait.hunger { color: #d0463a; }
