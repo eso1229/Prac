@@ -20,14 +20,14 @@ const INTENT_ICONS = {
 };
 
 const BattleView = {
-  st: null, setup: null, sel: null, picks: [], chosen: [], logs: [], carry: 0,
+  st: null, setup: null, sel: null, picks: [], chosen: [], logs: [], carry: 0, pulling: false, // pulling = 끌어내기 대상 고르는 중
 
   // 전투 열기. setup = { allies, enemies, deck?, title? } (title이 없으면 "시험 전투")
   // onClose(st): 결과 화면의 [닫기]에서 부른다 (파티 전투). 주면 [다시]는 없다
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.logs = [];
@@ -54,6 +54,9 @@ const BattleView = {
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
+      else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
+      else if (e.type === "miss") BattleView.logs.push(u.name + " " + TEXT.boss.miss);
+      else if (e.type === "pull_out") BattleView.logs.push(TEXT.boss.pullOut(e.cost) + " · " + u.name + " ↔ " + BattleState.unitById(st, e.other).name);
       else if (e.type === "bell_stop") BattleView.logs.push(u.name + " " + (e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop));
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
@@ -76,7 +79,7 @@ const BattleView = {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
     const selCard = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
     const choose = selCard && Combat.needsTarget(st, selCard);
-    const targets = choose ? Combat.targets(st, selCard, BattleView.picks) : [];
+    const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : [];
     // 미리보기: 고르는 카드는 후보마다 따로(차례대로 고르는 카드는 앞에서 고른 대상과 함께), 고르지 않는 카드는 맞힐 대상 전체
     let prev = {};
     const chain = selCard && Combat.spec(st, selCard).type === "allyThenEnemy" ? BattleView.picks : [];
@@ -87,8 +90,10 @@ const BattleView = {
     BattleState.living(st, "enemy").forEach(function (u) {
       [u.intent, u.intent2].forEach(function (it) { if (it && it.target) aimed[it.target] = (aimed[it.target] || 0) + 1; });
     });
-    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed };
-    const logText = selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
+    const g = Boss.grave(st), gi = g && g.boss.intent;
+    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed,
+      grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
+    const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
       '<div class="b2-top"><span>' + (BattleView.setup.title || TEXT.party.testBattle) + '</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
@@ -112,18 +117,20 @@ const BattleView = {
 
   slotHtml: function (side, pos, view) {
     const st = BattleView.st, u = BattleState.unitAt(st, side, pos);
-    if (!u) return '<div class="b2-slot empty" data-pos="' + pos + '"></div>';
+    const grave = side === "ally" && view.grave === pos ? '<span class="b2-gravemark' + (view.bury ? " bury" : "") + '">' + (view.bury ? TEXT.boss.bury : TEXT.boss.grave) + "</span>" : "";
+    if (!u) return '<div class="b2-slot empty' + (grave ? " grave" : "") + '" data-pos="' + pos + '">' + grave + "</div>";
     if (u.pos !== pos) return ""; // 큰 보스의 두 번째 칸 (앞 칸에서 2칸 넓이로 그렸다)
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
-      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "");
+      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
-      (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") +
+      (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + grave +
+      (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
       '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS[side] + "</svg>" +
       '<div class="b2-name">' + u.name + "</div>" +
@@ -163,7 +170,7 @@ const BattleView = {
   gaugeHtml: function (u) {
     const g = Boss.gauges(u);
     return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
-      return '<span class="g-' + x.key + (x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + "/" + x.max + "</span>";
+      return '<span class="g-' + x.key + (x.max && x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</span>";
     }).join(" · ") + "</div>" : "";
   },
   // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!". 다중 행동은 둘 다
@@ -323,6 +330,8 @@ const BattleView = {
       BattleView.chosen = [];
       BattleView.refresh();
     };
+    const pull = el.querySelector(".b2-pull");
+    if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
     el.querySelectorAll(".b2-slot[data-uid]").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapUnit(+b.dataset.uid); };
     });
@@ -341,10 +350,22 @@ const BattleView = {
     const again = el.querySelector(".b2-again"), close = el.querySelector(".b2-close");
     if (again) again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
     if (close) close.onclick = function () { if (BattleView.onClose) BattleView.onClose(st); else showTitle(); };
-    el.onclick = function () { if (BattleView.sel !== null && !BattleFx.busy) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
+    el.onclick = function () { if ((BattleView.sel !== null || BattleView.pulling) && !BattleFx.busy) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
   },
 
-  cancel: function () { BattleView.sel = null; BattleView.picks = []; },
+  cancel: function () { BattleView.sel = null; BattleView.picks = []; BattleView.pulling = false; },
+  // 끌어내기 (왕의 묘혈꾼): 옆 칸 대원이 하나면 바로, 둘이면 고른다
+  tapPull: function () {
+    const st = BattleView.st;
+    if (BattleFx.busy) return;
+    const why = Boss.pullBlock(st);
+    if (why) { BattleView.toast(why); return; }
+    const opts = Boss.pullOptions(st);
+    BattleView.cancel();
+    if (opts.length === 1) { Boss.pullOut(st, opts[0]); BattleView.refresh(); return; }
+    BattleView.pulling = true;
+    BattleView.render();
+  },
 
   tapCard: function (uid) {
     if (BattleFx.busy) return;
@@ -362,6 +383,12 @@ const BattleView = {
   tapUnit: function (uid) {
     const st = BattleView.st;
     if (BattleFx.busy) return;
+    if (BattleView.pulling) { // 끌어내기 대상
+      const ok = Boss.pullOut(st, uid);
+      BattleView.cancel();
+      if (ok) BattleView.refresh(); else BattleView.render();
+      return;
+    }
     if (BattleView.sel === null) { BattleView.showUnit(uid); return; } // 카드를 고르지 않았으면 유닛 상세
     const c = Combat.card(st, BattleView.sel);
     if (!Combat.needsTarget(st, c)) { BattleView.tapCard(c.uid); return; } // 고르지 않는 카드는 아무 칸이나 눌러도 쓴다

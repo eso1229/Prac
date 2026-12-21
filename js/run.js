@@ -105,7 +105,8 @@ const Run = {
     else if (type === "elite") keys = Run.pickElite(n);
     else keys = Run.bossLineup(n.act);
     return {
-      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[keys[0]].name : ""),
+      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
+      scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party),
       enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
@@ -117,15 +118,19 @@ const Run = {
   },
   // 보스 전투의 적: 보스 + 함께 나오는 적 (조합표를 쓰지 않는다)
   bossLineup: function (act) {
-    const k = Run.bossKey(act);
-    return [k].concat(GAME_ENEMIES[k].companions || []);
+    const k = Run.bossKey(act), d = GAME_ENEMIES[k];
+    return d.lineup ? d.lineup.slice() : [k].concat(d.companions || []); // lineup = 보스 자리를 포함한 시작 배치
   },
   // 막 보정 × 종류 보정 (data/encounters.js). 체력 버림, 공격·마법 반올림. 소환체는 그대로
   scaled: function (key, act, type) {
-    const d = GAME_ENEMIES[key], S = ENEMY_SCALE;
+    const d = GAME_ENEMIES[key], m = Run.scale(act, type);
     if (d.summon) return { key: key };
-    const a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
-    return { key: key, hp: Math.floor(d.hp * a.hp * k.hp), atk: Math.round((d.atk || 0) * a.atk * k.atk), mag: Math.round((d.mag || 0) * a.atk * k.atk) };
+    return { key: key, hp: Math.floor(d.hp * m.hp), atk: Math.round((d.atk || 0) * m.atk), mag: Math.round((d.mag || 0) * m.atk) };
+  },
+  // 막 보정 × 종류 보정 배율 { hp, atk } (전투 중에 바뀌어 나오는 적도 이 배율을 쓴다: Combat.begin의 scale)
+  scale: function (act, type) {
+    const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
+    return { hp: a.hp * k.hp, atk: a.atk * k.atk };
   },
   // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 60 이상(28번 전까지는 3층 이상)이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
   pickElite: function (n) {

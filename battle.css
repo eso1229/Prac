@@ -145,3 +145,11 @@
 .b2-gauge .full { color: #ff6a5a; font-weight: bold; }
 .b2-banner.boss { color: #ffd9a0; border-color: var(--blood); white-space: normal; width: 92%; text-align: center; padding: 10px 12px; font-size: 20px; }
 .b2-banner.boss small { display: block; margin-top: 6px; font-size: 12px; font-weight: normal; letter-spacing: 0; color: var(--text); }
+/* 왕의 묘혈꾼 (22번): 묘혈 칸 표시, 끌어내기 버튼 */
+.b2-slot.grave { border-color: #8a6a3a; background-image: linear-gradient(0deg, rgba(90,60,30,0.55), transparent 55%); }
+.b2-slot.empty.grave { border-style: dashed; min-height: 104px; }
+.b2-gravemark { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 3; font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 3px;
+  color: #f0dcb8; background: #5a3e1e; border: 1px solid #8a6a3a; white-space: nowrap; }
+.b2-gravemark.bury { color: #fff; background: #a3271c; border-color: #ff6a5a; font-weight: bold; }
+.b2-pull { position: absolute; left: 3px; right: 3px; top: -11px; z-index: 4; height: 20px; font-size: 11px; border-radius: 4px; border: 1px solid #8a6a3a; background: #2e2316; color: #f0dcb8; }
+.b2-pull.off { opacity: 0.45; }

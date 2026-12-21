@@ -8,9 +8,10 @@
 //   physIn -50       받는 물리 피해 % (비물질)
 //   undying { k }    처음으로 체력이 0이 되면 체력 1로 버티고 방어막 DEF×k (전투당 1번, 불굴)
 //   executioner { below, dmgOut }  체력 비율이 below 이하인 상대에게 주는 피해 +dmgOut% (처형자)
+//   opensInto { key, turns }  놓인 뒤 turns번째 적 턴 시작에 key 몬스터(최대 체력, 막 보정)로 바뀐다 (빈 관)
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
-// 행동의 조건: need { notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
+// 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
 const Mon = {
   data: function (u) { return (u && u.side === "enemy" && GAME_ENEMIES[u.key]) || {}; },
   passive: function (u) { return Mon.data(u).passive || {}; },
@@ -24,6 +25,7 @@ const Mon = {
     const n = a.need;
     if (!n) return true;
     if (n.notSelf && Status.has(u, n.notSelf)) return false;
+    if (n.noGimmick && Boss.get(u, n.noGimmick)) return false;
     if (n.dead && !Mon.deadOf(st, u.side).length) return false;
     if (n.dead && BattleState.slots(st, u.side) >= 4) return false;
     if (n.slot && (BattleState.slots(st, u.side) >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
@@ -83,9 +85,55 @@ const Mon = {
     u.summon = true;
     u.summoner = owner.uid;
     st[owner.side === "ally" ? "allies" : "enemies"].push(u);
+    Mon.prepare(u);
     Events.emit(st, "summon", { unit: u.uid, by: owner.uid, key: key, pos: u.pos });
     Mon.refresh(st);
     return u;
+  },
+  // 끼워 넣기 소환: at 칸(숫자, 'behind' = 부른 유닛 바로 뒤)에 넣고 그 칸부터 뒤 유닛은 1칸씩 뒤로 (관 놓기). 칸이 가득 차면 안 된다
+  insert: function (st, owner, key, at) {
+    if (BattleState.slots(st, owner.side) >= 4) return null;
+    const pos = at === "behind" ? owner.pos + (owner.size || 1) : at;
+    BattleState.living(st, owner.side).filter(function (x) { return x.pos >= pos; }).reverse()
+      .forEach(function (x) { Pos.setPos(st, x, x.pos + 1, "insert"); });
+    const d = GAME_ENEMIES[key];
+    const u = BattleState.makeUnit(st, owner.side, Object.assign({ atk: 0, def: 0, mag: 0 }, d, { key: key }), pos);
+    u.summon = true;
+    u.summoner = owner.uid;
+    st[owner.side === "ally" ? "allies" : "enemies"].push(u);
+    Mon.prepare(u);
+    Events.emit(st, "summon", { unit: u.uid, by: owner.uid, key: key, pos: pos });
+    Mon.refresh(st);
+    return u;
+  },
+  // 새 유닛 준비: 소환체 표시, 열리는 관이면 남은 턴을 적는다
+  prepare: function (u) {
+    if (Mon.data(u).summon) u.summon = true; // 처음부터 놓인 소환체 (빈 관)
+    const o = Mon.passive(u).opensInto;
+    if (o) u.openIn = o.turns;
+  },
+  // 적 턴 시작: 관의 남은 턴 -1, 0이면 열린다
+  enemyTurnStart: function (st) {
+    BattleState.living(st, "enemy").forEach(function (u) {
+      if (!u.openIn) return;
+      u.openIn--;
+      if (u.openIn <= 0) Mon.open(st, u);
+    });
+  },
+  // 관이 열린다: 그 자리에서 다른 몬스터로 바뀐다 (최대 체력, 전투의 막 보정 st.scale). 상태·방어막은 없이
+  open: function (st, u) {
+    const o = Mon.passive(u).opensInto;
+    if (!o || u.hp <= 0) return;
+    const d = GAME_ENEMIES[o.key], sc = st.scale || { hp: 1, atk: 1 };
+    u.key = o.key; u.name = d.name; u.summon = false; u.openIn = 0;
+    u.maxHp = u.hp = Math.floor(d.hp * sc.hp);
+    u.atk = Math.round((d.atk || 0) * sc.atk); u.mag = Math.round((d.mag || 0) * sc.atk); u.def = d.def || 0;
+    u.shield = 0; u.status = {}; u.fresh = {}; u.intent = null; u.nextAct = null; u.hist = [];
+    Events.emit(st, "transform", { unit: u.uid, key: o.key });
+  },
+  // 관이 모두 즉시 열린다 (묘혈꾼 2페이즈)
+  openAll: function (st, owner) {
+    BattleState.living(st, owner.side).forEach(function (u) { if (u.openIn) Mon.open(st, u); });
   },
   // 소환체 1마리를 터뜨린다 (가장 나중에 부른 것). 쓰러질 때 효과는 없다
   explode: function (st, owner) {

@@ -57,6 +57,10 @@ const SCREENS = [
   ['battle2-boss2', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
     ' var s = BattleView.st, b = s.enemies[0]; Combat.damage(s, s.allies[0], b, 130, "phys", true); b.gimmick.toll = 3; b.intent = { act: "knell", target: null }; Events.take(s); BattleView.render()'],
   ['battle2-bossunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
+  ['battle2-digger', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
+    ' var s = BattleView.st, d = s.enemies[2]; d.gimmick = { grave: 2 }; d.intent = { act: "bury", target: null }; s.enemies[0].openIn = 1; Events.take(s); BattleView.render()'],
+  ['battle2-digger2', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
+    ' var s = BattleView.st, d = s.enemies[2]; Combat.damage(s, s.allies[0], d, 130, "phys", true); s.phase = "enemy"; Status.apply(s, s.allies[1], "buried", 1); s.phase = "player"; d.gimmick = { grave: 3 }; Events.take(s); BattleView.render()'],
   ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -244,8 +248,19 @@ async function bossCheck(page, w, h) {
   if (await page.$$eval('.b2-row.enemy .b2-slot.big', l => l.length) !== 1) bad.push('큰 보스 칸(2칸 넓이)이 없다');
   if (!(await page.textContent('.b2-gauge')).includes('타종 0/4')) bad.push('타종 수치가 안 보인다');
   await page.evaluate('startNewRun(5); var b = run.map.acts[0].boss; Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd)');
-  if (!(await page.textContent('.b2-top')).includes('장송의 종')) bad.push('보스방 전투 제목에 보스 이름이 없다');
-  console.log(`  ${bad.length ? '실패' : '통과'}  보스 등장·큰 보스·기믹 표시 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  const bossName = await page.evaluate('GAME_ENEMIES[Run.bossKey(1)].name');
+  if (!(await page.textContent('.b2-top')).includes(bossName)) bad.push('보스방 전투 제목에 보스 이름이 없다');
+  // 끌어내기: 묘혈 칸(2열) 대원의 버튼 → 옆 칸 2명이 후보 → 하나를 누르면 자리가 바뀌고 행동력 -10
+  await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return { key: k }; }) }, 3); var s = BattleView.st; s.enemies[2].gimmick = { grave: 2 }; Events.take(s); BattleView.render()');
+  await page.click('.b2-pull');
+  if (await page.$$eval('.b2-row.ally .b2-slot.can', l => l.length) !== 2) bad.push('끌어내기: 옆 칸 대원 2명이 후보여야 한다');
+  await page.click('.b2-row.ally .b2-slot[data-pos="3"]');
+  await page.waitForTimeout(100);
+  const pr = await page.evaluate(() => { const s = BattleView.st; return [s.allies[1].pos, s.allies[2].pos, s.ap]; });
+  if (JSON.stringify(pr) !== '[3,2,30]') bad.push('끌어내기 결과가 틀렸다: ' + JSON.stringify(pr));
+  await page.click('.b2-pull');
+  if (!(await page.textContent('.b2-toast')).includes('이미')) bad.push('두 번째 끌어내기에 이유가 떠야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  보스 등장·큰 보스·기믹 표시·끌어내기 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
 
