@@ -20,7 +20,7 @@ const INTENT_ICONS = {
 };
 
 const BattleView = {
-  st: null, setup: null, sel: null, picks: [], logs: [], carry: 0,
+  st: null, setup: null, sel: null, picks: [], chosen: [], logs: [], carry: 0,
 
   // 시험 전투 열기 (개발자 메뉴)
   // onClose(st): 결과 화면의 [닫기]에서 부른다 (파티 전투). 주면 [다시]는 없다
@@ -51,6 +51,7 @@ const BattleView = {
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
       else if (e.type === "heal" && e.amount) BattleView.logs.push(T.logHeal(u.name, e.amount));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
+      else if (e.type === "trigger") BattleView.logs.push(T.logTrigger(GAME_CARDS[e.id].name, e.kind));
       else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
       else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
     });
@@ -92,6 +93,7 @@ const BattleView = {
         BattleView.apHtml(selCard ? Combat.cost(st, selCard) : 0) +
         '<button class="b2-end' + (anyPlayable ? "" : " glow") + '">' + T.endTurn + "</button>" +
       "</div>" +
+      (st.pending ? BattleView.chooseHtml() : "") +
       (st.over ? BattleView.resultHtml() : "") +
       '<div class="b2-toast" hidden></div><div class="b2-pop" hidden></div>';
     BattleView.bind(el);
@@ -141,16 +143,32 @@ const BattleView = {
     return parts.length ? '<div class="b2-preview">' + parts.join(" ") + "</div>" : "";
   },
 
-  cardHtml: function (c, i, n) {
-    const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
-    const off = Combat.cannotPlay(st, c);
-    const text = BattleView.fxText(owner, d.fx);
+  // 버리기·찾기 고르기 창: 후보 카드를 눌러 고르고 [확인]
+  chooseHtml: function () {
+    const st = BattleView.st, p = st.pending, T = TEXT.battle, need = Piles.chooseCount(st);
+    const pool = p.kind === "discard" ? st.hand : st.deck;
+    const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
+    if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
+    return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : T.chooseSearch) + "</h3>" +
+      '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, 0, 0, true); }).join("") + "</div>" +
+      '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
+  },
+
+  // choosing = 고르기 창 안의 카드 (흐리게 하지 않고, 고른 카드는 표시)
+  cardHtml: function (c, i, n, choosing) {
+    const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner), T = TEXT.battle;
+    const off = choosing ? null : Combat.cannotPlay(st, c);
+    const text = BattleView.fxText(owner, d.fx) +
+      (d.onDrawn ? "<br>" + T.onDrawn + BattleView.fxText(owner, d.onDrawn) : "") + (d.onDiscard ? "<br>" + T.onDiscard + BattleView.fxText(owner, d.onDiscard) : "");
+    const tag = c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : "";
+    const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
-    return '<div class="b2-card t-' + d.type + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + '" data-uid="' + c.uid + '"' +
+    return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
       '<div class="b2-band"></div>' +
       '<div class="b2-cost">' + Combat.cost(st, c) + "</div>" +
+      (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       '<div class="b2-cname">' + d.name + "</div>" +
       '<div class="b2-ctext">' + text + "</div>" +
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
@@ -187,7 +205,8 @@ const BattleView = {
     };
     return '<div class="b2-ap"><svg viewBox="0 0 52 52"><circle r="22" cx="26" cy="26" class="bg"/>' +
       arc(0, carry, "carry") + arc(carry, fresh, "fresh") + (spend ? arc(Math.max(0, st.ap - spend), Math.min(spend, st.ap), "spend") : "") + "</svg>" +
-      '<div class="b2-apnum">' + st.ap + "<small>/" + st.apMax + "</small></div></div>";
+      '<div class="b2-apnum">' + st.ap + "<small>/" + st.apMax + "</small></div>" +
+      (st.reserve ? '<div class="b2-reserve">' + TEXT.battle.reserveLabel(st.reserve) + "</div>" : "") + "</div>";
   },
 
   resultHtml: function () {
@@ -199,9 +218,27 @@ const BattleView = {
   // ---- 입력 ----
   bind: function (el) {
     const st = BattleView.st;
-    el.querySelectorAll(".b2-card").forEach(function (b) {
+    el.querySelectorAll(".b2-hand .b2-card").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapCard(+b.dataset.uid); };
     });
+    // 고르기 창: 카드를 눌러 고르기·빼기, 다 고르면 [확인]
+    el.querySelectorAll(".b2-chcards .b2-card").forEach(function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        const id = +b.dataset.uid, i = BattleView.chosen.indexOf(id), need = Piles.chooseCount(st);
+        if (i >= 0) BattleView.chosen.splice(i, 1);
+        else if (need === 1) BattleView.chosen = [id];
+        else if (BattleView.chosen.length < need) BattleView.chosen.push(id);
+        BattleView.render();
+      };
+    });
+    const chok = el.querySelector(".b2-chok");
+    if (chok) chok.onclick = function (ev) {
+      ev.stopPropagation();
+      if (BattleFx.busy || !Piles.choose(st, BattleView.chosen)) return;
+      BattleView.chosen = [];
+      BattleView.refresh();
+    };
     el.querySelectorAll(".b2-slot[data-uid]").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapUnit(+b.dataset.uid); };
     });

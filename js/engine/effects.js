@@ -7,6 +7,12 @@
 //   sacrifice  { k }                희생: 쓰는 사람이 최대 체력 × k를 잃는다 (피해가 아니다)
 //   ap         { n }                행동력 +n (최대 100)
 //   onKill     { fx: [...] }        처치: 이 카드(행동)로 상대를 쓰러뜨렸으면 안의 효과를 실행
+//   draw       { n }                뽑기 (뽑힌 카드의 "뽑힘:" 발동)
+//   discard    { n, random }        버리기: 손패에서 고른다(random이면 무작위). "버림:" 발동
+//   search     { filter: { type, id } }  찾기: 덱에서 조건에 맞는 1장을 골라 손패로, 덱을 섞는다. "뽑힘:" 발동
+//   makeTemp   { id, n }            임시 카드 n장을 손패에 만든다 (주인 = 쓰는 사람)
+//   reserve    { n }                비축: 다음 아군 턴 시작에 행동력 +n
+//   retainHand {}                   보존: 지금 손패를 모두 이번 턴 끝에 남긴다
 //   to: 'self'(쓰는 사람) | 'allies'(쓰는 쪽 전원) | 'foes'(상대 전원). 없으면 카드의 대상
 //   stat에는 atk·def·mag·maxHp를 쓸 수 있다
 const Fx = {
@@ -35,12 +41,29 @@ const Fx = {
     return ctx.targets;
   },
 
-  // 효과 목록 실행. ctx = { owner: 쓰는 유닛, targets: [유닛], kills: 쓰러뜨린 수 }
+  // 효과 목록 실행. ctx = { owner: 쓰는 유닛, targets: [유닛], kills: 쓰러뜨린 수, noWait: 고르기 없이 }
+  // 고르는 효과에서 멈추면 false (st.pending에 남은 효과를 담는다). 끝까지 가면 true
   run: function (st, ctx, list) {
-    list.forEach(function (f) {
-      if (st.over && f.op !== "ap") return;
-      Fx.one(st, ctx, f);
-    });
+    ctx.queue = list.slice();
+    return Fx.resume(st, ctx);
+  },
+  resume: function (st, ctx) {
+    while (ctx.queue.length) {
+      const f = ctx.queue.shift();
+      if (st.over && f.op !== "ap") continue;
+      if (Fx.one(st, ctx, f) === "wait") {
+        st.pending.ctx = Fx.pack(ctx);
+        st.phase = "choose";
+        Events.emit(st, "choose", { kind: st.pending.kind, n: st.pending.n, options: st.pending.options });
+        return false;
+      }
+    }
+    return true;
+  },
+  // 멈춘 효과를 상태에 담기 (유닛 대신 uid로)
+  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue }; },
+  unpack: function (st, p) {
+    return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, queue: p.queue };
   },
   one: function (st, ctx, f) {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
@@ -74,8 +97,32 @@ const Fx = {
         Events.emit(st, "ap", { from: before, to: st.ap, gain: f.n, fx: true });
         break;
       }
-      case "onKill": if (ctx.kills > 0) Fx.run(st, ctx, f.fx); break;
+      case "onKill": if (ctx.kills > 0) ctx.queue = f.fx.concat(ctx.queue); break;
+      case "draw": Piles.draw(st, f.n); break;
+      case "discard": {
+        const n = Math.min(f.n, st.hand.length);
+        if (!n) break;
+        if (f.random || ctx.noWait) {
+          for (let i = 0; i < n; i++) Piles.discardCard(st, Rng.pick(st.rng, st.hand));
+          break;
+        }
+        st.pending = { kind: "discard", n: n, options: st.hand.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "search": {
+        const opts = st.deck.filter(function (c) { return Piles.match(c, f.filter); });
+        if (!opts.length || st.hand.length >= GAME_RULES.handMax || ctx.noWait) break;
+        st.pending = { kind: "search", n: 1, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "makeTemp": Piles.makeTemp(st, owner, f.id, f.n || 1); break;
+      case "reserve":
+        st.reserve = (st.reserve || 0) + f.n;
+        Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
+        break;
+      case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;
     }
+    return null;
   },
   // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다
   heal: function (st, u, n) {

@@ -1,0 +1,91 @@
+// 카드 더미 규칙 (구현 12번, content/cards.md "손패·행동력", "카드가 가는 곳"). 화면을 모른다.
+// 카드 데이터 표시: once 일회용(쓰면 제외) / retain 보존(턴 끝에 손패에 남음) / onDrawn 뽑힘: 효과 / onDiscard 버림: 효과
+// 카드 한 장 표시: temp 임시 카드(덱에 섞이지 않고, 쓰거나 턴이 끝나면 제외) / retain 이번에만 보존
+// 고르는 효과(버리기·찾기)는 st.pending에 멈춰 두고, 화면이 Piles.choose로 고르면 남은 효과를 이어서 실행한다.
+const Piles = {
+  // 효과로 뽑기: 뽑힌 카드의 "뽑힘:" 효과가 발동한다 (턴 시작 손패 채우기는 발동하지 않음)
+  draw: function (st, n) {
+    const before = st.hand.length;
+    BattleState.draw(st, n, false);
+    st.hand.slice(before).forEach(function (c) { Piles.trigger(st, c, "onDrawn"); });
+  },
+  // 카드 한 장을 효과로 버림 더미로: "버림:" 효과가 발동한다
+  discardCard: function (st, c) {
+    const i = st.hand.indexOf(c);
+    if (i < 0) return;
+    st.hand.splice(i, 1);
+    if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); }
+    else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
+    Piles.trigger(st, c, "onDiscard");
+  },
+  // 뽑힘·버림 효과: 카드 주인(살아 있으면)이 자신을 대상으로 실행한다. 고르는 효과는 넣지 않는다
+  trigger: function (st, c, key) {
+    const d = GAME_CARDS[c.id], owner = BattleState.unitById(st, c.owner);
+    if (!d[key] || !owner || owner.hp <= 0) return;
+    Events.emit(st, "trigger", { card: c.uid, id: c.id, kind: key });
+    Fx.run(st, { owner: owner, targets: [owner], kills: 0, noWait: true }, d[key]);
+  },
+  // 임시 카드 n장을 손패에 만든다 (손패 최대를 넘으면 만들지 않는다)
+  makeTemp: function (st, owner, id, n) {
+    for (let i = 0; i < n; i++) {
+      if (st.hand.length >= GAME_RULES.handMax) break;
+      const c = { uid: st.nextUid++, id: id, owner: owner.uid, temp: true };
+      st.hand.push(c);
+      Events.emit(st, "make_temp", { card: c.uid, id: id });
+    }
+  },
+  // 찾기 조건: { type, id } (없으면 아무 카드)
+  match: function (c, filter) {
+    const d = GAME_CARDS[c.id];
+    return !filter || ((!filter.type || d.type === filter.type) && (!filter.id || c.id === filter.id));
+  },
+
+  // ---- 고르기 ----
+  // 골라야 하는 장수 (후보가 모자라면 있는 만큼)
+  chooseCount: function (st) { return st.pending ? Math.min(st.pending.n, st.pending.options.length) : 0; },
+  // 고른 카드 uid 목록을 받아 처리하고 남은 효과를 이어 간다. 성공하면 true
+  choose: function (st, uids) {
+    const p = st.pending;
+    if (!p) return false;
+    uids = (uids || []).filter(function (id, i, l) { return l.indexOf(id) === i; });
+    if (uids.length !== Piles.chooseCount(st) || uids.some(function (id) { return p.options.indexOf(id) < 0; })) return false;
+    st.pending = null;
+    st.phase = "player";
+    Events.emit(st, "chosen", { kind: p.kind, cards: uids });
+    if (p.kind === "discard") {
+      uids.forEach(function (id) { Piles.discardCard(st, st.hand.find(function (c) { return c.uid === id; })); });
+    } else if (p.kind === "search") {
+      const c = st.deck.find(function (x) { return x.uid === uids[0]; });
+      st.deck.splice(st.deck.indexOf(c), 1);
+      st.hand.push(c);
+      Events.emit(st, "draw", { card: c.uid, start: false, search: true });
+      Rng.shuffle(st.rng, st.deck);
+      Events.emit(st, "shuffle", { count: st.deck.length, search: true });
+      Piles.trigger(st, c, "onDrawn");
+    }
+    if (Fx.resume(st, Fx.unpack(st, p.ctx))) Piles.finishPlay(st);
+    return true;
+  },
+  // 다 쓴 카드가 가는 곳: 일회용·임시는 제외, 나머지는 버림 더미. 그다음 승패 확인
+  finishPlay: function (st) {
+    const c = st.playing;
+    st.playing = null;
+    if (c) {
+      if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
+      else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
+    }
+    Combat.result(st);
+  },
+  // 턴 끝 손패: 보존은 남고, 임시 카드는 제외, 나머지는 버림 더미 (버림: 효과는 발동하지 않는다)
+  endTurnHand: function (st) {
+    const keep = [], out = { discard: 0, temp: 0, kept: 0 };
+    st.hand.forEach(function (c) {
+      if (c.retain || GAME_CARDS[c.id].retain) { keep.push(c); out.kept++; }
+      else if (c.temp) { st.exile.push(c); out.temp++; }
+      else { st.discard.push(c); out.discard++; }
+      if (c.retain) delete c.retain; // 이번에만 보존한 카드는 한 번 남고 끝
+    });
+    st.hand = keep;
+    Events.emit(st, "discard_hand", { count: out.discard, temp: out.temp, kept: out.kept });
+  },
+};

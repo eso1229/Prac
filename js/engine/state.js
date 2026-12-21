@@ -10,6 +10,7 @@ const BattleState = {
       turn: 0, phase: 'start',
       ap: GAME_RULES.apStart, apMax: GAME_RULES.apMax,
       deck: [], hand: [], discard: [], exile: [],
+      playing: null, pending: null, reserve: 0, // 쓰는 중인 카드, 고르기 대기, 비축 (piles.js)
       allies: [], enemies: [],
     };
     (opt.allies || []).forEach(function (u, i) { st.allies.push(BattleState.makeUnit(st, 'ally', u, i + 1)); });
