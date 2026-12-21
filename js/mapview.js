@@ -40,11 +40,9 @@ function startNode(id) {
   const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
   if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
   const go = function () {
-    if (n.type === "rest") {
-      const healed = Run.rest(id);
-      saveRun();
+    if (n.type === "rest" || n.type === "treasure") { // 야영지·보물방 창 (js/roomview.js)
       showMap(move && move.ate);
-      showRest(healed);
+      (n.type === "rest" ? showCamp : showTreasure)();
       return;
     }
     BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd);
@@ -69,16 +67,7 @@ function resBar(food, gold, loss) {
     '<span class="rb-gold">' + T.goldLabel + " <b>" + gold + "</b></span></div>";
 }
 
-function showRest(healed) {
-  const box = document.getElementById("result"), T = TEXT.run;
-  box.innerHTML = '<div class="popup"><h3>' + T.restTitle + '</h3><div class="ptrait">' + T.restText(Math.round(Run.restRate() * 100), healed) + "</div>" +
-    '<button class="punequip" id="rest-camp">' + T.toParty + '</button><button class="rchoice rest-go" id="rest-go">' + T.toMap + "</button></div>";
-  box.hidden = false;
-  document.getElementById("rest-camp").onclick = function () { box.hidden = true; openParty(); };
-  document.getElementById("rest-go").onclick = function () { box.hidden = true; };
-}
-
-// 파티·정비 화면 (닫으면 지도로)
+// 파티·정비 화면 (닫으면 탐색 화면으로)
 function openParty(msg) {
   PartyView.open(run.party, msg, function () { saveRun(); showMap(); });
 }

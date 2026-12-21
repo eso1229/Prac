@@ -44,10 +44,10 @@ test('굶주림으로 모두 쓰러지면 원정 실패', () => {
   eq(ev('[run.party.members.length, run.over]'), [0, 'lose']);
 });
 
-test('휴식 칸도 방이라 식량을 먹는다 (Run.rest가 두 번 먹지 않는다)', () => {
+test('야영지도 방이라 들어갈 때 식량을 먹는다 (쉬면 3 더)', () => {
   const ev = newRun();
-  ev(`var rest = Run.addRoom('rest', true).id; Run.enter(rest); Run.rest(rest)`);
-  eq(ev('run.food'), 16);
+  ev(`var rest = Run.addRoom('rest', true).id; Run.enter(rest); Run.camp(true)`);
+  eq(ev('run.food'), 13);
 });
 
 test('전투: 런의 식량으로 시작하고, 요리사가 바꾼 식량·도둑의 골드가 끝나면 런으로 (최대 60)', () => {
@@ -73,7 +73,8 @@ test('한 막을 돌면: 식량이 줄어들고 바닥나면 굶주림이 난다
     while (!run.over && guard++ < 30) {
       var id = Run.explore()[0]; if (!id) break; var mv = Run.enter(id); log.push([run.food, mv.hunger]);
       if (run.over) break;
-      if (Run.node(id).type === 'rest') { Run.rest(id); continue; }
+      if (Run.node(id).type === 'rest') { Run.camp(run.food >= 3); continue; }
+      if (Run.node(id).type === 'treasure') { Run.passChest(); continue; }
       var st = Combat.begin(Object.assign({ seed: guard }, Run.battleSetup(id))); Run.afterBattle(win(st)); Run.takeReward(null);
     } log`);
   ok(r.some(x => x[1] === 10), '굶주림이 한 번은 난다 ' + JSON.stringify(r));
