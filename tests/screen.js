@@ -18,6 +18,9 @@ const SCREENS = [
   ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
   ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
+  ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +
+    ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
+  ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 
 // 개발자 메뉴(?dev=1): 버튼 → 메뉴 → 일반 전투 → 즉시 승리가 되는지
@@ -57,6 +60,18 @@ async function battle2Check(page, w, h) {
     const hp1 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
     if (hp1 !== hp0 - 10) bad.push(`공격 뒤 체력 ${hp0} → ${hp1} (10 줄어야 한다)`);
   }
+  // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 한 번 더 탭
+  await page.evaluate('BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 900, id: "devFan", owner: BattleView.st.allies[0].uid }, { uid: 901, id: "devCleave", owner: BattleView.st.allies[0].uid }); BattleView.render()');
+  await page.click('.b2-card[data-uid="900"]');
+  await page.click('.b2-row.enemy .b2-slot[data-pos="1"]');
+  if (await page.$$eval('.b2-pick', l => l.length) !== 1) bad.push('고른 대상에 번호가 안 뜬다');
+  await page.click('.b2-row.enemy .b2-slot[data-pos="4"]');
+  const fan = await page.evaluate(() => BattleView.st.enemies.map(u => u.maxHp - u.hp));
+  if (fan.join() !== '9,0,0,9') bad.push(`2명 공격 결과가 이상하다: ${fan}`);
+  await page.click('.b2-card[data-uid="901"]');
+  if (await page.$$eval('.b2-preview', l => l.length) !== 2) bad.push('휩쓸기 미리보기가 1·2열 두 칸에 떠야 한다');
+  await page.click('.b2-card[data-uid="901"]');
+  if (await page.evaluate(() => BattleView.st.hand.some(c => c.uid === 901))) bad.push('한 번 더 탭해도 휩쓸기가 안 쓰인다');
   await page.evaluate('BattleView.st.ap = 0; BattleView.render()');
   await page.click('.b2-card');
   if (!(await page.isVisible('.b2-toast'))) bad.push('행동력 부족 이유가 안 뜬다');

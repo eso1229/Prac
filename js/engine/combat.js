@@ -13,9 +13,9 @@ const Combat = {
     });
     return deck;
   },
-  // 대원 목록과 적 목록으로 전투를 만들고 첫 턴을 시작한다
+  // 대원 목록과 적 목록으로 전투를 만들고 첫 턴을 시작한다 (opt.deck을 주면 그 덱으로)
   begin: function (opt) {
-    const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: opt.enemies, deck: Combat.buildDeck(opt.allies) });
+    const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: opt.enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     BattleState.start(st);
     Combat.startTurn(st);
     return st;
@@ -57,20 +57,61 @@ const Combat = {
   data: function (c) { return GAME_CARDS[c.id]; },
   // 카드의 실제 비용 (나중에 비용 변화가 여기 붙는다)
   cost: function (st, c) { return Combat.data(c).cost; },
-  // 고를 수 있는 대상 (유닛 uid 목록). 대상을 고르지 않는 카드는 빈 목록
+  // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
+  //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
+  //   enemy12All 1·2열 둘 다 / enemyAll 적 전원 / enemyBack 맨 뒤 적 / enemyRandom 무작위 적
+  //   self 자신 / ally 아군 1명(고름, 자신 포함) / allyOther 다른 아군 1명(고름) / allyN 아군 n명(고름) / allyAll 아군 전원 / none 없음
+  //   byPos 칸에 따라: 카드의 byPos { 칸: 대상 종류 }에서 쓰는 대원의 칸으로 고른다
+  CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1 },
+  // 이 카드의 지금 대상 종류와 고를 수 { type, n }
+  spec: function (st, c) {
+    const d = Combat.data(c);
+    let type = d.target;
+    if (type === "byPos") {
+      const owner = BattleState.unitById(st, c.owner);
+      type = (d.byPos && owner && d.byPos[owner.pos]) || "none";
+    }
+    return { type: type, n: d.n || 1 };
+  },
+  // 도발: 고르는 범위 안에 도발한 적이 있으면 그 적만 (status.md)
+  tauntFilter: function (list) {
+    const t = list.filter(function (u) { return u.status.taunt > 0; });
+    return t.length ? t : list;
+  },
+  // 고를 수 있는 대상 (유닛 uid 목록). 고르지 않는 카드는 빈 목록
   targets: function (st, c) {
-    const d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
+    const sp = Combat.spec(st, c), owner = BattleState.unitById(st, c.owner);
     const E = BattleState.living(st, "enemy"), A = BattleState.living(st, "ally");
     const ids = function (l) { return l.map(function (u) { return u.uid; }); };
-    switch (d.target) {
-      case "enemy12": return ids(E.filter(function (u) { return u.pos <= 2; }));
-      case "enemyAny": return ids(E);
-      case "ally": return ids(A);
+    switch (sp.type) {
+      case "enemy12": return ids(Combat.tauntFilter(E.filter(function (u) { return u.pos <= 2; })));
+      case "enemyAny": case "enemyN": return ids(Combat.tauntFilter(E));
+      case "ally": case "allyN": return ids(A);
+      case "allyOther": return ids(A.filter(function (u) { return u !== owner; }));
+      default: return [];
+    }
+  },
+  // 고르지 않는 카드가 맞힐 대상 (무작위는 쓸 때 정해지므로 빈 목록)
+  autoTargets: function (st, c) {
+    const sp = Combat.spec(st, c), owner = BattleState.unitById(st, c.owner);
+    const E = BattleState.living(st, "enemy"), A = BattleState.living(st, "ally");
+    switch (sp.type) {
+      case "enemy1": return E.length ? [Combat.tauntFilter(E.filter(function (u) { return u.pos === E[0].pos; }))[0]] : [];
+      case "enemy12All": return E.filter(function (u) { return u.pos <= 2; });
+      case "enemyAll": return E;
+      case "enemyBack": return E.length ? [E[E.length - 1]] : [];
+      case "allyAll": return A;
+      case "self": return owner && owner.hp > 0 ? [owner] : [];
       default: return [];
     }
   },
   // 대상을 직접 고르는 카드인가
-  needsTarget: function (c) { return ["enemy12", "enemyAny", "ally"].indexOf(Combat.data(c).target) >= 0; },
+  needsTarget: function (st, c) { return !!Combat.CHOOSE[Combat.spec(st, c).type]; },
+  // 골라야 하는 수: n명 카드는 대상이 모자라면 있는 만큼
+  pickCount: function (st, c) {
+    if (!Combat.needsTarget(st, c)) return 0;
+    return Math.min(Combat.spec(st, c).n, Combat.targets(st, c).length);
+  },
   // 못 쓰는 이유 (쓸 수 있으면 null)
   cannotPlay: function (st, c) {
     if (st.phase !== "player") return "아군 차례가 아니다";
@@ -78,22 +119,55 @@ const Combat = {
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
     const cost = Combat.cost(st, c);
     if (cost > st.ap) return "행동력 " + (cost - st.ap) + " 부족";
-    if (Combat.needsTarget(c) && !Combat.targets(st, c).length) return "대상이 없다";
+    const t = Combat.spec(st, c).type;
+    if (Combat.needsTarget(st, c) ? !Combat.targets(st, c).length
+      : (t !== "none" && t !== "enemyRandom" && !Combat.autoTargets(st, c).length)) return "대상이 없다";
+    if (t === "enemyRandom" && !BattleState.living(st, "enemy").length) return "대상이 없다";
     return null;
   },
+  // 실제로 맞힐 대상 목록. picks = 고른 uid 목록 (고르는 카드). 잘못 골랐으면 null
+  resolveTargets: function (st, c, picks) {
+    if (Combat.needsTarget(st, c)) {
+      const cand = Combat.targets(st, c), need = Combat.pickCount(st, c);
+      picks = (picks || []).filter(function (id, i, l) { return l.indexOf(id) === i; });
+      if (picks.length !== need || picks.some(function (id) { return cand.indexOf(id) < 0; })) return null;
+      return picks.map(function (id) { return BattleState.unitById(st, id); });
+    }
+    if (Combat.spec(st, c).type === "enemyRandom") return [Rng.pick(st.rng, BattleState.living(st, "enemy"))];
+    return Combat.autoTargets(st, c);
+  },
+  // 미리보기 (U17): 상태를 복사해 효과를 적용해 보고, 유닛마다 바뀐 양을 돌려준다. 원래 상태는 그대로
+  // 돌려주는 값: { uid: { hp: 잃는 체력, blocked: 방어막이 막은 양, shield: 얻는 방어막, heal: 회복, lethal: 쓰러짐 } }
+  // 고르는 카드는 picks에 준 유닛만 맞힌 것으로 본다 (고르는 중에도 한 명씩 미리 볼 수 있게)
+  preview: function (st, cardUid, picks) {
+    const copy = JSON.parse(JSON.stringify(st));
+    copy.events = [];
+    const c = Combat.card(copy, cardUid);
+    if (!c || Combat.spec(copy, c).type === "enemyRandom") return {};
+    const tl = Combat.needsTarget(copy, c)
+      ? (picks || []).map(function (id) { return BattleState.unitById(copy, id); }).filter(function (u) { return u && u.hp > 0; })
+      : Combat.autoTargets(copy, c);
+    const owner = BattleState.unitById(copy, c.owner), out = {};
+    Combat.data(c).fx.forEach(function (f) { tl.forEach(function (t) { if (t.hp > 0) Combat.applyFx(copy, owner, t, f); }); });
+    copy.events.forEach(function (e) {
+      if (!e.unit) return;
+      const o = out[e.unit] || (out[e.unit] = { hp: 0, blocked: 0, shield: 0, heal: 0, lethal: false });
+      if (e.type === "damage") { o.hp += e.hp; o.blocked += e.blocked; }
+      else if (e.type === "shield" && e.amount > 0) o.shield += e.amount;
+      else if (e.type === "heal") o.heal += e.amount;
+      else if (e.type === "death") o.lethal = true;
+    });
+    return out;
+  },
   // 카드 쓰기. 성공하면 true
-  play: function (st, cardUid, targetUid) {
+  // picks: 고른 대상 uid (하나면 숫자, 여럿이면 배열). 고르지 않는 카드는 비워 둔다
+  play: function (st, cardUid, picks) {
     const c = Combat.card(st, cardUid);
     if (!c || Combat.cannotPlay(st, c)) return false;
     const d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
-    let tl;
-    if (Combat.needsTarget(c)) {
-      if (Combat.targets(st, c).indexOf(targetUid) < 0) return false;
-      tl = [BattleState.unitById(st, targetUid)];
-    } else if (d.target === "self") tl = [owner];
-    else if (d.target === "enemyAll") tl = BattleState.living(st, "enemy");
-    else if (d.target === "allyAll") tl = BattleState.living(st, "ally");
-    else tl = [];
+    if (picks !== undefined && !Array.isArray(picks)) picks = [picks];
+    const tl = Combat.resolveTargets(st, c, picks);
+    if (!tl) return false;
     const cost = Combat.cost(st, c);
     st.ap -= cost;
     st.hand.splice(st.hand.indexOf(c), 1);
