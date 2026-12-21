@@ -30,6 +30,7 @@ const BattleState = {
       def: u.def === undefined ? GAME_RULES.baseDef : u.def,
       mag: u.mag === undefined ? GAME_RULES.baseMag : u.mag,
       shield: 0, status: {},
+      ess: (u.essences || []).map(function (e) { return typeof e === "string" ? e : e.key; }), traits: Trait.of(u.essences), // 장착한 정수와 합친 특성 (trait.js)
     };
   },
   // 살아 있는 유닛 (칸 순서)

@@ -150,3 +150,9 @@ DEV_SETUPS.targets = {
   deck: ["devStab", "devSnipe", "devFan", "devCleave", "devStorm", "devBack", "devRandom", "devStance", "devBrace", "devCover", "devPair", "devRally"]
     .map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
 };
+// 1막 몬스터 정수 시험 (20번): 대원마다 정수 2개 (덱은 정수 카드만). 부푼 몸(+35)은 장착할 때 더하는 특성이라 여기서는 체력을 직접 적는다
+DEV_SETUPS.ess1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["graveKeeper", "crusher"] }, { key: "a2", name: "리아", hp: 135, maxHp: 135, essences: ["ghoul", "bloated"] },
+    { key: "a3", name: "토비", essences: ["archer", "graveWitch"] }, { key: "a4", name: "미라", essences: ["weeper", "corpsePriest"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};

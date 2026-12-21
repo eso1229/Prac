@@ -1,6 +1,7 @@
 // 카드·적 행동의 효과 실행과 계산 규칙 (구현 11번~, content/cards.md "키워드", GAME_DESIGN.md 2-5). 화면을 모른다.
 // 효과(fx) 하나: { op, ... }. 한 카드의 효과는 적힌 순서대로, 대상마다 실행한다.
 //   dmg        { kind: 'phys'|'mag', stat, k, hits: 연타 N, drain: 흡수 비율(0.5 = 50%) }
+//              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X를 % 증감 뒤에 더한다
 //   breakShield 방어막 파괴: 대상의 방어막을 모두 없앤다 (피해보다 앞에 적는다)
 //   shield     { stat, k }          방어막
 //   heal       { stat, k }          회복 (최대 체력을 넘지 않는다, 쓰러진 유닛은 안 된다)
@@ -14,7 +15,9 @@
 //   reserve    { n }                비축: 다음 아군 턴 시작에 행동력 +n
 //   retainHand {}                   보존: 지금 손패를 모두 이번 턴 끝에 남긴다
 //   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
-//   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움     reduce { key, n } 감소: 1종을 n만큼
+//   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움(key 'longest' = 가장 오래 남은 것)     reduce { key, n } 감소: 1종을 n만큼
+//   killDraw { n } 허기: 이번 턴 쓰는 대원이 적을 쓰러뜨리면(이미 쓰러뜨렸으면 바로) n장 뽑기   lock {} 숨 고르기: 이번 턴 쓰는 대원의 카드를 더 못 쓴다
+//   transferDebuff {} 저주 옮기기: 대상 [아군, 적]. 아군의 디버프를 모두 지우고 1종(고른다)을 같은 값으로 적에게 (플레이어 전용 디버프는 지우기만)
 //   push { n } 밀기: 뒤로 1칸씩 n번(뒤 유닛과 자리 교환)   pull { n } 당기기: 앞으로   swap {} 자리 교환: 대상 둘(allyN n:2)의 자리를 바꾼다
 //   summon { key } 소환(맨 뒤 빈 칸)   explodeSummon {} 소환체 1마리 터뜨리기   killSummons {} 내 소환체 모두 쓰러짐
 //   dmg의 drainTo: 'lowest' = 깎은 체력만큼 자기편에서 체력 비율이 가장 낮은 유닛 회복 (생명 흡수)
@@ -24,28 +27,36 @@
 //   stat에는 atk·def·mag·maxHp를 쓸 수 있다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
-  // % 증감 합계. 상태 이상(13번)·정수 특성·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
-  pct: function (src, t, kind, f) {
+  // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
+  // card = 쓰는 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용, 없어도 된다)
+  pct: function (src, t, kind, f, card) {
     let p = 0;
     if (kind === "dmg") {
       p += Mon.dmgPct(src, t, f); // 몬스터 패시브: 비물질·처형자·강령
+      p += Trait.dmgPct(src, t, f, card); // 정수 특성: 실체 없음·힘 모으기
       if (src && src.mods) p += src.mods.dmgOut || 0;
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
+      p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "shield") p += Status.mod(t, "shield"); // 부패: 얻는 방어막 감소
     }
     return p;
   },
   base: function (u, f) { return (u[f.stat] || 0) * f.k; },
-  // 최종 수치. t가 없으면 받는 쪽 증감은 빼고 계산한다 (카드에 보여 줄 값)
-  calc: function (src, t, f) {
+  // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
+  calc: function (src, t, f, card) {
     const kind = f.op === "dmg" ? "dmg" : f.op;
-    return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind, f) / 100));
+    return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0);
+  },
+  // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
+  flat: function (src, t, f) {
+    return (f.plusShield ? Math.floor(src.shield * f.plusShield) : 0) + (f.plusStatus ? (t.status[f.plusStatus] || 0) : 0);
   },
   sacrificeAmount: function (u, f) { return Math.floor(u.maxHp * f.k); },
-  statusAmount: function (u, f) { return f.stat ? Math.floor((u[f.stat] || 0) * f.k) : f.n; },
+  // 거는 상태의 양 (저주 손길이면 지속 +n)
+  statusAmount: function (u, f) { return (f.stat ? Math.floor((u[f.stat] || 0) * f.k) : f.n) + Trait.statusPlus(u, f.key); },
 
   // 효과가 맞힐 유닛
   targetsOf: function (st, ctx, f) {
@@ -56,7 +67,7 @@ const Fx = {
     return ctx.targets;
   },
 
-  // 효과 목록 실행. ctx = { owner: 쓰는 유닛, targets: [유닛], kills: 쓰러뜨린 수, noWait: 고르기 없이 }
+  // 효과 목록 실행. ctx = { owner: 쓰는 유닛, targets: [유닛], kills: 쓰러뜨린 수, noWait: 고르기 없이, card: 쓰는 카드 }
   // 고르는 효과에서 멈추면 false (st.pending에 남은 효과를 담는다). 끝까지 가면 true
   run: function (st, ctx, list) {
     ctx.queue = list.slice();
@@ -77,9 +88,10 @@ const Fx = {
     return true;
   },
   // 멈춘 효과를 상태에 담기 (유닛 대신 uid로)
-  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue }; },
+  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue, card: !!ctx.card }; },
   unpack: function (st, p) {
-    return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, queue: p.queue };
+    return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, queue: p.queue,
+      card: p.card ? st.playing : null };
   },
   one: function (st, ctx, f) {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
@@ -88,8 +100,8 @@ const Fx = {
         tl.forEach(function (t) {
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
-            const lost = Combat.damage(st, owner, t, Fx.calc(owner, t, f), f.kind);
-            if (t.hp <= 0 && t.side !== owner.side) ctx.kills++;
+            const lost = Combat.damage(st, owner, t, Fx.calc(owner, t, f, ctx.card), f.kind);
+            if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
             Status.counter(st, owner, t); // 반격 (타격마다)
@@ -138,9 +150,22 @@ const Fx = {
         st.reserve = (st.reserve || 0) + f.n;
         Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
         break;
-      case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f)); }); break;
+      case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f), owner); }); break;
       case "cleanse": tl.forEach(function (t) { Status.cleanse(st, t); }); break;
-      case "cure": tl.forEach(function (t) { Status.cure(st, t, f.key); }); break;
+      case "cure": tl.forEach(function (t) { Status.cure(st, t, f.key === "longest" ? Status.longest(t) : f.key); }); break;
+      case "killDraw":
+        if (owner.killsTurn > 0) Piles.draw(st, f.n);
+        else owner.killDraw = (owner.killDraw || 0) + f.n;
+        break;
+      case "lock": owner.locked = true; Events.emit(st, "lock", { unit: owner.uid }); break;
+      case "transferDebuff": {
+        const from = tl[0], to = tl[1];
+        if (!from || !to) break;
+        const opts = Status.movable(from);
+        if (opts.length <= 1 || ctx.noWait) { Status.transfer(st, from, to, opts[0] || null); break; }
+        st.pending = { kind: "status", n: 1, options: opts, from: from.uid, to: to.uid };
+        return "wait";
+      }
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
       case "push": tl.forEach(function (t) { Pos.shift(st, t, 1, f.n || 1); }); break;
       case "pull": tl.forEach(function (t) { Pos.shift(st, t, -1, f.n || 1); }); break;

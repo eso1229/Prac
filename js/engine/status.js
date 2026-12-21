@@ -6,8 +6,8 @@ const Status = {
   // 지금이 그 유닛 편의 턴인가 (아군 턴 = player·choose, 적 턴 = enemy)
   ownTurn: function (st, u) { return u.side === "ally" ? (st.phase === "player" || st.phase === "choose" || st.phase === "start") : st.phase === "enemy"; },
 
-  // 걸기. n = 턴 수(중독은 X, 스택형은 스택). 걸리면 true
-  apply: function (st, u, key, n) {
+  // 걸기. n = 턴 수(중독은 X, 스택형은 스택). src = 건 유닛(없어도 된다, 정수 특성용). 걸리면 true
+  apply: function (st, u, key, n, src) {
     const d = Status.data(key);
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
@@ -20,6 +20,7 @@ const Status = {
     u.status[key] = next;
     if (next > cur && Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh[key] = true; }
     Events.emit(st, "status", { unit: u.uid, key: key, from: cur, value: next });
+    if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
     Status.afterStack(st, u, key);
     return true;
   },
@@ -51,6 +52,26 @@ const Status = {
     Object.keys(u.status).forEach(function (k) { if (GAME_STATUS[k] && GAME_STATUS[k].type === "debuff") Status.remove(st, u, k); });
   },
   cure: function (st, u, key) { if (GAME_STATUS[key] && GAME_STATUS[key].type === "debuff") Status.remove(st, u, key); },
+  // 디버프를 오래 남는 순서로: 중독(줄지 않는다)이 먼저, 그다음 남은 값이 큰 순, 같으면 data/game_status.js 순서
+  debuffs: function (u) {
+    const order = Object.keys(GAME_STATUS);
+    return Object.keys(u.status).filter(function (k) { return u.status[k] > 0 && GAME_STATUS[k] && GAME_STATUS[k].type === "debuff"; })
+      .sort(function (a, b) {
+        const va = GAME_STATUS[a].stack === "amount" ? Infinity : u.status[a], vb = GAME_STATUS[b].stack === "amount" ? Infinity : u.status[b];
+        return vb - va || order.indexOf(a) - order.indexOf(b);
+      });
+  },
+  longest: function (u) { return Status.debuffs(u)[0] || null; },
+  // 저주 옮기기: 적에게 옮길 수 있는 디버프 (플레이어 전용은 빼고, 오래 남는 순)
+  movable: function (u) { return Status.debuffs(u).filter(function (k) { return !GAME_STATUS[k].playerOnly; }); },
+  // from의 디버프를 모두 지우고, key를 지우기 전 값 그대로 to에게 건다 (key가 없으면 지우기만)
+  transfer: function (st, from, to, key) {
+    const v = key ? from.status[key] : 0;
+    Status.cleanse(st, from);
+    if (!key || !(v > 0) || !to || to.hp <= 0) return;
+    Events.emit(st, "transfer", { from: from.uid, unit: to.uid, key: key, value: v });
+    Status.apply(st, to, key, v);
+  },
   // 감소: 지속형은 n턴, 중독은 X를 n, 스택형은 n스택
   reduce: function (st, u, key, n) {
     if (!(u.status[key] > 0) || GAME_STATUS[key].type !== "debuff") return;
@@ -61,6 +82,7 @@ const Status = {
   remove: function (st, u, key) {
     if (!u.status[key]) return;
     delete u.status[key];
+    if (key === "burn") delete u.burnExtra;
     if (u.fresh) delete u.fresh[key];
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
   },
@@ -85,7 +107,7 @@ const Status = {
       STATUS_TICK_ORDER.forEach(function (k) {
         if (u.hp <= 0 || !Status.has(u, k)) return;
         const d = GAME_STATUS[k];
-        if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot), k, true);
+        if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot) + (k === "burn" ? u.burnExtra || 0 : 0), k, true); // 화상: 불붙은 화살촉 추가 피해
         else if (k === "poison") Combat.damage(st, null, u, u.status.poison, k, true);
         else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * d.regen));
       });
@@ -99,7 +121,7 @@ const Status = {
         if (!d || d.stack === "amount" || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
-        if (u.status[k] <= 0) delete u.status[k];
+        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; }
       });
       u.fresh = {};
     });

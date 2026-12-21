@@ -146,12 +146,15 @@ const Run = {
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; return { result: "lose", dead: dead }; }
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead };
-    run.pendingReward = Run.rewardChoices();
+    run.pendingReward = Run.rewardChoices(st);
     return { result: "win", dead: dead };
   },
-  // 보상 후보: 임시 정수 중 서로 다른 것 (26번에서 보상 규칙으로 바뀐다)
-  rewardChoices: function () {
-    return Rng.shuffle(run.rng, TEMP_ESSENCE_KEYS.slice()).slice(0, MAP_CONFIG.rewardChoices);
+  // 보상 후보 (임시, 26번에서 보상 규칙으로 바뀐다): 이번 전투에 나온 몬스터의 정수 최대 2개 + 나머지는 임시 정수
+  rewardChoices: function (st) {
+    const mon = [];
+    ((st && st.enemies) || []).forEach(function (u) { if (!u.summon && GAME_ESSENCES[u.key] && mon.indexOf(u.key) < 0) mon.push(u.key); });
+    const pick = Rng.shuffle(run.rng, mon).slice(0, 2);
+    return pick.concat(Rng.shuffle(run.rng, TEMP_ESSENCE_KEYS.slice()).slice(0, MAP_CONFIG.rewardChoices - pick.length));
   },
   // 보상 고르기 (key가 없으면 넘기기). 보유 칸이 가득 차면 false
   takeReward: function (key) {

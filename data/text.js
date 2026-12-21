@@ -11,7 +11,8 @@ const TEXT = {
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
     noHp: "체력이 모자라다",
-    stunnedCard: "기절한 대원의 카드",
+    stunnedCard: "기절한 대원의 카드", lockedCard: "숨을 고르는 중이다 (이번 턴)",
+    trait: "특성", chooseStatus: "적에게 옮길 디버프를 고른다",
     stunned: "기절", resist: "막음",
     logStatus: function (who, name, n) { return who + " " + name + " " + n; },
     logStunned: function (who) { return who + " 기절해서 움직이지 못한다"; },
@@ -79,10 +80,13 @@ const TEXT = {
   cardType: { attack: "공격", defense: "방어", skill: "스킬" },
   target: { enemy1: "적 1열", enemy12: "적 1·2열", enemyAny: "적 1명", enemyN: function (n) { return "적 " + n + "명"; },
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
-    self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라" },
+    self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적" },
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
-    dmg: function (v, f) { return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : ""); },
+    dmg: function (v, f) {
+      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
+        (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "");
+    },
     shield: function (v) { return "방어막 " + v; },
     heal: function (v) { return "회복 " + v; },
     sacrifice: function (v) { return "희생 " + v; },
@@ -97,7 +101,10 @@ const TEXT = {
     retainHand: function () { return "손패 보존"; },
     status: function (v, f) { return GAME_STATUS[f.key].name + " " + v; },
     cleanse: function () { return "정화"; },
-    cure: function (v, f) { return "해독: " + GAME_STATUS[f.key].name; },
+    cure: function (v, f) { return f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },
+    killDraw: function (v) { return "이번 턴 처치: 뽑기 " + v; },
+    lock: function () { return "잠금"; },
+    transferDebuff: function () { return "디버프 옮기기"; },
     reduce: function (v, f) { return "감소: " + GAME_STATUS[f.key].name + " " + f.n; },
     push: function (v) { return "밀기 " + (v || 1); },
     pull: function (v) { return "당기기 " + (v || 1); },
