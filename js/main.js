@@ -187,7 +187,7 @@ document.getElementById("end-turn").onclick = function () {
 
 // 화면 전환: 한 번에 한 화면만 보인다 (겹쳐 뜨는 팝업/결과 창은 닫는다)
 function showScreen(name) {
-  ["title", "map", "camp", "game", "battle2"].forEach(function (id) {
+  ["title", "map", "camp", "game", "battle2", "party2"].forEach(function (id) {
     document.getElementById(id).hidden = id !== name;
   });
   document.getElementById("popup").hidden = true;

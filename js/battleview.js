@@ -23,8 +23,10 @@ const BattleView = {
   st: null, setup: null, sel: null, picks: [], logs: [], carry: 0,
 
   // 시험 전투 열기 (개발자 메뉴)
-  open: function (setup, seed) {
+  // onClose(st): 결과 화면의 [닫기]에서 부른다 (파티 전투). 주면 [다시]는 없다
+  open: function (setup, seed, onClose) {
     BattleView.setup = setup;
+    BattleView.onClose = onClose || null;
     BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck });
     BattleView.sel = null;
     BattleView.picks = [];
@@ -177,7 +179,7 @@ const BattleView = {
   resultHtml: function () {
     const T = TEXT.battle, win = BattleView.st.over === "win";
     return '<div class="b2-result"><div class="b2-rbox"><h3>' + (win ? T.winTitle : T.loseTitle) + "</h3><p>" + (win ? T.win : T.lose) + "</p>" +
-      '<button class="b2-again">' + T.again + '</button><button class="b2-close">' + T.close + "</button></div></div>";
+      (BattleView.onClose ? "" : '<button class="b2-again">' + T.again + "</button>") + '<button class="b2-close">' + T.close + "</button></div></div>";
   },
 
   // ---- 입력 ----
@@ -201,11 +203,9 @@ const BattleView = {
     });
     el.querySelector(".b2-log").onclick = function (ev) { ev.stopPropagation(); BattleView.showLog(); };
     el.querySelector(".b2-speed").onclick = function (ev) { ev.stopPropagation(); BattleFx.toggleSpeed(); ev.target.textContent = BattleFx.speed + "×"; };
-    const again = el.querySelector(".b2-again");
-    if (again) {
-      again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
-      el.querySelector(".b2-close").onclick = function () { showTitle(); };
-    }
+    const again = el.querySelector(".b2-again"), close = el.querySelector(".b2-close");
+    if (again) again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
+    if (close) close.onclick = function () { if (BattleView.onClose) BattleView.onClose(st); else showTitle(); };
     el.onclick = function () { if (BattleView.sel !== null && !BattleFx.busy) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
   },
 

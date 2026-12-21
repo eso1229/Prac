@@ -37,6 +37,20 @@ DEV.add("전투", "즉시 승리", function () {
 DEV.add("새 전투 (개발 중)", "2명 대 3명", function () { BattleView.open(DEV_SETUPS.small, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.open(DEV_SETUPS.full, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
+DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
+DEV.add("새 파티 (개발 중)", "대원 영입", function () {
+  if (!PartyView.party) PartyView.party = Party.create(DEV.seed);
+  const m = Party.recruit(PartyView.party);
+  PartyView.open(PartyView.party);
+  return m ? Party.fullName(m) + " 합류" : "4명이 가득 찼습니다";
+});
+DEV.add("새 파티 (개발 중)", "맨 앞 대원 체력 5", function () {
+  const p = PartyView.party;
+  if (!p || !p.members.length) return "파티가 없습니다";
+  p.members[0].hp = 5;
+  PartyView.open(p);
+});
+DEV.add("새 파티 (개발 중)", "파티 보기", function () { PartyView.open(PartyView.party || Party.create(DEV.seed)); });
 DEV.add("파티", "전원 회복", function () { devEnsureRun(); healParty(100); if (devInBattle()) render(); });
 Object.keys(ESSENCES).forEach(function (k) {
   DEV.add("정수 받기", ESSENCES[k].name, function () { devEnsureRun(); ownedEssences.push(k); saveRun(); return ESSENCES[k].name + " 받음 (정비에서 장착)"; });

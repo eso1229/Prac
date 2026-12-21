@@ -1,0 +1,58 @@
+// 파티 (content/party.md): 시작 2명, 최대 4명, 앞칸부터, 영구 사망. 런 상태의 일부이며 화면을 모른다.
+// 파티: { rng, members: [대원], inv: [보유 정수], used: { names, titles }, nextId }
+// 대원: { key, name(이름), title(별칭), hp, maxHp, atk, def, mag, essences: [{ key, lv }] }  (members 순서 = 칸 순서, 1번이 맨 앞)
+const Party = {
+  // 새 파티: 무작위 이름 2명, 정수 없음
+  create: function (seed) {
+    const p = { rng: Rng.make(seed), members: [], inv: [], used: { names: [], titles: [] }, nextId: 1 };
+    for (let i = 0; i < 2; i++) Party.recruit(p);
+    return p;
+  },
+  // 한 런 안에서 겹치지 않는 별칭 + 이름 (목록이 바닥나면 겹쳐도 쓴다)
+  makeName: function (p) {
+    const pick = function (list, used) {
+      const left = list.filter(function (x) { return used.indexOf(x) < 0; });
+      const x = Rng.pick(p.rng, left.length ? left : list);
+      used.push(x);
+      return x;
+    };
+    return { name: pick(NAMES.first, p.used.names), title: pick(NAMES.title, p.used.titles) };
+  },
+  fullName: function (m) { return m.title + " " + m.name; },
+  // 대원 추가 (최대 partyMax명, 맨 뒤 칸). opt = { essences, hp ... } 영입 대원용. 가득 차면 null
+  recruit: function (p, opt) {
+    const R = GAME_RULES;
+    if (p.members.length >= R.partyMax) return null;
+    const n = Party.makeName(p), o = opt || {};
+    const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
+      hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
+      essences: (o.essences || []).map(function (k) { return { key: k, lv: 0 }; }) };
+    p.members.push(m);
+    return m;
+  },
+  member: function (p, key) { return p.members.find(function (m) { return m.key === key; }) || null; },
+  // 영구 사망: 파티에서 빠지고 장착한 정수도 함께 사라진다. 뒤 대원이 앞칸으로
+  kill: function (p, key) {
+    const m = Party.member(p, key);
+    if (!m) return null;
+    p.members.splice(p.members.indexOf(m), 1);
+    return m;
+  },
+  // 전투에 넘길 아군 재료 (칸 = members 순서)
+  battleAllies: function (p) {
+    return p.members.map(function (m) {
+      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk, def: m.def, mag: m.mag, essences: m.essences };
+    });
+  },
+  // 전투가 끝나면 체력을 그대로 가져온다 (자동 회복 없음). 쓰러진 대원은 사망. 돌려주는 값: 죽은 대원 목록
+  afterBattle: function (p, st) {
+    const dead = [];
+    st.allies.forEach(function (u) {
+      const m = Party.member(p, u.key);
+      if (!m) return;
+      m.hp = Math.max(0, u.hp);
+      if (m.hp <= 0) dead.push(Party.kill(p, m.key));
+    });
+    return dead;
+  },
+};

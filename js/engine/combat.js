@@ -271,7 +271,23 @@ const Combat = {
     const hpLoss = Math.min(t.hp, n - blocked);
     t.hp -= hpLoss;
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
-    if (t.hp <= 0) Events.emit(st, "death", { unit: t.uid });
+    if (t.hp <= 0) {
+      Events.emit(st, "death", { unit: t.uid });
+      if (t.side === "ally") Combat.exileOwner(st, t);
+    }
+  },
+  // 쓰러진 대원의 카드는 덱·손패·버림 더미에서 모두 제외된다 (cards.md)
+  exileOwner: function (st, u) {
+    let n = 0;
+    ["deck", "hand", "discard"].forEach(function (k) {
+      st[k] = st[k].filter(function (c) {
+        if (c.owner !== u.uid) return true;
+        st.exile.push(c);
+        n++;
+        return false;
+      });
+    });
+    if (n) Events.emit(st, "exile_owner", { unit: u.uid, count: n });
   },
   gainShield: function (st, t, n) {
     t.shield += n;

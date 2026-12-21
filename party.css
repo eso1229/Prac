@@ -1,0 +1,20 @@
+/* 파티·정비 화면 (js/partyview.js, 구현 9번~). 색은 battle.css와 같다 */
+#party2 {
+  --bg: #14110f; --panel: #211b17; --line: #4a3d30; --text: #e8dcc8; --dim: #8a7a60; --blood: #a63a32; --gold: #d9b45a; --shield: #6fa3c7;
+  max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 8px; position: relative; overflow: hidden;
+}
+.p2-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); height: 18px; padding-left: 36px; }
+.p2-msg { font-size: 12px; color: #ff8a7a; text-align: center; }
+.p2-members { display: flex; flex-direction: column; gap: 6px; }
+.p2-member { display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 6px; padding: 6px 8px; }
+.p2-pos { width: 22px; text-align: center; font-weight: bold; color: var(--c); font-size: 16px; line-height: 1; }
+.p2-pos small { display: block; font-size: 9px; color: var(--dim); font-weight: normal; }
+.p2-info { flex: 1; min-width: 0; }
+.p2-name { font-size: 14px; font-weight: bold; }
+.p2-hpbar { height: 6px; background: #3a2a28; border-radius: 3px; margin: 4px 0 2px; }
+.p2-hpfill { height: 100%; background: var(--blood); border-radius: 3px; }
+.p2-stats { font-size: 11px; color: var(--dim); }
+.p2-empty { text-align: center; color: var(--dim); padding: 30px 0; }
+.p2-bottom { margin-top: auto; display: flex; gap: 8px; }
+.p2-bottom button { flex: 1; height: 48px; font-size: 15px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.p2-bottom button:disabled { opacity: 0.4; }
