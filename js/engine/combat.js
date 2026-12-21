@@ -128,6 +128,7 @@ const Combat = {
     switch (a.target) {
       case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
       case "allyFront": return A.length ? [A[0]] : [];
+      case "allyBack": return A.length ? [A[A.length - 1]] : [];
       case "allyAll": return A;
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
@@ -289,6 +290,8 @@ const Combat = {
     if (t.hp <= 0) {
       Events.emit(st, "death", { unit: t.uid });
       if (t.side === "ally") Combat.exileOwner(st, t);
+      // (쓰러질 때 효과가 생기면 여기, 당겨지기 전에)
+      Pos.fill(st, t.side);
     }
     return hpLoss;
   },

@@ -15,6 +15,8 @@
 //   retainHand {}                   보존: 지금 손패를 모두 이번 턴 끝에 남긴다
 //   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
 //   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움     reduce { key, n } 감소: 1종을 n만큼
+//   push { n } 밀기: 뒤로 1칸씩 n번(뒤 유닛과 자리 교환)   pull { n } 당기기: 앞으로   swap {} 자리 교환: 대상 둘(allyN n:2)의 자리를 바꾼다
+//   ownerPos: [칸...]  칸 조건: 쓰는 유닛이 이 칸에 있을 때만 이 효과가 들어간다 (어느 효과에나 붙일 수 있다)
 //   to: 'self'(쓰는 사람) | 'allies'(쓰는 쪽 전원) | 'foes'(상대 전원). 없으면 카드의 대상
 //   stat에는 atk·def·mag·maxHp를 쓸 수 있다
 const Fx = {
@@ -60,6 +62,7 @@ const Fx = {
     while (ctx.queue.length) {
       const f = ctx.queue.shift();
       if (st.over && f.op !== "ap") continue;
+      if (!Pos.ok(ctx.owner, f)) continue; // 칸 조건
       if (Fx.one(st, ctx, f) === "wait") {
         st.pending.ctx = Fx.pack(ctx);
         st.phase = "choose";
@@ -134,6 +137,9 @@ const Fx = {
       case "cleanse": tl.forEach(function (t) { Status.cleanse(st, t); }); break;
       case "cure": tl.forEach(function (t) { Status.cure(st, t, f.key); }); break;
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
+      case "push": tl.forEach(function (t) { Pos.shift(st, t, 1, f.n || 1); }); break;
+      case "pull": tl.forEach(function (t) { Pos.shift(st, t, -1, f.n || 1); }); break;
+      case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;
     }
     return null;

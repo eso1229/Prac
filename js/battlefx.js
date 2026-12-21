@@ -6,7 +6,7 @@ const BattleFx = {
   busy: false,
   instant: false, // true면 연출 없이 바로 그린다 (화면 점검용)
   speed: 1,       // 1배·2배 (U47). 모션 줄이기 설정이면 처음부터 2배 (U73)
-  T: { card: 250, hit: 200, death: 320, banner: 560, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
+  T: { card: 250, hit: 200, death: 320, move: 240, banner: 560, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
 
   init: function () {
     let saved = null;
@@ -44,6 +44,7 @@ const BattleFx = {
     events.forEach(function (e, i) {
       const next = events[i + 1]; // 한 행동이 여럿을 맞히면 동시에 (마지막 대상에서만 기다린다)
       e.chain = e.type === "damage" && next && next.type === "damage" && next.src === e.src && next.unit !== e.unit;
+      if (e.type === "move") e.chain = !!next && next.type === "move" && next.why === e.why && next.unit !== e.unit; // 자리 바꾸는 둘은 함께
       p = p.then(function () { return BattleFx.step(e, after); });
     });
     p.catch(function (err) { console.error(err); }).then(function () {
@@ -63,6 +64,7 @@ const BattleFx = {
       case "shield": return F.shield(e);
       case "heal": case "sacrifice": return F.hpChange(e, BattleState.unitById(st, e.unit));
       case "death": return F.death(e);
+      case "move": return F.slide(e);
       case "discard_hand": return F.sweep();
       case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
       case "enemy_act": return F.enemyAct(e);
@@ -157,6 +159,16 @@ const BattleFx = {
     return null;
   },
   // 쓰러짐 (U38): 흑백으로 바래며 가라앉는다 (뒤 칸이 당겨지는 것은 15번)
+  // 자리 이동 (U39): 칸 상자를 새 칸 자리로 미끄러뜨린다. 끝나면 render가 진짜 자리에 다시 그린다
+  slide: function (e) {
+    const F = BattleFx, el = F.slot(e.unit);
+    const to = el && el.parentNode.querySelector('.b2-slot[data-pos="' + e.to + '"]');
+    if (!to) return null;
+    const dx = to.offsetLeft - el.offsetLeft, dy = to.offsetTop - el.offsetTop, was = el._mv || [0, 0];
+    el._mv = [dx, dy];
+    F.anim(el, [{ transform: "translate(" + was[0] + "px," + was[1] + "px)" }, { transform: "translate(" + dx + "px," + dy + "px)" }], F.T.move, "ease-in-out", true);
+    return e.chain ? null : F.wait(F.T.move);
+  },
   death: function (e) {
     const F = BattleFx, el = F.slot(e.unit);
     if (el) F.anim(el, [{ filter: "grayscale(0)", opacity: 1, transform: "translateY(0)" }, { filter: "grayscale(1)", opacity: 0.15, transform: "translateY(10px)" }], F.T.death, "ease-out", true);

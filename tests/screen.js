@@ -34,6 +34,7 @@ const SCREENS = [
   ['battle2-unit', 'BattleView.open(DEV_SETUPS.status, 3); var s = BattleView.st; Status.apply(s, s.enemies[1], "weak", 2); Status.apply(s, s.enemies[1], "poison", 4); BattleView.render(); BattleView.tapUnit(s.enemies[1].uid)'],
   ['battle2-status2', 'BattleView.open(DEV_SETUPS.status2, 3); var s = BattleView.st; Status.apply(s, s.enemies[0], "freeze", 4); Status.apply(s, s.enemies[1], "shock", 3); Status.apply(s, s.enemies[1], "brand", 2);' +
     ' Status.apply(s, s.allies[0], "exhaust", 2); Status.apply(s, s.allies[1], "fracture", 2); Status.apply(s, s.allies[2], "rot", 2); BattleView.render(); BattleView.tapUnit(s.enemies[0].uid)'],
+  ['battle2-pos', 'BattleView.open(DEV_SETUPS.pos, 3); var s = BattleView.st; s.ap = 100; BattleView.render()'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -107,6 +108,16 @@ async function battle2Check(page, w, h) {
     if (await page.isVisible('.b2-choose')) bad.push('고른 뒤에도 고르기 창이 남아 있다');
     if (await page.evaluate(() => BattleView.st.phase) !== 'player') bad.push('고른 뒤 아군 차례로 돌아오지 않는다');
   }
+  // 위치: 갈고리로 맨 뒤 적을 당기면 미끄러지고, 끝나면 1번 칸에 그려진다
+  await page.evaluate('BattleView.open(DEV_SETUPS.pos, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 980, id: "devHook", owner: BattleView.st.allies[0].uid }); BattleView.render()');
+  await idle();
+  const back = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 4).uid);
+  await page.click('.b2-card[data-uid="980"]');
+  await page.click('.b2-row.enemy .b2-slot[data-pos="4"]');
+  await page.waitForTimeout(260);
+  await page.screenshot({ path: path.join(OUT, `battle2-slide-${w}x${h}.png`) });
+  await idle();
+  if (await page.getAttribute('.b2-row.enemy .b2-slot[data-pos="2"]', 'data-uid') !== String(back)) bad.push('당긴 적이 2번 칸에 안 그려진다');
   await page.evaluate('BattleView.st.ap = 0; BattleView.render()');
   await page.click('.b2-card');
   if (!(await page.isVisible('.b2-toast'))) bad.push('행동력 부족 이유가 안 뜬다');
