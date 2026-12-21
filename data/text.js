@@ -133,9 +133,11 @@ const TEXT = {
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
+      if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "");
+        (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
+        (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "");
     },
     shield: function (v, f, o) { return "방어막 " + v + TEXT.fxPer(f, o); },
     toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
@@ -170,6 +172,8 @@ const TEXT = {
     pull: function (v) { return "당기기 " + (v || 1); },
     swap: function () { return "자리 교환"; },
     gimmick: function () { return ""; },
+    multStatus: function (v, f) { return GAME_STATUS[f.key].name + (GAME_STATUS[f.key].stack === "amount" ? " X " : " ") + f.mul + "배"; },
+    costCut: function (v, f) { return "이번 턴 " + GAME_CARDS[f.id].name + " 비용 -" + f.n; },
   },
   // 타종·상태 1당 더하는 양 (카드 글): o = 쓰는 대원. 예) 마법 피해 35 (타종×6) +공명×4
   fxPer: function (f, o) {

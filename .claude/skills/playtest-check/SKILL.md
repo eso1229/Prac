@@ -19,7 +19,7 @@ description: 이 저장소(덱빌딩 RPG "재의 원정")의 코드를 고친 �
 ## 2. 폰 크기 화면 점검 (Playwright, 미리 설치됨)
 - 실행: `node tests/screen.js <사진 폴더>` (사진 폴더는 scratchpad를 쓴다. 생략하면 `tests/out/`, git에 올리지 않음)
 - 360×640과 360×600에서 화면마다 ① 스크롤 없이 한 화면 ② `pageerror` 없음을 확인하고 사진을 찍는다.
-- 새 화면을 만들면 `tests/screen.js`의 `SCREENS`에 [이름, 여는 코드]를 추가한다.
+- 새 화면을 만들면 `tests/screens.js`의 `SCREENS`에 [이름, 여는 코드]를 추가한다.
 - 사진은 Read로 열어 눈으로도 확인한다 (글자 겹침, 잘림, 버튼 크기).
 
 ## 3. PR 전에

@@ -24,6 +24,7 @@
 //   retainHand {}                   보존: 지금 손패를 모두 이번 턴 끝에 남긴다
 //   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
 //   cleanse    {}                   정화: 디버프 모두 지움     cure { key } 해독: 디버프 1종 지움(key 'longest' = 가장 오래 남은 것)     reduce { key, n } 감소: 1종을 n만큼
+//   multStatus { key, mul } 대상의 그 상태 값 ×mul   costCut { id, n } 이번 턴 이 대원의 그 카드 비용 -n   dmg의 ifTarget { key, at, dmgOut } 대상의 그 상태가 at 이상이면 +%
 //   killDraw { n } 허기: 이번 턴 쓰는 대원이 적을 쓰러뜨리면(이미 쓰러뜨렸으면 바로) n장 뽑기   lock {} 숨 고르기: 이번 턴 쓰는 대원의 카드를 더 못 쓴다
 //   transferDebuff {} 저주 옮기기: 대상 [아군, 적]. 아군의 디버프를 모두 지우고 1종(고른다)을 같은 값으로 적에게 (플레이어 전용 디버프는 지우기만)
 //   push { n } 밀기: 뒤로 1칸씩 n번(뒤 유닛과 자리 교환)   pull { n } 당기기: 앞으로   swap {} 자리 교환: 대상 둘(allyN n:2)의 자리를 바꾼다
@@ -47,6 +48,7 @@ const Fx = {
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
       if (f && f.kind === "mag") p += Status.mod(t, "magIn"); // 공명
       if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
+      if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
@@ -116,6 +118,7 @@ const Fx = {
     switch (f.op) {
       case "dmg":
         tl.forEach(function (t) {
+          const had = Status.has(t, "shock"); // 도체: 맞기 전에 감전이 있었나
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
             let n = Fx.calc(owner, t, f, ctx.card);
@@ -127,6 +130,7 @@ const Fx = {
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
+          Trait.afterHit(st, owner, t, f, had); // 대전·도체
         });
         break;
       case "breakShield":
@@ -202,6 +206,8 @@ const Fx = {
         st.pending = { kind: "status", n: 1, options: opts, from: from.uid, to: to.uid };
         return "wait";
       }
+      case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
+      case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
       case "push": tl.forEach(function (t) { if (Pos.shift(st, t, 1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;
       case "pull": tl.forEach(function (t) { if (Pos.shift(st, t, -1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;

@@ -87,6 +87,7 @@ const Status = {
     if (key === "burn") delete u.burnExtra;
     if (u.fresh) delete u.fresh[key];
     if (key === "regen") delete u.regenRate;
+    if (key === "freeze") delete u.freezeHold;
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
   },
 
@@ -123,6 +124,7 @@ const Status = {
       Object.keys(u.status).forEach(function (k) {
         const d = GAME_STATUS[k];
         if (!d || d.stack === "amount" || d.noDecay || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
+        if (k === "freeze" && u.freezeHold) { delete u.freezeHold; return; } // 혹한 (서리 술사): 이번 한 번 줄지 않는다
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
         if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "regen") delete u.regenRate; if (k === "stun") Boss.onStunEnd(st, u); }

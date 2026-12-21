@@ -169,3 +169,9 @@ DEV_SETUPS.common1 = {
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
   food: 2,
 };
+// 공용 희귀 정수 1차 7 시험 (구현 32번): 중독·화상·감전·빙결·기절
+DEV_SETUPS.rare1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["hammerMonk", "flameMonk"] }, { key: "a2", name: "리아", essences: ["thunderKnight", "frostHunter"] },
+    { key: "a3", name: "토비", essences: ["stormMage", "viperTamer"] }, { key: "a4", name: "미라", essences: ["frostMage"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};

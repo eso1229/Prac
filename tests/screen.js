@@ -9,95 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(__dirname, 'out');
 const SIZES = [[360, 640], [360, 600]];
 
-// 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
-const SCREENS = [
-  ['title', 'clearSave(); showTitle()'],
-  ['map', 'startNewRun(5)'],
-  ['run-battle', 'startNewRun(5); startNode(Run.explore()[0])'],
-  ['run-reward', 'startNewRun(5); Run.enter(Run.explore()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
-  ['run-rest', 'startNewRun(5); showMap(); showRest(42)'],
-  ['run-party', 'startNewRun(5); Party.gain(run.party, "tempSteel"); Party.gain(run.party, "tempEmber"); Party.recruit(run.party); openParty()'],
-  ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
-  ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
-  ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
-  ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
-  ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +
-    ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
-  ['party-4', 'var pp = Party.create(5); Party.recruit(pp); Party.recruit(pp); pp.members[1].hp = 40; PartyView.open(pp, "테스트 메시지")'],
-  ['party-equip', 'var pq = Party.create(6); Party.recruit(pq); Party.recruit(pq); ["devBlade", "devWall", "devStar", "devCrown"].forEach(function (k) { Party.gain(pq, k); Party.equip(pq, pq.members[0].key, 0); });' +
-    ' for (var i = 0; i < 20; i++) Party.gain(pq, Object.keys(DEV_ESSENCES)[i % 4]); PartyView.open(pq); PartyView.sel = 1; PartyView.render()'],
-  ['party-confirm', 'var pc = Party.create(7); Party.gain(pc, "devStar"); PartyView.open(pc); PartyView.sel = 0; PartyView.render(); PartyView.askEquip(pc.members[0].key, 0)'],
-  ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
-  ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
-    ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],
-  ['battle2-choose', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.hand.push({ uid: 960, id: "devSift", owner: s.allies[0].uid }); Combat.play(s, 960); BattleView.chosen = [s.hand[0].uid]; BattleView.refresh()'],
-  ['battle2-status', 'BattleView.open(DEV_SETUPS.status, 3); var s = BattleView.st; Status.apply(s, s.enemies[0], "stun", 1); Status.apply(s, s.enemies[0], "poison", 5);' +
-    ' Status.apply(s, s.enemies[1], "weak", 2); Status.apply(s, s.enemies[1], "burn", 3); Status.apply(s, s.enemies[1], "regen", 2); Status.apply(s, s.enemies[1], "counter", 1); Status.apply(s, s.enemies[1], "ward", 1);' +
-    ' Status.apply(s, s.allies[0], "taunt", 2); Status.apply(s, s.allies[0], "rage", 1); BattleView.render()'],
-  ['battle2-unit', 'BattleView.open(DEV_SETUPS.status, 3); var s = BattleView.st; Status.apply(s, s.enemies[1], "weak", 2); Status.apply(s, s.enemies[1], "poison", 4); BattleView.render(); BattleView.tapUnit(s.enemies[1].uid)'],
-  ['battle2-status2', 'BattleView.open(DEV_SETUPS.status2, 3); var s = BattleView.st; Status.apply(s, s.enemies[0], "freeze", 4); Status.apply(s, s.enemies[1], "shock", 3); Status.apply(s, s.enemies[1], "brand", 2);' +
-    ' Status.apply(s, s.allies[0], "exhaust", 2); Status.apply(s, s.allies[1], "fracture", 2); Status.apply(s, s.allies[2], "rot", 2); BattleView.render(); BattleView.tapUnit(s.enemies[0].uid)'],
-  ['battle2-pos', 'BattleView.open(DEV_SETUPS.pos, 3); var s = BattleView.st; s.ap = 100; BattleView.render()'],
-  ['battle2-act1', 'BattleView.open({ title: "앞줄의 망치", allies: DEV_SETUPS.full.allies, enemies: ["graveKeeper", "crusher", "graveWitch"].map(function (k) { return Run.scaled(k, 1, "battle"); }) }, 3)'],
-  ['battle2-act1unit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: ["graveKeeper", "corpsePriest"].map(function (k) { return Run.scaled(k, 1, "battle"); }) }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
-  ['battle2-elite', 'BattleView.open({ title: "뼈를 엮는 강령술사", allies: DEV_SETUPS.full.allies, enemies: ["ghoul", "necromancer", "corpsePriest"].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, 3);' +
-    ' var s = BattleView.st; Mon.summon(s, s.enemies[1], "risenBone"); Events.take(s); BattleView.render()'],
-  ['battle2-eliteunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: ["executioner", "weeper"].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
-  ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
-  ['battle2-ess1', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100; A[0].shield = 26;' +
-    ' s.hand = [["shieldBash", 0], ["crush", 0], ["burst", 1], ["curseShift", 2], ["blessing", 3]].map(function (x, i) { return { uid: 700 + i, id: x[0], owner: A[x[1]].uid }; }); BattleView.render()'],
-  ['battle2-ess1b', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100;' +
-    ' s.hand = [["breathe", 0], ["hunger", 1], ["arrowRain", 2], ["witherTouch", 2], ["rotCurse", 2], ["netherHand", 3], ["funeralPrayer", 3]].map(function (x, i) { return { uid: 710 + i, id: x[0], owner: A[x[1]].uid }; }); BattleView.render()'],
-  ['battle2-ess1unit', 'BattleView.open(DEV_SETUPS.ess1, 3); BattleView.tapUnit(BattleView.st.allies[0].uid)'],
-  ['battle2-curse', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st; s.ap = 100; s.allies[1].status = { weak: 2, burn: 3, poison: 4, exhaust: 1 };' +
-    ' s.hand.push({ uid: 720, id: "curseShift", owner: s.allies[2].uid }); Combat.play(s, 720, [s.allies[1].uid, s.enemies[2].uid]); BattleView.chosen = ["burn"]; BattleView.refresh()'],
-  ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
-  ['battle2-boss', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
-    ' var s = BattleView.st; s.enemies[0].gimmick = { toll: 2 }; s.enemies[0].turnDmg = 12; Status.apply(s, s.allies[0], "resonance", 2); Events.take(s); BattleView.render()'],
-  ['battle2-boss2', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
-    ' var s = BattleView.st, b = s.enemies[0]; Combat.damage(s, s.allies[0], b, 130, "phys", true); b.gimmick.toll = 3; b.intent = { act: "knell", target: null }; Events.take(s); BattleView.render()'],
-  ['battle2-bossunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
-  ['battle2-digger', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
-    ' var s = BattleView.st, d = s.enemies[2]; d.gimmick = { grave: 2 }; d.intent = { act: "bury", target: null }; s.enemies[0].openIn = 1; Events.take(s); BattleView.render()'],
-  ['battle2-digger2', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
-    ' var s = BattleView.st, d = s.enemies[2]; Combat.damage(s, s.allies[0], d, 130, "phys", true); s.phase = "enemy"; Status.apply(s, s.allies[1], "buried", 1); s.phase = "player"; d.gimmick = { grave: 3 }; Events.take(s); BattleView.render()'],
-  ['battle2-bride', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
-    ' var s = BattleView.st, b = s.enemies[1]; b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; BattleView.render()'],
-  ['battle2-bride2', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
-    ' var s = BattleView.st, b = s.enemies[1]; Combat.damage(s, s.allies[0], b, 110, "phys", true); b.vows = ["peace", "temper"]; b.vowTurn = { attack: 1, cost: 30, broke: 1 }; s.allies[0].vowBreaks = 1; Events.take(s); BattleView.render()'],
-  ['battle2-ess2', 'BattleView.open(DEV_SETUPS.ess2, 3); var s = BattleView.st, A = s.allies[0], B = s.allies[1], C = s.allies[2]; s.ap = 100;' +
-    ' A.toll = 3; B.graveMark = 2; C.status.boneMinion = 2; C.status.veil = 1;' +
-    ' s.hand = ["knellCard", "echo", "buryCard", "boneBurst", "wedding"].map(function (id, i) { return { uid: 800 + i, id: id, owner: [A, A, B, C, C][i].uid }; }); BattleView.render()'],
-  ['battle2-ess2b', 'BattleView.open(DEV_SETUPS.ess2, 3); var s = BattleView.st, A = s.allies[0], B = s.allies[1], C = s.allies[2]; s.ap = 100;' +
-    ' s.hand = ["shieldWall", "counterStance", "behead", "lifeDrain", "bouquetToss", "moveGrave"].map(function (id, i) { return { uid: 810 + i, id: id, owner: [A, A, B, C, C, B][i].uid }; }); BattleView.render()'],
-  ['battle2-com1', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 2;' +
-    ' s.hand = [["dispatch", 2], ["dash", 2], ["throwDagger", 2], ["pilgrimage", 2], ["staffStrike", 2], ["recitePrayer", 2], ["pourOil", 2]].map(function (x, i) { return { uid: 820 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
-  ['battle2-com1b', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 0;' +
-    ' s.hand = [["dropLoad", 0], ["lendShoulder", 0], ["shareMeal", 0], ["holdFast", 0], ["kick", 1], ["pickpocket", 1], ["smokeBomb", 1]].map(function (x, i) { return { uid: 830 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
-  ['battle2-com1c', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 2;' +
-    ' s.hand = [["heartyStew", 3], ["preserveFood", 3], ["antidote", 3], ["endureTogether", 3], ["fallBack", 1], ["chainHook", 1], ["torchSwing", 2]].map(function (x, i) { return { uid: 840 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
-  ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
-    ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
-  ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],
-  ['run-hunger', 'startNewRun(5); run.food = 0; run.party.members[1].hp = 6; startNode(Run.explore()[0])'],
-  ['run-explore', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; run.done = 3; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
-  ['run-explore-go', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; showMap()'],
-  ['run-camp', 'startNewRun(5); var r = Run.addRoom("rest", true); startNode(r.id)'],
-  ['run-camp-nofood', 'startNewRun(5); run.food = 3; var r = Run.addRoom("rest", true); startNode(r.id)'],
-  ['run-treasure', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id)'],
-  ['run-chest-gold', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { equip: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
-  ['run-chest-trap', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { trap: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
-  ['run-chest-ess', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { essence: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }; document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
-  ['run-shop', 'startNewRun(5); run.gold = 160; run.food = 4; run.party.members[0].essences.push({ key: "hunter", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id)'],
-  ['run-shop-buy', 'startNewRun(5); run.gold = 160; var r = Run.addRoom("shop", true); startNode(r.id); document.querySelector(".rchoice[data-buy]:not([disabled])").click(); document.querySelector(".rchoice[data-m]").click()'],
-  ['run-shop-remove', 'startNewRun(5); run.gold = 160; run.party.members[0].essences.push({ key: "hunter", lv: 0 }, { key: "ghoul", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id); document.getElementById("shop-remove").click(); document.querySelector(".rchoice[data-rm]").click()'],
-  ['run-event', 'startNewRun(5); var r = Run.addRoom("event", true); startNode(r.id)'],
-  ['run-actclear', 'startNewRun(5); run.progress = Run.need(1); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 9; Run.log().kills = 14; run.wins = 6; Run.log().cards = { basicAttack: 31, ghoulBite: 12 }; Run.log().lost = ["낡은 헬가"]; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
-  ['run-lose', 'startNewRun(5); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 4; Run.log().kills = 5; run.wins = 2; Run.log().cards = { basicDefense: 9 }; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.allies.forEach(function (a) { a.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
-  ['run-clear', 'startNewRun(5); run.act = 2; Run.log().rooms = 21; Run.log().kills = 37; run.wins = 15; Run.log().cards = { basicAttack: 52 }; showRunOver("clear")'],
-  ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
-  ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
-];
+const { SCREENS } = require('./screens'); // 사진을 찍을 화면 목록
 
 // 개발자 메뉴(?dev=1): 버튼 → 메뉴 → 일반 전투 → 즉시 승리가 되는지
 async function devCheck(browser, w, h) {
@@ -395,6 +307,19 @@ async function shopCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 흔들기 뒤 정수리 치기: 줄어든 비용(20)과 원래 값(30)이 함께 보인다 (구현 32번, U31)
+async function costCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleView.open(DEV_SETUPS.rare1, 3); var s = BattleView.st, A = s.allies[0]; s.ap = 100; s.hand = [{ uid: 880, id: "rattle", owner: A.uid }, { uid: 881, id: "crownStrike", owner: A.uid }]; BattleView.render()');
+  if ((await page.textContent('.b2-card[data-uid="881"] .b2-cost')).trim() !== '30') bad.push('처음 정수리 치기 비용은 30');
+  await page.evaluate('Combat.play(BattleView.st, 880); BattleView.refresh()');
+  await page.waitForTimeout(100);
+  const t = await page.textContent('.b2-card[data-uid="881"] .b2-cost');
+  if (t !== '2030' || !(await page.$('.b2-card[data-uid="881"] .b2-cost.down s'))) bad.push('흔들기 뒤 비용 20 (원래 30 취소선)이 보여야 한다: ' + t);
+  console.log(`  ${bad.length ? '실패' : '통과'}  비용 줄이기 표시 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 1막 끝 (구현 31번): 이벤트방 지나가기, 보스를 이기면 막 돌파 창 → 보스 보상 → 2막 탐색, 전멸하면 기록 창 → 새 원정
 async function actCheck(page, w, h) {
   const bad = [];
@@ -478,6 +403,7 @@ async function cardNameCheck(page, w, h) {
     fail += await rewardCheck(page, w, h);
     fail += await shopCheck(page, w, h);
     fail += await actCheck(page, w, h);
+    fail += await costCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

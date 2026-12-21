@@ -141,3 +141,30 @@ Object.assign(GAME_CARDS, {
   heartyStew: { name: "푸짐한 스튜", type: "skill", cost: 0, target: "allyAll", once: true, fx: [{ op: "food", n: -2 }, { op: "heal", stat: "mag", k: 0.8 }, { op: "ap", n: 20 }] },
   kitchenKnife: { name: "식칼", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
 });
+
+// ---- 공용 정수 희귀 1차 7 카드 (구현 32번, content/essences-list-3.md·-7.md): 상태 이상 계열 ----
+// 새 효과: multStatus { key, mul } 대상의 그 상태 값 ×mul (스택형은 최대까지) / costCut { id, n } 이번 턴 이 대원의 그 카드 비용 -n
+//   dmg의 ifTarget { key, at, dmgOut } = 대상의 그 상태가 at 이상이면 +%
+Object.assign(GAME_CARDS, {
+  poisonBlade: { name: "독 묻은 칼", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }, { op: "status", key: "poison", stat: "mag", k: 0.3 }] },
+  poisonFog: { name: "독안개", type: "skill", cost: 30, target: "enemyAll", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.3 }] },
+  venom: { name: "맹독", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "multStatus", key: "poison", mul: 2 }] },
+  flameFist: { name: "불꽃 주먹", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
+  fireRing: { name: "화염 고리", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
+  innerFire: { name: "내면의 불", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "burn", n: 2 }] },
+  lightning: { name: "번개", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
+  chainLightning: { name: "연쇄 번개", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
+  discharge: { name: "방전", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0, perStatus: { key: "shock", k: 1.2 } }, { op: "cure", key: "shock" }] },
+  frostArrow: { name: "서리 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "freeze", n: 1 }] },
+  iceJail: { name: "얼음 감옥", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "status", key: "freeze", n: 3 }] },
+  shatter: { name: "깨뜨리기", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8, ifTarget: { key: "freeze", at: 4, dmgOut: 100 } }] },
+  coldBolt: { name: "냉기 화살", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }, { op: "status", key: "freeze", n: 1 }] },
+  blizzard: { name: "눈보라", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "freeze", n: 1 }] },
+  iceShield: { name: "얼음 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.8 }] },
+  rattle: { name: "흔들기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "costCut", id: "crownStrike", n: 10 }] },
+  crownStrike: { name: "정수리 치기", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "status", key: "stun", n: 1 }] },
+  discipline: { name: "수행", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.8 }, { op: "status", key: "ward", n: 1 }] },
+  shockSpear: { name: "전류 창", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "shock", n: 1 }] },
+  thunderbolt: { name: "낙뢰", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }, { op: "multStatus", key: "shock", mul: 2 }] },
+  conductArmor: { name: "도체 갑옷", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "status", key: "counter", n: 1 }] },
+});
