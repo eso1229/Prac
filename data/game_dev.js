@@ -19,6 +19,12 @@ DEV_ENEMIES.hexer = { name: "저주 인형", hp: 45, atk: 6, mag: 10, acts: [
   { id: "fume", name: "독 연기", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.3 }] },
   { id: "mend", name: "실 꿰매기", w: 30, target: "self", kind: "buff", fx: [{ op: "status", key: "regen", n: 2 }] },
 ] };
+DEV_ENEMIES.wraith = { name: "서리 망령", hp: 40, atk: 5, mag: 8, acts: [
+  { id: "drain", name: "기운 빨기", w: 30, target: "ally", kind: "debuff", fx: [{ op: "status", key: "exhaust", n: 2 }] },
+  { id: "dread", name: "절망의 속삭임", w: 20, target: "ally", kind: "debuff", fx: [{ op: "status", key: "despair", n: 1 }] },
+  { id: "crack", name: "뼈 금 가게", w: 25, target: "ally", kind: "debuff", fx: [{ op: "status", key: "fracture", n: 2 }] },
+  { id: "frost", name: "서리 손톱", w: 25, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "freeze", n: 2 }] },
+] };
 Object.assign(GAME_ENEMIES, DEV_ENEMIES);
 
 // 개발용 시험 전투 (개발자 메뉴에서만 연다)
@@ -77,6 +83,14 @@ const DEV_CARDS = {
   devTaunt: { name: "도발", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 0.5 }, { op: "status", key: "taunt", n: 2 }] },
   devCounter: { name: "가시 갑옷", type: "defense", cost: 10, target: "self", fx: [{ op: "status", key: "counter", n: 2 }] },
   devWard: { name: "가호", type: "skill", cost: 10, target: "ally", fx: [{ op: "status", key: "ward", n: 2 }] },
+  // 상태 시험 2 (14번)
+  devFreeze: { name: "서리 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "freeze", n: 2 }] },
+  devShock: { name: "번개", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "shock", n: 2 }] },
+  devRot: { name: "썩은 손길", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "rot", n: 2 }] },
+  devBrand: { name: "낙인 찍기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 2 }] },
+  devCleanse: { name: "정화", type: "skill", cost: 40, target: "ally", fx: [{ op: "cleanse" }] },
+  devCure: { name: "해독제", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", key: "poison" }] },
+  devReduce: { name: "찬물", type: "skill", cost: 5, target: "ally", fx: [{ op: "reduce", key: "exhaust", n: 1 }, { op: "reduce", key: "fracture", n: 1 }] },
   devJunk: { name: "고철", type: "attack", cost: 5, target: "enemy12", onDiscard: [{ op: "draw", n: 1 }], fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6 }] },
 };
 Object.assign(GAME_CARDS, DEV_CARDS);
@@ -105,6 +119,12 @@ DEV_SETUPS.status = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
   enemies: [{ key: "dummy" }, { key: "hexer" }, { key: "straw" }],
   deck: ["devWeak", "devBurn", "devPoison", "devStun", "devRage", "devRegen", "devTaunt", "devCounter", "devWard", "devWeak", "devStun", "devTaunt",
+    "basicAttack", "basicAttack", "basicDefense"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
+};
+DEV_SETUPS.status2 = {
+  allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
+  enemies: [{ key: "dummy" }, { key: "wraith" }, { key: "hexer" }],
+  deck: ["devFreeze", "devShock", "devRot", "devBrand", "devCleanse", "devCure", "devReduce", "devFreeze", "devShock", "devFreeze", "devShock", "devBrand",
     "basicAttack", "basicAttack", "basicDefense"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
 };
 DEV_SETUPS.targets = {

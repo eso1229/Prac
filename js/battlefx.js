@@ -68,6 +68,7 @@ const BattleFx = {
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
       case "status": return (e.tick || !(e.value > (e.from || 0))) ? null : F.float(e.unit, GAME_STATUS[e.key].name + " " + e.value, GAME_STATUS[e.key].type);
+      case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");
       case "counter": F.float(e.unit, GAME_STATUS.counter.name, "buff"); return null;
       case "stunned": return F.bubbleAt(e.unit, TEXT.battle.stunned);
@@ -113,7 +114,7 @@ const BattleFx = {
     const F = BattleFx, el = F.slot(e.unit);
     if (!el || !u) return null;
     F.setHp(el, e.left, u.maxHp, e.shield);
-    if (e.hp) F.float(e.unit, "-" + e.hp, e.kind === "mag" || e.kind === "burn" || e.kind === "poison" ? e.kind : "phys", e.hp >= u.maxHp * 0.2);
+    if (e.hp) F.float(e.unit, "-" + e.hp, ["mag", "burn", "poison", "freeze", "fracture"].indexOf(e.kind) >= 0 ? e.kind : "phys", e.hp >= u.maxHp * 0.2);
     if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block", false, e.hp ? 14 : 0);
     if (e.hp) {
       F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
