@@ -229,15 +229,19 @@ const Run = {
         if (el.length) add(Rng.pick(run.rng, el));
       }
     }
-    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(type, act, out));
+    const tab = C.grades[type] || C.grades.battle, w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
+    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, out));
     return out;
   },
-  // 공용 정수 1개: 등급을 확률로 고르고, 그 등급에 남은 것이 없으면 가까운 등급(아래 먼저)에서
-  commonPick: function (type, act, taken) {
-    const C = REWARD_CONFIG, tab = C.grades[type] || C.grades.battle;
-    const w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
+  // 등급 확률표 w(일반/희귀/에픽/레전더리 %)로 등급 번호 하나
+  rollGrade: function (w) {
     let r = Rng.next(run.rng) * w.reduce(function (a, b) { return a + b; }, 0), gi = 0;
     while (gi < w.length - 1 && r >= w[gi]) { r -= w[gi]; gi++; }
+    return gi;
+  },
+  // 공용 정수 1개: 등급을 확률표 w로 고르고, 그 등급에 남은 것이 없으면 가까운 등급(아래 먼저)에서
+  commonPick: function (w, taken) {
+    const C = REWARD_CONFIG, gi = Run.rollGrade(w);
     const left = function (g) { return ESSENCE_GROUPS.common.filter(function (k) { return GAME_ESSENCES[k].grade === g && taken.indexOf(k) < 0; }); };
     for (let d = 0; d < C.gradeOrder.length; d++) {
       for (const g of [gi - d, gi + d]) {
@@ -268,17 +272,58 @@ const Run = {
   // ---- 휴식 ----
   // 휴식 회복 비율: 기본 restHeal, 요리사의 정수(camp)가 있으면 그 값 (가장 큰 값 하나)
   restRate: function () { return Math.max(MAP_CONFIG.restHeal, Trait.best(run.party.members, "camp")); },
-  // 살아 있는 대원 체력 회복. 회복한 합계
-  rest: function (id) {
-    Run.enter(id);
-    Run.resolve();
+  // 야영지 (rooms.md): rest = true면 식량 3을 써서 살아 있는 대원 회복, false면 그냥 지나간다. 방을 끝낸다
+  // { healed, used } 또는 null (야영지 안이 아니거나 식량이 모자람)
+  camp: function (rest) {
+    const n = runIndex[run.inNode];
+    if (!n || n.type !== "rest" || (rest && run.food < MAP_CONFIG.campFood)) return null;
     let total = 0;
-    run.party.members.forEach(function (m) {
-      const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * Run.restRate()));
-      m.hp += h;
-      total += h;
-    });
-    return total;
+    if (rest) {
+      run.food -= MAP_CONFIG.campFood;
+      run.party.members.forEach(function (m) {
+        const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * Run.restRate()));
+        m.hp += h;
+        total += h;
+      });
+    }
+    Run.resolve();
+    return { healed: total, used: rest ? MAP_CONFIG.campFood : 0 };
+  },
+
+  // ---- 보물방 (rooms.md "보물방과 상자", 수치는 data/map.js TREASURE_CONFIG) ----
+  // 막 보정을 더한 등급 확률표
+  chestGrades: function (kind, act) {
+    const T = TREASURE_CONFIG, base = T.grades[kind], top = Math.max.apply(null, Object.keys(T.actShift).map(Number));
+    const sh = act > 1 ? T.actShift[Math.min(act, top)] : [0, 0, 0, 0];
+    return base.map(function (v, i) { return Math.max(0, v + sh[i]); });
+  },
+  // 상자를 연다 (방을 끝낸다). { kind, grade, gold } (장비·유물: 임시 골드) / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
+  openChest: function () {
+    const n = runIndex[run.inNode], T = TREASURE_CONFIG;
+    if (!n || n.type !== "treasure") return null;
+    const kind = Rng.weighted(run.rng, Object.keys(T.chests).map(function (k) { return [k, T.chests[k]]; })), out = { kind: kind };
+    if (kind === "trap") {
+      out.dmg = T.trapDmg;
+      run.party.members.forEach(function (m) { m.hp = Math.max(1, m.hp - T.trapDmg); });
+    } else if (kind === "essence") {
+      const w = Run.chestGrades("essence", n.act), ch = [];
+      for (let g = 0; ch.length < T.essenceChoices && g < 50; g++) { const k = Run.commonPick(w, ch); if (k) ch.push(k); }
+      out.choices = ch;
+    } else {
+      out.grade = REWARD_CONFIG.gradeOrder[Run.rollGrade(Run.chestGrades(kind, n.act))];
+      out.gold = T.tempGold[kind][REWARD_CONFIG.gradeOrder.indexOf(out.grade)];
+      run.gold += out.gold;
+    }
+    Run.resolve();
+    if (out.choices) run.pendingReward = { gold: 0, loot: 0, choices: out.choices, remove: false, src: "chest" };
+    return out;
+  },
+  // 상자를 열지 않고 지나간다
+  passChest: function () {
+    const n = runIndex[run.inNode];
+    if (!n || n.type !== "treasure") return false;
+    Run.resolve();
+    return true;
   },
 
   // ---- 저장 (글자로 바꾸기만, 기기에 쓰는 일은 화면 쪽 saveRun) ----

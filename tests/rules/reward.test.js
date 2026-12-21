@@ -70,7 +70,7 @@ test('공용 등급: 지금은 일반 등급만 있어서 어떤 등급이 나�
   ok(c.every(k => ev(`GAME_ESSENCES['${k}'].grade`) === 'common'));
   ev(`GAME_ESSENCES.testLegend = { name: '시험', grade: 'legend', trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('testLegend');
     ['rare', 'epic'].forEach(function (g) { GAME_ESSENCES['t' + g] = { name: g, grade: g, trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('t' + g); })`);
-  const n = ev(`var n = 0; for (var i = 0; i < 2000; i++) if (Run.commonPick('boss', 1, []) === 'testLegend') n++; n / 2000`);
+  const n = ev(`var n = 0; for (var i = 0; i < 2000; i++) if (Run.commonPick(REWARD_CONFIG.grades.boss[1], []) === 'testLegend') n++; n / 2000`);
   ok(n > 0.12 && n < 0.18, '보스 1막 레전더리 15% ' + n);
 });
 

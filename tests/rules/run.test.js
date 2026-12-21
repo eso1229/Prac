@@ -61,10 +61,10 @@ test('정수를 장착하면 다음 전투 덱에 그 카드가 들어간다', (
   eq(ids.filter(i => i === 'basicAttack').length, 2 + 4, '장착한 대원 2장 + 다른 대원 4장');
 });
 
-test('휴식: 살아 있는 대원이 최대 체력의 30% 회복 (최대를 넘지 않음)', () => {
+test('야영지: 식량 3을 써서 살아 있는 대원이 최대 체력의 30% 회복 (최대를 넘지 않음)', () => {
   const ev = newRun();
   ev(`run.party.members[0].hp = 10; run.party.members[1].hp = 95`);
-  eq(ev(`Run.rest(Run.explore()[0])`), 30 + 5);
+  eq(ev(`var id = Run.addRoom('rest', true).id; Run.enter(id); Run.camp(true).healed`), 30 + 5);
   eq(ev('run.party.members.map(function (m) { return m.hp; })'), [40, 100]);
 });
 

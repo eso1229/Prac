@@ -82,6 +82,12 @@ const SCREENS = [
   ['run-hunger', 'startNewRun(5); run.food = 0; run.party.members[1].hp = 6; startNode(Run.explore()[0])'],
   ['run-explore', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; run.done = 3; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['run-explore-go', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; showMap()'],
+  ['run-camp', 'startNewRun(5); var r = Run.addRoom("rest", true); startNode(r.id)'],
+  ['run-camp-nofood', 'startNewRun(5); run.food = 3; var r = Run.addRoom("rest", true); startNode(r.id)'],
+  ['run-treasure', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id)'],
+  ['run-chest-gold', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { equip: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
+  ['run-chest-trap', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { trap: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
+  ['run-chest-ess', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { essence: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }; document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
   ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];

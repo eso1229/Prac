@@ -70,3 +70,6 @@ body {
 .b2-top .resbar { font-size: 11px; gap: 8px; position: static; }
 .b2-ttl { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ptrait.hunger { color: #d0463a; }
+/* 보물방 상자 (구현 29번) */
+.chest-ic { text-align: center; font-size: 48px; color: #b8913a; line-height: 1.2; margin: 4px 0 8px; }
+.popup .punequip:disabled { opacity: 0.45; }
