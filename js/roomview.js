@@ -48,8 +48,20 @@ function showTreasure() {
 }
 
 // 방랑 상인: 공용 정수 3개(사면 받을 대원 고르기), 식량, 정수 제거(1번), [떠난다]
+// 장비 팔기 목록 (구현 36번): 보유 장비 버튼 + 판다(#reward-ok) + 뒤로(#reward-back). pick = 고른 보유 칸 번호
+function gearSellView(pick) {
+  const G = TEXT.gear, list = run.party.gear;
+  return "<h3>" + G.sellH + '</h3><div class="ptrait">' + G.sellNote + "</div>" +
+    (list.length ? list.map(function (g, i) {
+      const d = Gear.data(g.key);
+      return essBtn((pick === i ? "sel " : "") + "g-" + d.grade, ' data-sell="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + (g.lv ? "+" + g.lv : "") + '</span> <em class="rkind">' + TEXT.run.shop.price(Gear.sellPrice(g)) + "</em>",
+        TEXT.grade[d.grade] + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(g)));
+    }).join("") : '<div class="ptrait">' + G.sellNone + "</div>") +
+    (pick !== null && list[pick] ? '<button class="punequip" id="reward-ok">' + G.sellOk(Gear.sellPrice(list[pick])) + "</button>" : "") +
+    essBtn("rest-go", ' id="reward-back"', TEXT.run.back);
+}
 function showShop() {
-  const T = TEXT.run, S = T.shop, box = document.getElementById("result");
+  const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result");
   let view = "list", idx = -1, pick = null, msg = "";
   const draw = function () {
     const sh = Run.shop();
@@ -66,8 +78,10 @@ function showShop() {
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
         [1, 5].map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
         '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed) +
+        '<div class="shop-h">' + G.sellH + "</div>" + essBtn("", ' id="shop-sell"', G.sellBtn(Gear.fix(run.party).gear.length), G.sellNote, !run.party.gear.length) +
         '<button class="punequip" id="shop-leave">' + S.leave + "</button>";
-    } else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
+    } else if (view === "sell") h = gearSellView(pick);
+    else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
     else h = essRemoveView(pick, pick ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
     box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
     msg = "";
@@ -79,10 +93,19 @@ function showShop() {
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
     on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
     on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
+    on("#shop-sell", function () { pick = null; view = "sell"; draw(); });
+    on(".rchoice[data-sell]", function (b) { pick = Number(b.dataset.sell); draw(); });
     on("#reward-back", function () { view = "list"; pick = null; draw(); });
     on(".rchoice[data-m]", function (b) { pick = b.dataset.m; draw(); });
     on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
     on("#reward-ok", function () {
+      if (view === "sell") { // 장비 팔기: 판 뒤에도 목록에 남는다
+        const it = run.party.gear[pick], name = it && Gear.data(it.key).name, g = Run.sellGear(pick);
+        msg = g ? G.sold(name, g) : ""; pick = null;
+        if (!run.party.gear.length) view = "list";
+        saveRun(); showMap(); draw(); box.hidden = false; // 위쪽 바의 골드도 새로
+        return;
+      }
       const ok = view === "remove" ? Run.shopRemove(pick[0], pick[1]) : Run.buyEssence(idx, pick);
       if (ok) back(); else { msg = view === "remove" ? S.noGold : (pick === "inv" ? TEXT.party.invFull : S.noGold); draw(); }
     });

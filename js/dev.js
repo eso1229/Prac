@@ -97,6 +97,14 @@ DEV.add("런", "대원 영입", function () { devEnsureRun(); const m = Party.re
 ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1, TEMP_ESSENCE_KEYS).forEach(function (k) {
   DEV.add("정수 받기 (런)", GAME_ESSENCES[k].name, function () { devEnsureRun(); const ok = Party.gain(run.party, k); saveRun(); return ok ? GAME_ESSENCES[k].name + " 받음 (정비에서 장착)" : TEXT.party.invFull; });
 });
+DEV_GEAR_KEYS.forEach(function (k) { // 시험 장비 (36번, 진짜 장비는 37번부터)
+  DEV.add("장비 받기 (런)", GAME_EQUIPMENT[k].name, function () { devEnsureRun(); const ok = Gear.gain(run.party, k); saveRun(); return ok ? GAME_EQUIPMENT[k].name + " 받음 (정비 → 장비)" : TEXT.gear.full; });
+});
+DEV.add("장비 받기 (런)", "보유 첫 장비 강화 +1", function () {
+  devEnsureRun(); const it = Gear.fix(run.party).gear[0];
+  if (!it) return "보유 장비가 없다";
+  const ok = Gear.upgrade(it); saveRun(); return ok ? Gear.data(it.key).name + " +" + it.lv : "강화 최대";
+});
 DEV.add("런", "식량 0", function () { devEnsureRun(); run.food = 0; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 0 (다음 방에서 굶주림)"; });
 DEV.add("런", "식량 +10", function () { devEnsureRun(); run.food = Math.min(ECONOMY.maxFood, run.food + 10); saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 " + run.food; });
 DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "골드 " + run.gold; });

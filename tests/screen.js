@@ -307,6 +307,32 @@ async function shopCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 장비 (구현 36번): 정비 → [장비] 탭, 보유 장비를 누르고 대원을 누르면 착용(체력 +), 착용 장비 → [벗기], 상인에서 팔면 골드가 는다
+async function gearCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(6); run.gold = 0; Gear.gain(run.party, "devMail"); Gear.gain(run.party, "devSword"); openParty(); PartyView.tab = "ess"; PartyView.render()');
+  await page.click('.p2-tab[data-tab="gear"]');
+  const m0 = await page.evaluate(() => run.party.members[0].key);
+  await page.click('.p2-chip[data-gi="0"]');
+  await page.click(`.p2-member[data-key="${m0}"]`);
+  const r = await page.evaluate(() => [run.party.members[0].gear.body && run.party.members[0].gear.body.key, run.party.members[0].maxHp, run.party.gear.length]);
+  if (r[0] !== 'devMail' || r[1] !== 160 || r[2] !== 1) bad.push('사슬옷을 누르고 대원을 누르면 착용, 최대 체력 160: ' + JSON.stringify(r));
+  if (!(await page.textContent(`.p2-member[data-key="${m0}"] .p2-hp`)).includes('160/160')) bad.push('대원 줄에 체력 160/160이 보여야 한다');
+  await page.click(`.p2-chip[data-m="${m0}"][data-slot="body"]`);
+  await page.click('.g2-unequip');
+  if (await page.evaluate(() => run.party.gear.length) !== 2) bad.push('[벗기]를 누르면 보유 칸으로 돌아와야 한다');
+  await page.click('.p2-close');
+  await page.evaluate('var r = Run.addRoom("shop", true); startNode(r.id)');
+  await page.click('#shop-sell');
+  await page.click('.rchoice[data-sell="0"]'); // 벗은 사슬옷은 맨 뒤로 가서 0번이 검
+  await page.click('#reward-ok');
+  const s = await page.evaluate(() => [run.gold, run.party.gear.length]);
+  if (s[0] !== 8 || s[1] !== 1) bad.push('시험용 검(40)을 팔면 골드 +8, 보유 1: ' + JSON.stringify(s));
+  if (!(await page.textContent('#map .resbar')).includes('골드 8')) bad.push('위쪽 바 골드가 8이 되어야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  장비 (착용·벗기·팔기) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 흔들기 뒤 정수리 치기: 줄어든 비용(20)과 원래 값(30)이 함께 보인다 (구현 32번, U31)
 async function costCheck(page, w, h) {
   const bad = [];
@@ -456,6 +482,7 @@ async function cardNameCheck(page, w, h) {
     fail += await costCheck(page, w, h);
     fail += await rare2Check(page, w, h);
     fail += await epic1Check(page, w, h);
+    fail += await gearCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

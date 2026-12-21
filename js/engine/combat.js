@@ -14,6 +14,10 @@ const Combat = {
         const d = GAME_ESSENCES[typeof e === "string" ? e : e.key];
         if (d) d.cards.forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
       });
+      (a.gear || []).forEach(function (k) { // 장비 카드: 기본 카드를 줄이지 않는다
+        const d = GAME_EQUIPMENT[k];
+        (d && d.cards || []).forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
+      });
     });
     return deck;
   },

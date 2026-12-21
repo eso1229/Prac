@@ -1,0 +1,105 @@
+// 장비 규칙 (구현 36번, content/equipment.md). 화면을 모른다. 데이터는 data/game_equipment.js
+// 파티: p.gear = [보유 장비 { key, lv }] (최대 30). 대원: m.gear = { weapon, head, body, legs: { key, lv } | 없음 }
+// 장비는 귀속이 아니다: 비전투 중 언제든 착용·벗기·다른 대원에게 옮기기. 체력 스탯은 착용할 때 최대 체력에 더하고(체력도 같이), 벗으면 뺀다(새 최대치로 깎임)
+const Gear = {
+  data: function (key) { return GAME_EQUIPMENT[key] || null; },
+  // 옛 저장(장비 없음)도 쓸 수 있게 빈 칸을 만든다
+  fix: function (p) {
+    if (!p.gear) p.gear = [];
+    p.members.forEach(function (m) { if (!m.gear) m.gear = {}; });
+    return p;
+  },
+  slotOf: function (m, slot) { return (m.gear && m.gear[slot]) || null; },
+  // 장비 하나가 주는 스탯 (강화 1번마다 +15%, 반올림)
+  stats: function (item) {
+    const d = Gear.data(item.key), out = {};
+    if (!d) return out;
+    Object.keys(d.stats || {}).forEach(function (s) { out[s] = Math.round(d.stats[s] * (100 + GEAR_CONFIG.upPct * (item.lv || 0)) / 100); });
+    return out;
+  },
+  // 대원이 착용한 장비 스탯 합 { hp, atk, def, mag }
+  total: function (m) {
+    const t = { hp: 0, atk: 0, def: 0, mag: 0 };
+    GEAR_CONFIG.slots.forEach(function (s) {
+      const it = Gear.slotOf(m, s);
+      if (!it) return;
+      const st = Gear.stats(it);
+      Object.keys(st).forEach(function (k) { t[k] = (t[k] || 0) + st[k]; });
+    });
+    return t;
+  },
+  // 착용한 장비가 주는 카드 키 목록 (덱 만들 때)
+  worn: function (m) { return GEAR_CONFIG.slots.map(function (s) { return Gear.slotOf(m, s); }).filter(Boolean).map(function (it) { return it.key; }); },
+  price: function (key) { const d = Gear.data(key); return d ? (d.price || GEAR_CONFIG.price[d.grade]) : 0; },
+  sellPrice: function (item) { return Math.floor(Gear.price(item.key) * GEAR_CONFIG.sellPct / 100); },
+  invFull: function (p) { return Gear.fix(p).gear.length >= GEAR_CONFIG.invMax; },
+
+  // 보유 칸에 넣기. 가득 차면 false (팔거나 버려서 비운다)
+  gain: function (p, key, lv) {
+    if (!Gear.data(key) || Gear.invFull(p)) return false;
+    p.gear.push({ key: key, lv: lv || 0 });
+    return true;
+  },
+  // 체력 스탯 반영: sign +1 착용(최대·현재 체력 +), -1 벗기(최대 체력 -, 현재는 새 최대치까지, 최소 1)
+  hpChange: function (m, item, sign) {
+    const n = Gear.stats(item).hp || 0;
+    if (!n) return;
+    m.maxHp += sign * n;
+    if (sign > 0) m.hp += n; else m.hp = Math.max(1, Math.min(m.hp, m.maxHp));
+  },
+  // 보유 장비를 대원에게 착용. 그 칸에 끼던 장비는 보유 칸의 같은 자리로 (맞바꾸기). 성공하면 true
+  equip: function (p, memberKey, invIdx) {
+    const m = Party.member(Gear.fix(p), memberKey), it = p.gear[invIdx];
+    if (!m || !it || !Gear.data(it.key)) return false;
+    const slot = Gear.data(it.key).slot, old = Gear.slotOf(m, slot);
+    p.gear.splice(invIdx, 1);
+    if (old) { Gear.hpChange(m, old, -1); p.gear.splice(invIdx, 0, old); }
+    m.gear[slot] = it;
+    Gear.hpChange(m, it, 1);
+    return true;
+  },
+  // 벗기: 보유 칸으로. 보유 칸이 가득 차면 false
+  unequip: function (p, memberKey, slot) {
+    const m = Party.member(Gear.fix(p), memberKey), it = m && Gear.slotOf(m, slot);
+    if (!it || Gear.invFull(p)) return false;
+    Gear.hpChange(m, it, -1);
+    delete m.gear[slot];
+    p.gear.push(it);
+    return true;
+  },
+  // 다른 대원에게 옮기기: 받는 대원이 그 칸에 끼던 장비와 맞바꾼다
+  move: function (p, fromKey, slot, toKey) {
+    const a = Party.member(Gear.fix(p), fromKey), b = Party.member(p, toKey), it = a && Gear.slotOf(a, slot);
+    if (!it || !b || a === b) return false;
+    const other = Gear.slotOf(b, slot);
+    Gear.hpChange(a, it, -1);
+    if (other) Gear.hpChange(b, other, -1);
+    delete a.gear[slot];
+    if (other) { a.gear[slot] = other; Gear.hpChange(a, other, 1); }
+    b.gear[slot] = it;
+    Gear.hpChange(b, it, 1);
+    return true;
+  },
+  // 보유 장비 팔기: 판매가를 돌려준다 (골드는 부르는 쪽이 더한다). 없으면 0
+  sell: function (p, invIdx) {
+    const it = Gear.fix(p).gear[invIdx];
+    if (!it) return 0;
+    p.gear.splice(invIdx, 1);
+    return Gear.sellPrice(it);
+  },
+  discard: function (p, invIdx) { if (!Gear.fix(p).gear[invIdx]) return false; p.gear.splice(invIdx, 1); return true; },
+  // 강화 +1 (최대 3). m = 착용한 대원(체력 스탯 차이를 반영), 보유 칸이면 없음. 성공하면 true
+  upgrade: function (item, m) {
+    if (!item || (item.lv || 0) >= GEAR_CONFIG.upMax) return false;
+    if (m) Gear.hpChange(m, item, -1);
+    item.lv = (item.lv || 0) + 1;
+    if (m) Gear.hpChange(m, item, 1);
+    return true;
+  },
+  // 사망: 그 대원의 장비는 보유 칸으로 (한도를 넘어도 들어온다. 그동안 새 장비를 얻을 수 없다)
+  dropAll: function (p, m) {
+    Gear.fix(p);
+    GEAR_CONFIG.slots.forEach(function (s) { const it = Gear.slotOf(m, s); if (it) p.gear.push(it); });
+    m.gear = {};
+  },
+};

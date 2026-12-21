@@ -1,8 +1,8 @@
-// 파티·정비 화면 (구현 9번~): 대원 목록과 체력, 정수 장착(10번: 슬롯 4, 보유 칸 20, 해제 없음).
+// 파티·정비 화면 (구현 9번~): 대원 목록과 체력, 정수 장착(10번: 슬롯 4, 보유 칸 20, 해제 없음). [장비] 탭은 js/gearview.js (36번)
 // 규칙은 js/engine/party.js에 있고 여기서는 그리고 입력만 넘긴다. 런에서는 지도·휴식의 [정비]로, 개발자 메뉴에서도 연다.
 // content/ui.md: U56 등급 색, U62 장착 미리보기와 확인, U63 대원 × 슬롯 4칸 격자 · 탭-탭, U71 되돌릴 수 없는 선택은 확인 창
 const PartyView = {
-  party: null, msg: "", sel: null, onClose: null, // sel = 고른 보유 정수의 칸 번호
+  party: null, msg: "", sel: null, onClose: null, tab: "ess", // sel = 고른 보유 정수의 칸 번호, tab = 정수 | 장비 (js/gearview.js)
 
   // onClose: [닫기]에서 부른다 (런). 없으면 개발용: 시작 화면으로, [시험 전투] 버튼이 보인다
   open: function (party, msg, onClose) {
@@ -10,17 +10,28 @@ const PartyView = {
     PartyView.onClose = onClose || null;
     PartyView.msg = msg || "";
     PartyView.sel = null;
+    GearView.sel = null;
+    PartyView.tab = "ess"; // 열 때마다 [정수] 탭부터
     showScreen("party2");
     PartyView.render();
   },
 
   render: function () {
     const p = PartyView.party, T = TEXT.party, el = document.getElementById("party2");
-    const selEss = PartyView.sel !== null ? p.inv[PartyView.sel] : null;
+    const selEss = PartyView.sel !== null ? p.inv[PartyView.sel] : null, gear = PartyView.tab === "gear";
     el.innerHTML =
       '<div class="p2-top"><span>' + T.title + "</span><span>" + T.count(p.members.length, GAME_RULES.partyMax) + "</span></div>" +
       (PartyView.msg ? '<div class="p2-msg">' + PartyView.msg + "</div>" : "") +
-      '<div class="p2-members">' + (p.members.length ? p.members.map(PartyView.memberHtml).join("") : '<div class="p2-empty">' + T.allDead + "</div>") + "</div>" +
+      '<div class="p2-tabs"><button class="p2-tab' + (gear ? "" : " on") + '" data-tab="ess">' + T.tabEss + '</button><button class="p2-tab' + (gear ? " on" : "") + '" data-tab="gear">' + T.tabGear + "</button></div>" +
+      (gear ? GearView.html() + '<div class="p2-bottom">' + GearView.bottomHtml() + '<button class="p2-close">' + T.close + "</button></div>" + '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>' : PartyView.essHtml(p, selEss));
+    el.querySelectorAll(".p2-tab").forEach(function (b) { b.onclick = function () { PartyView.tab = b.dataset.tab; PartyView.sel = null; GearView.sel = null; PartyView.render(); }; });
+    if (gear) { el.querySelector(".p2-close").onclick = function () { if (PartyView.onClose) PartyView.onClose(); else showTitle(); }; GearView.bind(el); return; }
+    PartyView.bind(el);
+  },
+  // [정수] 탭
+  essHtml: function (p, selEss) {
+    const T = TEXT.party;
+    return '<div class="p2-members">' + (p.members.length ? p.members.map(PartyView.memberHtml).join("") : '<div class="p2-empty">' + T.allDead + "</div>") + "</div>" +
       '<div class="p2-invhead">' + T.inv(p.inv.length, GAME_RULES.essInvMax) + "</div>" +
       '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
         return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
@@ -30,7 +41,6 @@ const PartyView = {
         (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
       '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>';
-    PartyView.bind(el);
   },
 
   // 대원 한 줄: 칸 번호, 별칭 + 이름, 체력, 정수 슬롯 4칸. 정수를 골랐으면 장착할 수 있는 대원이 빛난다

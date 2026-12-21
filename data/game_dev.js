@@ -194,3 +194,11 @@ DEV_SETUPS.legend1 = {
     { key: "a3", name: "토비", essences: ["ashProphet"] }, { key: "a4", name: "미라", essences: ["atoningSaint"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 시험 장비 (구현 36번): 칸마다 1개, 등급마다 1개. 진짜 장비는 37번부터
+Object.assign(GAME_EQUIPMENT, {
+  devSword: { name: "시험용 검", slot: "weapon", grade: "common", stats: { atk: 2 }, desc: "날이 무디다." },
+  devHood: { name: "시험용 두건", slot: "head", grade: "rare", stats: { mag: 4, def: 2 }, desc: "재 냄새가 밴 두건." },
+  devMail: { name: "시험용 사슬옷", slot: "body", grade: "epic", stats: { hp: 60, def: 3 }, cards: [{ id: "bodyBlock", n: 1 }], desc: "고리 몇 개가 빠졌다." },
+  devBoots: { name: "시험용 장화", slot: "legs", grade: "legend", stats: { hp: 110, atk: 5 }, desc: "한 번도 젖은 적이 없다." },
+});
+const DEV_GEAR_KEYS = ["devSword", "devHood", "devMail", "devBoots"];
