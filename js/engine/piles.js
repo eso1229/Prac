@@ -55,7 +55,9 @@ const Piles = {
     st.phase = "player";
     Events.emit(st, "chosen", { kind: p.kind, cards: uids });
     if (p.kind === "discard") {
-      uids.forEach(function (id) { Piles.discardCard(st, st.hand.find(function (c) { return c.uid === id; })); });
+      const cards = uids.map(function (id) { return st.hand.find(function (c) { return c.uid === id; }); }), costs = cards.map(function (c) { return Combat.cost(st, c); });
+      cards.forEach(function (c) { Piles.discardCard(st, c); });
+      if (p.apHalf) Fx.distill(st, costs, p.apHalf); // 증류: 버린 카드 비용의 절반만큼 행동력
     } else if (p.kind === "status") { // 저주 옮기기: 고른 디버프를 적에게
       Status.transfer(st, BattleState.unitById(st, p.from), BattleState.unitById(st, p.to), uids[0]);
     } else if (p.kind === "search") {
@@ -74,6 +76,7 @@ const Piles = {
   finishPlay: function (st) {
     const c = st.playing;
     st.playing = null;
+    if (c) delete c.boost; // 날 갈기·갑옷 손질은 이 카드로 끝
     if (c) {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
@@ -81,6 +84,7 @@ const Piles = {
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
+    if (st.endAfter) { st.endAfter = false; if (!st.over) Combat.endTurn(st); } // 명상: 아군 턴을 바로 끝낸다
   },
   // 턴 끝 손패: 보존은 남고, 임시 카드는 제외, 나머지는 버림 더미 (버림: 효과는 발동하지 않는다)
   endTurnHand: function (st) {

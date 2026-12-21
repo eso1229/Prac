@@ -133,7 +133,7 @@ const Run = {
       title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party),
-      food: run.food || 0,
+      food: run.food || 0, gold: run.gold || 0,
       enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
   },
@@ -190,7 +190,7 @@ const Run = {
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care();
-    const gold = Run.battleGold(type, act);
+    const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };

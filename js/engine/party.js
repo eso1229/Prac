@@ -27,7 +27,7 @@ const Party = {
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
       essences: [] };
-    (o.essences || []).forEach(function (k) { m.essences.push({ key: k, lv: 0 }); Party.addTrait(m, k); });
+    (o.essences || []).forEach(function (k) { const e = { key: k, lv: 0 }; m.essences.push(e); Party.addTrait(m, e); });
     p.members.push(m);
     return m;
   },
@@ -63,8 +63,9 @@ const Party = {
   equipNew: function (p, memberKey, key) {
     const m = Party.member(p, memberKey);
     if (Party.blockFor(m, key)) return false;
-    m.essences.push({ key: key, lv: 0 });
-    Party.addTrait(m, key);
+    const e = { key: key, lv: 0 };
+    m.essences.push(e);
+    Party.addTrait(m, e);
     return true;
   },
   // 장착 정수 제거 (엘리트·보스 보상, 뒤에 신전·상인): 카드도 함께 사라지고 기본 카드가 돌아온다. 제거한 정수 또는 null
@@ -72,7 +73,8 @@ const Party = {
     const m = Party.member(p, memberKey);
     if (!m || !m.essences[idx]) return null;
     const e = m.essences.splice(idx, 1)[0], t = GAME_ESSENCES[e.key] && GAME_ESSENCES[e.key].trait;
-    if (t && t.maxHp) { m.maxHp -= t.maxHp; m.hp = Math.max(1, Math.min(m.hp, m.maxHp)); } // 부푼 몸을 빼면 늘었던 최대 체력도 빠진다
+    const lose = (t && t.maxHp ? t.maxHp : 0) + (e.hpAdd || 0); // 부푼 몸·큰 몸집을 빼면 늘었던 최대 체력도 빠진다
+    if (lose) { m.maxHp -= lose; m.hp = Math.max(1, Math.min(m.hp, m.maxHp)); }
     return e;
   },
   // 장착: 보유 칸에서 대원에게로 (되돌릴 수 없다). 성공하면 true
@@ -80,13 +82,14 @@ const Party = {
     if (Party.equipBlock(p, memberKey, invIdx)) return false;
     const m = Party.member(p, memberKey), e = p.inv.splice(invIdx, 1)[0];
     m.essences.push(e);
-    Party.addTrait(m, e.key);
+    Party.addTrait(m, e);
     return true;
   },
-  // 장착할 때 대원에게 바로 더하는 특성 (부푼 몸: 최대 체력 +N, 체력도 같이 는다)
-  addTrait: function (m, key) {
-    const t = GAME_ESSENCES[key] && GAME_ESSENCES[key].trait;
+  // 장착할 때 대원에게 바로 더하는 특성 (부푼 몸: 최대 체력 +N, 큰 몸집: 최대 체력 +% — 늘어난 양은 e.hpAdd에 적어 두고 뺄 때 쓴다). 체력도 같이 는다
+  addTrait: function (m, e) {
+    const t = GAME_ESSENCES[e.key] && GAME_ESSENCES[e.key].trait;
     if (t && t.maxHp) { m.maxHp += t.maxHp; m.hp += t.maxHp; }
+    if (t && t.maxHpPct) { e.hpAdd = Math.floor(m.maxHp * t.maxHpPct); m.maxHp += e.hpAdd; m.hp += e.hpAdd; }
   },
   // 장착하면 그 대원의 덱이 어떻게 바뀌나 (U62 미리보기): { attack: 빠지는 기본 공격, defense: 빠지는 기본 방어, cards: 들어오는 카드 수 }
   equipPreview: function (p, memberKey, key) {

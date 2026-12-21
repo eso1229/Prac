@@ -22,7 +22,7 @@ test('공용 희귀 정수 7개: 희귀 등급, 카드 4장씩, 카드 데이터
   const ev = load();
   eq(ev('ESSENCE_GROUPS.rare1'), ALL);
   ok(ev(`${JSON.stringify(ALL)}.every(function (k) { var d = GAME_ESSENCES[k]; return d.grade === 'rare' && !!d.trait.name && d.cards.reduce(function (n, c) { return n + c.n; }, 0) === 4; })`));
-  ok(ev(`${JSON.stringify(ALL)}.every(function (k) { return ESSENCE_GROUPS.common.indexOf(k) >= 0; }) && ESSENCE_GROUPS.common.length === 20`));
+  ok(ev(`${JSON.stringify(ALL)}.every(function (k) { return ESSENCE_GROUPS.common.indexOf(k) >= 0; }) && ESSENCE_GROUPS.common.length >= 20`));
   const miss = ev(`var miss = [];
     ${JSON.stringify(ALL)}.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (c) { var d = GAME_CARDS[c.id];
       if (!d) { miss.push(c.id); return; }

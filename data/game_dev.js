@@ -175,3 +175,10 @@ DEV_SETUPS.rare1 = {
     { key: "a3", name: "토비", essences: ["stormMage", "viperTamer"] }, { key: "a4", name: "미라", essences: ["frostMage"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 공용 희귀 정수 2차 7 시험 (구현 33번): 방어·버프·유틸. 금화 뿌리기용 골드 100, 거한은 최대 체력 115로
+DEV_SETUPS.rare2 = {
+  allies: [{ key: "a1", name: "가렌", hp: 115, maxHp: 115, essences: ["giant", "shieldKnight"] }, { key: "a2", name: "리아", essences: ["warSmith", "moneyChanger"] },
+    { key: "a3", name: "토비", essences: ["alchemist", "silentMonk"] }, { key: "a4", name: "미라", essences: ["drummer"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+  gold: 100,
+};
