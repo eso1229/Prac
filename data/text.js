@@ -10,12 +10,16 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
+    noHp: "체력이 모자라다",
     pileEmpty: "비어 있다",
     // 로그 한 줄
     logPlay: function (who, card) { return who + " · " + card; },
     logDamage: function (who, n, blocked) { return who + " 피해 " + n + (blocked ? " (막음 " + blocked + ")" : ""); },
     logShield: function (who, n) { return who + " 방어막 +" + n; },
     logDeath: function (who) { return who + " 쓰러짐"; },
+    logHeal: function (who, n) { return who + " 회복 " + n; },
+    logSacrifice: function (who, n) { return who + " 희생 " + n; },
+    broken: "파괴",
     logTurn: function (n) { return "― " + n + "턴 ―"; },
     logEnemyTurn: "― 적 차례 ―",
     logEnemy: function (who, act) { return who + " · " + act; },
@@ -47,8 +51,14 @@ const TEXT = {
   target: { enemy1: "적 1열", enemy12: "적 1·2열", enemyAny: "적 1명", enemyN: function (n) { return "적 " + n + "명"; },
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
     self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라" },
+  // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
-    dmg: function (n, kind) { return (kind === "mag" ? "마법 피해 " : "피해 ") + n; },
-    shield: function (n) { return "방어막 " + n; },
+    dmg: function (v, f) { return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : ""); },
+    shield: function (v) { return "방어막 " + v; },
+    heal: function (v) { return "회복 " + v; },
+    sacrifice: function (v) { return "희생 " + v; },
+    breakShield: function () { return "방어막 파괴"; },
+    ap: function (v) { return "행동력 +" + v; },
+    onKill: function (v) { return "처치: " + v; },
   },
 };

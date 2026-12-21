@@ -24,6 +24,7 @@ const SCREENS = [
   ['party-equip', 'var pq = Party.create(6); Party.recruit(pq); Party.recruit(pq); ["devBlade", "devWall", "devStar", "devCrown"].forEach(function (k) { Party.gain(pq, k); Party.equip(pq, pq.members[0].key, 0); });' +
     ' for (var i = 0; i < 20; i++) Party.gain(pq, Object.keys(DEV_ESSENCES)[i % 4]); PartyView.open(pq); PartyView.sel = 1; PartyView.render()'],
   ['party-confirm', 'var pc = Party.create(7); Party.gain(pc, "devStar"); PartyView.open(pc); PartyView.sel = 0; PartyView.render(); PartyView.askEquip(pc.members[0].key, 0)'],
+  ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];

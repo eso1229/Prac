@@ -43,6 +43,14 @@ const DEV_CARDS = {
   devCover: { name: "엄호", type: "defense", cost: 10, target: "allyOther", fx: [{ op: "shield", stat: "def", k: 1.4 }] },
   devPair: { name: "둘을 지킨다", type: "defense", cost: 15, target: "allyN", n: 2, fx: [{ op: "shield", stat: "def", k: 1.0 }] },
   devRally: { name: "함께 막기", type: "defense", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 0.6 }] },
+  // 효과 시험 (11번)
+  devTwin: { name: "세 번 베기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.5, hits: 3 }] },
+  devLeech: { name: "피 빨기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0, drain: 0.5 }] },
+  devMend: { name: "붕대", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.5 }] },
+  devBlood: { name: "피의 일격", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "sacrifice", k: 0.1 }, { op: "dmg", kind: "phys", stat: "atk", k: 2.5 }] },
+  devBreak: { name: "방패 깨기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
+  devReap: { name: "거두기", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "onKill", fx: [{ op: "ap", n: 20 }] }] },
+  devAura: { name: "치유의 빛", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 0.8 }] },
 };
 Object.assign(GAME_CARDS, DEV_CARDS);
 
@@ -54,6 +62,12 @@ const DEV_ESSENCES = {
   devCrown: { name: "시험 왕관", grade: "legend", cards: [{ id: "devRandom", n: 3 }, { id: "devBack", n: 2 }] },
 };
 Object.assign(GAME_ESSENCES, DEV_ESSENCES);
+DEV_SETUPS.fx = {
+  allies: [{ key: "a1", name: "가렌", hp: 60, maxHp: 100 }, { key: "a2", name: "리아" }, { key: "a3", name: "토비", hp: 70, maxHp: 100 }],
+  enemies: [{ key: "dummy", hp: 25 }, { key: "smasher" }, { key: "straw" }],
+  deck: ["devTwin", "devLeech", "devMend", "devBlood", "devBreak", "devReap", "devAura", "devTwin", "devLeech", "devMend", "devBlood", "devBreak", "devReap", "basicDefense", "basicDefense"]
+    .map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
+};
 DEV_SETUPS.targets = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
   enemies: DEV_SETUPS.full.enemies,
