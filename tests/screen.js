@@ -21,6 +21,9 @@ const SCREENS = [
   ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +
     ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
   ['party-4', 'var pp = Party.create(5); Party.recruit(pp); Party.recruit(pp); pp.members[1].hp = 40; PartyView.open(pp, "테스트 메시지")'],
+  ['party-equip', 'var pq = Party.create(6); Party.recruit(pq); Party.recruit(pq); ["devBlade", "devWall", "devStar", "devCrown"].forEach(function (k) { Party.gain(pq, k); Party.equip(pq, pq.members[0].key, 0); });' +
+    ' for (var i = 0; i < 20; i++) Party.gain(pq, Object.keys(DEV_ESSENCES)[i % 4]); PartyView.open(pq); PartyView.sel = 1; PartyView.render()'],
+  ['party-confirm', 'var pc = Party.create(7); Party.gain(pc, "devStar"); PartyView.open(pc); PartyView.sel = 0; PartyView.render(); PartyView.askEquip(pc.members[0].key, 0)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -109,7 +112,20 @@ async function partyCheck(page, w, h) {
   if (await page.$$eval('.p2-member', l => l.length) !== 1) bad.push('쓰러진 대원이 파티에 남아 있다');
   if (!(await page.isVisible('.p2-msg'))) bad.push('사망 안내가 없다');
   if (await page.evaluate(() => PartyView.party.members[0].hp) !== 33) bad.push('체력이 이어지지 않는다');
-  console.log(`  ${bad.length ? '실패' : '통과'}  파티 전투·사망 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  // 정수 장착: 보유 정수 탭 → 대원 탭 → 확인 창(미리보기) → 장착
+  await page.evaluate('var pe = Party.create(12); Party.gain(pe, "devBlade"); Party.gain(pe, "devBlade"); PartyView.open(pe)');
+  await page.click('.p2-chip[data-inv="0"]');
+  if (await page.$$eval('.p2-member.can', l => l.length) !== 2) bad.push('장착할 수 있는 대원 2명이 빛나야 한다');
+  await page.click('.p2-member >> nth=0');
+  const pop = await page.textContent('.p2-pop');
+  if (!pop.includes('기본 공격 -2') || !pop.includes('해제할 수 없다')) bad.push('장착 확인 창 미리보기가 없다: ' + pop);
+  await page.click('.p2-ok');
+  if (await page.evaluate(() => PartyView.party.members[0].essences.length) !== 1) bad.push('장착이 안 됐다');
+  await page.click('.p2-chip[data-inv="0"]');
+  await page.click('.p2-member >> nth=0');
+  if (!(await page.isVisible('.p2-toast'))) bad.push('같은 정수를 또 장착하려 하면 이유가 떠야 한다');
+  if (await page.isVisible('.p2-pop')) bad.push('못 하는 장착에 확인 창이 뜨면 안 된다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  파티 전투·사망·정수 장착 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
 

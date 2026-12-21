@@ -38,6 +38,40 @@ const Party = {
     p.members.splice(p.members.indexOf(m), 1);
     return m;
   },
+  // ---- 정수 (content/essences.md): 파티가 보유(최대 20칸, 같은 종류도 1개당 1칸), 대원에게 장착(슬롯 4), 해제 없음 ----
+  // 보유 칸에 넣기. 가득 차면 false
+  gain: function (p, key) {
+    if (p.inv.length >= GAME_RULES.essInvMax) return false;
+    p.inv.push({ key: key, lv: 0 });
+    return true;
+  },
+  // 장착할 수 없는 이유 (되면 null)
+  equipBlock: function (p, memberKey, invIdx) {
+    const m = Party.member(p, memberKey), e = p.inv[invIdx];
+    if (!m || !e) return TEXT.party.noTarget;
+    if (m.essences.length >= GAME_RULES.slots) return TEXT.party.slotsFull;
+    if (m.essences.some(function (x) { return x.key === e.key; })) return TEXT.party.sameEssence;
+    return null;
+  },
+  // 장착: 보유 칸에서 대원에게로 (되돌릴 수 없다). 성공하면 true
+  equip: function (p, memberKey, invIdx) {
+    if (Party.equipBlock(p, memberKey, invIdx)) return false;
+    Party.member(p, memberKey).essences.push(p.inv.splice(invIdx, 1)[0]);
+    return true;
+  },
+  // 장착하면 그 대원의 덱이 어떻게 바뀌나 (U62 미리보기): { attack: 빠지는 기본 공격, defense: 빠지는 기본 방어, cards: 들어오는 카드 수 }
+  equipPreview: function (p, memberKey, key) {
+    const m = Party.member(p, memberKey), d = GAME_ESSENCES[key];
+    const a = Combat.basicCount(m.essences.length), b = Combat.basicCount(m.essences.length + 1);
+    return { attack: a.attack - b.attack, defense: a.defense - b.defense, cards: d ? d.cards.reduce(function (s, c) { return s + c.n; }, 0) : 0 };
+  },
+  // 보유 정수 버리기 (장착한 정수는 버릴 수 없다)
+  discard: function (p, invIdx) {
+    if (!p.inv[invIdx]) return false;
+    p.inv.splice(invIdx, 1);
+    return true;
+  },
+
   // 전투에 넘길 아군 재료 (칸 = members 순서)
   battleAllies: function (p) {
     return p.members.map(function (m) {

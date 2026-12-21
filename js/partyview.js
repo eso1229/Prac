@@ -1,38 +1,127 @@
-// 파티 화면 (구현 9번~): 대원 목록과 체력. 10번에서 정수 장착(슬롯·보유 칸)이 붙는다.
+// 파티·정비 화면 (구현 9번~): 대원 목록과 체력, 정수 장착(10번: 슬롯 4, 보유 칸 20, 해제 없음).
 // 규칙은 js/engine/party.js에 있고 여기서는 그리고 입력만 넘긴다. 17번 전까지는 개발자 메뉴로 연다.
+// content/ui.md: U56 등급 색, U62 장착 미리보기와 확인, U63 대원 × 슬롯 4칸 격자 · 탭-탭, U71 되돌릴 수 없는 선택은 확인 창
 const PartyView = {
-  party: null, msg: "",
+  party: null, msg: "", sel: null, // sel = 고른 보유 정수의 칸 번호
 
   open: function (party, msg) {
     PartyView.party = party;
     PartyView.msg = msg || "";
+    PartyView.sel = null;
     showScreen("party2");
     PartyView.render();
   },
 
   render: function () {
     const p = PartyView.party, T = TEXT.party, el = document.getElementById("party2");
+    const selEss = PartyView.sel !== null ? p.inv[PartyView.sel] : null;
     el.innerHTML =
       '<div class="p2-top"><span>' + T.title + "</span><span>" + T.count(p.members.length, GAME_RULES.partyMax) + "</span></div>" +
       (PartyView.msg ? '<div class="p2-msg">' + PartyView.msg + "</div>" : "") +
       '<div class="p2-members">' + (p.members.length ? p.members.map(PartyView.memberHtml).join("") : '<div class="p2-empty">' + T.allDead + "</div>") + "</div>" +
-      '<div class="p2-bottom"><button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + '</button><button class="p2-close">' + T.close + "</button></div>";
+      '<div class="p2-invhead">' + T.inv(p.inv.length, GAME_RULES.essInvMax) + "</div>" +
+      '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
+        return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
+      }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
+      '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + " · <b>" + T.pickMember + "</b>" : "") + "</div>" +
+      '<div class="p2-bottom">' +
+        (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>") +
+        '<button class="p2-close">' + T.close + "</button></div>" +
+      '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>';
     PartyView.bind(el);
   },
 
+  // 대원 한 줄: 칸 번호, 별칭 + 이름, 체력, 정수 슬롯 4칸. 정수를 골랐으면 장착할 수 있는 대원이 빛난다
   memberHtml: function (m, i) {
-    const pct = Math.max(0, Math.round(100 * m.hp / m.maxHp));
-    return '<div class="p2-member" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
+    const p = PartyView.party, pct = Math.max(0, Math.round(100 * m.hp / m.maxHp));
+    const can = PartyView.sel !== null && !Party.equipBlock(p, m.key, PartyView.sel);
+    const slots = [];
+    for (let s = 0; s < GAME_RULES.slots; s++) {
+      const e = m.essences[s];
+      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "") : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
+    }
+    return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
-      '<div class="p2-info"><div class="p2-name">' + Party.fullName(m) + "</div>" +
+      '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp + "</span></div>" +
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
-        '<div class="p2-stats">' + TEXT.party.stats(m) + "</div></div>" +
+        '<div class="p2-slots">' + slots.join("") + "</div></div>" +
       "</div>";
   },
 
+  // 정수 칩 (U56 등급 색)
+  chipHtml: function (e, attr, cls) {
+    const d = GAME_ESSENCES[e.key] || { name: e.key, grade: "common" };
+    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + d.name + (e.lv ? "+" + e.lv : "") + "</span>";
+  },
+  essInfo: function (key) {
+    const d = GAME_ESSENCES[key];
+    return d ? d.name + " (" + TEXT.grade[d.grade] + ") · " + TEXT.party.cardList(d.cards) : key;
+  },
+
   bind: function (el) {
+    const p = PartyView.party;
     el.querySelector(".p2-close").onclick = function () { showTitle(); };
-    el.querySelector(".p2-battle").onclick = function () { PartyView.testBattle(); };
+    const battle = el.querySelector(".p2-battle");
+    if (battle) battle.onclick = function () { PartyView.testBattle(); };
+    const disc = el.querySelector(".p2-discard");
+    if (disc) disc.onclick = function () { PartyView.askDiscard(PartyView.sel); };
+    el.querySelectorAll(".p2-chip[data-inv]").forEach(function (c) {
+      c.onclick = function (ev) {
+        ev.stopPropagation();
+        const i = +c.dataset.inv;
+        PartyView.sel = PartyView.sel === i ? null : i;
+        PartyView.render();
+      };
+    });
+    el.querySelectorAll(".p2-chip[data-ess]").forEach(function (c) {
+      c.onclick = function (ev) {
+        if (PartyView.sel !== null) return; // 고른 정수가 있으면 대원 탭으로
+        ev.stopPropagation();
+        PartyView.toast(PartyView.essInfo(c.dataset.ess));
+      };
+    });
+    el.querySelectorAll(".p2-member").forEach(function (m) {
+      m.onclick = function (ev) {
+        ev.stopPropagation();
+        if (PartyView.sel === null) return;
+        const why = Party.equipBlock(p, m.dataset.key, PartyView.sel);
+        if (why) PartyView.toast(why); else PartyView.askEquip(m.dataset.key, PartyView.sel);
+      };
+    });
+  },
+
+  // 장착 확인 (U62·U71): 덱이 어떻게 바뀌는지 보여 주고, 해제할 수 없다고 알린다
+  askEquip: function (memberKey, invIdx) {
+    const p = PartyView.party, T = TEXT.party, e = p.inv[invIdx], m = Party.member(p, memberKey);
+    const d = GAME_ESSENCES[e.key];
+    PartyView.confirm(T.equipTitle(d.name, Party.fullName(m)), [T.equipChange(Party.equipPreview(p, memberKey, e.key)), PartyView.essInfo(e.key), "<b>" + T.noUnequip + "</b>"], T.equip, function () {
+      Party.equip(p, memberKey, invIdx);
+      PartyView.sel = null;
+      PartyView.render();
+    });
+  },
+  askDiscard: function (invIdx) {
+    const p = PartyView.party, T = TEXT.party, d = GAME_ESSENCES[p.inv[invIdx].key];
+    PartyView.confirm(T.discardTitle(d.name), [T.discardNote], T.discard, function () {
+      Party.discard(p, invIdx);
+      PartyView.sel = null;
+      PartyView.render();
+    });
+  },
+  confirm: function (title, lines, okText, onOk) {
+    const pop = document.querySelector("#party2 .p2-pop");
+    pop.innerHTML = '<div class="p2-pbox"><h3>' + title + "</h3>" + lines.map(function (l) { return "<p>" + l + "</p>"; }).join("") +
+      '<div class="p2-pbtns"><button class="p2-ok">' + okText + '</button><button class="p2-no">' + TEXT.party.cancel + "</button></div></div>";
+    pop.hidden = false;
+    pop.querySelector(".p2-ok").onclick = function () { pop.hidden = true; onOk(); };
+    pop.querySelector(".p2-no").onclick = function () { pop.hidden = true; };
+  },
+  toast: function (text) {
+    const t = document.querySelector("#party2 .p2-toast");
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(PartyView.toastTimer);
+    PartyView.toastTimer = setTimeout(function () { t.hidden = true; }, 1600);
   },
 
   // 파티로 시험 전투 (개발용): 끝나면 체력과 사망을 파티에 반영하고 돌아온다

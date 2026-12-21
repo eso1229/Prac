@@ -45,6 +45,15 @@ const DEV_CARDS = {
   devRally: { name: "함께 막기", type: "defense", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 0.6 }] },
 };
 Object.assign(GAME_CARDS, DEV_CARDS);
+
+// 개발용 정수 (개발자 메뉴 "정수 받기 (새)"에서만)
+const DEV_ESSENCES = {
+  devBlade: { name: "시험 칼날", grade: "common", cards: [{ id: "devStab", n: 2 }, { id: "devCleave", n: 1 }] },
+  devWall: { name: "시험 방벽", grade: "rare", cards: [{ id: "devBrace", n: 2 }, { id: "devCover", n: 1 }, { id: "devRally", n: 1 }] },
+  devStar: { name: "시험 별", grade: "epic", cards: [{ id: "devStorm", n: 2 }, { id: "devSnipe", n: 2 }, { id: "devFan", n: 1 }] },
+  devCrown: { name: "시험 왕관", grade: "legend", cards: [{ id: "devRandom", n: 3 }, { id: "devBack", n: 2 }] },
+};
+Object.assign(GAME_ESSENCES, DEV_ESSENCES);
 DEV_SETUPS.targets = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
   enemies: DEV_SETUPS.full.enemies,
