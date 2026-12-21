@@ -35,7 +35,7 @@ const Combat = {
   },
 
   // ---- 턴 ----
-  // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 (④는 14번)
+  // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 ④ 좌절이면 행동력 절반
   startTurn: function (st) {
     st.turn++;
     st.phase = "player";
@@ -45,8 +45,9 @@ const Combat = {
     });
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
-    const before = st.ap, gain = GAME_RULES.apGain + (st.reserve || 0); // 비축은 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0); // ③ 탈진이면 40의 절반. 비축은 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
+    if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
     BattleState.draw(st, Math.max(0, GAME_RULES.handSize - st.hand.length), true);
@@ -269,6 +270,7 @@ const Combat = {
     st.ap -= cost;
     st.hand.splice(st.hand.indexOf(c), 1);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
+    Status.onCardPlayed(st, owner); // 골절
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
     if (Fx.run(st, { owner: owner, targets: tl, kills: 0 }, d.fx)) Piles.finishPlay(st);

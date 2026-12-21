@@ -125,5 +125,5 @@
 .b2-st.buff { color: #8fdc7a; border-color: #4f7d43; } .b2-st.debuff { color: #d79ae8; border-color: #6e4a80; } .b2-st.more { color: var(--dim); border-color: var(--line); }
 .b2-int.k-stun { color: #ffd36a; font-size: 11px; }
 .b2-float.f-buff { color: #8fdc7a; font-size: 13px; } .b2-float.f-debuff { color: #d79ae8; font-size: 13px; }
-.b2-float.f-burn { color: #ff9a4a; } .b2-float.f-poison { color: #8fdc7a; }
+.b2-float.f-burn { color: #ff9a4a; } .b2-float.f-poison { color: #8fdc7a; } .b2-float.f-freeze { color: #a8e0ff; } .b2-float.f-fracture { color: #e8c8a0; }
 .b2-pbox b.buff { color: #8fdc7a; } .b2-pbox b.debuff { color: #d79ae8; }

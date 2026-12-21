@@ -79,5 +79,8 @@ const TEXT = {
     reserve: function (v) { return "비축 " + v; },
     retainHand: function () { return "손패 보존"; },
     status: function (v, f) { return GAME_STATUS[f.key].name + " " + v; },
+    cleanse: function () { return "정화"; },
+    cure: function (v, f) { return "해독: " + GAME_STATUS[f.key].name; },
+    reduce: function (v, f) { return "감소: " + GAME_STATUS[f.key].name + " " + f.n; },
   },
 };

@@ -2,7 +2,9 @@
 // type: buff | debuff     stack (중첩 방식): turns 지속 턴 합연산 / longer 더 긴 쪽만 / amount 수치(X)가 쌓이고 턴이 지나도 안 줄어듦 / stacks 스택(최대 max)
 // mark: 칸에 보이는 한 글자 (그림 대신)     desc: 설명 (길게 누르거나 유닛을 누르면 보인다)
 // 수치: dmgOut 가하는 피해 % / dmgIn 받는 피해 % / allyDmgIn 아군만 받는 피해 % / dot 턴 시작 피해(최대 체력 비율) / regen 턴 시작 회복(최대 체력 비율)
-//       counterK 반격 계수(ATK×)
+//       counterK 반격 계수(ATK×) / shield 얻는 방어막 % / playerOnly 아군에게만 걸린다
+//       apMul 턴 시작 행동력 배율(탈진) / apHalf 턴 시작에 보유 행동력 절반(좌절) / cardDmg 카드를 쓸 때 피해(최대 체력 비율, 골절)
+//       스택형: max 최대 스택, at { stacks, dmgOut|dmgIn } 그 스택 이상일 때, full { stun 턴, dmg 최대 체력 비율 } 가득 차면 발동하고 0으로
 const GAME_STATUS = {
   // 디버프 (13번)
   weak: { name: "약화", type: "debuff", stack: "turns", mark: "약", dmgOut: -25, desc: "가하는 피해 25% 감소" },
@@ -15,6 +17,16 @@ const GAME_STATUS = {
   taunt: { name: "도발", type: "buff", stack: "longer", mark: "도", allyDmgIn: -20, desc: "상대가 1명을 노릴 때 이 유닛만 고를 수 있다. 아군이면 받는 피해 20% 감소" },
   counter: { name: "반격", type: "buff", stack: "turns", mark: "반", counterK: 0.5, desc: "공격받을 때마다 공격자에게 물리 피해 ATK×0.5" },
   ward: { name: "수호", type: "buff", stack: "turns", mark: "수", desc: "새 디버프에 걸리지 않는다" },
+  // 디버프 (14번)
+  exhaust: { name: "탈진", type: "debuff", stack: "turns", mark: "탈", playerOnly: true, apMul: 0.5, desc: "턴 시작에 받는 행동력이 절반 (40 → 20). 파티 공용" },
+  despair: { name: "좌절", type: "debuff", stack: "turns", mark: "좌", playerOnly: true, apHalf: true, desc: "턴 시작에 보유 행동력이 절반으로 준다. 파티 공용" },
+  fracture: { name: "골절", type: "debuff", stack: "turns", mark: "골", playerOnly: true, cardDmg: 0.01, desc: "이 대원의 카드를 쓸 때마다 최대 체력의 1% 피해 (방어막 무시)" },
+  freeze: { name: "빙결", type: "debuff", stack: "stacks", mark: "빙", max: 5, at: { stacks: 4, dmgOut: -25 }, full: { stun: 1, dmg: 0.05 },
+    desc: "스택형. 4스택: 가하는 피해 25% 감소. 5스택: 기절 1턴 + 최대 체력의 5% 피해, 0스택으로" },
+  shock: { name: "감전", type: "debuff", stack: "stacks", mark: "감", max: 5, at: { stacks: 4, dmgIn: 25 }, full: { stun: 2 },
+    desc: "스택형. 4스택: 받는 피해 25% 증가. 5스택: 기절 2턴, 0스택으로" },
+  rot: { name: "부패", type: "debuff", stack: "turns", mark: "부", shield: -30, desc: "얻는 방어막 30% 감소" },
+  brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
 };
 // 턴 시작에 발동하는 순서 (GAME_DESIGN.md 2-5: 화상 → 중독 → 그 밖의 지속 피해 → 재생)
 const STATUS_TICK_ORDER = ["burn", "poison", "regen"];

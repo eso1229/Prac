@@ -39,6 +39,7 @@ DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.ope
 DEV.add("새 전투 (개발 중)", "효과 시험", function () { BattleView.open(DEV_SETUPS.fx, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "카드 더미 시험", function () { BattleView.open(DEV_SETUPS.piles, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "상태 시험", function () { BattleView.open(DEV_SETUPS.status, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "상태 시험 2", function () { BattleView.open(DEV_SETUPS.status2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
 DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
 DEV.add("새 파티 (개발 중)", "대원 영입", function () {

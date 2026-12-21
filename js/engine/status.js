@@ -23,7 +23,41 @@ const Status = {
     Status.afterStack(st, u, key);
     return true;
   },
-  afterStack: function (st, u, key) { /* 스택이 가득 찼을 때 (14번 빙결·감전) */ },
+  // 스택이 가득 차면 (빙결·감전): 효과를 주고 0스택으로
+  afterStack: function (st, u, key) {
+    const d = GAME_STATUS[key];
+    if (d.stack !== "stacks" || !d.full || u.status[key] < d.max) return;
+    Events.emit(st, "status_full", { unit: u.uid, key: key });
+    Status.remove(st, u, key);
+    if (d.full.dmg) Combat.damage(st, null, u, Math.floor(u.maxHp * d.full.dmg), key, true);
+    if (d.full.stun && u.hp > 0) {
+      const cur = u.status.stun || 0;
+      u.status.stun = Math.max(cur, d.full.stun); // 넘친 스택이 거는 기절 (수호와 무관하게 이미 걸린 빙결·감전의 결과)
+      if (Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh.stun = true; }
+      Events.emit(st, "status", { unit: u.uid, key: "stun", from: cur, value: u.status.stun });
+    }
+  },
+  // 파티 공용 효과 (탈진·좌절): 살아 있는 대원 중 한 명이라도 걸려 있으면
+  partyHas: function (st, key) { return BattleState.living(st, "ally").some(function (u) { return Status.has(u, key); }); },
+  // 턴 시작 ③ 받는 행동력 (탈진이면 절반)
+  apGain: function (st) { return Math.floor(GAME_RULES.apGain * (Status.partyHas(st, "exhaust") ? GAME_STATUS.exhaust.apMul : 1)); },
+  // 골절: 카드를 쓰면 그 대원이 피해
+  onCardPlayed: function (st, owner) {
+    if (Status.has(owner, "fracture")) Combat.damage(st, null, owner, Math.floor(owner.maxHp * GAME_STATUS.fracture.cardDmg), "fracture", true);
+  },
+
+  // ---- 해제 (status.md "해제 효과"): 버프는 지우지 않는다 ----
+  cleanse: function (st, u) {
+    Object.keys(u.status).forEach(function (k) { if (GAME_STATUS[k] && GAME_STATUS[k].type === "debuff") Status.remove(st, u, k); });
+  },
+  cure: function (st, u, key) { if (GAME_STATUS[key] && GAME_STATUS[key].type === "debuff") Status.remove(st, u, key); },
+  // 감소: 지속형은 n턴, 중독은 X를 n, 스택형은 n스택
+  reduce: function (st, u, key, n) {
+    if (!(u.status[key] > 0) || GAME_STATUS[key].type !== "debuff") return;
+    const v = u.status[key] - n;
+    if (v <= 0) Status.remove(st, u, key);
+    else { Events.emit(st, "status", { unit: u.uid, key: key, from: u.status[key], value: v }); u.status[key] = v; }
+  },
   remove: function (st, u, key) {
     if (!u.status[key]) return;
     delete u.status[key];
