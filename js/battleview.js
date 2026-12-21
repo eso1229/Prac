@@ -69,6 +69,10 @@ const BattleView = {
       else if (e.type === "free") BattleView.logs.push(T.logFree(GAME_CARDS[(st.hand.find(function (c) { return c.uid === e.card; }) || { id: "basicAttack" }).id].name));
       else if (e.type === "duel") BattleView.logs.push(T.logDuel(u.name, BattleState.unitById(st, e.target).name, e.n));
       else if (e.type === "overflow") BattleView.logs.push(T.logOverflow(BattleState.unitById(st, e.target).name));
+      else if (e.type === "reroll") BattleView.logs.push(T.logReroll(u.name, e.fail));
+      else if (e.type === "atone") BattleView.logs.push(T.logAtone(u.name, BattleState.unitById(st, e.target).name));
+      else if (e.type === "debt") BattleView.logs.push(T.logDebt(e.n));
+      else if (e.type === "take_debuffs") BattleView.logs.push(T.logTakeDebuffs(u.name));
       else if (e.type === "retain" && e.pick) BattleView.logs.push(T.logRetainPick(e.count));
       else if (e.type === "gold") BattleView.logs.push(T.logGold(u.name, e.gain));
       else if (e.type === "ember") BattleView.logs.push(T.logEmber(u.name, e.ap));
@@ -183,11 +187,11 @@ const BattleView = {
     const u = BattleState.unitById(BattleView.st, uid), T = TEXT.battle;
     const d = Mon.data(u), acts = Combat.acts(u).filter(function (a) { return a.w > 0; }), total = acts.reduce(function (s, a) { return s + a.w; }, 0);
     // 적 상세 (U51): 스탯, 패시브, 행동표(확률), 걸린 상태
-    const traits = (u.ess || []).map(function (k) { return GAME_ESSENCES[k] && GAME_ESSENCES[k].trait; }).filter(Boolean);
+    const traits = (u.ess || []).map(function (k) { const e = GAME_ESSENCES[k]; return e && e.trait ? Object.assign({ grade: e.grade }, e.trait) : null; }).filter(Boolean); // 등급 색 (U56)
     const lines = [TEXT.party.stats(u)]
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
-      .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + t.desc; }))
+      .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + t.desc; }))
       .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
       .concat(Status.list(u).map(function (s) {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Status.burnDamage(u)) : "") + "</b> · " + s.data.desc;
@@ -262,8 +266,8 @@ const BattleView = {
         }).join("") + "</div>" +
         '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const fromHand = { discard: 1, keep: 1, retain: 1, free: 1, copy: 1 }, title = { keep: T.chooseKeep, retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy };
-    const pool = fromHand[p.kind] ? st.hand : st.deck;
+    const fromHand = { discard: 1, keep: 1, retain: 1, free: 1, copy: 1 }, title = { keep: T.chooseKeep, retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const pool = fromHand[p.kind] ? st.hand : p.kind === "back" ? st.discard : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
     return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : title[p.kind] || T.chooseSearch) + "</h3>" +
@@ -319,11 +323,11 @@ const BattleView = {
       let v = null;
       const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
       const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
-      if (f.perRetain) f = Fx.adjust(BattleView.st, f, null); // 무거운 책: 지금 보존 중인 손패만큼
+      if (f.perRetain || f.perPlayed) f = Fx.adjust(BattleView.st, f, null); // 무거운 책: 지금 보존 중인 손패만큼, 시간의 칼날: 이번 턴 쓴 카드만큼
       const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
       if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
       else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
-      else if (f.fromShield || f.stat === "lostHp" || f.perRetain) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막, 붉은 갑주: 잃은 체력, 무거운 책: 보존 장수
+      else if (f.fromShield || f.stat === "lostHp" || f.perRetain || f.perPlayed) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막, 붉은 갑주: 잃은 체력, 무거운 책: 보존 장수
       else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
       else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);
@@ -340,14 +344,14 @@ const BattleView = {
 
   // 행동력 원형 게이지 (U6): 이월된 양은 어두운 색, 이번 턴에 받은 양은 밝은 색. spend = 고른 카드 비용 (U20: 그만큼 깜빡임)
   apHtml: function (spend) {
-    const st = BattleView.st, C = 2 * Math.PI * 22;
-    const carry = Math.min(BattleView.carry, st.ap), fresh = st.ap - carry;
+    const st = BattleView.st, C = 2 * Math.PI * 22, ap = Math.max(0, st.ap); // 빌린 시간: 빚(음수)이면 원은 비우고 숫자를 빨갛게
+    const carry = Math.max(0, Math.min(BattleView.carry, ap)), fresh = ap - carry;
     const arc = function (from, len, cls) {
       return '<circle r="22" cx="26" cy="26" class="' + cls + '" stroke-dasharray="' + (C * len / st.apMax) + " " + C + '" stroke-dashoffset="' + (-C * from / st.apMax) + '"/>';
     };
     return '<div class="b2-ap"><svg viewBox="0 0 52 52"><circle r="22" cx="26" cy="26" class="bg"/>' +
-      arc(0, carry, "carry") + arc(carry, fresh, "fresh") + (spend ? arc(Math.max(0, st.ap - spend), Math.min(spend, st.ap), "spend") : "") + "</svg>" +
-      '<div class="b2-apnum">' + st.ap + "<small>/" + st.apMax + "</small></div>" +
+      arc(0, carry, "carry") + arc(carry, fresh, "fresh") + (spend ? arc(Math.max(0, ap - spend), Math.min(spend, ap), "spend") : "") + "</svg>" +
+      '<div class="b2-apnum' + (st.ap < 0 ? " debt" : "") + '">' + st.ap + "<small>/" + st.apMax + "</small></div>" +
       (st.reserve ? '<div class="b2-reserve">' + TEXT.battle.reserveLabel(st.reserve) + "</div>" : "") + "</div>";
   },
 

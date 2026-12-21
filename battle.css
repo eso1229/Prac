@@ -66,6 +66,7 @@
 .b2-ap .bg { stroke: #3a3128; } .b2-ap .carry { stroke: #8a6d2c; } .b2-ap .fresh { stroke: var(--gold); }
 .b2-apnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: var(--gold); }
 .b2-apnum small { font-size: 9px; color: var(--dim); font-weight: normal; }
+.b2-apnum.debt { color: var(--blood); } /* 빌린 시간: 빚 */
 .b2-end { flex: 1; height: 48px; border-radius: 8px; border: 1px solid var(--line); background: #3a2a28; color: var(--text); font-size: 15px; }
 .b2-end.glow { border-color: var(--gold); animation: b2glow 1.2s infinite alternate; }
 @keyframes b2glow { to { box-shadow: 0 0 10px rgba(217,180,90,0.7); } }
@@ -166,3 +167,4 @@
 .b2-vow.mine { border-color: #c9a55a; background: #262014; }
 .b2-row.enemy .b2-gravemark.mine { bottom: -9px; background: #3a2e1a; }
 .b2-ctext.dense { font-size: 9px; line-height: 1.15; max-height: 42px; letter-spacing: -0.4px; }
+.b2-pop .g-tag { color: var(--g); font-weight: bold; } /* 정수 등급 색 (U56) */

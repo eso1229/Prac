@@ -188,3 +188,9 @@ DEV_SETUPS.epic1 = {
     { key: "a3", name: "토비", essences: ["ashMage", "astrologer", "curseWeaver"] }, { key: "a4", name: "미라", essences: ["mercySaint", "wraithHunter"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 공용 레전더리 정수 시험 (구현 35번): 4명에게 1개씩
+DEV_SETUPS.legend1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["oldCommander"] }, { key: "a2", name: "리아", essences: ["timeThief"] },
+    { key: "a3", name: "토비", essences: ["ashProphet"] }, { key: "a4", name: "미라", essences: ["atoningSaint"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};

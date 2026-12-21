@@ -26,6 +26,7 @@
 //   perDebuff 10  적의 디버프 1종당 피해 +%   keepOne 1  턴 끝에 손패 n장을 골라 보존   overflow  넘친 회복을 체력 비율이 가장 낮은 다른 아군에게
 //   weakAura -25  살아 있으면 디버프 2종 이상인 적이 주는 피해 %   duel { per, max }  같은 적을 연달아 공격하면 +per% (max번까지)
 //   aftermath { cost, reserve }  비용 cost 이상 마법 공격 카드를 쓰면 비축   starCycle { every, ap }  every번째 아군 턴마다 행동력 +ap
+//   apPlus 10  살아 있으면 아군 턴 행동력 +n   handSize 1  아군 턴 손패 +n   debt 30  행동력 빚 최대   atone { k, max }  다른 아군이 쓰러질 때 최대 체력 k 희생으로 체력 1 (전투당 max번)
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
   // ---- 1막 일반 몬스터 정수 (구현 20번, essences-list-1.md) ----
@@ -185,6 +186,19 @@ const GAME_ESSENCES = {
   astrologer: { name: "점성술사의 정수", grade: "epic",
     trait: { name: "별의 주기", desc: "3번째 아군 턴마다 (3, 6, 9…) 행동력 +20", starCycle: { every: 3, ap: 20 } },
     cards: [{ id: "readStars", n: 1 }, { id: "meteor", n: 1 }, { id: "starShield", n: 1 }] },
+  // ---- 공용 정수 레전더리 4 (구현 35번, essences-list-3.md·-7.md) ----
+  oldCommander: { name: "옛 기사단장의 정수", grade: "legend",
+    trait: { name: "지휘", desc: "이 대원이 살아 있으면 아군 턴마다 행동력 +10 (40 → 50)", apPlus: 10 },
+    cards: [{ id: "advanceOrder", n: 1 }, { id: "warBanner", n: 1 }, { id: "knightSword", n: 2 }, { id: "lastOrder", n: 1 }] },
+  ashProphet: { name: "재의 예언자의 정수", grade: "legend",
+    trait: { name: "예견", desc: "아군 턴 시작 손패 5장 → 6장", handSize: 1 },
+    cards: [{ id: "foresight", n: 2 }, { id: "fateTwist", n: 1 }, { id: "ashRain", n: 1 }, { id: "rewind", n: 1 }] },
+  timeThief: { name: "시간 도둑의 정수", grade: "legend",
+    trait: { name: "빌린 시간", desc: "행동력이 모자라도 최대 30까지 빚을 내서 카드를 쓸 수 있다. 빚이 남은 채 턴을 끝내면 다음 턴에 빚만큼 빠지고 탈진 1턴", debt: 30 },
+    cards: [{ id: "stolenBreath", n: 1 }, { id: "sandFlip", n: 1 }, { id: "stoppedMoment", n: 1 }, { id: "timeBlade", n: 1 }, { id: "turnBack", n: 1 }] },
+  atoningSaint: { name: "대속의 성인의 정수", grade: "legend",
+    trait: { name: "대속", desc: "다른 아군이 쓰러질 피해를 받으면 이 대원이 최대 체력 15%를 희생하고 그 아군은 체력 1로 남는다 (전투당 2번, 이 대원 체력이 희생량 이하면 안 된다). 전투 뒤 돌보기 12%", atone: { k: 0.15, max: 2 }, care: 0.12 },
+    cards: [{ id: "layHands", n: 1 }, { id: "guardLight", n: 1 }, { id: "bearBurden", n: 1 }, { id: "saintsMarch", n: 1 }, { id: "lastMiracle", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
@@ -192,5 +206,6 @@ const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "a
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
   rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],
   rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"],
+  legend1: ["oldCommander", "ashProphet", "timeThief", "atoningSaint"],
   epic1: ["bloodKnight", "tactician", "wraithHunter", "archivist", "mercySaint", "curseWeaver", "duelist", "ashMage", "astrologer"] };
-ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
