@@ -25,6 +25,9 @@ const SCREENS = [
     ' for (var i = 0; i < 20; i++) Party.gain(pq, Object.keys(DEV_ESSENCES)[i % 4]); PartyView.open(pq); PartyView.sel = 1; PartyView.render()'],
   ['party-confirm', 'var pc = Party.create(7); Party.gain(pc, "devStar"); PartyView.open(pc); PartyView.sel = 0; PartyView.render(); PartyView.askEquip(pc.members[0].key, 0)'],
   ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
+  ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
+    ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],
+  ['battle2-choose', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.hand.push({ uid: 960, id: "devSift", owner: s.allies[0].uid }); Combat.play(s, 960); BattleView.chosen = [s.hand[0].uid]; BattleView.refresh()'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -85,6 +88,19 @@ async function battle2Check(page, w, h) {
   await page.click('.b2-card[data-uid="901"]');
   if (await page.evaluate(() => BattleView.st.hand.some(c => c.uid === 901))) bad.push('한 번 더 탭해도 휩쓸기가 안 쓰인다');
   await idle();
+  // 버리기 고르기 창: 카드 1장 고르고 확인 → 버림 더미로
+  await page.evaluate('BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 970, id: "devSift", owner: BattleView.st.allies[0].uid }); BattleView.render()');
+  await page.click('.b2-card[data-uid="970"]');
+  await page.click('.b2-card[data-uid="970"]');
+  await idle();
+  if (!(await page.isVisible('.b2-choose'))) bad.push('버리기 고르기 창이 안 뜬다');
+  else {
+    await page.click('.b2-chcards .b2-card >> nth=0');
+    await page.click('.b2-chok');
+    await idle();
+    if (await page.isVisible('.b2-choose')) bad.push('고른 뒤에도 고르기 창이 남아 있다');
+    if (await page.evaluate(() => BattleView.st.phase) !== 'player') bad.push('고른 뒤 아군 차례로 돌아오지 않는다');
+  }
   await page.evaluate('BattleView.st.ap = 0; BattleView.render()');
   await page.click('.b2-card');
   if (!(await page.isVisible('.b2-toast'))) bad.push('행동력 부족 이유가 안 뜬다');

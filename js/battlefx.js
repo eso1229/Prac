@@ -39,7 +39,7 @@ const BattleFx = {
     if (BattleFx.instant || !events.length) { done(); return; }
     BattleFx.busy = true;
     BattleFx.root().classList.add("b2-busy");
-    const after = { draws: [], ap: null };
+    const after = { draws: [], temps: [], ap: null };
     let p = Promise.resolve();
     events.forEach(function (e, i) {
       const next = events[i + 1]; // 한 행동이 여럿을 맞히면 동시에 (마지막 대상에서만 기다린다)
@@ -67,6 +67,9 @@ const BattleFx = {
       case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
+      case "make_temp": after.temps.push(e.card); return null;
+      case "discard": return F.flyToPile(e.card, "discard");
+      case "to_exile": return e.temp ? F.fadeCard(e.card) : null;
       case "ap": after.ap = e; return null;
       case "shuffle": F.anim(F.root().querySelector('.b2-pile[data-pile="deck"]'), [{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 300); return null;
       case "battle_end": return F.wait(300);
@@ -80,7 +83,13 @@ const BattleFx = {
     const tgt = e.targets.length ? F.slot(e.targets[0]) : F.slot(e.owner);
     F.root().querySelectorAll(".b2-preview, .b2-pick").forEach(function (x) { x.remove(); });
     F.root().querySelectorAll(".b2-slot.can, .b2-slot.picked, .b2-slot.owner").forEach(function (x) { x.classList.remove("can", "picked", "owner"); });
-    if (card && tgt) {
+    if (card && e.exile) { // 일회용·임시 (U25): 그 자리에서 불타 재가 된다
+      card.classList.remove("sel");
+      card.style.zIndex = 20;
+      F.anim(card, [{ transform: "translateY(-14px) scale(1.1)", filter: "brightness(1)", opacity: 1 },
+        { transform: "translateY(-24px) scale(1.15)", filter: "sepia(1) saturate(4) brightness(1.3)", opacity: 0.9, offset: 0.5 },
+        { transform: "translateY(-34px) scale(0.9)", filter: "grayscale(1) brightness(0.3)", opacity: 0 }], F.T.card * 1.6, "ease-out", true);
+    } else if (card && tgt) {
       const a = F.rect(card), b = F.rect(tgt);
       card.classList.remove("sel");
       card.style.zIndex = 20;
@@ -163,10 +172,25 @@ const BattleFx = {
     if (a) a.onfinish = function () { f.remove(); }; else setTimeout(function () { f.remove(); }, 900);
     return null;
   },
-  // 턴 끝 (U26): 남은 손패가 버림 더미 쪽으로 쓸려 간다
+  // 효과로 버린 카드: 손패에서 더미로 날아간다
+  flyToPile: function (uid, pileKey) {
+    const F = BattleFx, c = F.root().querySelector('.b2-hand .b2-card[data-uid="' + uid + '"]'), pile = F.root().querySelector('.b2-pile[data-pile="' + pileKey + '"]');
+    if (!c || !pile) return null;
+    const a = F.rect(c), p = F.rect(pile);
+    F.anim(c, [{ transform: "translate(0,0)", opacity: 1 }, { transform: "translate(" + (p.cx - a.cx) + "px," + (p.cy - a.cy) + "px) scale(0.3)", opacity: 0 }], F.T.sweep, "ease-in", true);
+    return F.wait(F.T.sweep);
+  },
+  // 임시 카드가 사라짐 (연기처럼 흐려진다)
+  fadeCard: function (uid) {
+    const c = BattleFx.root().querySelector('.b2-hand .b2-card[data-uid="' + uid + '"]');
+    if (c) BattleFx.anim(c, [{ opacity: 0.85, filter: "blur(0)" }, { opacity: 0, filter: "blur(4px)", transform: "translateY(-12px)" }], 300, "ease-out", true);
+    return null;
+  },
+  // 턴 끝 (U26): 남은 손패가 버림 더미 쪽으로 쓸려 간다. 보존 카드는 남고 (U29), 임시 카드는 연기처럼 사라진다
   sweep: function () {
     const F = BattleFx, pile = F.root().querySelector('.b2-pile[data-pile="discard"]');
-    const cards = F.root().querySelectorAll(".b2-card");
+    F.root().querySelectorAll(".b2-hand .b2-card.temp:not(.keep)").forEach(function (c) { F.fadeCard(+c.dataset.uid); });
+    const cards = F.root().querySelectorAll(".b2-hand .b2-card:not(.keep):not(.temp)");
     if (!pile || !cards.length) return null;
     const p = F.rect(pile);
     cards.forEach(function (c, i) {
@@ -225,6 +249,13 @@ const BattleFx = {
         }, F.ms(F.T.draw * i));
       });
     }
+    // 임시 카드가 생길 때 빛난다 (U28)
+    after.temps.forEach(function (uid) {
+      const c = root.querySelector('.b2-hand .b2-card[data-uid="' + uid + '"]');
+      F.anim(c, [{ boxShadow: "0 0 0 0 rgba(255,220,140,0)", transform: "translateY(-10px) scale(0.6)", opacity: 0 },
+        { boxShadow: "0 0 14px 4px rgba(255,220,140,0.9)", transform: "translateY(-6px) scale(1.05)", opacity: 1, offset: 0.5 },
+        { boxShadow: "0 0 0 0 rgba(255,220,140,0)", transform: "translateY(0) scale(1)", opacity: 0.85 }], 500);
+    });
     const ap = root.querySelector(".b2-ap");
     if (ap && after.ap && after.ap.to > after.ap.from) {
       const f = document.createElement("div");

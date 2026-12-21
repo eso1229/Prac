@@ -51,6 +51,18 @@ const DEV_CARDS = {
   devBreak: { name: "방패 깨기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
   devReap: { name: "거두기", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "onKill", fx: [{ op: "ap", n: 20 }] }] },
   devAura: { name: "치유의 빛", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 0.8 }] },
+  // 카드 더미 시험 (12번)
+  devDraw: { name: "숨 고르기", type: "skill", cost: 10, target: "none", fx: [{ op: "draw", n: 2 }] },
+  devSift: { name: "골라내기", type: "skill", cost: 5, target: "none", fx: [{ op: "draw", n: 2 }, { op: "discard", n: 1 }] },
+  devToss: { name: "내던지기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }, { op: "discard", n: 1, random: true }] },
+  devSeek: { name: "무기 찾기", type: "skill", cost: 10, target: "none", fx: [{ op: "search", filter: { type: "attack" } }] },
+  devOnce: { name: "마지막 불꽃", type: "attack", cost: 20, target: "enemyAll", once: true, fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },
+  devSpark: { name: "불씨 만들기", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTemp", id: "devEmber", n: 2 }] },
+  devEmber: { name: "불씨", type: "attack", cost: 0, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }] },
+  devHold: { name: "버티는 자세", type: "defense", cost: 10, target: "ally", retain: true, fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+  devReserve: { name: "숨 아끼기", type: "skill", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 0.5 }, { op: "reserve", n: 20 }] },
+  devOil: { name: "기름 붓기", type: "attack", cost: 10, target: "enemy12", onDrawn: [{ op: "ap", n: 10 }], fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }] },
+  devJunk: { name: "고철", type: "attack", cost: 5, target: "enemy12", onDiscard: [{ op: "draw", n: 1 }], fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6 }] },
 };
 Object.assign(GAME_CARDS, DEV_CARDS);
 
@@ -68,8 +80,15 @@ DEV_SETUPS.fx = {
   deck: ["devTwin", "devLeech", "devMend", "devBlood", "devBreak", "devReap", "devAura", "devTwin", "devLeech", "devMend", "devBlood", "devBreak", "devReap", "basicDefense", "basicDefense"]
     .map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
 };
+DEV_SETUPS.piles = {
+  allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
+  enemies: [{ key: "dummy" }, { key: "straw" }, { key: "straw" }],
+  deck: ["devDraw", "devSift", "devToss", "devSeek", "devOnce", "devSpark", "devHold", "devReserve", "devOil", "devOil", "devJunk", "devJunk",
+    "basicAttack", "basicAttack", "basicDefense", "devDraw", "devSift", "basicAttack"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
+};
 DEV_SETUPS.targets = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }],
   enemies: DEV_SETUPS.full.enemies,
-  deck: Object.keys(DEV_CARDS).map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
+  deck: ["devStab", "devSnipe", "devFan", "devCleave", "devStorm", "devBack", "devRandom", "devStance", "devBrace", "devCover", "devPair", "devRally"]
+    .map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3"][i % 3] }; }),
 };
