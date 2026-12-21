@@ -2,16 +2,25 @@
 // 수치는 data/game_rules.js, 카드는 data/game_cards.js. (GAME_DESIGN.md 2-5 처리 순서)
 const Combat = {
   // ---- 덱 ----
-  // 대원 목록 → 카드 재료 목록. 대원: { key, essences: [] } (정수 카드는 10번에서)
+  // 대원 목록 → 카드 재료 목록. 대원: { key, essences: [{ key }] }
+  // 기본 공격·방어 4장씩에서 정수 1개당 2장씩 빠지고, 정수마다 data/game_essences.js의 카드가 들어간다
   buildDeck: function (party) {
-    const R = GAME_RULES, deck = [];
+    const deck = [];
     party.forEach(function (a) {
-      const n = Math.max(0, R.baseAttack - R.basePerEssence * (a.essences ? a.essences.length : 0));
-      const m = Math.max(0, R.baseDefense - R.basePerEssence * (a.essences ? a.essences.length : 0));
-      for (let i = 0; i < n; i++) deck.push({ id: "basicAttack", owner: a.key });
-      for (let i = 0; i < m; i++) deck.push({ id: "basicDefense", owner: a.key });
+      const ess = a.essences || [], b = Combat.basicCount(ess.length);
+      for (let i = 0; i < b.attack; i++) deck.push({ id: "basicAttack", owner: a.key });
+      for (let i = 0; i < b.defense; i++) deck.push({ id: "basicDefense", owner: a.key });
+      ess.forEach(function (e) {
+        const d = GAME_ESSENCES[typeof e === "string" ? e : e.key];
+        if (d) d.cards.forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
+      });
     });
     return deck;
+  },
+  // 정수 n개일 때 기본 카드 장수
+  basicCount: function (n) {
+    const R = GAME_RULES;
+    return { attack: Math.max(0, R.baseAttack - R.basePerEssence * n), defense: Math.max(0, R.baseDefense - R.basePerEssence * n) };
   },
   // 대원 목록과 적 목록으로 전투를 만들고 첫 턴을 시작한다 (opt.deck을 주면 그 덱으로)
   begin: function (opt) {

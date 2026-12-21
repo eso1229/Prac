@@ -50,6 +50,14 @@ DEV.add("새 파티 (개발 중)", "맨 앞 대원 체력 5", function () {
   p.members[0].hp = 5;
   PartyView.open(p);
 });
+Object.keys(DEV_ESSENCES).forEach(function (k) {
+  DEV.add("정수 받기 (새)", DEV_ESSENCES[k].name, function () {
+    if (!PartyView.party) PartyView.party = Party.create(DEV.seed);
+    const ok = Party.gain(PartyView.party, k);
+    PartyView.open(PartyView.party);
+    return ok ? DEV_ESSENCES[k].name + " 받음" : TEXT.party.invFull;
+  });
+});
 DEV.add("새 파티 (개발 중)", "파티 보기", function () { PartyView.open(PartyView.party || Party.create(DEV.seed)); });
 DEV.add("파티", "전원 회복", function () { devEnsureRun(); healParty(100); if (devInBattle()) render(); });
 Object.keys(ESSENCES).forEach(function (k) {
