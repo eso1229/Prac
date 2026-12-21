@@ -34,6 +34,8 @@ DEV.add("전투", "즉시 승리", function () {
   ENEMIES.forEach(function (e) { e.hp = 0; });
   afterAction();
 });
+DEV.add("새 전투 (개발 중)", "2명 대 3명", function () { BattleView.open(DEV_SETUPS.small, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.open(DEV_SETUPS.full, DEV.seed); });
 DEV.add("파티", "전원 회복", function () { devEnsureRun(); healParty(100); if (devInBattle()) render(); });
 Object.keys(ESSENCES).forEach(function (k) {
   DEV.add("정수 받기", ESSENCES[k].name, function () { devEnsureRun(); ownedEssences.push(k); saveRun(); return ESSENCES[k].name + " 받음 (정비에서 장착)"; });

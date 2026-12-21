@@ -15,6 +15,9 @@ const SCREENS = [
   ['map', 'startNewRun()'],
   ['battle', 'startNewRun(); startBattle(ENCOUNTERS.battle[0], 1)'],
   ['camp', 'startNewRun(); showCamp()'],
+  ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
+  ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
+  ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
 ];
 
 // 개발자 메뉴(?dev=1): 버튼 → 메뉴 → 일반 전투 → 즉시 승리가 되는지
@@ -36,6 +39,30 @@ async function devCheck(browser, w, h) {
   if (errors.length) bad.push('오류: ' + errors.join(' / '));
   console.log(`  ${bad.length ? '실패' : '통과'}  개발자 메뉴 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   await page.close();
+  return bad.length ? 1 : 0;
+}
+
+// 새 전투 화면: 카드 탭 → 대상 탭으로 공격, 못 쓰는 카드 이유, 턴 종료
+async function battle2Check(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleView.open(DEV_SETUPS.small, 3)');
+  const atk = await page.evaluate(() => { const c = BattleView.st.hand.find(c => c.id === 'basicAttack'); return c && c.uid; });
+  if (!atk) bad.push('손패에 공격 카드가 없음 (시드 3)');
+  else {
+    const hp0 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
+    await page.click(`.b2-card[data-uid="${atk}"]`);
+    if (await page.$$eval('.b2-slot.can', l => l.length) !== 2) bad.push('공격 대상(적 1·2열) 2칸이 빛나야 한다');
+    await page.screenshot({ path: path.join(OUT, `battle2-select-${w}x${h}.png`) });
+    await page.click('.b2-row.enemy .b2-slot[data-pos="1"]');
+    const hp1 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
+    if (hp1 !== hp0 - 10) bad.push(`공격 뒤 체력 ${hp0} → ${hp1} (10 줄어야 한다)`);
+  }
+  await page.evaluate('BattleView.st.ap = 0; BattleView.render()');
+  await page.click('.b2-card');
+  if (!(await page.isVisible('.b2-toast'))) bad.push('행동력 부족 이유가 안 뜬다');
+  await page.click('.b2-end');
+  if (await page.evaluate(() => BattleView.st.turn) !== 2) bad.push('턴 종료가 안 된다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  새 전투 조작 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
 
@@ -61,6 +88,7 @@ async function devCheck(browser, w, h) {
       if (bad.length) fail++;
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
+    fail += await battle2Check(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);
