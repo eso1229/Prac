@@ -12,9 +12,12 @@ const SIZES = [[360, 640], [360, 600]];
 // 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
-  ['map', 'startNewRun()'],
-  ['battle', 'startNewRun(); startBattle(ENCOUNTERS.battle[0], 1)'],
-  ['camp', 'startNewRun(); showCamp()'],
+  ['map', 'startNewRun(5)'],
+  ['run-battle', 'startNewRun(5); startNode(Run.reachable()[0])'],
+  ['run-reward', 'startNewRun(5); Run.enter(Run.reachable()[0]); Run.resolve(); run.pendingReward = Run.rewardChoices(); showMap(); showReward()'],
+  ['run-rest', 'startNewRun(5); showMap(); showRest(42)'],
+  ['run-party', 'startNewRun(5); Party.gain(run.party, "tempSteel"); Party.gain(run.party, "tempEmber"); Party.recruit(run.party); openParty()'],
+  ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
   ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
   ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
@@ -50,10 +53,10 @@ async function devCheck(browser, w, h) {
   const seed = await page.evaluate(() => DEV.seed);
   if (seed !== 5) bad.push('시드가 고정되지 않음: ' + seed);
   await page.click('.dev-cmd >> text=일반 전투');
-  if (await page.evaluate(() => document.getElementById('game').hidden)) bad.push('일반 전투가 열리지 않음');
+  if (await page.evaluate(() => document.getElementById('battle2').hidden)) bad.push('일반 전투가 열리지 않음');
+  await page.waitForFunction(() => !BattleFx.busy, null, { timeout: 8000 });
   await page.click('#dev-btn'); await page.click('.dev-cmd >> text=즉시 승리');
-  await page.waitForTimeout(100);
-  if (await page.evaluate(() => document.getElementById('result').hidden)) bad.push('즉시 승리 뒤 결과 창이 없음');
+  await page.waitForSelector('.b2-result', { timeout: 8000 }).catch(() => bad.push('즉시 승리 뒤 결과 창이 없음'));
   await page.screenshot({ path: path.join(OUT, `dev-win-${w}x${h}.png`) });
   if (errors.length) bad.push('오류: ' + errors.join(' / '));
   console.log(`  ${bad.length ? '실패' : '통과'}  개발자 메뉴 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
@@ -150,6 +153,36 @@ async function battle2Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 한 판: 새 원정 → 지도 칸 → 새 전투 → 승리 → 보상 고르기 → 지도 → 정비에서 장착 → 지도
+async function runCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('clearSave(); showTitle()');
+  await page.click('#title button >> text=새 원정');
+  if (!(await page.isVisible('#map'))) bad.push('새 원정을 누르면 지도가 떠야 한다');
+  await page.click('.node.can >> nth=0');
+  if (!(await page.isVisible('#battle2'))) bad.push('지도 칸을 누르면 새 전투가 열려야 한다');
+  if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
+  await page.evaluate('var s = BattleView.st; s.allies[0].hp = 61; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
+  await page.click('.b2-close');
+  if (!(await page.isVisible('#result .rchoice[data-id]'))) bad.push('승리 뒤 정수 보상 창이 떠야 한다');
+  await page.click('#result .rchoice[data-id] >> nth=0');
+  if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 지도로 돌아와야 한다');
+  if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
+  if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
+  if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
+  await page.click('#map .cstart');
+  if (!(await page.isVisible('#party2'))) bad.push('정비를 누르면 원정대 화면이 떠야 한다');
+  if (await page.$('.p2-battle')) bad.push('런의 원정대 화면에는 [시험 전투]가 없어야 한다');
+  await page.click('.p2-chip[data-inv="0"]');
+  await page.click('.p2-member >> nth=0');
+  await page.click('.p2-ok');
+  await page.click('.p2-close');
+  if (!(await page.isVisible('#map'))) bad.push('정비를 닫으면 지도로 돌아와야 한다');
+  if (await page.evaluate(() => run.party.members[0].essences.length) !== 1) bad.push('장착이 저장되지 않았다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  한 판 연결 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 파티: 시험 전투에서 쓰러진 대원은 파티에서 사라지고, 체력은 이어진다
 async function partyCheck(page, w, h) {
   const bad = [];
@@ -204,6 +237,7 @@ async function partyCheck(page, w, h) {
     }
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
+    fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);

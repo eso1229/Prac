@@ -1,11 +1,13 @@
 // 파티·정비 화면 (구현 9번~): 대원 목록과 체력, 정수 장착(10번: 슬롯 4, 보유 칸 20, 해제 없음).
-// 규칙은 js/engine/party.js에 있고 여기서는 그리고 입력만 넘긴다. 17번 전까지는 개발자 메뉴로 연다.
+// 규칙은 js/engine/party.js에 있고 여기서는 그리고 입력만 넘긴다. 런에서는 지도·휴식의 [정비]로, 개발자 메뉴에서도 연다.
 // content/ui.md: U56 등급 색, U62 장착 미리보기와 확인, U63 대원 × 슬롯 4칸 격자 · 탭-탭, U71 되돌릴 수 없는 선택은 확인 창
 const PartyView = {
-  party: null, msg: "", sel: null, // sel = 고른 보유 정수의 칸 번호
+  party: null, msg: "", sel: null, onClose: null, // sel = 고른 보유 정수의 칸 번호
 
-  open: function (party, msg) {
+  // onClose: [닫기]에서 부른다 (런). 없으면 개발용: 시작 화면으로, [시험 전투] 버튼이 보인다
+  open: function (party, msg, onClose) {
     PartyView.party = party;
+    PartyView.onClose = onClose || null;
     PartyView.msg = msg || "";
     PartyView.sel = null;
     showScreen("party2");
@@ -25,7 +27,7 @@ const PartyView = {
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
       '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + " · <b>" + T.pickMember + "</b>" : "") + "</div>" +
       '<div class="p2-bottom">' +
-        (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>") +
+        (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
       '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>';
     PartyView.bind(el);
@@ -60,7 +62,7 @@ const PartyView = {
 
   bind: function (el) {
     const p = PartyView.party;
-    el.querySelector(".p2-close").onclick = function () { showTitle(); };
+    el.querySelector(".p2-close").onclick = function () { if (PartyView.onClose) PartyView.onClose(); else showTitle(); };
     const battle = el.querySelector(".p2-battle");
     if (battle) battle.onclick = function () { PartyView.testBattle(); };
     const disc = el.querySelector(".p2-discard");
@@ -129,7 +131,7 @@ const PartyView = {
     const p = PartyView.party;
     BattleView.open({ allies: Party.battleAllies(p), enemies: DEV_SETUPS.full.enemies }, Rng.int(p.rng, 1, 999999), function (st) {
       const dead = Party.afterBattle(p, st);
-      PartyView.open(p, dead.length ? TEXT.party.died(dead.map(Party.fullName).join(", ")) : "");
+      PartyView.open(p, dead.length ? TEXT.party.died(dead.map(Party.fullName).join(", ")) : "", PartyView.onClose);
     });
   },
 };

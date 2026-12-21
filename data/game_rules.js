@@ -1,5 +1,4 @@
 // 새 전투 엔진(js/engine/)이 쓰는 기본 규칙 수치. 밸런스 수정은 여기서. (GAME_DESIGN.md, content/cards.md)
-// 옛 data/rules.js는 구현 순서 17번에서 옛 엔진과 함께 지운다.
 const GAME_RULES = {
   // 대원 기본 스탯
   baseHp: 100, baseAtk: 10, baseDef: 10, baseMag: 10,

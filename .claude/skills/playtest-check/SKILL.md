@@ -12,7 +12,7 @@ description: 이 저장소(덱빌딩 RPG "재의 원정")의 코드를 고친 �
   const { load, test, eq, ok } = require('../lib');
   test('설명', () => { const ev = load(); ev('newRun()'); eq(ev('battle.hand.length'), 5); });
   ```
-- `load()`는 `tests/lib.js`의 `RULE_FILES`(data와 규칙 js)를 Node의 vm 안에서 읽고, 그 안에서 식을 계산하는 `ev("...")`를 돌려준다. 화면 코드(main.js, mapview.js, camp.js, result.js)는 읽지 않는다 → **규칙 코드는 DOM을 쓰면 안 된다.**
+- `load()`는 `tests/lib.js`의 `RULE_FILES`(data와 규칙 js)를 Node의 vm 안에서 읽고, 그 안에서 식을 계산하는 `ev("...")`를 돌려준다. 화면 코드(main.js, mapview.js, battleview.js, partyview.js, result.js)는 읽지 않는다 → **규칙 코드는 DOM을 쓰면 안 된다.**
 - 새 규칙 파일(예: `js/engine/*.js`, 새 `data/*.js`)을 만들면 `RULE_FILES`에 추가한다.
 - 규칙을 새로 만들거나 바꾸면 그 규칙의 테스트를 같은 PR에 넣는다. 옛 규칙의 테스트는 지우거나 고친다.
 

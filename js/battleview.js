@@ -22,7 +22,7 @@ const INTENT_ICONS = {
 const BattleView = {
   st: null, setup: null, sel: null, picks: [], chosen: [], logs: [], carry: 0,
 
-  // 시험 전투 열기 (개발자 메뉴)
+  // 전투 열기. setup = { allies, enemies, deck?, title? } (title이 없으면 "시험 전투")
   // onClose(st): 결과 화면의 [닫기]에서 부른다 (파티 전투). 주면 [다시]는 없다
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
@@ -82,7 +82,7 @@ const BattleView = {
     const logText = selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
-      '<div class="b2-top"><span>시험 전투</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
+      '<div class="b2-top"><span>' + (BattleView.setup.title || TEXT.party.testBattle) + '</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs"></div>' +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
