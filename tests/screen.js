@@ -28,6 +28,10 @@ const SCREENS = [
   ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
     ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],
   ['battle2-choose', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.hand.push({ uid: 960, id: "devSift", owner: s.allies[0].uid }); Combat.play(s, 960); BattleView.chosen = [s.hand[0].uid]; BattleView.refresh()'],
+  ['battle2-status', 'BattleView.open(DEV_SETUPS.status, 3); var s = BattleView.st; Status.apply(s, s.enemies[0], "stun", 1); Status.apply(s, s.enemies[0], "poison", 5);' +
+    ' Status.apply(s, s.enemies[1], "weak", 2); Status.apply(s, s.enemies[1], "burn", 3); Status.apply(s, s.enemies[1], "regen", 2); Status.apply(s, s.enemies[1], "counter", 1); Status.apply(s, s.enemies[1], "ward", 1);' +
+    ' Status.apply(s, s.allies[0], "taunt", 2); Status.apply(s, s.allies[0], "rage", 1); BattleView.render()'],
+  ['battle2-unit', 'BattleView.open(DEV_SETUPS.status, 3); var s = BattleView.st; Status.apply(s, s.enemies[1], "weak", 2); Status.apply(s, s.enemies[1], "poison", 4); BattleView.render(); BattleView.tapUnit(s.enemies[1].uid)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];

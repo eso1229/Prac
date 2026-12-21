@@ -71,7 +71,7 @@ test('피격 편향은 살아 있는 인원으로 센다 (앞칸이 쓰러지면
 test('도발한 아군이 있으면 그 아군을 노린다', () => {
   const ev = setup(['hitter'], 3);
   ev('st.allies[2].status.taunt = 2; Combat.endTurn(st)');
-  eq(ev('st.allies.map(function (u) { return u.hp; })'), [100, 100, 90]);
+  eq(ev('st.allies.map(function (u) { return u.hp; })'), [100, 100, 92], '도발 중인 아군은 받는 피해 -20%');
 });
 
 test('예고: 힘 모으기 다음 턴에 분쇄를 고정하고, 대상을 미리 공개한다', () => {

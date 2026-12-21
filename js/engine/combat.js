@@ -35,7 +35,7 @@ const Combat = {
   },
 
   // ---- 턴 ----
-  // 아군 턴 시작: ① 아군 방어막 사라짐 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 (②④는 상태 이상 단계에서)
+  // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 (④는 14번)
   startTurn: function (st) {
     st.turn++;
     st.phase = "player";
@@ -43,6 +43,8 @@ const Combat = {
     BattleState.living(st, "ally").forEach(function (u) {
       if (u.shield) { Events.emit(st, "shield", { unit: u.uid, amount: -u.shield, value: 0 }); u.shield = 0; }
     });
+    Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
+    if (Combat.result(st)) return;
     const before = st.ap, gain = GAME_RULES.apGain + (st.reserve || 0); // 비축은 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
@@ -54,20 +56,26 @@ const Combat = {
   endTurn: function (st) {
     if (st.phase !== "player") return;
     Piles.endTurnHand(st);
+    Status.turnEnd(st, "ally");
     st.phase = "enemy";
     Combat.enemyTurn(st);
     if (Combat.result(st)) return;
     Combat.startTurn(st);
   },
-  // 적 턴: ① 적 방어막 사라짐 → (② 지속 효과는 13번) → ③ 1번 칸 적부터 예고한 행동을 한다
+  // 적 턴: ① 적 방어막 사라짐 → ② 지속 피해·회복 → ③ 1번 칸 적부터 예고한 행동 (기절이면 건너뜀) → 적 턴 끝: 지속 턴 감소
   enemyTurn: function (st) {
     Events.emit(st, "turn", { turn: st.turn, side: "enemy" });
     BattleState.living(st, "enemy").forEach(function (u) {
       if (u.shield) { Events.emit(st, "shield", { unit: u.uid, amount: -u.shield, value: 0 }); u.shield = 0; }
     });
+    Status.tick(st, "enemy");
+    if (Combat.result(st)) return;
     BattleState.living(st, "enemy").forEach(function (u) {
-      if (u.hp > 0 && !st.over) Combat.enemyAct(st, u);
+      if (u.hp <= 0 || st.over) return;
+      if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; return; }
+      Combat.enemyAct(st, u);
     });
+    if (!st.over) Status.turnEnd(st, "enemy");
   },
 
   // ---- 적 행동 (content/enemies.md "적 공통 규칙") ----
@@ -202,6 +210,7 @@ const Combat = {
     if (st.phase !== "player") return "아군 차례가 아니다";
     const owner = BattleState.unitById(st, c.owner);
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
+    if (!Status.canAct(owner)) return TEXT.battle.stunnedCard;
     const cost = Combat.cost(st, c);
     if (cost > st.ap) return "행동력 " + (cost - st.ap) + " 부족";
     const fxBlock = Fx.blocker(owner, Combat.data(c).fx);
@@ -267,9 +276,10 @@ const Combat = {
   },
 
   // ---- 피해·방어막 바탕 (효과는 js/engine/effects.js) ----
-  // 피해: 방어막이 먼저 막고 남은 만큼 체력. 돌려주는 값: 실제로 줄어든 체력
-  damage: function (st, src, t, n, kind) {
-    const blocked = Math.min(t.shield, n);
+  // 피해: 방어막이 먼저 막고 남은 만큼 체력. pierce = 방어막 무시(상태 이상 피해). 돌려주는 값: 실제로 줄어든 체력
+  damage: function (st, src, t, n, kind, pierce) {
+    if (t.hp <= 0) return 0;
+    const blocked = pierce ? 0 : Math.min(t.shield, n);
     t.shield -= blocked;
     const hpLoss = Math.min(t.hp, n - blocked);
     t.hp -= hpLoss;

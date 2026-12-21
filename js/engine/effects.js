@@ -13,6 +13,7 @@
 //   makeTemp   { id, n }            임시 카드 n장을 손패에 만든다 (주인 = 쓰는 사람)
 //   reserve    { n }                비축: 다음 아군 턴 시작에 행동력 +n
 //   retainHand {}                   보존: 지금 손패를 모두 이번 턴 끝에 남긴다
+//   status     { key, n } 또는 { key, stat, k }   상태 이상·버프 걸기 (data/game_status.js). n = 턴(중독은 X, 스택형은 스택)
 //   to: 'self'(쓰는 사람) | 'allies'(쓰는 쪽 전원) | 'foes'(상대 전원). 없으면 카드의 대상
 //   stat에는 atk·def·mag·maxHp를 쓸 수 있다
 const Fx = {
@@ -20,8 +21,14 @@ const Fx = {
   // % 증감 합계. 상태 이상(13번)·정수 특성·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
   pct: function (src, t, kind) {
     let p = 0;
-    if (kind === "dmg") { if (src && src.mods) p += src.mods.dmgOut || 0; if (t && t.mods) p += t.mods.dmgIn || 0; }
-    else if (src && src.mods) p += src.mods[kind] || 0;
+    if (kind === "dmg") {
+      if (src && src.mods) p += src.mods.dmgOut || 0;
+      if (t && t.mods) p += t.mods.dmgIn || 0;
+      p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
+    } else {
+      if (src && src.mods) p += src.mods[kind] || 0;
+      if (kind === "shield") p += Status.mod(t, "shield"); // 부패: 얻는 방어막 감소
+    }
     return p;
   },
   base: function (u, f) { return (u[f.stat] || 0) * f.k; },
@@ -31,6 +38,7 @@ const Fx = {
     return Math.floor(Fx.base(src, f) * Math.max(0, 1 + Fx.pct(src, t, kind) / 100));
   },
   sacrificeAmount: function (u, f) { return Math.floor(u.maxHp * f.k); },
+  statusAmount: function (u, f) { return f.stat ? Math.floor((u[f.stat] || 0) * f.k) : f.n; },
 
   // 효과가 맞힐 유닛
   targetsOf: function (st, ctx, f) {
@@ -75,6 +83,7 @@ const Fx = {
             const lost = Combat.damage(st, owner, t, Fx.calc(owner, t, f), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) ctx.kills++;
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
+            Status.counter(st, owner, t); // 반격 (타격마다)
           }
         });
         break;
@@ -120,6 +129,7 @@ const Fx = {
         st.reserve = (st.reserve || 0) + f.n;
         Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
         break;
+      case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f)); }); break;
       case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;
     }
     return null;

@@ -11,6 +11,11 @@ const TEXT = {
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
     noHp: "체력이 모자라다",
+    stunnedCard: "기절한 대원의 카드",
+    stunned: "기절", resist: "막음",
+    logStatus: function (who, name, n) { return who + " " + name + " " + n; },
+    logStunned: function (who) { return who + " 기절해서 움직이지 못한다"; },
+    statusTurns: function (d, v) { return d.stack === "amount" ? "X = " + v : d.stack === "stacks" ? v + "스택" : v + "턴"; },
     pileEmpty: "비어 있다",
     // 로그 한 줄
     logPlay: function (who, card) { return who + " · " + card; },
@@ -73,5 +78,6 @@ const TEXT = {
     makeTemp: function (v, f) { return "임시 " + GAME_CARDS[f.id].name + " ×" + (f.n || 1); },
     reserve: function (v) { return "비축 " + v; },
     retainHand: function () { return "손패 보존"; },
+    status: function (v, f) { return GAME_STATUS[f.key].name + " " + v; },
   },
 };
