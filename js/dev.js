@@ -37,6 +37,14 @@ DEV.add("전투", "즉시 승리", function () {
   Combat.result(st);
   BattleView.refresh();
 });
+// 1막 조합을 골라 바로 싸운다 (일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
+function devCombo(c) {
+  devEnsureRun();
+  BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, 1, "battle"); }) }, DEV.seed);
+}
+["first", "two", "three"].forEach(function (pool) {
+  GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
+});
 DEV.add("새 전투 (개발 중)", "2명 대 3명", function () { BattleView.open(DEV_SETUPS.small, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.open(DEV_SETUPS.full, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "효과 시험", function () { BattleView.open(DEV_SETUPS.fx, DEV.seed); });

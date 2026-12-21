@@ -1,8 +1,69 @@
-// 새 엔진의 적 데이터 (content/enemies-act*.md). 진짜 1막 적은 18번에서 넣는다. 지금은 개발용 적만 data/game_dev.js에 있다.
+// 새 엔진의 적 데이터 (content/enemies-act*.md). 개발용 적은 data/game_dev.js, 임시 적은 data/game_temp.js.
 // 적 하나: { name, hp, atk, def, mag, acts: [행동] }
 // 행동: { id, name, w: 확률 가중치(0이면 연계로만 나옴), target, fx: [효과], next: 다음 턴에 고정할 행동 id, telegraph: true면 대상을 미리 공개 }
 //   target (적 쪽에서 본 대상): ally = 아군 1명(우선순위: 도발 → 예고 → 피격 편향), allyFront = 아군 맨 앞, allyBack = 아군 맨 뒤,
-//                              allyAll = 아군 전원, self = 자신, enemyAll = 적(몬스터) 전원, none = 없음
+//                              allyAll = 아군 전원, self = 자신, enemyAll = 적(몬스터) 전원, enemyLow = 체력 비율이 가장 낮은 적(몬스터) 1명, none = 없음
 //   fx는 카드와 같다 (data/game_cards.js)
 //   kind (예고 아이콘, 없으면 효과로 정함): attack 공격 / defense 방어 / buff 버프 / debuff 디버프 / summon 소환 / charge 준비
 const GAME_ENEMIES = {};
+
+// ---- 1막 일반 8종 (구현 18번, content/enemies-act1.md). 스탯은 막 보정 전 값 (보정은 data/encounters.js) ----
+// passive 설명: js/engine/monster.js. passiveName·passiveDesc는 유닛 상세에 보인다.
+// need·alt: 조건이 맞지 않으면 대체 행동. preAim: 이 행동 때 다음 예고 대상을 미리 정해 공개 ('lowHp' = 체력 비율이 가장 낮은 아군)
+Object.assign(GAME_ENEMIES, {
+  graveKeeper: { name: "무덤지기 해골", hp: 55, atk: 7, def: 10, mag: 0,
+    passive: { keepShield: 0.5 }, passiveName: "녹슨 방패", passiveDesc: "적 턴 시작에 방어막이 절반 남는다",
+    acts: [
+      { id: "shieldUp", name: "방패 세우기", w: 40, target: "self", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+      { id: "bash", name: "방패 밀치기", w: 35, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "push", n: 1 }] },
+      { id: "shout", name: "묘지기의 외침", w: 25, target: "self", kind: "buff", need: { notSelf: "taunt" }, alt: "shieldUp", fx: [{ op: "status", key: "taunt", n: 2 }] },
+    ] },
+  bloated: { name: "부푼 시체", hp: 75, atk: 6, def: 0, mag: 10,
+    passive: { noShield: true, onDeath: [{ op: "status", key: "poison", stat: "mag", k: 0.2, to: "foes" }] },
+    passiveName: "터지는 배", passiveDesc: "쓰러질 때 아군 전원에게 중독(MAG×0.2). 방어막을 얻지 않는다",
+    acts: [
+      { id: "crush", name: "짓누르기", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
+      { id: "breath", name: "썩은 숨", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.1 }] },
+      { id: "swell", name: "부풀기", w: 20, target: "self", fx: [{ op: "status", key: "regen", n: 2 }] },
+    ] },
+  ghoul: { name: "굶주린 구울", hp: 42, atk: 9, def: 0, mag: 0,
+    passive: { aim: "lowHp" }, passiveName: "피 냄새", passiveDesc: "체력 비율이 가장 낮은 아군을 노린다",
+    acts: [
+      { id: "claw", name: "할퀴기", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6, hits: 2 }] },
+      { id: "bite", name: "물어뜯기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0, drain: 0.5 }] },
+      { id: "hunger", name: "굶주림", w: 20, target: "self", fx: [{ op: "status", key: "rage", n: 2 }] },
+    ] },
+  crusher: { name: "뼈 부수는 자", hp: 50, atk: 12, def: 5, mag: 0,
+    acts: [
+      { id: "pound", name: "내려치기", w: 60, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "fracture", n: 1 }] },
+      { id: "gather", name: "힘 모으기", w: 40, target: "self", kind: "charge", preAim: "bias", next: "smash", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
+      { id: "smash", name: "분쇄", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
+    ] },
+  archer: { name: "해골 궁수", hp: 30, atk: 8, def: 0, mag: 0,
+    passive: { avoidFront: true }, passiveName: "앞열 기피", passiveDesc: "1열에 서면 그 턴 행동 대신 뒤 칸 적과 자리를 바꾼다",
+    acts: [
+      { id: "shoot", name: "사격", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
+      { id: "fire", name: "불화살", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.5 }, { op: "status", key: "burn", n: 3 }] },
+      { id: "volley", name: "일제 사격", w: 20, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.5 }] },
+    ] },
+  weeper: { name: "흐느끼는 원혼", hp: 24, atk: 0, def: 0, mag: 10,
+    passive: { physIn: -50 }, passiveName: "비물질", passiveDesc: "받는 물리 피해 50% 감소",
+    acts: [
+      { id: "chill", name: "한기의 손길", w: 50, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8 }] },
+      { id: "sob", name: "흐느낌", w: 30, target: "ally", kind: "debuff", fx: [{ op: "status", key: "exhaust", n: 1 }] },
+      { id: "scream", name: "원한의 비명", w: 20, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }] },
+    ] },
+  corpsePriest: { name: "시체 사제", hp: 34, atk: 4, def: 0, mag: 10,
+    acts: [
+      { id: "bless", name: "망자의 축복", w: 40, target: "enemyLow", kind: "defense", fx: [{ op: "shield", stat: "mag", k: 1.2 }, { op: "status", key: "regen", n: 2 }] },
+      { id: "prayer", name: "검은 기도", w: 30, target: "enemyAll", fx: [{ op: "status", key: "rage", n: 2 }] },
+      { id: "revive", name: "되살리기", w: 30, target: "none", kind: "summon", once: true, need: { dead: true }, alt: "staff", fx: [{ op: "revive", k: 0.4 }] },
+      { id: "staff", name: "지팡이 치기", w: 0, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
+    ] },
+  graveWitch: { name: "무덤 마녀", hp: 32, atk: 3, def: 0, mag: 10,
+    acts: [
+      { id: "wither", name: "시드는 손길", w: 40, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "weak", n: 1 }] },
+      { id: "rotCurse", name: "부패의 저주", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "rot", n: 1 }] },
+      { id: "transfer", name: "저주 옮기기", w: 25, target: "ally", kind: "debuff", need: { debuffs: true }, alt: "wither", fx: [{ op: "transferCurse" }] },
+    ] },
+});

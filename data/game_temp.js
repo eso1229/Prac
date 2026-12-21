@@ -1,11 +1,7 @@
 // 임시 콘텐츠 (구현 17번): 새 전투로 한 판을 돌려 보기 위한 옛 프로토타입 적·정수의 새 형식판.
-// 진짜 1막 적(18·19번), 보스(21~23번), 정수(20·24·25번)가 들어오면 이 파일과 data/map.js의 ENCOUNTERS를 바꾼다.
+// 일반 적은 18번에서 진짜로 바뀌었다. 엘리트(19번), 보스(21~23번), 정수(20·24·25번)가 들어오면 이 파일과 data/map.js의 ENCOUNTERS를 바꾼다.
 // 키가 temp로 시작한다. 보상 후보는 이 파일의 정수만 쓴다 (TEMP_ESSENCE_KEYS).
 const TEMP_ENEMIES = {
-  tempSoldier: { name: "해골 병사", hp: 50, atk: 8, def: 8, acts: [
-    { id: "slash", name: "베기", w: 55, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
-    { id: "guard", name: "방패", w: 45, target: "self", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
-  ] },
   tempArcher: { name: "해골 궁수", hp: 30, atk: 8, acts: [
     { id: "shoot", name: "사격", w: 70, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
     { id: "fire", name: "불화살", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "status", key: "burn", n: 2 }] },

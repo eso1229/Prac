@@ -8,7 +8,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 새 지도
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null };
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null };
     run.map = Run.generateMap();
     Run.buildIndex();
     return run;
@@ -54,7 +54,7 @@ const Run = {
       const last = floors[floors.length - 1]; // 보스 전 마지막 층에는 휴식이 반드시 있다
       if (!last.some(function (n) { return n.type === "rest"; })) last[Run.int(0, last.length - 1)].type = "rest";
       floors.forEach(function (row) {
-        row.forEach(function (n) { if (n.type !== "rest") n.enc = Run.int(0, ENCOUNTERS[n.type].length - 1); });
+        row.forEach(function (n) { if (ENCOUNTERS[n.type]) n.enc = Run.int(0, ENCOUNTERS[n.type].length - 1); });
       });
       const boss = { id: "a" + act + "boss", act: act, floor: cfg.floorsPerAct + 1, idx: 0, count: 1, type: "boss", next: [], enc: act - 1 };
       for (let f = 0; f < floors.length - 1; f++) Run.linkRows(floors[f], floors[f + 1]);
@@ -94,14 +94,42 @@ const Run = {
   },
 
   // ---- 전투 ----
-  // 칸의 전투 구성 → BattleView.open 재료. 적 체력은 막 배율. kind를 주면 그 종류의 첫 조합 (개발자 메뉴)
+  // 칸의 전투 구성 → BattleView.open 재료. kind를 주면 그 종류로 (개발자 메뉴)
+  // 일반 전투는 조합표에서 뽑고(한 번 뽑은 칸은 이어하기에도 같은 조합), 적 스탯에 막 보정 × 종류 보정을 곱한다
   battleSetup: function (id, kind) {
-    const n = runIndex[id], list = ENCOUNTERS[kind || n.type], mult = MAP_CONFIG.hpMult[n.act - 1] || 1;
+    const n = runIndex[id], type = kind || n.type;
+    let keys;
+    if (type === "battle") keys = Run.pickCombo(n).enemies;
+    else { const list = ENCOUNTERS[type]; keys = list[kind ? 0 : Math.min(n.enc, list.length - 1)]; }
     return {
-      title: TEXT.run.battleTitle(n.act, kind || n.type),
+      title: TEXT.run.battleTitle(n.act, type),
       allies: Party.battleAllies(run.party),
-      enemies: list[kind ? 0 : Math.min(n.enc, list.length - 1)].map(function (k) { return { key: k, hp: Math.round(GAME_ENEMIES[k].hp * mult) }; }),
+      enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
+  },
+  // 막 보정 × 종류 보정 (data/encounters.js). 체력 버림, 공격·마법 반올림. 소환체는 그대로
+  scaled: function (key, act, type) {
+    const d = GAME_ENEMIES[key], S = ENEMY_SCALE;
+    if (d.summon) return { key: key };
+    const a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
+    return { key: key, hp: Math.floor(d.hp * a.hp * k.hp), atk: Math.round((d.atk || 0) * a.atk * k.atk), mag: Math.round((d.mag || 0) * a.atk * k.atk) };
+  },
+  // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 막의 첫 전투는 첫 방 풀, 그 뒤 2마리·3마리 풀.
+  // 바로 앞 조합은 안 나오고, 이번 막에 나온 조합은 가중치 절반. run.combos = { act, last, seen }, run.pick = 이 칸의 조합
+  pickCombo: function (n) {
+    const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))], R = ENCOUNTER_RULES;
+    const all = tab.first.concat(tab.two, tab.three);
+    if (run.pick && run.pick.node === n.id) return all.find(function (c) { return c.id === run.pick.combo; });
+    if (!run.combos || run.combos.act !== n.act) run.combos = { act: n.act, last: null, seen: [] };
+    const rec = run.combos;
+    const pool = !rec.seen.length ? tab.first : Run.r() < (n.floor >= R.deepFloor ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two;
+    let cand = pool.filter(function (c) { return c.id !== rec.last; });
+    if (!cand.length) cand = pool;
+    const c = Rng.weighted(run.rng, cand.map(function (x) { return [x, x.w * (rec.seen.indexOf(x.id) >= 0 ? R.seenWeight : 1)]; }));
+    rec.last = c.id;
+    if (rec.seen.indexOf(c.id) < 0) rec.seen.push(c.id);
+    run.pick = { node: n.id, combo: c.id };
+    return c;
   },
   battleSeed: function () { return Run.int(1, 999999999); },
   // 전투 뒤: 체력·사망을 파티에 반영. 'win' | 'lose' | 'clear'와 쓰러진 대원 목록

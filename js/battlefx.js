@@ -70,6 +70,7 @@ const BattleFx = {
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
       case "status": return (e.tick || !(e.value > (e.from || 0))) ? null : F.float(e.unit, GAME_STATUS[e.key].name + " " + e.value, GAME_STATUS[e.key].type);
+      case "revive": return F.float(e.unit, TEXT.battle.revived, "buff");
       case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");
       case "counter": F.float(e.unit, GAME_STATUS.counter.name, "buff"); return null;

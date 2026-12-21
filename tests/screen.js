@@ -38,6 +38,8 @@ const SCREENS = [
   ['battle2-status2', 'BattleView.open(DEV_SETUPS.status2, 3); var s = BattleView.st; Status.apply(s, s.enemies[0], "freeze", 4); Status.apply(s, s.enemies[1], "shock", 3); Status.apply(s, s.enemies[1], "brand", 2);' +
     ' Status.apply(s, s.allies[0], "exhaust", 2); Status.apply(s, s.allies[1], "fracture", 2); Status.apply(s, s.allies[2], "rot", 2); BattleView.render(); BattleView.tapUnit(s.enemies[0].uid)'],
   ['battle2-pos', 'BattleView.open(DEV_SETUPS.pos, 3); var s = BattleView.st; s.ap = 100; BattleView.render()'],
+  ['battle2-act1', 'BattleView.open({ title: "앞줄의 망치", allies: DEV_SETUPS.full.allies, enemies: ["graveKeeper", "crusher", "graveWitch"].map(function (k) { return Run.scaled(k, 1, "battle"); }) }, 3)'],
+  ['battle2-act1unit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: ["graveKeeper", "corpsePriest"].map(function (k) { return Run.scaled(k, 1, "battle"); }) }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];

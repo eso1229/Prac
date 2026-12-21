@@ -67,13 +67,15 @@ const Combat = {
   enemyTurn: function (st) {
     Events.emit(st, "turn", { turn: st.turn, side: "enemy" });
     BattleState.living(st, "enemy").forEach(function (u) {
-      if (u.shield) { Events.emit(st, "shield", { unit: u.uid, amount: -u.shield, value: 0 }); u.shield = 0; }
+      const left = Mon.shieldLeft(u); // 녹슨 방패: 절반이 남는다
+      if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
     Status.tick(st, "enemy");
     if (Combat.result(st)) return;
     BattleState.living(st, "enemy").forEach(function (u) {
       if (u.hp <= 0 || st.over) return;
       if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; return; }
+      if (Mon.avoidFront(st, u)) return; // 해골 궁수: 1열이면 뒤로 숨는다
       Combat.enemyAct(st, u);
     });
     if (!st.over) Status.turnEnd(st, "enemy");
@@ -103,10 +105,17 @@ const Combat = {
         if (!pool.length) pool = list.filter(function (x) { return x.w > 0; });
         a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
       }
+      a = Mon.resolve(st, u, a) || a; // 조건이 맞지 않으면 대체 행동
       u.nextAct = null;
       u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
-      // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음)
-      const target = a.telegraph && a.target === "ally" ? Combat.aimAlly(st, u) : null;
+      // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음). 앞 행동(preAim)이 미리 정한 대상이 있으면 그 대상
+      let target = null;
+      if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(BattleState.living(st, "ally")) : Combat.aimAlly(st, u);
+      else if (a.telegraph && a.target === "ally") {
+        const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
+        target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
+      }
+      u.nextTarget = null;
       u.intent = { act: a.id, target: target ? target.uid : null };
       Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: u.intent.target });
     });
@@ -119,6 +128,7 @@ const Combat = {
     if (taunt.length) return taunt[0];
     const fixed = fixedUid ? A.find(function (a) { return a.uid === fixedUid; }) : null;
     if (fixed) return fixed;
+    if (Mon.passive(u).aim === "lowHp") return Mon.lowest(A); // 피 냄새
     const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
     return Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
   },
@@ -132,17 +142,20 @@ const Combat = {
       case "allyAll": return A;
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
+      case "enemyLow": { const t = Mon.lowest(BattleState.living(st, "enemy")); return t ? [t] : []; }
       default: return [];
     }
   },
   // 적 한 명의 행동: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
   enemyAct: function (st, u) {
-    const a = u.intent ? Combat.act(u, u.intent.act) : null;
+    const a = u.intent ? Mon.resolve(st, u, Combat.act(u, u.intent.act)) : null;
     if (!a) return;
+    if (a.once) { u.used = u.used || {}; u.used[a.id] = true; }
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     Fx.run(st, { owner: u, targets: tl, kills: 0 }, a.fx);
     u.nextAct = a.next || null;
+    u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
     Combat.result(st);
   },
@@ -288,9 +301,10 @@ const Combat = {
     t.hp -= hpLoss;
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
     if (t.hp <= 0) {
+      t.diedAt = st.eventSeq;
       Events.emit(st, "death", { unit: t.uid });
       if (t.side === "ally") Combat.exileOwner(st, t);
-      // (쓰러질 때 효과가 생기면 여기, 당겨지기 전에)
+      Mon.onDeath(st, t); // 쓰러질 때 효과는 당겨지기 전에
       Pos.fill(st, t.side);
     }
     return hpLoss;
@@ -309,6 +323,7 @@ const Combat = {
     if (n) Events.emit(st, "exile_owner", { unit: u.uid, count: n });
   },
   gainShield: function (st, t, n) {
+    if (Mon.passive(t).noShield) return; // 터지는 배: 방어막을 얻지 않는다
     t.shield += n;
     Events.emit(st, "shield", { unit: t.uid, amount: n, value: t.shield });
   },
