@@ -26,7 +26,37 @@ const GAME_BOSSES = {
         fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3, plusStatus: "resonance", plusMul: 3 }, { op: "cure", key: "resonance" }, { op: "gimmick", key: "toll", set: 0 }] },
       { id: "stagger", name: "비틀거림", w: 0, target: "self", kind: "charge", fx: [] },
     ] },
+  // 왕의 묘혈꾼 — 위치와 역할. 시작: 빈 관(1·2열) 뒤 3열. 기믹: 묘혈(아군 칸 표시) → 매장, 빈 관(세 번째 적 턴 시작에 구울로)
+  //   lineup = 전투 시작 배치 (앞부터). pullOut = 이 전투에만 생기는 "구덩이에서 끌어내기" (행동력, 턴당 1번)
+  graveDigger: { name: "왕의 묘혈꾼", boss: true, hp: 210, atk: 15, def: 8, mag: 0, gimmick: "grave", pullOut: { cost: 10 },
+    intro: "삽이 흙을 긁는다. 구덩이가 하나, 아니 둘.", lineup: ["coffin", "coffin", "graveDigger"],
+    passiveName: "묘혈", passiveDesc: "아군 칸 하나에 묘혈을 판다. 다음 적 턴의 매장은 그 칸에 선 대원을 친다. 끌어내기(행동력 10, 턴당 1번)로 묘혈 칸 대원과 옆 칸 대원의 자리를 바꿀 수 있다",
+    phases: [
+      { below: 1, acts: [
+        { id: "dig", name: "묘혈 파기", w: 30, target: "self", kind: "charge", need: { noGimmick: "grave" }, alt: "swing", next: "bury", fx: [{ op: "markGrave" }] },
+        { id: "swing", name: "삽 휘두르기", w: 35, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "fracture", n: 1 }] },
+        { id: "coffin", name: "관 놓기", w: 20, target: "self", kind: "summon", need: { slot: true }, alt: "dirt", fx: [{ op: "insert", key: "coffin", at: 1 }] },
+        { id: "dirt", name: "흙 뿌리기", w: 15, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "weak", n: 1 }, { op: "shield", stat: "def", k: 1.5, to: "self" }] },
+      ] },
+      { below: 0.5, line: "묘혈꾼이 구덩이로 뛰어든다.",
+        enter: [{ op: "openCoffins" }, { op: "toFront" }, { op: "status", key: "rage", n: 3, to: "self" }], acts: [
+        { id: "dig2", name: "묘혈 파기", w: 25, target: "self", kind: "charge", need: { noGimmick: "grave" }, alt: "smash", next: "bury2", fx: [{ op: "markGrave" }] },
+        { id: "smash", name: "삽 내리찍기", w: 35, target: "allyFront", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }, { op: "push", n: 1 }] },
+        { id: "cover", name: "흙 덮기", w: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "status", key: "regen", n: 2 }] },
+        { id: "coffin2", name: "관 놓기", w: 20, target: "self", kind: "summon", need: { slot: true }, alt: "smash", fx: [{ op: "insert", key: "coffin", at: "behind" }] },
+      ] },
+    ],
+    extraActs: [
+      // 매장: 묘혈 칸에 선 대원 (비었으면 헛친다). 2페이즈는 옆 칸 대원도
+      { id: "bury", name: "매장", w: 0, target: "graveSlot", telegraph: true, kind: "attack",
+        fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "status", key: "buried", n: 1 }, { op: "gimmick", key: "grave", set: 0 }] },
+      { id: "bury2", name: "매장", w: 0, target: "graveSlot", telegraph: true, kind: "attack",
+        fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "status", key: "buried", n: 1 }, { op: "dmg", kind: "phys", stat: "atk", k: 0.8, to: "sides" }, { op: "gimmick", key: "grave", set: 0 }] },
+    ] },
+  // 빈 관: 행동 없음, 소환체. 놓인 뒤 세 번째 적 턴 시작에 열려 굶주린 구울(최대 체력, 막 보정)이 된다
+  coffin: { name: "빈 관", hp: 20, def: 0, summon: true, passive: { opensInto: { key: "ghoul", turns: 3 } },
+    passiveName: "빈 관", passiveDesc: "놓인 뒤 세 번째 적 턴 시작에 열려 굶주린 구울이 된다", acts: [] },
 };
 Object.assign(GAME_ENEMIES, GAME_BOSSES);
-// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 1막의 왕의 묘혈꾼·재의 신부는 22·23번, 2막 보스는 2막 단계에서 넣는다
-const BOSS_POOL = { 1: ["funeralBell"], 2: ["tempBoss"] };
+// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 1막의 재의 신부는 23번, 2막 보스는 2막 단계에서 넣는다
+const BOSS_POOL = { 1: ["funeralBell", "graveDigger"], 2: ["tempBoss"] };

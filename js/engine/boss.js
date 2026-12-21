@@ -81,10 +81,55 @@ const Boss = {
       if (h && h.enemyTurnEnd) h.enemyTurnEnd(st, u);
     });
   },
-  // 칸 위에 늘 보여 줄 기믹 수치: [{ label, value, max }] (없으면 빈 목록)
+  // 칸 위에 늘 보여 줄 기믹 수치: [{ key, value, max }] (max가 없으면 값만). 빈 관은 열릴 때까지 남은 턴
   gauges: function (u) {
+    if (u.openIn) return [{ key: "open", value: u.openIn }];
     const h = Boss.gimmicks[Mon.data(u).gimmick];
     return h && h.gauges ? h.gauges(u) : [];
+  },
+
+  // ---- 왕의 묘혈꾼: 묘혈(아군 칸 번호, 0 = 없음) ----
+  // 묘혈 파기: 아군 칸 하나 (피격 편향 확률로 고른 대원의 칸)
+  markGrave: function (st, u) {
+    const A = BattleState.living(st, "ally");
+    if (!A.length) return;
+    const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
+    const t = Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
+    Boss.set(st, u, "grave", t.pos);
+  },
+  // 지금 표시된 묘혈 칸 (살아 있는 보스 중) { boss, pos } 또는 null
+  grave: function (st) {
+    const b = BattleState.living(st, "enemy").find(function (u) { return Mon.data(u).gimmick === "grave" && Boss.get(u, "grave"); });
+    return b ? { boss: b, pos: Boss.get(b, "grave") } : null;
+  },
+  // 구덩이에서 끌어내기 (보스 전용 행동): 묘혈 칸 대원과 자리를 바꿀 수 있는 옆 칸 대원 uid 목록
+  pullOptions: function (st) {
+    const g = Boss.grave(st), at = g && BattleState.unitAt(st, "ally", g.pos);
+    if (!at || !Pos.movable(at)) return [];
+    return [g.pos - 1, g.pos + 1].map(function (p) { return BattleState.unitAt(st, "ally", p); })
+      .filter(function (x) { return x && x !== at && Pos.movable(x); }).map(function (x) { return x.uid; });
+  },
+  // 못 쓰는 이유 (쓸 수 있으면 null). 묘혈이 없으면 TEXT.boss.noGrave
+  pullBlock: function (st) {
+    const g = Boss.grave(st), T = TEXT.boss;
+    if (!g) return T.noGrave;
+    if (st.phase !== "player") return T.notNow;
+    if (st.pulled) return T.pulledAlready;
+    const cost = Mon.data(g.boss).pullOut.cost;
+    if (st.ap < cost) return TEXT.battle.apShort(cost - st.ap);
+    if (!Boss.pullOptions(st).length) return T.cannotPull;
+    return null;
+  },
+  pullCost: function (st) { const g = Boss.grave(st); return g ? Mon.data(g.boss).pullOut.cost : 0; },
+  // 끌어내기: 행동력을 내고 묘혈 칸 대원과 옆 칸 대원(otherUid)의 자리를 바꾼다. 턴당 1번. 성공하면 true
+  pullOut: function (st, otherUid) {
+    if (Boss.pullBlock(st) || Boss.pullOptions(st).indexOf(otherUid) < 0) return false;
+    const g = Boss.grave(st), at = BattleState.unitAt(st, "ally", g.pos), cost = Boss.pullCost(st);
+    st.ap -= cost;
+    st.pulled = true;
+    Events.emit(st, "pull_out", { unit: at.uid, other: otherUid, cost: cost, ap: st.ap });
+    Pos.swap(st, at, BattleState.unitById(st, otherUid));
+    return true;
   },
 
   gimmicks: {

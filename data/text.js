@@ -11,7 +11,8 @@ const TEXT = {
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
     noHp: "체력이 모자라다",
-    stunnedCard: "기절한 대원의 카드", lockedCard: "숨을 고르는 중이다 (이번 턴)",
+    stunnedCard: "기절한 대원의 카드", buriedCard: "묻힌 대원의 카드",
+    apShort: function (n) { return "행동력 " + n + " 부족"; }, lockedCard: "숨을 고르는 중이다 (이번 턴)",
     trait: "특성", chooseStatus: "적에게 옮길 디버프를 고른다",
     stunned: "기절", resist: "막음",
     logStatus: function (who, name, n) { return who + " " + name + " " + n; },
@@ -46,7 +47,11 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤" },
+    gauge: { toll: "타종", stop: "멈춤", open: "열림까지" },
+    grave: "묘혈", bury: "매장!", miss: "헛침", opened: "관이 열린다",
+    pullOut: function (cost) { return "끌어내기 " + cost; },
+    pullPick: "묘혈 칸 대원과 자리를 바꿀 옆 칸 대원을 고른다",
+    noGrave: "묘혈이 없다", notNow: "아군 차례가 아니다", pulledAlready: "이번 턴에 이미 끌어냈다", cannotPull: "자리를 바꿀 수 있는 대원이 없다",
     bellStop: "종이 멈칫한다", knellCancel: "장송 취소!",
   },
   party: {

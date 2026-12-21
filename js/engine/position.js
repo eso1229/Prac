@@ -11,10 +11,10 @@ const Pos = {
   // dir: +1 = 뒤로(밀기), -1 = 앞으로(당기기). 움직인 칸 수를 돌려준다
   shift: function (st, u, dir, n) {
     let moved = 0;
-    if ((u.size || 1) > 1) return 0; // 큰 보스는 밀기·당기기로 움직이지 않는다
+    if (!Pos.movable(u)) return 0; // 큰 보스·묻힘은 밀기·당기기로 움직이지 않는다
     for (let i = 0; i < n && u.hp > 0; i++) {
       const o = BattleState.unitAt(st, u.side, u.pos + dir);
-      if (!o || (o.size || 1) > 1) break; // 큰 보스와는 자리를 바꾸지 않는다
+      if (!o || !Pos.movable(o)) break; // 그런 유닛과는 자리를 바꾸지 않는다
       const why = dir > 0 ? "push" : "pull", p = u.pos;
       Pos.setPos(st, u, o.pos, why);
       Pos.setPos(st, o, p, why);
@@ -24,11 +24,21 @@ const Pos = {
   },
   // 같은 편 두 유닛의 자리를 바꾼다
   swap: function (st, a, b) {
-    if (!a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0 || (a.size || 1) > 1 || (b.size || 1) > 1) return false;
+    if (!a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0 || !Pos.movable(a) || !Pos.movable(b)) return false;
     const p = a.pos;
     Pos.setPos(st, a, b.pos, "swap");
     Pos.setPos(st, b, p, "swap");
     return true;
+  },
+  // 밀기·당기기·자리 교환으로 움직일 수 있는가 (큰 보스, 묻힘은 안 된다)
+  movable: function (u) { return (u.size || 1) === 1 && !Status.has(u, "buried"); },
+  // 맨 앞(1번 칸)으로 끼어든다: 앞에 있던 유닛은 1칸씩 뒤로 (묘혈꾼 2페이즈)
+  toFront: function (st, u) {
+    if (u.hp <= 0 || u.pos === 1) return;
+    const from = u.pos;
+    BattleState.living(st, u.side).filter(function (x) { return x !== u && x.pos < from; }).reverse()
+      .forEach(function (x) { Pos.setPos(st, x, x.pos + (u.size || 1), "insert"); });
+    Pos.setPos(st, u, 1, "insert");
   },
   // 쓰러진 뒤: 살아 있는 유닛을 1번 칸부터 다시 세운다 (뒤 칸이 앞으로)
   fill: function (st, side) {

@@ -75,6 +75,9 @@ const BattleFx = {
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
       case "boss_intro": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
       case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
+      case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
+      case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
+      case "gimmick": if (e.key === "grave" && e.value) { const t = BattleState.unitAt(st, "ally", e.value); if (t) return F.bubbleAt(t.uid, TEXT.boss.grave); } return null;
       case "bell_stop": return F.bubbleAt(e.unit, e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop);
       case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");

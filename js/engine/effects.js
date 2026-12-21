@@ -2,6 +2,8 @@
 // 효과(fx) 하나: { op, ... }. 한 카드의 효과는 적힌 순서대로, 대상마다 실행한다.
 //   dmg        { kind: 'phys'|'mag', stat, k, hits: 연타 N, drain: 흡수 비율(0.5 = 50%) }
 //              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X(× plusMul)를 % 증감 뒤에 더한다
+//   insert { key, at } 끼워 넣기 소환 (관 놓기)   openCoffins {} 관 모두 열기   toFront {} 쓰는 유닛이 맨 앞으로 끼어든다   markGrave {} 묘혈 파기
+//   to: 'sides' = 대상(첫 번째) 양옆 칸의 유닛
 //   gimmick { key, add | set }  보스 기믹 값 바꾸기 (js/engine/boss.js, 예: 장송의 종 타종)
 //   breakShield 방어막 파괴: 대상의 방어막을 모두 없앤다 (피해보다 앞에 적는다)
 //   shield     { stat, k }          방어막
@@ -66,6 +68,10 @@ const Fx = {
     if (f.to === "self") return [ctx.owner];
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
+    if (f.to === "sides") {
+      const t = ctx.targets[0];
+      return t ? [t.pos - 1, t.pos + 1].map(function (p) { return BattleState.unitAt(st, t.side, p); }).filter(function (x) { return x && x !== t; }) : [];
+    }
     return ctx.targets;
   },
 
@@ -176,6 +182,10 @@ const Fx = {
       case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;
       case "transferCurse": Mon.transferCurse(st, owner, tl[0]); break;
       case "summon": Mon.summon(st, owner, f.key); break;
+      case "insert": Mon.insert(st, owner, f.key, f.at); break;
+      case "openCoffins": Mon.openAll(st, owner); break;
+      case "toFront": Pos.toFront(st, owner); break;
+      case "markGrave": Boss.markGrave(st, owner); break;
       case "explodeSummon": Mon.explode(st, owner); break;
       case "killSummons": Mon.killSummons(st, owner); break;
       case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;

@@ -29,6 +29,8 @@ const GAME_STATUS = {
   rot: { name: "부패", type: "debuff", stack: "turns", mark: "부", shield: -30, desc: "얻는 방어막 30% 감소" },
   resonance: { name: "공명", type: "debuff", stack: "stacks", mark: "공", max: 5, perStack: { magIn: 6 },
     desc: "스택형(최대 5). 스택당 받는 마법 피해 6% 증가. 장송의 종의 장송이 스택을 추가 피해로 바꾸고 모두 지운다" },
+  buried: { name: "묻힘", type: "debuff", stack: "longer", mark: "묻", playerOnly: true,
+    desc: "카드를 쓸 수 없고, 밀기·당기기·자리 교환으로 움직이지 않는다. 대신 적의 단일 대상 공격의 대상이 되지 않는다 (모든 아군이 묻힘이면 예외). 전체 공격은 받는다" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다

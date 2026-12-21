@@ -29,6 +29,8 @@ const Combat = {
       return GAME_ENEMIES[e.key] ? Object.assign({ atk: 0, def: 0, mag: 0 }, GAME_ENEMIES[e.key], e) : e;
     });
     const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
+    st.scale = opt.scale || { hp: 1, atk: 1 }; // 이 전투의 막 보정 (전투 중에 바뀌어 나오는 적용, 예: 관 → 구울)
+    st.enemies.forEach(Mon.prepare);
     BattleState.start(st);
     Boss.intro(st); // 보스 등장 문구
     Combat.startTurn(st);
@@ -40,6 +42,7 @@ const Combat = {
   startTurn: function (st) {
     st.turn++;
     st.phase = "player";
+    st.pulled = false; // 끌어내기 (턴당 1번)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다
@@ -74,6 +77,7 @@ const Combat = {
       const left = Mon.shieldLeft(u); // 녹슨 방패: 절반이 남는다
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
+    Mon.enemyTurnStart(st); // 빈 관: 남은 턴 -1, 0이면 열린다
     Status.tick(st, "enemy");
     Boss.flush(st);
     if (Combat.result(st)) return;
@@ -137,7 +141,7 @@ const Combat = {
     u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
     // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음). 앞 행동(preAim)이 미리 정한 대상이 있으면 그 대상
     let target = null;
-    if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(BattleState.living(st, "ally")) : Combat.aimAlly(st, u);
+    if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(Combat.aimable(st)) : Combat.aimAlly(st, u);
     else if (a.telegraph && a.target === "ally") {
       const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
       target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
@@ -149,7 +153,7 @@ const Combat = {
   },
   // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → (몬스터 패시브는 18번) → 피격 편향. 동점이면 앞 칸
   aimAlly: function (st, u, fixedUid) {
-    const A = BattleState.living(st, "ally");
+    const A = Combat.aimable(st);
     if (!A.length) return null;
     const taunt = A.filter(function (a) { return a.status.taunt > 0; });
     if (taunt.length) return taunt[0];
@@ -159,9 +163,14 @@ const Combat = {
     const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
     return Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
   },
+  // 적의 단일 대상 공격이 노릴 수 있는 아군: 묻힘은 빠진다 (모두 묻힘이면 모두)
+  aimable: function (st) {
+    const A = BattleState.living(st, "ally"), free = A.filter(function (a) { return !Status.has(a, "buried"); });
+    return free.length ? free : A;
+  },
   // 적이 행동의 대상을 정한다 (실행 순간)
   enemyTargets: function (st, u, a) {
-    const A = BattleState.living(st, "ally");
+    const A = a.target === "allyAll" ? BattleState.living(st, "ally") : Combat.aimable(st);
     switch (a.target) {
       case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
       case "allyFront": return A.length ? [A[0]] : [];
@@ -170,6 +179,7 @@ const Combat = {
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
       case "enemyLow": { const t = Mon.lowest(BattleState.living(st, "enemy")); return t ? [t] : []; }
+      case "graveSlot": { const t = BattleState.unitAt(st, "ally", Boss.get(u, "grave")); return t ? [t] : []; } // 매장: 칸을 친다 (묻힘도 맞는다)
       default: return [];
     }
   },
@@ -191,6 +201,7 @@ const Combat = {
     if (a.once) { u.used = u.used || {}; u.used[a.id] = true; }
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
+    if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
     Fx.run(st, { owner: u, targets: tl, kills: 0 }, a.fx);
     u.nextAct = a.next || null;
     u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
@@ -267,9 +278,10 @@ const Combat = {
     const owner = BattleState.unitById(st, c.owner);
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
     if (!Status.canAct(owner)) return TEXT.battle.stunnedCard;
+    if (Status.has(owner, "buried")) return TEXT.battle.buriedCard;
     if (owner.locked) return TEXT.battle.lockedCard; // 숨 고르기
     const cost = Combat.cost(st, c);
-    if (cost > st.ap) return "행동력 " + (cost - st.ap) + " 부족";
+    if (cost > st.ap) return TEXT.battle.apShort(cost - st.ap);
     const fxBlock = Fx.blocker(owner, Combat.data(c).fx);
     if (fxBlock) return fxBlock;
     const t = Combat.spec(st, c).type;
