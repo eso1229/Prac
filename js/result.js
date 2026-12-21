@@ -49,7 +49,8 @@ function showReward(note) {
     let h = "";
     if (view === "list") {
       h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
-        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
+        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + "</div>" : "") +
+        (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {
           const d = GAME_ESSENCES[k];
           return btn("rflip g-" + d.grade, ' data-id="' + k + '" style="animation-delay:' + i * 0.15 + 's"', essName(k) + ' <em class="rkind">' + (GAME_ENEMIES[k] ? T.monster : T.common) + "</em>",

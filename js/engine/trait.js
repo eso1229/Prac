@@ -145,6 +145,7 @@ const Trait = {
   afterCard: function (owner, c) {
     const d = GAME_CARDS[c.id];
     if (!owner || d.type !== "attack") return;
+    GearFx.afterCard(owner, d); // 고요 (정적의 홀)
     owner.atkUsed = true;
     if (Trait.isMag(d)) owner.magUsed = true;
   },
@@ -222,7 +223,7 @@ const Trait = {
   statusPlus: function (src, key) {
     const s = Trait.get(src).statusPlus, m = Trait.get(src).statusStat, x = m && m[key]; // 독샘: 스탯 × k
     const bp = Trait.get(src).buffPlus, d = GAME_STATUS[key]; // 북소리: 아군에게 거는 버프 지속 +n (스택형 제외)
-    return ((s && s[key]) || 0) + (x ? Math.floor((src[x.stat] || 0) * x.k) : 0) + (bp && src.side === "ally" && d && d.type === "buff" && (d.stack === "turns" || d.stack === "longer") ? bp : 0);
+    return GearFx.statusPlus(src, key) + ((s && s[key]) || 0) + (x ? Math.floor((src[x.stat] || 0) * x.k) : 0) + (bp && src.side === "ally" && d && d.type === "buff" && (d.stack === "turns" || d.stack === "longer") ? bp : 0);
   },
   // ---- 다음 카드 강화 (날 갈기·갑옷 손질): u.nextBuff = { attack | defense: % } 이번 턴 그 대원이 다음에 쓰는 그 종류 카드 ----
   nextBuff: function (st, owner, t, type, pct) {

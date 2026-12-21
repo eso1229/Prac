@@ -51,3 +51,5 @@
 .p2-tab.on { border-color: var(--gold); color: var(--gold); font-weight: bold; }
 .g2-stats { font-size: 11px; color: var(--dim); margin: -2px 0 4px; }
 .p2-slot.g2-empty { font-size: 10px; color: #5a4c3c; text-align: center; line-height: 20px; }
+.g2-up3 { opacity: .55; }
+.g2-up3.on { opacity: 1; color: #d9b45a; }

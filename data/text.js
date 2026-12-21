@@ -90,6 +90,8 @@ const TEXT = {
     statList: function (s) { return Object.keys(s).map(function (k) { return TEXT.gear.stat[k] + " +" + s[k]; }).join(" · "); },
     cards: function (list) { return "카드: " + list.map(function (c) { return GAME_CARDS[c.id].name + (c.n > 1 ? " ×" + c.n : ""); }).join(", "); },
     sellH: "장비 팔기", sellBtn: function (n) { return "장비 팔기 (보유 " + n + ")"; }, sellNote: "착용하지 않은 장비만 판다. 기준 가격의 20%",
+    drop: function (name, got) { return got ? "장비 " + name + " — 보유 칸으로 (정비 → 장비)" : "장비 " + name + " — 보유 칸이 가득 차 두고 왔다"; },
+    fxUp3: "3강", fxDetail: "장비",
     sellOk: function (g) { return "판다 (+" + g + "골드)"; }, sold: function (name, g) { return name + " 팔았다 (+" + g + "골드)"; }, sellNone: "팔 장비가 없다",
   },
   party: {

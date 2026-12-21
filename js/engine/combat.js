@@ -14,8 +14,8 @@ const Combat = {
         const d = GAME_ESSENCES[typeof e === "string" ? e : e.key];
         if (d) d.cards.forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
       });
-      (a.gear || []).forEach(function (k) { // 장비 카드: 기본 카드를 줄이지 않는다
-        const d = GAME_EQUIPMENT[k];
+      (a.gear || []).forEach(function (g) { // 장비 카드: 기본 카드를 줄이지 않는다
+        const d = GAME_EQUIPMENT[typeof g === "string" ? g : g.key];
         (d && d.cards || []).forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
       });
     });
@@ -38,6 +38,7 @@ const Combat = {
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.enemies.forEach(Mon.prepare);
     BattleState.start(st);
+    GearFx.begin(st); // 날 세우기, 고립
     Boss.intro(st); // 보스 등장 문구
     Combat.startTurn(st);
     const extra = st.allies.reduce(function (n, u) { return n + (Trait.get(u).startDraw || 0); }, 0); // 빠른 발 (전령)
@@ -62,13 +63,14 @@ const Combat = {
     Status.clearTurnStart(st); // 연막
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수: +n
-    st.handDebt = 0; st.handBonus = 0;
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
+    st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
+    GearFx.afterDraw(st); // 빈손 (도박꾼의 바지)
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
@@ -80,6 +82,7 @@ const Combat = {
     if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
+    GearFx.turnEnd(st); // 남은 기도·고요
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
     Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
@@ -96,6 +99,7 @@ const Combat = {
   // 적 턴: ① 적 방어막 사라짐 → ② 지속 피해·회복 → ③ 1번 칸 적부터 예고한 행동 (기절이면 건너뜀) → 적 턴 끝: 지속 턴 감소
   enemyTurn: function (st) {
     Events.emit(st, "turn", { turn: st.turn, side: "enemy" });
+    GearFx.enemyTurnStart(st);
     BattleState.living(st, "enemy").forEach(function (u) {
       const left = Mon.shieldLeft(u); // 녹슨 방패: 절반이 남는다
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
@@ -115,6 +119,7 @@ const Combat = {
     Status.minionTurn(st, "enemy");
     if (Combat.result(st)) return;
     Boss.enemyTurnEnd(st); // 타종 +1 등
+    GearFx.enemyTurnEnd(st); // 망루
     Status.turnEnd(st, "enemy");
   },
 
@@ -256,7 +261,8 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    return Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0));
+    const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0));
+    return o ? GearFx.cost(st, o, Combat.data(c), n) : n; // 새벽·빈 방 (장비)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
@@ -394,6 +400,7 @@ const Combat = {
     if (!tl) return false;
     const cost = Combat.cost(st, c);
     st.ap -= cost;
+    GearFx.onPlay(st, owner, d); // 새벽을 썼다
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
@@ -424,11 +431,13 @@ const Combat = {
     t.hp -= hpLoss;
     if (saint) Trait.atone(st, saint, t);
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
+    GearFx.onDamage(st, src, t, blocked, hpLoss); // 끊어진 고리·버틴 만큼
     if (t.hp <= 0) {
       t.diedAt = st.eventSeq;
       Events.emit(st, "death", { unit: t.uid });
       if (t.side === "ally") Combat.exileOwner(st, t);
       Mon.onDeath(st, t); // 쓰러질 때 효과는 당겨지기 전에
+      GearFx.onDeath(st, t); // 불씨·고립
       Pos.fill(st, t.side);
       Mon.refresh(st);
     }

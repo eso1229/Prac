@@ -82,3 +82,5 @@ body {
 .rec-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 2px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; }
 .rec-row span { color: #9a9284; }
 .rec-row b { font-weight: 600; text-align: right; }
+.rgear { color: #c9c2b4; font-weight: normal; }
+.rgear span[class^="g-"] { color: var(--g); font-weight: bold; }

@@ -13,7 +13,7 @@ const Status = {
     if (d.playerOnly && u.side !== "ally") return false;
     if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
-    if ((d.type === "debuff" && Status.has(u, "ward")) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
+    if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;
     let next;
     if (d.stack === "longer") next = Math.max(cur, n);
@@ -24,6 +24,7 @@ const Status = {
     Events.emit(st, "status", { unit: u.uid, key: key, from: cur, value: next });
     if (key === "burn") Status.burnSet(u, src ? Math.floor((src.mag || 0) * d.magK) : 0); // 화상 피해 = 건 쪽 MAG × k (더 큰 값)
     if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
+    if (src) GearFx.onApply(st, src, key); // 성벽
     Status.afterStack(st, u, key);
     return true;
   },
@@ -126,9 +127,9 @@ const Status = {
       STATUS_TICK_ORDER.forEach(function (k) {
         if (u.hp <= 0 || !Status.has(u, k)) return;
         const d = GAME_STATUS[k];
-        if (k === "burn") Combat.damage(st, null, u, Status.burnDamage(u), k, true); // 화상: 건 쪽 MAG 기반 + 불붙은 화살촉
+        if (k === "burn") Combat.damage(st, null, u, GearFx.dotIn(u, Status.burnDamage(u)), k, true); // 화상: 건 쪽 MAG 기반 + 불붙은 화살촉 (불길 막이면 절반)
         else if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot), k, true);
-        else if (k === "poison") Combat.damage(st, null, u, u.status.poison, k, true);
+        else if (k === "poison") Combat.damage(st, null, u, GearFx.dotIn(u, u.status.poison), k, true);
         else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * (u.regenRate || d.regen))); // 깊은 재생 7%
       });
     });
@@ -151,7 +152,7 @@ const Status = {
   counter: function (st, src, t) {
     if (!src || src.side === t.side || t.hp <= 0 || src.hp <= 0 || !Status.has(t, "counter")) return;
     Trait.aura(st, t); // 쇠약: 반격하는 적
-    const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK * Trait.counterMul(t) }); // 수문장의 의지: 방어막이 있으면 2배
+    const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK * Trait.counterMul(t), counter: true }); // 응수 (장비) // 수문장의 의지: 방어막이 있으면 2배
     Events.emit(st, "counter", { unit: t.uid, target: src.uid });
     Combat.damage(st, t, src, n, "phys");
   },
