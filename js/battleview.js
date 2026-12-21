@@ -62,7 +62,14 @@ const BattleView = {
       else if (e.type === "vow_kept") BattleView.logs.push(e.n ? TEXT.boss.logVowKeptMine(u.name, e.n) : TEXT.boss.logVowKept);
       else if (e.type === "bone_break") BattleView.logs.push(TEXT.battle.logBoneBreak(u.name, e.blocked));
       else if (e.type === "next_buff") BattleView.logs.push(T.logNextBuff(u.name, e.kind, e.pct));
-      else if (e.type === "reserve" && u) BattleView.logs.push(T.logQuiet(u.name, e.gain));
+      else if (e.type === "reserve" && u) BattleView.logs.push(e.why === "aftermath" ? T.logAftermath(u.name, e.gain) : T.logQuiet(u.name, e.gain));
+      else if (e.type === "star") BattleView.logs.push(T.logStar(u.name, e.ap));
+      else if (e.type === "hand_plus") BattleView.logs.push(T.logHandPlus(e.n));
+      else if (e.type === "next_cut") BattleView.logs.push(T.logNextCut(e.n));
+      else if (e.type === "free") BattleView.logs.push(T.logFree(GAME_CARDS[(st.hand.find(function (c) { return c.uid === e.card; }) || { id: "basicAttack" }).id].name));
+      else if (e.type === "duel") BattleView.logs.push(T.logDuel(u.name, BattleState.unitById(st, e.target).name, e.n));
+      else if (e.type === "overflow") BattleView.logs.push(T.logOverflow(BattleState.unitById(st, e.target).name));
+      else if (e.type === "retain" && e.pick) BattleView.logs.push(T.logRetainPick(e.count));
       else if (e.type === "gold") BattleView.logs.push(T.logGold(u.name, e.gain));
       else if (e.type === "ember") BattleView.logs.push(T.logEmber(u.name, e.ap));
       else if (e.type === "low_ap") BattleView.logs.push(T.logLowAp(u.name, e.ap));
@@ -227,6 +234,7 @@ const BattleView = {
     const kind = Combat.actKind(a);
     let n = 0;
     let hits = 1;
+    Trait.aura(BattleView.st, u); // 쇠약 (저주 직조사)
     a.fx.forEach(function (f) { if (f.op === "dmg") { n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || 1); } });
     return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
       (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
@@ -254,10 +262,11 @@ const BattleView = {
         }).join("") + "</div>" +
         '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const pool = p.kind === "discard" ? st.hand : st.deck;
+    const fromHand = { discard: 1, keep: 1, retain: 1, free: 1, copy: 1 }, title = { keep: T.chooseKeep, retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy };
+    const pool = fromHand[p.kind] ? st.hand : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
-    return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : T.chooseSearch) + "</h3>" +
+    return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : title[p.kind] || T.chooseSearch) + "</h3>" +
       '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, 0, 0, true); }).join("") + "</div>" +
       '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
   },
@@ -310,10 +319,11 @@ const BattleView = {
       let v = null;
       const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
       const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
+      if (f.perRetain) f = Fx.adjust(BattleView.st, f, null); // 무거운 책: 지금 보존 중인 손패만큼
       const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
       if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
       else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
-      else if (f.fromShield) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막
+      else if (f.fromShield || f.stat === "lostHp" || f.perRetain) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막, 붉은 갑주: 잃은 체력, 무거운 책: 보존 장수
       else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
       else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);
@@ -385,6 +395,7 @@ const BattleView = {
       ev.stopPropagation();
       if (BattleFx.busy || st.over) return;
       BattleView.cancel();
+      BattleView.chosen = []; // 기록(기록관): 턴 끝 고르기 창이 빈 선택으로 열린다
       Combat.endTurn(st);
       BattleView.refresh();
     };

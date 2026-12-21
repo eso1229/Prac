@@ -22,6 +22,10 @@
 //   shareShield 0.5  다른 아군에게 방어막을 주면 자신도 그 비율   tempFree  이 대원이 만든 임시 카드 비용 0   maxHpPct 0.15  최대 체력 +% (장착할 때)
 //   regenGuard -10  재생이 걸려 있으면 받는 피해 %   smithDraw 1  다른 아군의 다음 카드를 강화하면 뽑기 (턴당 1번)   buffPlus 1  아군에게 거는 버프 지속 +n (스택형 제외)
 //   quiet { max, reserve }  아군 턴에 쓴 카드가 max장 이하면 비축   winGold 8  살아 있으면 이긴 전투 골드 +n
+//   lowHp { below, dmgOut, healIn }  체력 비율 below 이하면 주는 피해·받는 회복 +%   handPlus { per, max }  턴 끝 남은 행동력 per마다 다음 턴 손패 +1
+//   perDebuff 10  적의 디버프 1종당 피해 +%   keepOne 1  턴 끝에 손패 n장을 골라 보존   overflow  넘친 회복을 체력 비율이 가장 낮은 다른 아군에게
+//   weakAura -25  살아 있으면 디버프 2종 이상인 적이 주는 피해 %   duel { per, max }  같은 적을 연달아 공격하면 +per% (max번까지)
+//   aftermath { cost, reserve }  비용 cost 이상 마법 공격 카드를 쓰면 비축   starCycle { every, ap }  every번째 아군 턴마다 행동력 +ap
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
   // ---- 1막 일반 몬스터 정수 (구현 20번, essences-list-1.md) ----
@@ -153,11 +157,40 @@ const GAME_ESSENCES = {
   moneyChanger: { name: "환전상의 정수", grade: "rare",
     trait: { name: "넉넉한 지갑", desc: "이 대원이 살아 있으면 전투에서 이길 때 골드 +8", winGold: 8 },
     cards: [{ id: "scatterCoins", n: 2 }, { id: "coinPurse", n: 1 }, { id: "ledgerShield", n: 1 }] },
+  // ---- 공용 정수 에픽 9 (구현 34번, essences-list-3.md·-7.md·-8.md) ----
+  bloodKnight: { name: "피의 기사의 정수", grade: "epic",
+    trait: { name: "피의 갈망", desc: "이 대원 체력이 50% 이하이면 주는 피해 +30%, 받는 회복 +30%", lowHp: { below: 0.5, dmgOut: 30, healIn: 30 } },
+    cards: [{ id: "bloodStrike", n: 2 }, { id: "bloodOath", n: 1 }, { id: "thirst", n: 1 }, { id: "crimsonArmor", n: 1 }] },
+  tactician: { name: "전술가의 정수", grade: "epic",
+    trait: { name: "다음 수", desc: "아군 턴이 끝날 때 남은 행동력 20마다 다음 턴 손패 +1 (최대 +2)", handPlus: { per: 20, max: 2 } },
+    cards: [{ id: "warCouncil", n: 1 }, { id: "seizeChance", n: 2 }, { id: "command", n: 1 }, { id: "formation", n: 1 }] },
+  wraithHunter: { name: "망령 사냥꾼의 정수", grade: "epic",
+    trait: { name: "약점 추적", desc: "적에게 걸린 디버프 1종당 그 적에게 주는 이 대원 피해 +10%", perDebuff: 10 },
+    cards: [{ id: "silverArrow", n: 2 }, { id: "blessedWater", n: 1 }, { id: "purifyingLight", n: 1 }, { id: "judgment", n: 1 }] },
+  archivist: { name: "기록관의 정수", grade: "epic",
+    trait: { name: "기록", desc: "아군 턴이 끝날 때 손패 1장을 골라 보존한다 (다음 턴까지 남는다. 임시 카드도 된다)", keepOne: 1 },
+    cards: [{ id: "bookmark", n: 1 }, { id: "indexCard", n: 2 }, { id: "heavyTome", n: 1 }, { id: "transcribe", n: 1 }] },
+  mercySaint: { name: "자비의 성녀의 정수", grade: "epic",
+    trait: { name: "넘치는 은혜", desc: "이 대원의 회복이 최대 체력을 넘치면, 넘친 양을 체력 비율이 가장 낮은 다른 아군이 받는다. 전투 뒤 돌보기 12%", overflow: true, care: 0.12 },
+    cards: [{ id: "healingHand", n: 2 }, { id: "sanctuary", n: 1 }, { id: "purifyPrayer", n: 1 }, { id: "sufferFor", n: 1 }] },
+  curseWeaver: { name: "저주 직조사의 정수", grade: "epic",
+    trait: { name: "쇠약", desc: "이 대원이 살아 있으면 디버프가 2종 이상인 적이 주는 피해 -25%", weakAura: -25 },
+    cards: [{ id: "weaveCurse", n: 2 }, { id: "linkPain", n: 1 }, { id: "witherSong", n: 1 }, { id: "curseBurst", n: 1 }] },
+  duelist: { name: "결투사의 정수", grade: "epic",
+    trait: { name: "일대일", desc: "이 대원이 같은 적을 연달아 공격할 때마다 그 적에게 주는 피해 +15% (최대 +45%, 다른 적을 공격하면 처음부터)", duel: { per: 15, max: 3 } },
+    cards: [{ id: "takeAim", n: 1 }, { id: "thrustRetreat", n: 2 }, { id: "parry", n: 1 }, { id: "showdown", n: 1 }] },
+  ashMage: { name: "재의 마도사의 정수", grade: "epic",
+    trait: { name: "여파", desc: "이 대원이 비용 30 이상 마법 공격 카드를 쓰면 비축 10", aftermath: { cost: 30, reserve: 10 } },
+    cards: [{ id: "manaShot", n: 2 }, { id: "condense", n: 1 }, { id: "ashStorm", n: 1 }, { id: "manaVeil", n: 1 }] },
+  astrologer: { name: "점성술사의 정수", grade: "epic",
+    trait: { name: "별의 주기", desc: "3번째 아군 턴마다 (3, 6, 9…) 행동력 +20", starCycle: { every: 3, ap: 20 } },
+    cards: [{ id: "readStars", n: 1 }, { id: "meteor", n: 1 }, { id: "starShield", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
   rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],
-  rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"] };
-ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
+  rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"],
+  epic1: ["bloodKnight", "tactician", "wraithHunter", "archivist", "mercySaint", "curseWeaver", "duelist", "ashMage", "astrologer"] };
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다

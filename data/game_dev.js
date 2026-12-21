@@ -182,3 +182,9 @@ DEV_SETUPS.rare2 = {
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
   gold: 100,
 };
+// 공용 에픽 정수 시험 (구현 34번): 9개를 4명에게 나눠 장착
+DEV_SETUPS.epic1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["bloodKnight", "duelist"] }, { key: "a2", name: "리아", essences: ["tactician", "archivist"] },
+    { key: "a3", name: "토비", essences: ["ashMage", "astrologer", "curseWeaver"] }, { key: "a4", name: "미라", essences: ["mercySaint", "wraithHunter"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};

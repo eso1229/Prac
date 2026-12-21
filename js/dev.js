@@ -67,6 +67,7 @@ DEV.add("새 전투 (개발 중)", "1막 엘리트·보스 정수 시험", funct
 DEV.add("새 전투 (개발 중)", "공용 일반 정수 시험", function () { BattleView.open(DEV_SETUPS.common1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "공용 희귀 정수 시험 (상태 이상)", function () { BattleView.open(DEV_SETUPS.rare1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "공용 희귀 정수 시험 (방어·버프·유틸)", function () { BattleView.open(DEV_SETUPS.rare2, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "공용 에픽 정수 시험", function () { BattleView.open(DEV_SETUPS.epic1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
 DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
 DEV.add("새 파티 (개발 중)", "대원 영입", function () {
@@ -92,7 +93,7 @@ Object.keys(DEV_ESSENCES).forEach(function (k) {
 DEV.add("새 파티 (개발 중)", "파티 보기", function () { PartyView.open(PartyView.party || Party.create(DEV.seed)); });
 DEV.add("런", "전원 회복", function () { devEnsureRun(); run.party.members.forEach(function (m) { m.hp = m.maxHp; }); saveRun(); return "원정대 체력 가득"; });
 DEV.add("런", "대원 영입", function () { devEnsureRun(); const m = Party.recruit(run.party); saveRun(); if (!document.getElementById("map").hidden) showMap(); return m ? Party.fullName(m) + " 합류" : "4명이 가득 찼습니다"; });
-ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, TEMP_ESSENCE_KEYS).forEach(function (k) {
+ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, TEMP_ESSENCE_KEYS).forEach(function (k) {
   DEV.add("정수 받기 (런)", GAME_ESSENCES[k].name, function () { devEnsureRun(); const ok = Party.gain(run.party, k); saveRun(); return ok ? GAME_ESSENCES[k].name + " 받음 (정비에서 장착)" : TEXT.party.invFull; });
 });
 DEV.add("런", "식량 0", function () { devEnsureRun(); run.food = 0; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 0 (다음 방에서 굶주림)"; });

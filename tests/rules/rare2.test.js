@@ -21,11 +21,11 @@ function setup(essA, essB, enemies, extra) {
 }
 const ALL = ['shieldKnight', 'alchemist', 'giant', 'warSmith', 'drummer', 'silentMonk', 'moneyChanger'];
 
-test('공용 희귀 정수 2차 7개: 희귀 등급, 카드 데이터·카드 글·대상 이름이 모두 있다. 공용 풀 27종', () => {
+test('공용 희귀 정수 2차 7개: 희귀 등급, 카드 데이터·카드 글·대상 이름이 모두 있다. 공용 풀 27종 이상', () => {
   const ev = load();
   eq(ev('ESSENCE_GROUPS.rare2'), ALL);
   ok(ev(`${JSON.stringify(ALL)}.every(function (k) { var d = GAME_ESSENCES[k]; return d.grade === 'rare' && !!d.trait.name && ESSENCE_GROUPS.common.indexOf(k) >= 0; })`));
-  eq(ev('ESSENCE_GROUPS.common.length'), 27);
+  ok(ev('ESSENCE_GROUPS.common.length') >= 27);
   eq(ev(`${JSON.stringify(ALL)}.map(function (k) { return GAME_ESSENCES[k].cards.reduce(function (n, c) { return n + c.n; }, 0); })`), [4, 4, 4, 4, 4, 3, 4]);
   const miss = ev(`var miss = [], ids = [];
     ${JSON.stringify(ALL)}.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (c) { ids.push(c.id); }); });

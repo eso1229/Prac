@@ -20,7 +20,7 @@ function autoBattle(id) {
       Combat.result(st);
       Events.take(st);
     }
-    if (!st.over) { Combat.endTurn(st); Combat.result(st); }
+    if (!st.over) { Combat.endTurn(st); while (st.pending) Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st))); Combat.result(st); } // 기록(기록관): 턴 끝에 보존할 카드를 고른다
     Events.take(st);
   }
   if (!st.over) throw new Error('전투가 80턴 안에 끝나지 않음: ' + id);

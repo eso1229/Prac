@@ -11,8 +11,15 @@ const TEXT = {
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "한 번 더 누르면 쓴다",
     noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
-    logNextBuff: function (name, kind, pct) { return name + " 다음 " + (kind === "attack" ? "공격" : "방어") + " +" + pct + "%"; },
-    nextBuff: function (kind, pct) { return "다음 " + (kind === "attack" ? "공격" : "방어") + " +" + pct + "%"; },
+    logNextBuff: function (name, kind, pct) { return name + " 다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
+    nextBuff: function (kind, pct) { return "다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
+    buffKind: { attack: "공격", defense: "방어", mag: "마법 공격" },
+    logAftermath: function (name, n) { return name + " 여파 · 다음 턴 행동력 +" + n; }, logStar: function (name, n) { return name + " 별의 주기 · 행동력 +" + n; },
+    logHandPlus: function (n) { return "다음 수 · 다음 턴 손패 +" + n; }, logNextCut: function (n) { return "기회 포착 · 다음 카드 비용 -" + n; },
+    logFree: function (name) { return "명령 · " + name + " 비용 0"; }, logDuel: function (name, t, n) { return name + " 일대일 → " + t + " (" + n + ")"; },
+    logOverflow: function (name) { return "넘치는 은혜 → " + name; }, logRetainPick: function (n) { return "보존 " + n + "장"; },
+    noDefense: "응축 중이다 (이번 턴 방어 카드 불가)",
+    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
     logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },
@@ -138,12 +145,12 @@ const TEXT = {
     dmg: function (v, f, o) {
       if (f.fromShield) return "피해 " + v + " (내 방어막, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
-      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
+      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "");
     },
-    shield: function (v, f, o) { return "방어막 " + v + TEXT.fxPer(f, o); },
+    shield: function (v, f, o) { return "방어막 " + v + (f.stat === "lostHp" ? " (잃은 체력 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o); },
     toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
     moveGrave: function () { return "묘혈 옮기기"; },
     breakBone: function () { return "하수인 부숨"; },
@@ -153,7 +160,7 @@ const TEXT = {
     sacrifice: function (v) { return "희생 " + v; },
     breakShield: function () { return "방어막 파괴"; },
     ap: function (v) { return "행동력 +" + v; },
-    onKill: function (v) { return "처치: " + v; },
+    onKill: function (v, f) { return (f.duelMax ? "일대일 가득 찬 적 처치: " : "처치: ") + v; },
     draw: function (v, f) { return "뽑기 " + v + (f.apPerSkill ? " (스킬 1장당 행동력 +" + f.apPerSkill + ")" : ""); },
     drawIf: function (v, f) { return (f.max ? "손패 " + f.max + "장 이하면" : "손패가 없으면") + " 뽑기 " + f.n; },
     handDebt: function (v, f) { return "다음 턴 손패 -" + f.n; },
@@ -179,7 +186,16 @@ const TEXT = {
     multStatus: function (v, f) { return GAME_STATUS[f.key].name + (GAME_STATUS[f.key].stack === "amount" ? " X " : " ") + f.mul + "배"; },
     costCut: function (v, f) { return "이번 턴 " + GAME_CARDS[f.id].name + " 비용 -" + f.n; },
     makeTempRandom: function (v, f) { return "임시 물약 1장 (" + f.ids.map(function (id) { return GAME_CARDS[id].name.split(" ")[0]; }).join("·") + " 중 무작위)"; },
-    nextBuff: function (v, f) { return "이번 턴 다음 " + (f.type === "attack" ? "공격 카드 피해" : "방어 카드 방어막") + " +" + f.pct + "%"; },
+    nextBuff: function (v, f) { return "이번 턴 다음 " + ({ attack: "공격 카드 피해", defense: "방어 카드 방어막", mag: "마법 공격 카드 피해" })[f.type] + " +" + f.pct + "%"; },
+    nextCut: function (v, f) { return "이번 턴 다음 카드 비용 -" + f.n; },
+    pickFree: function () { return "그 대원의 손패 1장 이번 턴 비용 0"; },
+    retainPick: function (v, f) { return "손패 " + (f.n || 1) + "장 보존"; },
+    copyCard: function () { return "손패 1장을 임시로 베끼기"; },
+    copyDebuffs: function () { return "첫 적의 디버프를 둘째 적에게 복사"; },
+    duel: function () { return "일대일 +1"; },
+    duelDraw: function (v, f) { return "일대일 중이면 뽑기 " + f.n; },
+    noDefense: function () { return "이번 턴 방어 카드 불가"; },
+    starNow: function () { return "지금 별의 주기 (행동력 +20, 다시 센다)"; },
     endTurn: function () { return "턴을 바로 끝낸다"; },
     gold: function (v, f) { return "골드 " + (f.n > 0 ? "+" : "") + f.n; },
   },

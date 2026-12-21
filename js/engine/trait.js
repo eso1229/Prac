@@ -46,17 +46,80 @@ const Trait = {
     if (s.fullHp && foe && t.hp >= t.maxHp) p += s.fullHp; // 도둑의 첫 일격
     if (t && Trait.get(t).tauntGuard && Status.has(t, "taunt")) p += Trait.get(t).tauntGuard; // 버팀목
     if (t && Trait.get(t).regenGuard && Status.has(t, "regen")) p += Trait.get(t).regenGuard; // 큰 몸집: 재생 중 받는 피해
+    if (s.lowHp && (foe || !t) && src.hp / src.maxHp <= s.lowHp.below) p += s.lowHp.dmgOut; // 피의 갈망 (카드 글에도)
+    if (s.perDebuff && foe) p += s.perDebuff * Status.debuffs(t).length; // 약점 추적
+    if (s.duel && foe && src.duelT === t.uid) p += s.duel.per * Math.min(s.duel.max, src.duelN || 0); // 일대일
+    if (foe && src.aura) p += src.aura; // 쇠약 (Trait.aura가 계산 직전에 적어 둔다)
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
   // 회복 % (약초 지식)
   healPct: function (src) { return Trait.get(src).healOut || 0; },
+  // 받는 회복 % (피의 갈망: 체력 비율이 below 이하)
+  healIn: function (u) { const l = Trait.get(u).lowHp; return l && u.maxHp && u.hp / u.maxHp <= l.below ? l.healIn : 0; },
+  // ---- 쇠약 (저주 직조사): 직조사가 살아 있으면 디버프 2종 이상인 적이 주는 피해 -% (u.aura, 피해 계산 직전에 적는다) ----
+  aura: function (st, u) {
+    if (!u) return;
+    u.aura = 0;
+    if (u.side !== "enemy" || Status.debuffs(u).length < 2) return;
+    BattleState.living(st, "ally").forEach(function (a) { const w = Trait.get(a).weakAura; if (w && w < u.aura) u.aura = w; });
+  },
+  // ---- 일대일 (결투사): u.duelT = 상대 uid, u.duelN = 그 적을 연달아 공격한 횟수 (최대 max). 다음 공격은 +per × duelN% ----
+  duelStep: function (owner, tl) {
+    const d = Trait.get(owner).duel, foes = tl.filter(function (t) { return t.side !== owner.side; });
+    if (!d || !foes.length) return;
+    if (foes.some(function (t) { return t.uid === owner.duelT; })) owner.duelN = Math.min(d.max, (owner.duelN || 0) + 1);
+    else { owner.duelT = foes[0].uid; owner.duelN = 1; }
+  },
+  duelMark: function (st, owner, t) {
+    const d = Trait.get(owner).duel;
+    if (!d || t.side === owner.side) return;
+    if (owner.duelT === t.uid) owner.duelN = Math.min(d.max, (owner.duelN || 0) + 1);
+    else { owner.duelT = t.uid; owner.duelN = 1; }
+    Events.emit(st, "duel", { unit: owner.uid, target: t.uid, n: owner.duelN });
+  },
+  duelFull: function (owner, t) { const d = Trait.get(owner).duel; return !!(d && t && owner.duelT === t.uid && (owner.duelN || 0) >= d.max); },
+  // ---- 다음 수 (전술가): 턴 끝 남은 행동력 per마다 다음 턴 손패 +1 (최대 max, 전술가 중 가장 큰 값) ----
+  handPlus: function (st) {
+    let n = 0;
+    BattleState.living(st, "ally").forEach(function (u) { const h = Trait.get(u).handPlus; if (h) n = Math.max(n, Math.min(h.max, Math.floor(st.ap / h.per))); });
+    st.handBonus = n;
+    if (n) Events.emit(st, "hand_plus", { n: n });
+  },
+  // ---- 별의 주기 (점성술사): every번째 아군 턴마다 행동력 +ap. u.starBase = 세기 시작한 턴 ----
+  starBonus: function (st) {
+    let n = 0;
+    BattleState.living(st, "ally").forEach(function (u) {
+      const s = Trait.get(u).starCycle;
+      if (s && st.turn > (u.starBase || 0) && (st.turn - (u.starBase || 0)) % s.every === 0) { n += s.ap; Events.emit(st, "star", { unit: u.uid, ap: s.ap }); }
+    });
+    return n;
+  },
+  starNow: function (st, u) {
+    const s = Trait.get(u).starCycle;
+    if (!s) return;
+    u.starBase = st.turn;
+    Events.emit(st, "star", { unit: u.uid, ap: s.ap });
+    Fx.addAp(st, s.ap);
+  },
+  // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
+  keepAsk: function (st) {
+    if (st.keepAsked) return false;
+    st.keepAsked = true;
+    const n = BattleState.living(st, "ally").reduce(function (m, u) { return Math.max(m, Trait.get(u).keepOne || 0); }, 0);
+    const opts = st.hand.filter(function (c) { return !(c.retain || GAME_CARDS[c.id].retain); });
+    if (!n || !opts.length) return false;
+    st.pending = { kind: "keep", n: n, options: opts.map(function (c) { return c.uid; }) };
+    st.phase = "choose";
+    Events.emit(st, "choose", { kind: "keep", n: n, options: st.pending.options });
+    return true;
+  },
   // 카드를 다 쓴 뒤 (Piles.finishPlay): 이번 턴 첫 공격·첫 마법 공격을 썼다고 적는다
   afterCard: function (owner, c) {
     const d = GAME_CARDS[c.id];
     if (!owner || d.type !== "attack") return;
     owner.atkUsed = true;
-    if (d.fx.some(function (f) { return f.op === "dmg" && f.kind === "mag"; })) owner.magUsed = true;
+    if (Trait.isMag(d)) owner.magUsed = true;
   },
   // 파티 대원 목록에서 정수 특성 값 중 가장 높은 것 (전투 뒤 돌보기, 요리사 야영지). members = [{ hp, essences }]
   best: function (members, key) {
@@ -94,6 +157,11 @@ const Trait = {
 
   // ---- 타종 (조종의 정수): 이 대원의 카드를 쓸 때마다 +1 (장송 제외), 최대 max. u.toll ----
   onPlay: function (st, c, owner) {
+    const am = Trait.get(owner).aftermath, d = GAME_CARDS[c.id]; // 여파 (재의 마도사): 원래 비용 cost 이상 마법 공격 카드
+    if (am && d.type === "attack" && d.cost >= am.cost && Trait.isMag(d)) {
+      st.reserve = (st.reserve || 0) + am.reserve;
+      Events.emit(st, "reserve", { gain: am.reserve, total: st.reserve, unit: owner.uid, why: "aftermath" });
+    }
     if (Trait.get(owner).toll && !GAME_CARDS[c.id].noToll) Trait.setToll(st, owner, (owner.toll || 0) + 1);
   },
   setToll: function (st, u, v) {
@@ -139,17 +207,24 @@ const Trait = {
     if (n && t !== owner && !owner.smithUsed) { owner.smithUsed = true; Piles.draw(st, n); }
   },
   // 카드를 쓸 때: 그 종류의 강화가 있으면 카드가 받는다 (c.boost, 카드가 끝나면 지운다)
+  // 응축: 'mag' = 다음 마법 공격 카드 (공격 카드 강화와 함께 받는다)
   takeBoost: function (owner, c) {
-    const type = GAME_CARDS[c.id].type, b = owner && owner.nextBuff && owner.nextBuff[type];
+    const d = GAME_CARDS[c.id], nb = owner && owner.nextBuff;
     delete c.boost;
-    if (b) { c.boost = b; delete owner.nextBuff[type]; }
+    if (!nb) return;
+    const keys = [d.type].concat(d.type === "attack" && Trait.isMag(d) ? ["mag"] : []);
+    let b = 0;
+    keys.forEach(function (k) { if (nb[k]) { b += nb[k]; delete nb[k]; } });
+    if (b) c.boost = b;
   },
+  isMag: function (d) { return d.fx.some(function (f) { return f.op === "dmg" && f.kind === "mag"; }); },
   // 카드 강화 %: 공격 카드는 피해, 방어 카드는 방어막. 쓰는 중이면 카드가 받은 값, 손패에서는 주인의 강화 (카드 글·미리보기)
   cardBoost: function (src, card, kind) {
     const d = card && GAME_CARDS[card.id];
     if (!d || kind !== (d.type === "attack" ? "dmg" : d.type === "defense" ? "shield" : "")) return 0;
     if (card.boost !== undefined) return card.boost;
-    return (src && src.nextBuff && src.nextBuff[d.type]) || 0;
+    const nb = src && src.nextBuff;
+    return nb ? (nb[d.type] || 0) + (d.type === "attack" && Trait.isMag(d) ? nb.mag || 0 : 0) : 0;
   },
   // 묵언: 아군 턴 끝에 이번 턴 쓴 카드가 max장 이하면 비축 (묵언 수도자마다)
   quietCheck: function (st) {
@@ -186,6 +261,8 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = false; u.noDefense = false; });
+    st.nextCut = 0; // 기회 포착
+    ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
   },
 };

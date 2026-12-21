@@ -35,7 +35,11 @@
 //   revive { k } 되살리기: 쓰러진 자기편(소환체 제외)을 최대 체력 k로 맨 뒤 칸에   transferCurse {} 저주 옮기기 (js/engine/monster.js)
 //   ownerPos: [칸...]  칸 조건: 쓰는 유닛이 이 칸에 있을 때만 이 효과가 들어간다 (어느 효과에나 붙일 수 있다)
 //   to: 'self'(쓰는 사람) | 'allies'(쓰는 쪽 전원) | 'foes'(상대 전원). 없으면 카드의 대상
-//   stat에는 atk·def·mag·maxHp를 쓸 수 있다
+//   nextCut { n } 이번 턴 다음에 쓰는 카드(원래 비용 0 제외) 비용 -n   pickFree {} 대상 대원의 손패 1장(고름) 이번 턴 비용 0   retainPick { n } 손패 n장(고름) 보존
+//   copyCard {} 손패 1장(고름)과 같은 임시 카드 (주인은 원래 카드 주인)   copyDebuffs {} 첫 대상의 디버프를 같은 값으로 둘째 대상에게   duel {} 일대일 +1 (결투사)
+//   duelDraw { n } 대상과 일대일 중이면 뽑기   noDefense {} 이번 턴 이 대원은 방어 카드를 못 쓴다   starNow {} 별의 주기를 지금 받고, 다음 주기를 이번 턴부터 센다
+//   dmg의 perRetain k = 보존 중인 손패 1장당 계수 +k, perDebuffK k = 대상의 디버프 1종당 계수 +k   onKill의 duelMax = 일대일이 가득 찬 적을 쓰러뜨렸을 때만
+//   stat에는 atk·def·mag·maxHp, lostHp(잃은 체력)를 쓸 수 있다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
@@ -62,7 +66,14 @@ const Fx = {
   },
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
-    return (u[f.stat] || 0) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0); // 타종 1당, 다른 스탯 더하기(몸으로 막기)
+    return Fx.stat(u, f.stat) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0); // 타종 1당, 다른 스탯 더하기(몸으로 막기)
+  },
+  stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
+  // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
+  adjust: function (st, f, t) {
+    if (!f.perRetain && !f.perDebuffK) return f;
+    const keep = f.perRetain && st ? st.hand.filter(function (c) { return c.retain || GAME_CARDS[c.id].retain; }).length : 0;
+    return Object.assign({}, f, { k: f.k + (f.perRetain || 0) * keep + (f.perDebuffK && t ? f.perDebuffK * Status.debuffs(t).length : 0) });
   },
   // 대상의 상태 1당 더하는 계수 (장송: 공명)
   perStatus: function (u, t, f) { return f.perStatus && t ? (u[f.stat] || 0) * f.perStatus.k * (t.status[f.perStatus.key] || 0) : 0; },
@@ -123,11 +134,13 @@ const Fx = {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
     switch (f.op) {
       case "dmg":
+        ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
+        Trait.aura(st, owner); // 쇠약 (저주 직조사)
         tl.forEach(function (t) {
           const had = Status.has(t, "shock"); // 도체: 맞기 전에 감전이 있었나
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
-            let n = Fx.calc(owner, t, f, ctx.card);
+            let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind) : 0;
@@ -138,6 +151,7 @@ const Fx = {
           }
           Trait.afterHit(st, owner, t, f, had); // 대전·도체
         });
+        Trait.duelStep(owner, tl); // 일대일 (결투사)
         break;
       case "breakShield":
         tl.forEach(function (t) {
@@ -152,7 +166,14 @@ const Fx = {
           if (share && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
         });
         break;
-      case "heal": tl.forEach(function (t) { Fx.heal(st, t, Fx.calc(owner, t, f)); }); break;
+      case "heal":
+        tl.forEach(function (t) {
+          if (t.hp <= 0) return;
+          const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true);
+          const o = Trait.get(owner).overflow && n > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜
+          if (o) { Events.emit(st, "overflow", { unit: owner.uid, target: o.uid }); Fx.heal(st, o, n - got); }
+        });
+        break;
       case "sacrifice": {
         const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
         owner.hp -= n;
@@ -160,7 +181,7 @@ const Fx = {
         break;
       }
       case "ap": Fx.addAp(st, f.n); break;
-      case "onKill": if (ctx.kills > 0) ctx.queue = f.fx.concat(ctx.queue); break;
+      case "onKill": if (ctx.kills > 0 && (!f.duelMax || ctx.duelFull)) ctx.queue = f.fx.concat(ctx.queue); break;
       case "draw": {
         const got = Piles.draw(st, f.n);
         const sk = f.apPerSkill ? got.filter(function (c) { return GAME_CARDS[c.id].type === "skill"; }).length : 0; // 급보: 뽑은 스킬 1장당 행동력
@@ -196,6 +217,28 @@ const Fx = {
         return "wait";
       }
       case "makeTemp": Piles.makeTemp(st, owner, f.id, f.n || 1); break;
+      case "nextCut": st.nextCut = (st.nextCut || 0) + f.n; Events.emit(st, "next_cut", { unit: owner.uid, n: st.nextCut }); break; // 기회 포착
+      case "pickFree": { // 명령: 대상 대원의 손패 1장을 이번 턴 비용 0으로
+        const t = tl[0], opts = t ? st.hand.filter(function (c) { return c.owner === t.uid && !c.free && Combat.cost(st, c) > 0; }) : [];
+        if (!opts.length || ctx.noWait) break;
+        st.pending = { kind: "free", n: 1, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "retainPick": case "copyCard": { // 책갈피: 보존할 카드, 필사: 베낄 카드 (손패에서 고른다)
+        const opts = st.hand.filter(function (c) { return f.op === "copyCard" || !(c.retain || GAME_CARDS[c.id].retain); });
+        if (!opts.length || ctx.noWait || (f.op === "copyCard" && st.hand.length >= GAME_RULES.handMax)) break;
+        st.pending = { kind: f.op === "copyCard" ? "copy" : "retain", n: f.n || 1, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "copyDebuffs": { // 고통 잇기: 첫 적의 디버프를 같은 값으로 둘째 적에게
+        const from = tl[0], to = tl[1];
+        if (from && to) Status.movable(from).forEach(function (k) { Status.apply(st, to, k, from.status[k], owner); });
+        break;
+      }
+      case "duel": if (tl[0]) Trait.duelMark(st, owner, tl[0]); break; // 겨누기
+      case "duelDraw": if (tl[0] && owner.duelT === tl[0].uid) Piles.draw(st, f.n); break; // 찌르고 빠지기
+      case "noDefense": owner.noDefense = true; Events.emit(st, "no_defense", { unit: owner.uid }); break; // 응축
+      case "starNow": Trait.starNow(st, owner); break; // 별자리 읽기
       case "makeTempRandom": Piles.makeTemp(st, owner, Rng.pick(st.rng, f.ids), 1); break; // 물약 조제
       case "nextBuff": tl.forEach(function (t) { Trait.nextBuff(st, owner, t, f.type, f.pct); }); break; // 날 갈기·갑옷 손질
       case "endTurn": st.endAfter = true; break; // 명상: 카드가 끝나면 아군 턴을 끝낸다 (Piles.finishPlay)
@@ -270,9 +313,12 @@ const Fx = {
   longestOf: function (t, keys) {
     return keys.filter(function (k) { return Status.has(t, k); }).sort(function (a, b) { return t.status[b] - t.status[a]; })[0] || null;
   },
-  // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다
-  heal: function (st, u, n) {
-    if (u.hp <= 0 || n <= 0) return 0;
+  // 받는 회복 % (피의 갈망: 체력이 낮으면 +%)
+  healIn: function (u, n) { const p = Trait.healIn(u); return p ? Math.floor(n * Math.max(0, 1 + p / 100)) : n; },
+  // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다. scaled = 받는 회복 %를 이미 넣은 양
+  heal: function (st, u, n, scaled) {
+    if (!u || u.hp <= 0 || n <= 0) return 0;
+    if (!scaled) n = Fx.healIn(u, n);
     const got = Math.min(n, u.maxHp - u.hp);
     u.hp += got;
     Events.emit(st, "heal", { unit: u.uid, amount: got, left: u.hp });
