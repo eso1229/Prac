@@ -278,12 +278,12 @@ test('저주 옮기기: 옮길 것이 1종이면 바로 옮기고, 플레이어 
 });
 
 // ---------- 런 ----------
-test('보상 후보 (임시): 이번 전투에 나온 몬스터의 정수가 최대 2개 들어간다 (소환체 제외)', () => {
+test('보상 후보: 런의 첫 전투는 1번 자리가 이 전투 몬스터의 정수 (소환체 제외), 나머지는 몬스터 또는 공용', () => {
   const ev = load();
-  ev(`run = Run.create(5); var st = { enemies: [{ key: 'ghoul' }, { key: 'archer' }, { key: 'weeper' }, { key: 'risenBone', summon: true }] }; var r = Run.rewardChoices(st)`);
+  ev(`run = Run.create(5); var st = { enemies: [{ key: 'ghoul' }, { key: 'archer' }, { key: 'weeper' }, { key: 'risenBone', summon: true }] }; var r = Run.rewardChoices(st, 'battle', 1)`);
   eq(ev('r.length'), 3);
-  eq(ev('r.filter(function (k) { return ESSENCE_GROUPS.act1.indexOf(k) >= 0; }).length'), 2);
-  eq(ev('Run.rewardChoices({ enemies: [{ key: "tempBoss" }] }).every(function (k) { return TEMP_ESSENCE_KEYS.indexOf(k) >= 0; })'), true);
+  ok(ev('["ghoul", "archer", "weeper"].indexOf(r[0]) >= 0'), JSON.stringify(ev('r')));
+  ok(ev('r.every(function (k) { return ["ghoul", "archer", "weeper"].indexOf(k) >= 0 || ESSENCE_GROUPS.common.indexOf(k) >= 0; })'));
 });
 
 // ---------- 실제 전투에서 막 쓰기 ----------

@@ -48,11 +48,32 @@ const Party = {
   },
   // 장착할 수 없는 이유 (되면 null)
   equipBlock: function (p, memberKey, invIdx) {
-    const m = Party.member(p, memberKey), e = p.inv[invIdx];
-    if (!m || !e) return TEXT.party.noTarget;
+    const e = p.inv[invIdx];
+    return e ? Party.blockFor(Party.member(p, memberKey), e.key) : TEXT.party.noTarget;
+  },
+  // 이 대원에게 이 정수를 새로 장착할 수 없는 이유 (되면 null): 슬롯 4, 같은 정수 1개
+  blockFor: function (m, key) {
+    if (!m) return TEXT.party.noTarget;
     if (m.essences.length >= GAME_RULES.slots) return TEXT.party.slotsFull;
-    if (m.essences.some(function (x) { return x.key === e.key; })) return TEXT.party.sameEssence;
+    if (Party.has(m, key)) return TEXT.party.sameEssence;
     return null;
+  },
+  has: function (m, key) { return m.essences.some(function (x) { return x.key === key; }); },
+  // 보상에서 바로 장착 (보유 칸을 거치지 않는다). 성공하면 true
+  equipNew: function (p, memberKey, key) {
+    const m = Party.member(p, memberKey);
+    if (Party.blockFor(m, key)) return false;
+    m.essences.push({ key: key, lv: 0 });
+    Party.addTrait(m, key);
+    return true;
+  },
+  // 장착 정수 제거 (엘리트·보스 보상, 뒤에 신전·상인): 카드도 함께 사라지고 기본 카드가 돌아온다. 제거한 정수 또는 null
+  removeEssence: function (p, memberKey, idx) {
+    const m = Party.member(p, memberKey);
+    if (!m || !m.essences[idx]) return null;
+    const e = m.essences.splice(idx, 1)[0], t = GAME_ESSENCES[e.key] && GAME_ESSENCES[e.key].trait;
+    if (t && t.maxHp) { m.maxHp -= t.maxHp; m.hp = Math.max(1, Math.min(m.hp, m.maxHp)); } // 부푼 몸을 빼면 늘었던 최대 체력도 빠진다
+    return e;
   },
   // 장착: 보유 칸에서 대원에게로 (되돌릴 수 없다). 성공하면 true
   equip: function (p, memberKey, invIdx) {

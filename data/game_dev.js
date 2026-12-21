@@ -25,7 +25,7 @@ DEV_ENEMIES.wraith = { name: "서리 망령", hp: 40, atk: 5, mag: 8, acts: [
   { id: "crack", name: "뼈 금 가게", w: 25, target: "ally", kind: "debuff", fx: [{ op: "status", key: "fracture", n: 2 }] },
   { id: "frost", name: "서리 손톱", w: 25, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "freeze", n: 2 }] },
 ] };
-DEV_ENEMIES.jailer = { name: "옥졸", hp: 45, atk: 8, acts: [
+DEV_ENEMIES.devJailer = { name: "옥졸", hp: 45, atk: 8, acts: [
   { id: "bash", name: "방패 밀치기", w: 50, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1 }, { op: "push", n: 1 }] },
   { id: "chain", name: "사슬 끌기", w: 50, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
 ] };
@@ -140,7 +140,7 @@ DEV_SETUPS.status2 = {
 };
 DEV_SETUPS.pos = {
   allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }, { key: "a4", name: "미라" }],
-  enemies: [{ key: "straw" }, { key: "jailer" }, { key: "dummy" }, { key: "straw" }],
+  enemies: [{ key: "straw" }, { key: "devJailer" }, { key: "dummy" }, { key: "straw" }],
   deck: ["devShove", "devHook", "devSwap", "devRetreat", "devVanguard", "devSniper", "devShove", "devHook", "devSwap", "devVanguard", "devSniper", "devRetreat",
     "basicAttack", "basicAttack", "basicDefense", "basicDefense"].map(function (id, i) { return { id: id, owner: ["a1", "a2", "a3", "a4"][i % 4] }; }),
 };

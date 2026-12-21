@@ -109,3 +109,4 @@ const GAME_ESSENCES = {
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"] };
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.slice(); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다

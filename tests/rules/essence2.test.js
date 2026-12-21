@@ -231,8 +231,8 @@ test('재의 입맞춤 19 + 화상 3, 부케 던지기 11 (면사포가 있으�
 test('엘리트·보스 전투의 보상 후보에는 그 정수가 꼭 들어간다', () => {
   const ev = load();
   ev('run = Run.create(3)');
-  for (const [k, comp] of [['gatekeeper', ['ghoul', 'archer', 'weeper']], ['ashBride', ['graveKeeper', 'corpsePriest']]]) {
-    const ch = ev(`Run.rewardChoices({ enemies: ${JSON.stringify(comp.concat(k))}.map(function (x) { return { key: x }; }) })`);
+  for (const [k, comp, type] of [['gatekeeper', ['ghoul', 'archer', 'weeper'], 'elite'], ['ashBride', ['graveKeeper', 'corpsePriest'], 'boss']]) {
+    const ch = ev(`Run.rewardChoices({ enemies: ${JSON.stringify(comp.concat(k))}.map(function (x) { return { key: x }; }) }, '${type}', 1)`);
     ok(ch.indexOf(k) >= 0, k + ' ' + JSON.stringify(ch));
   }
 });

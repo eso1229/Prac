@@ -8,7 +8,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 새 지도
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null };
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: 0, food: 0, wins: 0 };
     run.map = Run.generateMap();
     Run.buildIndex();
     return run;
@@ -164,10 +164,13 @@ const Run = {
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; return { result: "lose", dead: dead }; }
     run.food = st.food || 0; // 식량·금화: 27번(경제)까지 임시로 쌓아만 둔다
     run.gold = (run.gold || 0) + (st.gold || 0);
-    const care = Run.care();
+    const care = Run.care(), n = runIndex[run.inNode] || {}, type = n.type || "battle", act = n.act || 1;
+    const gold = Run.battleGold(type, act);
+    run.gold += gold;
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
-    run.pendingReward = Run.rewardChoices(st);
+    run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    run.wins = (run.wins || 0) + 1;
     return { result: "win", dead: dead, care: care };
   },
   // 돌봄 (약초꾼·떠돌이 사제의 정수): 이긴 전투 뒤 살아 있는 대원이 최대 체력의 care% 회복. 여럿이면 가장 큰 값 하나. { pct, total } 또는 null
@@ -182,23 +185,72 @@ const Run = {
     });
     return { pct: Math.round(k * 100), total: total };
   },
-  // 보상 후보 (임시, 26번에서 보상 규칙으로 바뀐다): 이번 전투에 나온 몬스터의 정수 최대 2개 + 나머지는 임시 정수
-  // 엘리트·보스의 정수는 후보에 꼭 들어간다 (essences.md "전투 정수 보상")
-  rewardChoices: function (st) {
-    const mon = [], sure = [];
-    ((st && st.enemies) || []).forEach(function (u) {
-      if (u.summon || !GAME_ESSENCES[u.key] || mon.indexOf(u.key) >= 0 || sure.indexOf(u.key) >= 0) return;
-      const d = GAME_ENEMIES[u.key] || {};
-      (d.boss || d.elite ? sure : mon).push(u.key);
-    });
-    const pick = sure.concat(Rng.shuffle(run.rng, mon)).slice(0, 2);
-    return pick.concat(Rng.shuffle(run.rng, TEMP_ESSENCE_KEYS.slice()).slice(0, MAP_CONFIG.rewardChoices - pick.length));
+  // ---- 전투 보상 (essences.md "전투 정수 보상", 수치는 data/rewards.js) ----
+  battleGold: function (type, act) {
+    const g = REWARD_CONFIG.gold;
+    return type === "boss" ? g.boss + g.bossPerAct * (act - 1) : g[type] || g.battle;
   },
-  // 보상 고르기 (key가 없으면 넘기기). 보유 칸이 가득 차면 false
-  takeReward: function (key) {
-    if (key && !Party.gain(run.party, key)) return false;
+  // 몬스터 정수가 후보에 나올 수 있나: 살아 있는 대원이 모두 이미 가졌으면 빠진다
+  monsterOk: function (key) {
+    return !!GAME_ESSENCES[key] && !run.party.members.every(function (m) { return Party.has(m, key); });
+  },
+  // 정수 후보 3개 (서로 다르다). type = battle | elite | boss
+  //   일반: 1번 자리 70%(런의 첫 전투는 반드시) 이 전투의 몬스터 정수, 2번 자리 30% 다른 몬스터 정수, 나머지는 공용
+  //   엘리트: 1번 자리 그 엘리트 정수, 나머지 공용 / 보스: 1번 그 보스 정수, 2번 이번 막 엘리트 정수 중 1개, 3번 공용
+  rewardChoices: function (st, type, act) {
+    const C = REWARD_CONFIG, out = [], mons = [], big = [];
+    type = type || "battle"; act = act || 1;
+    ((st && st.enemies) || []).forEach(function (u) {
+      if (u.summon || mons.indexOf(u.key) >= 0 || big.indexOf(u.key) >= 0 || !Run.monsterOk(u.key)) return;
+      const d = GAME_ENEMIES[u.key] || {};
+      ((type === "elite" && d.elite) || (type === "boss" && d.boss) ? big : mons).push(u.key);
+    });
+    const add = function (k) { if (k && out.indexOf(k) < 0 && out.length < C.choices) out.push(k); };
+    if (type === "battle") {
+      const m = Rng.shuffle(run.rng, mons);
+      if (m.length && (!run.wins || Rng.next(run.rng) < C.monsterFirst)) add(m.shift());
+      if (m.length && Rng.next(run.rng) < C.monsterSecond) add(m.shift());
+    } else {
+      add(big[0]);
+      if (type === "boss") {
+        const el = (ESSENCE_GROUPS["act" + act + "Elite"] || []).filter(function (k) { return Run.monsterOk(k) && out.indexOf(k) < 0; });
+        if (el.length) add(Rng.pick(run.rng, el));
+      }
+    }
+    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(type, act, out));
+    return out;
+  },
+  // 공용 정수 1개: 등급을 확률로 고르고, 그 등급에 남은 것이 없으면 가까운 등급(아래 먼저)에서
+  commonPick: function (type, act, taken) {
+    const C = REWARD_CONFIG, tab = C.grades[type] || C.grades.battle;
+    const w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
+    let r = Rng.next(run.rng) * w.reduce(function (a, b) { return a + b; }, 0), gi = 0;
+    while (gi < w.length - 1 && r >= w[gi]) { r -= w[gi]; gi++; }
+    const left = function (g) { return ESSENCE_GROUPS.common.filter(function (k) { return GAME_ESSENCES[k].grade === g && taken.indexOf(k) < 0; }); };
+    for (let d = 0; d < C.gradeOrder.length; d++) {
+      for (const g of [gi - d, gi + d]) {
+        const l = g >= 0 && g < C.gradeOrder.length ? left(C.gradeOrder[g]) : [];
+        if (l.length) return Rng.pick(run.rng, l);
+      }
+    }
+    return null;
+  },
+  // 보상 고르기: memberKey가 있으면 그 대원에게 바로 장착, "inv"면 보유 칸으로, key가 없으면 넘기기. 안 되면 false
+  takeReward: function (key, memberKey) {
+    const r = run.pendingReward;
+    if (key) {
+      if (!r || r.choices.indexOf(key) < 0) return false;
+      if (memberKey && memberKey !== "inv" ? !Party.equipNew(run.party, memberKey, key) : !Party.gain(run.party, key)) return false;
+    }
     run.pendingReward = null;
     return true;
+  },
+  // 엘리트·보스 보상: 후보를 받지 않고 장착 정수 1개 제거 (무료). 제거한 정수 또는 null
+  removeReward: function (memberKey, idx) {
+    if (!run.pendingReward || !run.pendingReward.remove) return null;
+    const e = Party.removeEssence(run.party, memberKey, idx);
+    if (e) run.pendingReward = null;
+    return e;
   },
 
   // ---- 휴식 ----
@@ -223,6 +275,8 @@ const Run = {
     const r = SaveData.read(text);
     if (!r || !r.map || !r.party) return false;
     run = r;
+    if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
+    run.gold = run.gold || 0; run.food = run.food || 0; run.wins = run.wins || 0;
     Run.buildIndex();
     return true;
   },

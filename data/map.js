@@ -6,7 +6,6 @@ const MAP_CONFIG = {
   nodesPerFloor: [2, 3],         // 층마다 갈림길 칸 수 (최소, 최대)
   typeWeights: { battle: 6, elite: 2, rest: 2 }, // 2층부터 칸 종류 확률 가중치 (1층은 전투만)
   restHeal: 0.3,                 // 휴식: 살아 있는 대원이 최대 체력의 30% 회복 (임시, 29번 야영지에서 바뀐다)
-  rewardChoices: 3,              // 승리 보상: 정수 후보 수 (임시, 26번 보상 화면에서 바뀐다)
 };
 
 // 일반 전투·엘리트의 적은 data/encounters.js의 조합표(18·19번), 보스는 data/game_bosses.js의 BOSS_POOL(21번)에서 정한다.
