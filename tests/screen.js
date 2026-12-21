@@ -20,6 +20,7 @@ const SCREENS = [
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
   ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +
     ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
+  ['party-4', 'var pp = Party.create(5); Party.recruit(pp); Party.recruit(pp); pp.members[1].hp = 40; PartyView.open(pp, "테스트 메시지")'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -96,6 +97,22 @@ async function battle2Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 파티: 시험 전투에서 쓰러진 대원은 파티에서 사라지고, 체력은 이어진다
+async function partyCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('PartyView.open(Party.create(11))');
+  await page.click('.p2-battle');
+  if (!(await page.isVisible('#battle2'))) bad.push('시험 전투가 안 열린다');
+  await page.evaluate('var s = BattleView.st; s.allies[1].hp = 33; Combat.damage(s, null, s.allies[0], 999, "phys"); s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.refresh()');
+  if (await page.$('.b2-again')) bad.push('파티 전투 결과에 [다시]가 있으면 안 된다');
+  await page.click('.b2-close');
+  if (await page.$$eval('.p2-member', l => l.length) !== 1) bad.push('쓰러진 대원이 파티에 남아 있다');
+  if (!(await page.isVisible('.p2-msg'))) bad.push('사망 안내가 없다');
+  if (await page.evaluate(() => PartyView.party.members[0].hp) !== 33) bad.push('체력이 이어지지 않는다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  파티 전투·사망 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -120,6 +137,7 @@ async function battle2Check(page, w, h) {
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
     fail += await battle2Check(page, w, h);
+    fail += await partyCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);
