@@ -1,12 +1,30 @@
-// 개발용 시험 전투 (개발자 메뉴에서만 연다). 진짜 적은 7번·18번에서 data에 들어온다.
+// 개발용 적 (진짜 1막 적은 18번에서 data/game_enemies.js에 들어온다)
+const DEV_ENEMIES = {
+  dummy: { name: "허수아비", hp: 40, atk: 6, def: 8, acts: [
+    { id: "swing", name: "내려치기", w: 60, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
+    { id: "crouch", name: "웅크리기", w: 40, target: "self", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
+  ] },
+  straw: { name: "짚단", hp: 30, atk: 5, acts: [
+    { id: "poke", name: "찌르기", w: 70, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
+    { id: "scatter", name: "짚 흩뿌리기", w: 30, target: "allyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6 }] },
+  ] },
+  smasher: { name: "망치 해골", hp: 50, atk: 8, def: 5, acts: [
+    { id: "bash", name: "휘두르기", w: 60, target: "allyFront", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
+    { id: "gather", name: "힘 모으기", w: 40, target: "self", kind: "charge", fx: [{ op: "shield", stat: "def", k: 1.0 }], next: "smash" },
+    { id: "smash", name: "분쇄", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
+  ] },
+};
+Object.assign(GAME_ENEMIES, DEV_ENEMIES);
+
+// 개발용 시험 전투 (개발자 메뉴에서만 연다)
 const DEV_SETUPS = {
   small: {
     allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }],
-    enemies: [{ key: "dummy", name: "허수아비", hp: 40 }, { key: "dummy", name: "허수아비", hp: 40 }, { key: "dummy", name: "짚단", hp: 30 }],
+    enemies: [{ key: "dummy" }, { key: "dummy" }, { key: "straw" }],
   },
   full: {
     allies: [{ key: "a1", name: "가렌" }, { key: "a2", name: "리아" }, { key: "a3", name: "토비" }, { key: "a4", name: "세라" }],
-    enemies: [{ key: "dummy", name: "허수아비", hp: 40 }, { key: "dummy", name: "허수아비", hp: 40 }, { key: "dummy", name: "짚단", hp: 30 }, { key: "dummy", name: "짚단", hp: 30 }],
+    enemies: [{ key: "smasher" }, { key: "dummy" }, { key: "straw" }, { key: "straw" }],
   },
 };
 

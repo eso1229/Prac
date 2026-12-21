@@ -15,14 +15,18 @@ const Combat = {
   },
   // 대원 목록과 적 목록으로 전투를 만들고 첫 턴을 시작한다 (opt.deck을 주면 그 덱으로)
   begin: function (opt) {
-    const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: opt.enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
+    // 적 재료: data/game_enemies.js의 스탯에 opt 값을 덮어쓴다 (적어 두지 않은 스탯은 0)
+    const enemies = (opt.enemies || []).map(function (e) {
+      return GAME_ENEMIES[e.key] ? Object.assign({ atk: 0, def: 0, mag: 0 }, GAME_ENEMIES[e.key], e) : e;
+    });
+    const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     BattleState.start(st);
     Combat.startTurn(st);
     return st;
   },
 
   // ---- 턴 ----
-  // 아군 턴 시작: ① 아군 방어막 사라짐 → ③ 행동력 +40(최대 100) → ⑤ 손패 5장 (②④⑥은 상태 이상·적 단계에서)
+  // 아군 턴 시작: ① 아군 방어막 사라짐 → ③ 행동력 +40(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 (②④는 상태 이상 단계에서)
   startTurn: function (st) {
     st.turn++;
     st.phase = "player";
@@ -34,8 +38,9 @@ const Combat = {
     st.ap = Math.min(st.apMax, st.ap + GAME_RULES.apGain);
     Events.emit(st, "ap", { from: before, to: st.ap, gain: GAME_RULES.apGain });
     BattleState.draw(st, Math.max(0, GAME_RULES.handSize - st.hand.length), true);
+    Combat.chooseIntents(st);
   },
-  // 아군 턴 끝: 손패를 모두 버림 더미로. 적 차례(7번 전까지는 바로 다음 턴)
+  // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
   endTurn: function (st) {
     if (st.phase !== "player") return;
     const n = st.hand.length;
@@ -47,9 +52,82 @@ const Combat = {
     if (Combat.result(st)) return;
     Combat.startTurn(st);
   },
-  // 적 턴: 7번(적 행동)에서 채운다
+  // 적 턴: ① 적 방어막 사라짐 → (② 지속 효과는 13번) → ③ 1번 칸 적부터 예고한 행동을 한다
   enemyTurn: function (st) {
     Events.emit(st, "turn", { turn: st.turn, side: "enemy" });
+    BattleState.living(st, "enemy").forEach(function (u) {
+      if (u.shield) { Events.emit(st, "shield", { unit: u.uid, amount: -u.shield, value: 0 }); u.shield = 0; }
+    });
+    BattleState.living(st, "enemy").forEach(function (u) {
+      if (u.hp > 0 && !st.over) Combat.enemyAct(st, u);
+    });
+  },
+
+  // ---- 적 행동 (content/enemies.md "적 공통 규칙") ----
+  acts: function (u) { return (GAME_ENEMIES[u.key] && GAME_ENEMIES[u.key].acts) || []; },
+  act: function (u, id) { return Combat.acts(u).find(function (a) { return a.id === id; }) || null; },
+  // 예고 아이콘 종류: 적어 둔 kind, 없으면 효과로 (피해 = 공격, 방어막 = 방어)
+  actKind: function (a) {
+    if (a.kind) return a.kind;
+    if (a.fx.some(function (f) { return f.op === "dmg"; })) return "attack";
+    if (a.fx.some(function (f) { return f.op === "shield"; })) return "defense";
+    return "buff";
+  },
+  // 아군 턴 시작 ⑥: 살아 있는 적마다 다음 행동을 고른다. 확정 연계가 있으면 그것, 없으면 확률표
+  // 같은 행동은 actRepeatMax번까지만 연속 (다음은 그 행동을 빼고 다시 뽑는다, 연계는 예외)
+  chooseIntents: function (st) {
+    BattleState.living(st, "enemy").forEach(function (u) {
+      const list = Combat.acts(u);
+      if (!list.length) { u.intent = null; return; }
+      let a = u.nextAct ? Combat.act(u, u.nextAct) : null;
+      if (!a) {
+        const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
+        const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
+        let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired; });
+        if (!pool.length) pool = list.filter(function (x) { return x.w > 0; });
+        a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
+      }
+      u.nextAct = null;
+      u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
+      // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음)
+      const target = a.telegraph && a.target === "ally" ? Combat.aimAlly(st, u) : null;
+      u.intent = { act: a.id, target: target ? target.uid : null };
+      Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: u.intent.target });
+    });
+  },
+  // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → (몬스터 패시브는 18번) → 피격 편향. 동점이면 앞 칸
+  aimAlly: function (st, u, fixedUid) {
+    const A = BattleState.living(st, "ally");
+    if (!A.length) return null;
+    const taunt = A.filter(function (a) { return a.status.taunt > 0; });
+    if (taunt.length) return taunt[0];
+    const fixed = fixedUid ? A.find(function (a) { return a.uid === fixedUid; }) : null;
+    if (fixed) return fixed;
+    const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
+    return Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
+  },
+  // 적이 행동의 대상을 정한다 (실행 순간)
+  enemyTargets: function (st, u, a) {
+    const A = BattleState.living(st, "ally");
+    switch (a.target) {
+      case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
+      case "allyFront": return A.length ? [A[0]] : [];
+      case "allyAll": return A;
+      case "self": return [u];
+      case "enemyAll": return BattleState.living(st, "enemy");
+      default: return [];
+    }
+  },
+  // 적 한 명의 행동: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
+  enemyAct: function (st, u) {
+    const a = u.intent ? Combat.act(u, u.intent.act) : null;
+    if (!a) return;
+    const tl = Combat.enemyTargets(st, u, a);
+    Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
+    a.fx.forEach(function (f) { tl.forEach(function (t) { if (t.hp > 0) Combat.applyFx(st, u, t, f); }); });
+    u.nextAct = a.next || null;
+    u.intent = null;
+    Combat.result(st);
   },
 
   // ---- 카드 ----

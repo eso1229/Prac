@@ -81,3 +81,12 @@
 .b2-ctarget { position: absolute; bottom: 14px; left: 0; right: 0; font-size: 9px; color: #6b5a44; }
 .b2-ap .spend { stroke: #fff3c4; animation: b2blink 0.6s infinite alternate; }
 @keyframes b2blink { to { stroke: #8a6d2c; } }
+/* 적 예고 (7번) */
+.b2-int { display: inline-flex; align-items: center; gap: 1px; font-size: 12px; font-weight: bold; line-height: 14px; }
+.b2-int svg { width: 13px; height: 13px; fill: currentColor; }
+.b2-int small { font-size: 9px; font-weight: normal; margin-left: 1px; }
+.b2-int b { color: #ff5a4a; margin-left: 1px; }
+.b2-int.k-attack { color: #e8a090; } .b2-int.k-defense { color: #8fc6ee; } .b2-int.k-buff { color: #8fdc7a; }
+.b2-int.k-debuff { color: #c49ae0; } .b2-int.k-summon { color: #b8ad9c; } .b2-int.k-charge { color: var(--gold); }
+.b2-slot.aimed { border-color: #c0392b; box-shadow: inset 0 0 0 1px #c0392b; }
+.b2-aim { font-size: 10px; color: #fff; background: #a3271c; border-radius: 3px; padding: 0 4px; }

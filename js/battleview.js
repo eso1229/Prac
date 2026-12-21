@@ -9,6 +9,16 @@ const UNIT_ICONS = { // 그림 대신 단순한 실루엣 (U75)
     '<circle cx="9" cy="10" r="2" class="hole"/><circle cx="15" cy="10" r="2" class="hole"/>',
 };
 
+// 적 예고 아이콘 (U4): 공격 = 칼, 방어 = 방패, 버프 = 위 화살표, 디버프 = 해골, 소환 = 무덤, 준비 = 모래시계
+const INTENT_ICONS = {
+  attack: '<path d="M5 19L19 5M14 5h5v5M7 13l4 4M4 20l2-2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  defense: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
+  buff: '<path d="M12 3l7 8h-4v9H9v-9H5z"/>',
+  debuff: '<path d="M12 3C7.5 3 5 6 5 10c0 2 .8 3.5 2 4.5V18h10v-3.5c1.2-1 2-2.5 2-4.5 0-4-2.5-7-7-7zM9 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>',
+  summon: '<path d="M6 21V10a6 6 0 0112 0v11zM11 8h2v3h2v2h-2v4h-2v-4H9v-2h2z"/>',
+  charge: '<path d="M6 2h12v4l-4 6 4 6v4H6v-4l4-6-4-6z"/>',
+};
+
 const BattleView = {
   st: null, setup: null, sel: null, picks: [], logs: [], carry: 0,
 
@@ -34,6 +44,8 @@ const BattleView = {
       else if (e.type === "damage") BattleView.logs.push(T.logDamage(u.name, e.amount, e.blocked));
       else if (e.type === "shield" && e.amount > 0) BattleView.logs.push(T.logShield(u.name, e.amount));
       else if (e.type === "death") BattleView.logs.push(T.logDeath(u.name));
+      else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
+      else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
     });
     BattleView.render();
   },
@@ -50,7 +62,10 @@ const BattleView = {
     let prev = {};
     if (selCard && choose) targets.forEach(function (id) { const p = Combat.preview(st, selCard.uid, [id]); if (p[id]) prev[id] = p[id]; });
     else if (selCard) prev = Combat.preview(st, selCard.uid);
-    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null };
+    // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
+    const aimed = {};
+    BattleState.living(st, "enemy").forEach(function (u) { if (u.intent && u.intent.target) aimed[u.intent.target] = (aimed[u.intent.target] || 0) + 1; });
+    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed };
     const logText = selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
@@ -77,10 +92,11 @@ const BattleView = {
     if (!u) return '<div class="b2-slot empty" data-pos="' + pos + '"></div>';
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
-    const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "");
+    const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
+      (view.aimed[u.uid] ? " aimed" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
-      '<div class="b2-intent"></div>' +
+      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
       (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") +
@@ -91,6 +107,17 @@ const BattleView = {
       '<div class="b2-hp">' + u.hp + "/" + u.maxHp + "</div>" +
       '<div class="b2-status"></div>' +
       "</div>";
+  },
+
+  // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!"
+  intentHtml: function (u) {
+    const a = u.intent ? Combat.act(u, u.intent.act) : null;
+    if (!a) return "";
+    const kind = Combat.actKind(a);
+    let n = 0;
+    a.fx.forEach(function (f) { if (f.op === "dmg") n += Combat.amount(u, f); });
+    return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
+      (n ? n : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
   },
 
   // 예상 수치 (U17): 잃는 체력(빨강, 쓰러지면 해골), 방어막이 막는 양, 얻는 방어막(파랑), 회복(초록)
