@@ -175,12 +175,29 @@ const BattleView = {
   },
 
   // choosing = 고르기 창 안의 카드 (흐리게 하지 않고, 고른 카드는 표시)
-  cardHtml: function (c, i, n, choosing) {
-    const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner), T = TEXT.battle;
-    const off = choosing ? null : Combat.cannotPlay(st, c);
-    const text = BattleView.fxText(owner, d.fx) +
+  // 카드 글 (키워드 표시 전)
+  cardText: function (c) {
+    const d = Combat.data(c), owner = BattleState.unitById(BattleView.st, c.owner), T = TEXT.battle;
+    return BattleView.fxText(owner, d.fx) +
       (d.onDrawn ? "<br>" + T.onDrawn + BattleView.fxText(owner, d.onDrawn) : "") + (d.onDiscard ? "<br>" + T.onDiscard + BattleView.fxText(owner, d.onDiscard) : "");
-    const tag = c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : "";
+  },
+  cardTag: function (c) {
+    const d = Combat.data(c), T = TEXT.battle;
+    return c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : "";
+  },
+  // 카드를 길게 누르면 (U14): 카드 글 + 나오는 키워드 설명
+  showCard: function (uid) {
+    const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
+    if (!c) return;
+    const text = BattleView.cardText(c), tag = BattleView.cardTag(c);
+    const kws = Kw.find((tag ? tag + " " : "") + text);
+    BattleView.popup(Combat.data(c).name + " · " + BattleState.unitById(st, c.owner).name,
+      [(tag ? "[" + tag + "] " : "") + text].concat(kws.length ? kws.map(Kw.line) : [TEXT.battle.noKeyword]));
+  },
+  cardHtml: function (c, i, n, choosing) {
+    const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
+    const off = choosing ? null : Combat.cannotPlay(st, c);
+    const text = Kw.mark(BattleView.cardText(c)), tag = BattleView.cardTag(c);
     const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
@@ -242,9 +259,11 @@ const BattleView = {
     const st = BattleView.st;
     el.querySelectorAll(".b2-hand .b2-card").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapCard(+b.dataset.uid); };
+      Kw.longPress(b, function () { BattleView.showCard(+b.dataset.uid); });
     });
     // 고르기 창: 카드를 눌러 고르기·빼기, 다 고르면 [확인]
     el.querySelectorAll(".b2-chcards .b2-card").forEach(function (b) {
+      Kw.longPress(b, function () { BattleView.showCard(+b.dataset.uid); });
       b.onclick = function (ev) {
         ev.stopPropagation();
         const id = +b.dataset.uid, i = BattleView.chosen.indexOf(id), need = Piles.chooseCount(st);

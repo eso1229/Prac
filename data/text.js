@@ -26,7 +26,7 @@ const TEXT = {
     logSacrifice: function (who, n) { return who + " 희생 " + n; },
     broken: "파괴",
     onDrawn: "뽑힘: ", onDiscard: "버림: ",
-    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시",
+    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시", noKeyword: "따로 설명할 키워드가 없다",
     chooseDiscard: function (n) { return "버릴 카드 " + n + "장을 고른다"; },
     chooseSearch: "덱에서 가져올 카드를 고른다",
     chooseOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; },

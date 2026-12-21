@@ -48,6 +48,9 @@
 .b2-cname { font-size: 12px; font-weight: bold; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: clip; letter-spacing: -0.5px; }
 .b2-ctext { font-size: 10px; margin-top: 3px; line-height: 1.2; max-height: 37px; overflow: hidden; letter-spacing: -0.3px; }
 .b2-ctext .up { color: #2f7a2f; } .b2-ctext .down { color: #a33; }
+.b2-ctext b.kw { font-weight: bold; color: #5a2d0c; }
+.b2-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.b2-pbox b.kw-kw { color: var(--gold); } .b2-pbox b.kw-buff { color: #8fdc7a; } .b2-pbox b.kw-debuff { color: #d79ae8; }
 .b2-ctext .pos-off { opacity: 0.45; } .b2-ctext .pos-on { font-weight: bold; }
 .b2-owner { position: absolute; bottom: 3px; left: 0; right: 0; font-size: 9px; color: #6b5a44; }
 .b2-bottom { display: flex; align-items: center; gap: 8px; height: 56px; }
