@@ -4,6 +4,7 @@
 // 수치: dmgOut 가하는 피해 % / dmgIn 받는 피해 % / allyDmgIn 아군만 받는 피해 % / dot 턴 시작 피해(최대 체력 비율) / regen 턴 시작 회복(최대 체력 비율)
 //       counterK 반격 계수(ATK×) / shield 얻는 방어막 % / playerOnly 아군에게만 걸린다
 //       apMul 턴 시작 행동력 배율(탈진) / apHalf 턴 시작에 보유 행동력 절반(좌절) / cardDmg 카드를 쓸 때 피해(최대 체력 비율, 골절)
+//       perStack { magIn } 스택마다 더하는 % (magIn = 받는 마법 피해, 공명)
 //       스택형: max 최대 스택, at { stacks, dmgOut|dmgIn } 그 스택 이상일 때, full { stun 턴, dmg 최대 체력 비율 } 가득 차면 발동하고 0으로
 const GAME_STATUS = {
   // 디버프 (13번)
@@ -26,7 +27,11 @@ const GAME_STATUS = {
   shock: { name: "감전", type: "debuff", stack: "stacks", mark: "감", max: 5, at: { stacks: 4, dmgIn: 25 }, full: { stun: 2 },
     desc: "스택형. 4스택: 받는 피해 25% 증가. 5스택: 기절 2턴, 0스택으로" },
   rot: { name: "부패", type: "debuff", stack: "turns", mark: "부", shield: -30, desc: "얻는 방어막 30% 감소" },
+  resonance: { name: "공명", type: "debuff", stack: "stacks", mark: "공", max: 5, perStack: { magIn: 6 },
+    desc: "스택형(최대 5). 스택당 받는 마법 피해 6% 증가. 장송의 종의 장송이 스택을 추가 피해로 바꾸고 모두 지운다" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
 };
+// 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
+GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다 (보스가 기절에서 풀린 뒤 2턴, 피해는 들어간다)" };
 // 턴 시작에 발동하는 순서 (GAME_DESIGN.md 2-5: 화상 → 중독 → 그 밖의 지속 피해 → 재생)
 const STATUS_TICK_ORDER = ["burn", "poison", "regen"];

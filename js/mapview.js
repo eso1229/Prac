@@ -87,7 +87,9 @@ function showMap() {
     b.className = "node " + n.type + (can ? " can" : "") + (run.visited.indexOf(n.id) >= 0 ? " done" : "") + (run.current === n.id ? " here" : "");
     b.style.left = p.x + "%";
     b.style.top = p.y + "%";
-    b.innerHTML = NODE_ICON[n.type] + "<small>" + NODE_NAME[n.type] + "</small>";
+    // 보스방은 후보가 되면(또는 지난 뒤) 보스 이름을 공개한다 (bosses.md)
+    const label = n.type === "boss" && (can || run.visited.indexOf(n.id) >= 0) ? GAME_ENEMIES[Run.bossKey(n.act)].name : NODE_NAME[n.type];
+    b.innerHTML = NODE_ICON[n.type] + "<small>" + label + "</small>";
     b.disabled = !can;
     b.onclick = function () { startNode(n.id); };
     box.appendChild(b);

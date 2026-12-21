@@ -11,9 +11,10 @@ const Pos = {
   // dir: +1 = 뒤로(밀기), -1 = 앞으로(당기기). 움직인 칸 수를 돌려준다
   shift: function (st, u, dir, n) {
     let moved = 0;
+    if ((u.size || 1) > 1) return 0; // 큰 보스는 밀기·당기기로 움직이지 않는다
     for (let i = 0; i < n && u.hp > 0; i++) {
       const o = BattleState.unitAt(st, u.side, u.pos + dir);
-      if (!o) break;
+      if (!o || (o.size || 1) > 1) break; // 큰 보스와는 자리를 바꾸지 않는다
       const why = dir > 0 ? "push" : "pull", p = u.pos;
       Pos.setPos(st, u, o.pos, why);
       Pos.setPos(st, o, p, why);
@@ -23,7 +24,7 @@ const Pos = {
   },
   // 같은 편 두 유닛의 자리를 바꾼다
   swap: function (st, a, b) {
-    if (!a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0) return false;
+    if (!a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0 || (a.size || 1) > 1 || (b.size || 1) > 1) return false;
     const p = a.pos;
     Pos.setPos(st, a, b.pos, "swap");
     Pos.setPos(st, b, p, "swap");
@@ -31,7 +32,8 @@ const Pos = {
   },
   // 쓰러진 뒤: 살아 있는 유닛을 1번 칸부터 다시 세운다 (뒤 칸이 앞으로)
   fill: function (st, side) {
-    BattleState.living(st, side).forEach(function (u, i) { Pos.setPos(st, u, i + 1, "fill"); });
+    let p = 1; // 큰 보스는 통째로 당겨진다
+    BattleState.living(st, side).forEach(function (u) { Pos.setPos(st, u, p, "fill"); p += u.size || 1; });
   },
   // 칸 조건: 효과의 ownerPos [칸...]가 있으면 쓰는 유닛이 그 칸에 있을 때만 들어간다
   ok: function (u, f) { return !f.ownerPos || f.ownerPos.indexOf(u.pos) >= 0; },

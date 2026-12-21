@@ -14,7 +14,8 @@ const BattleState = {
       allies: [], enemies: [],
     };
     (opt.allies || []).forEach(function (u, i) { st.allies.push(BattleState.makeUnit(st, 'ally', u, i + 1)); });
-    (opt.enemies || []).forEach(function (u, i) { st.enemies.push(BattleState.makeUnit(st, 'enemy', u, i + 1)); });
+    let p = 1; // 큰 보스는 2칸을 차지한다
+    (opt.enemies || []).forEach(function (u) { st.enemies.push(BattleState.makeUnit(st, 'enemy', u, p)); p += u.size || 1; });
     (opt.deck || []).forEach(function (c) {
       const owner = st.allies.find(function (a) { return a.key === c.owner; });
       st.deck.push({ uid: st.nextUid++, id: c.id, owner: owner ? owner.uid : null });
@@ -29,7 +30,7 @@ const BattleState = {
       atk: u.atk === undefined ? GAME_RULES.baseAtk : u.atk,
       def: u.def === undefined ? GAME_RULES.baseDef : u.def,
       mag: u.mag === undefined ? GAME_RULES.baseMag : u.mag,
-      shield: 0, status: {},
+      shield: 0, status: {}, size: u.size || 1, // size 2 = 큰 보스 (pos와 pos+1 두 칸)
       ess: (u.essences || []).map(function (e) { return typeof e === "string" ? e : e.key; }), traits: Trait.of(u.essences), // 장착한 정수와 합친 특성 (trait.js)
     };
   },
@@ -39,8 +40,13 @@ const BattleState = {
       .filter(function (u) { return u.hp > 0; })
       .sort(function (a, b) { return a.pos - b.pos; });
   },
+  // 그 칸에 선 유닛 (큰 보스는 차지한 두 칸 모두)
   unitAt: function (st, side, pos) {
-    return BattleState.living(st, side).find(function (u) { return u.pos === pos; }) || null;
+    return BattleState.living(st, side).find(function (u) { return u.pos <= pos && pos < u.pos + (u.size || 1); }) || null;
+  },
+  // 살아 있는 유닛이 차지한 칸 수 (최대 4)
+  slots: function (st, side) {
+    return BattleState.living(st, side).reduce(function (n, u) { return n + (u.size || 1); }, 0);
   },
   unitById: function (st, uid) {
     return st.allies.concat(st.enemies).find(function (u) { return u.uid === uid; }) || null;

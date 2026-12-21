@@ -1,7 +1,8 @@
 // 카드·적 행동의 효과 실행과 계산 규칙 (구현 11번~, content/cards.md "키워드", GAME_DESIGN.md 2-5). 화면을 모른다.
 // 효과(fx) 하나: { op, ... }. 한 카드의 효과는 적힌 순서대로, 대상마다 실행한다.
 //   dmg        { kind: 'phys'|'mag', stat, k, hits: 연타 N, drain: 흡수 비율(0.5 = 50%) }
-//              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X를 % 증감 뒤에 더한다
+//              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X(× plusMul)를 % 증감 뒤에 더한다
+//   gimmick { key, add | set }  보스 기믹 값 바꾸기 (js/engine/boss.js, 예: 장송의 종 타종)
 //   breakShield 방어막 파괴: 대상의 방어막을 모두 없앤다 (피해보다 앞에 적는다)
 //   shield     { stat, k }          방어막
 //   heal       { stat, k }          회복 (최대 체력을 넘지 않는다, 쓰러진 유닛은 안 된다)
@@ -37,6 +38,7 @@ const Fx = {
       if (src && src.mods) p += src.mods.dmgOut || 0;
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
+      if (f && f.kind === "mag") p += Status.mod(t, "magIn"); // 공명
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
@@ -52,7 +54,7 @@ const Fx = {
   },
   // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
   flat: function (src, t, f) {
-    return (f.plusShield ? Math.floor(src.shield * f.plusShield) : 0) + (f.plusStatus ? (t.status[f.plusStatus] || 0) : 0);
+    return (f.plusShield ? Math.floor(src.shield * f.plusShield) : 0) + (f.plusStatus ? (t.status[f.plusStatus] || 0) * (f.plusMul || 1) : 0);
   },
   sacrificeAmount: function (u, f) { return Math.floor(u.maxHp * f.k); },
   // 거는 상태의 양 (저주 손길이면 지속 +n)
@@ -171,6 +173,7 @@ const Fx = {
       case "pull": tl.forEach(function (t) { Pos.shift(st, t, -1, f.n || 1); }); break;
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
+      case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;
       case "transferCurse": Mon.transferCurse(st, owner, tl[0]); break;
       case "summon": Mon.summon(st, owner, f.key); break;
       case "explodeSummon": Mon.explode(st, owner); break;

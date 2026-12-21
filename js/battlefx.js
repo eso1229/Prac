@@ -6,7 +6,7 @@ const BattleFx = {
   busy: false,
   instant: false, // true면 연출 없이 바로 그린다 (화면 점검용)
   speed: 1,       // 1배·2배 (U47). 모션 줄이기 설정이면 처음부터 2배 (U73)
-  T: { card: 250, hit: 200, death: 320, move: 240, banner: 560, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
+  T: { card: 250, hit: 200, death: 320, move: 240, banner: 560, boss: 1800, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
 
   init: function () {
     let saved = null;
@@ -73,6 +73,9 @@ const BattleFx = {
       case "revive": return F.float(e.unit, TEXT.battle.revived, "buff");
       case "summon": return F.float(e.by, TEXT.battle.summoned, "buff");
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
+      case "boss_intro": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
+      case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
+      case "bell_stop": return F.bubbleAt(e.unit, e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop);
       case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");
       case "counter": F.float(e.unit, GAME_STATUS.counter.name, "buff"); return null;
@@ -232,6 +235,17 @@ const BattleFx = {
     if (a) a.onfinish = function () { b.remove(); }; else b.remove();
     if (side === "enemy") F.root().querySelectorAll(".b2-row.enemy .b2-slot").forEach(function (s) { s.classList.add("enemy-phase"); });
     return F.wait(F.T.banner);
+  },
+  // 보스 등장·페이즈 전환 (bosses.md "연출"): 이름과 문구 한 줄
+  bossBanner: function (title, line) {
+    const F = BattleFx, b = document.createElement("div");
+    b.className = "b2-banner boss";
+    b.innerHTML = title + (line ? "<small>" + line + "</small>" : "");
+    F.root().appendChild(b);
+    const a = F.anim(b, [{ transform: "translate(-50%,-50%) scale(1.15)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.15 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.85 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }], F.T.boss, "linear");
+    if (a) a.onfinish = function () { b.remove(); }; else b.remove();
+    return F.wait(F.T.boss);
   },
   // 적 한 명의 행동 (U41): 커지며 앞으로 나오고, 행동 이름 말풍선. 예고 아이콘은 지운다
   enemyAct: function (e) {
