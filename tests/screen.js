@@ -14,7 +14,7 @@ const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
   ['map', 'startNewRun(5)'],
   ['run-battle', 'startNewRun(5); startNode(Run.reachable()[0])'],
-  ['run-reward', 'startNewRun(5); Run.enter(Run.reachable()[0]); Run.resolve(); run.pendingReward = Run.rewardChoices(); showMap(); showReward()'],
+  ['run-reward', 'startNewRun(5); Run.enter(Run.reachable()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
   ['run-rest', 'startNewRun(5); showMap(); showRest(42)'],
   ['run-party', 'startNewRun(5); Party.gain(run.party, "tempSteel"); Party.gain(run.party, "tempEmber"); Party.recruit(run.party); openParty()'],
   ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
@@ -76,6 +76,8 @@ const SCREENS = [
     ' s.hand = [["dropLoad", 0], ["lendShoulder", 0], ["shareMeal", 0], ["holdFast", 0], ["kick", 1], ["pickpocket", 1], ["smokeBomb", 1]].map(function (x, i) { return { uid: 830 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['battle2-com1c', 'BattleView.open(DEV_SETUPS.common1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.food = 2;' +
     ' s.hand = [["heartyStew", 3], ["preserveFood", 3], ["antidote", 3], ["endureTogether", 3], ["fallBack", 1], ["chainHook", 1], ["torchSwing", 2]].map(function (x, i) { return { uid: 840 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
+    ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -202,8 +204,12 @@ async function runCheck(page, w, h) {
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
   await page.evaluate('var s = BattleView.st; s.allies[0].hp = 61; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');
-  if (!(await page.isVisible('#result .rchoice[data-id]'))) bad.push('승리 뒤 정수 보상 창이 떠야 한다');
+  await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('승리 뒤 정수 보상 창이 떠야 한다'));
+  if (!(await page.textContent('#result .rgold')).includes('금화 +45')) bad.push('보상 창에 금화 +45가 보여야 한다');
   await page.click('#result .rchoice[data-id] >> nth=0');
+  if (await page.$$eval('#result .rchoice[data-m]', l => l.length) !== 3) bad.push('정수를 고르면 대원 2명 + 보유 칸 버튼이 떠야 한다');
+  await page.click('#result .rchoice[data-m="inv"]');
+  await page.click('#reward-ok');
   if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 지도로 돌아와야 한다');
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
   if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
@@ -318,6 +324,30 @@ async function essCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 보상 창: 대원에게 바로 장착(미리보기·확인), 엘리트 보상의 정수 제거
+async function rewardCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(4); run.pendingReward = { gold: 100, loot: 0, choices: ["executioner", "hunter", "cook"], remove: true }; showMap(); showReward()');
+  await page.click('#result .rchoice[data-id="hunter"]');
+  const m0 = await page.evaluate(() => run.party.members[0].key);
+  await page.click(`#result .rchoice[data-m="${m0}"]`);
+  const sm = await page.textContent(`#result .rchoice[data-m="${m0}"] small`);
+  if (!sm.includes('기본 공격')) bad.push('대원 버튼에 기본 카드 변화 미리보기가 있어야 한다: ' + sm);
+  await page.click('#reward-ok');
+  if (await page.evaluate(() => run.party.members[0].essences.map(e => e.key).join()) !== 'hunter') bad.push('고른 대원에게 바로 장착되어야 한다');
+  await page.evaluate('run.pendingReward = { gold: 100, loot: 0, choices: ["executioner", "hunter", "cook"], remove: true }; showReward()');
+  await page.click('#result .rchoice[data-id="hunter"]');
+  if (!(await page.isDisabled(`#result .rchoice[data-m="${m0}"]`))) bad.push('같은 정수를 가진 대원은 고를 수 없어야 한다');
+  await page.click('#reward-back');
+  await page.click('#reward-remove');
+  await page.click('#result .rchoice[data-rm] >> nth=0');
+  await page.screenshot({ path: path.join(OUT, `run-reward-remove-${w}x${h}.png`) });
+  await page.click('#reward-ok');
+  if (await page.evaluate(() => run.party.members[0].essences.length) !== 0 || await page.isVisible('#result')) bad.push('제거하면 정수가 빠지고 창이 닫혀야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  보상 창 (바로 장착·중복 막기·제거) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 모든 카드: 이름이 잘리지 않고, 긴 이름이 카드를 넓히지 않는다 (6장씩 손패에 놓고 잰다)
 async function cardNameCheck(page, w, h) {
   const bad = await page.evaluate(() => {
@@ -360,6 +390,7 @@ async function cardNameCheck(page, w, h) {
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);
     fail += await cardNameCheck(page, w, h);
+    fail += await rewardCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
