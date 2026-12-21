@@ -134,6 +134,7 @@ const Boss = {
     if (Boss.pullBlock(st) || Boss.pullOptions(st).indexOf(otherUid) < 0) return false;
     const g = Boss.grave(st), at = BattleState.unitAt(st, "ally", g.pos), cost = Boss.pullCost(st);
     st.ap -= cost;
+    Trait.checkEmber(st); // 마지막 불씨
     st.pulled = true;
     Events.emit(st, "pull_out", { unit: at.uid, other: otherUid, cost: cost, ap: st.ap });
     Pos.swap(st, at, BattleState.unitById(st, otherUid));

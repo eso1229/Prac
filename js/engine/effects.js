@@ -4,6 +4,8 @@
 //              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X(× plusMul)를 % 증감 뒤에 더한다
 //   insert { key, at } 끼워 넣기 소환 (관 놓기)   openCoffins {} 관 모두 열기   toFront {} 쓰는 유닛이 맨 앞으로 끼어든다   markGrave {} 묘혈 파기
 //   to: 'sides' = 대상(첫 번째) 양옆 칸의 유닛
+//   drawIf { max, n } 손패가 max장 이하면 n장 뽑기   handDebt { n } 다음 턴 손패 -n   swapOwner {} 쓰는 대원과 대상의 자리 교환   stealBuff {} 대상의 버프 1종(가장 긴 것) 지우기
+//   food { n } 식량 ±n (모자라면 카드를 못 쓴다)   draw의 apPerSkill n = 뽑은 스킬 1장당 행동력 +n   cure의 keys [...] = 그중 가장 오래 남은 1종   to: 'randomFoe' = 무작위 상대 1명
 //   toll { add | set } 쓰는 대원의 타종   moveGrave {} 묘혈을 대상의 칸으로   breakBone {} 뼈 하수인 1개 부수기 (없으면 카드를 못 쓴다)   extraVow {} 서약 1개 더
 //   dmg·shield의 perToll k = 타종 1당 계수 +k, perStatus { key, k } = 대상의 그 상태 1당 계수 +k, ifStatus { key, dmgOut } = 쓰는 사람에게 그 상태가 있으면 +%
 //   veil { n, max } 면사포 +n (재의 신부, 3페이즈 뒤에는 생기지 않는다)   reviveAll { k } 쓰러진 자기편 모두 되살리기   endVows {} 서약 끝 (면사포 모두 사라짐)
@@ -48,6 +50,7 @@ const Fx = {
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
+      if (kind === "heal") p += Trait.healPct(src); // 약초 지식
       if (kind === "shield") p += Status.mod(t, "shield"); // 부패: 얻는 방어막 감소
     }
     return p;
@@ -74,6 +77,7 @@ const Fx = {
     if (f.to === "self") return [ctx.owner];
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
+    if (f.to === "randomFoe") { const l = BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; }
     if (f.to === "sides") {
       const t = ctx.targets[0];
       return t ? [t.pos - 1, t.pos + 1].map(function (p) { return BattleState.unitAt(st, t.side, p); }).filter(function (x) { return x && x !== t; }) : [];
@@ -116,6 +120,7 @@ const Fx = {
             if (t.hp <= 0) break;
             let n = Fx.calc(owner, t, f, ctx.card);
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
+            if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind) : 0;
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
@@ -144,7 +149,22 @@ const Fx = {
         break;
       }
       case "onKill": if (ctx.kills > 0) ctx.queue = f.fx.concat(ctx.queue); break;
-      case "draw": Piles.draw(st, f.n); break;
+      case "draw": {
+        const got = Piles.draw(st, f.n);
+        const sk = f.apPerSkill ? got.filter(function (c) { return GAME_CARDS[c.id].type === "skill"; }).length : 0; // 급보: 뽑은 스킬 1장당 행동력
+        if (sk) Fx.one(st, ctx, { op: "ap", n: sk * f.apPerSkill });
+        break;
+      }
+      case "drawIf": if (st.hand.length <= f.max) Piles.draw(st, f.n); break;
+      case "handDebt": st.handDebt = (st.handDebt || 0) + f.n; Events.emit(st, "hand_debt", { n: st.handDebt }); break;
+      case "swapOwner": if (tl[0] && tl[0] !== owner) Pos.swap(st, owner, tl[0]); break;
+      case "stealBuff": tl.forEach(function (t) { const b = Status.list(t).filter(function (s) { return s.data.type === "buff"; }).sort(function (a, b) { return b.value - a.value; })[0]; if (b) Status.remove(st, t, b.key); }); break;
+      case "food": {
+        const before = st.food || 0;
+        st.food = Math.max(0, before + f.n);
+        Events.emit(st, "food", { from: before, to: st.food });
+        break;
+      }
       case "discard": {
         const n = Math.min(f.n, st.hand.length);
         if (!n) break;
@@ -168,7 +188,7 @@ const Fx = {
         break;
       case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f), owner); }); break;
       case "cleanse": tl.forEach(function (t) { Status.cleanse(st, t); }); break;
-      case "cure": tl.forEach(function (t) { Status.cure(st, t, f.key === "longest" ? Status.longest(t) : f.key); }); break;
+      case "cure": tl.forEach(function (t) { Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); }); break;
       case "killDraw":
         if (owner.killsTurn > 0) Piles.draw(st, f.n);
         else owner.killDraw = (owner.killDraw || 0) + f.n;
@@ -183,8 +203,8 @@ const Fx = {
         return "wait";
       }
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
-      case "push": tl.forEach(function (t) { Pos.shift(st, t, 1, f.n || 1); }); break;
-      case "pull": tl.forEach(function (t) { Pos.shift(st, t, -1, f.n || 1); }); break;
+      case "push": tl.forEach(function (t) { if (Pos.shift(st, t, 1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;
+      case "pull": tl.forEach(function (t) { if (Pos.shift(st, t, -1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
       case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;
@@ -207,6 +227,17 @@ const Fx = {
     }
     return null;
   },
+  // 쇠사슬 (쇠사슬 간수의 정수): 이 대원이 적을 밀거나 당기면 그 적에게 물리 ATK×k
+  pushHit: function (st, owner, t) {
+    const k = Trait.get(owner).pushHit;
+    if (!k || t.side === owner.side || t.hp <= 0) return;
+    Combat.damage(st, owner, t, Fx.calc(owner, t, { op: "dmg", kind: "phys", stat: "atk", k: k }), "phys");
+    if (t.hp <= 0) Trait.onKill(st, owner);
+  },
+  // 적힌 디버프 중 가장 오래 남은 것 (나눠 먹기)
+  longestOf: function (t, keys) {
+    return keys.filter(function (k) { return Status.has(t, k); }).sort(function (a, b) { return t.status[b] - t.status[a]; })[0] || null;
+  },
   // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다
   heal: function (st, u, n) {
     if (u.hp <= 0 || n <= 0) return 0;
@@ -216,10 +247,11 @@ const Fx = {
     return got;
   },
   // 카드를 쓸 수 없게 하는 효과 (희생: 남은 체력이 희생량 이하)
-  blocker: function (owner, list) {
+  blocker: function (owner, list, st) {
     for (let i = 0; i < list.length; i++) {
       if (list[i].op === "sacrifice" && owner.hp <= Fx.sacrificeAmount(owner, list[i])) return TEXT.battle.noHp;
       if (list[i].op === "breakBone" && !Status.has(owner, "boneMinion")) return TEXT.battle.noBone;
+      if (list[i].op === "food" && list[i].n < 0 && st && (st.food || 0) < -list[i].n) return TEXT.battle.noFood; // 푸짐한 스튜
     }
     return null;
   },

@@ -35,6 +35,8 @@ const GAME_STATUS = {
     desc: "스택형(최대 6). 스택당 받는 피해 10% 감소. 턴이 지나도 줄지 않는다 (재의 신부의 서약으로만 늘고 준다)" },
   boneMinion: { name: "뼈 하수인", type: "buff", stack: "stacks", mark: "뼈", max: 3, noDecay: true, minion: { k: 0.4, guard: 1.5 },
     desc: "스택형(최대 3). 턴이 끝날 때 하수인 1개당 적 1열에 물리 피해 MAG×0.4. 단일 대상 공격을 받으면 하수인 1개가 대신 맞고 부서진다 (MAG×1.5까지 막는다). 턴이 지나도 줄지 않는다" },
+  smoke: { name: "연막", type: "buff", stack: "longer", mark: "연", singleIn: -50, clearAtTurn: true,
+    desc: "이번 적 턴에 받는 단일 대상 공격 피해 50% 감소 (다음 아군 턴 시작에 사라진다)" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다

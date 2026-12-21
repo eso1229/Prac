@@ -108,6 +108,7 @@ const Run = {
       title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party),
+      food: run.food || 0,
       enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
   },
@@ -161,10 +162,25 @@ const Run = {
   afterBattle: function (st) {
     const dead = Party.afterBattle(run.party, st);
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; return { result: "lose", dead: dead }; }
+    run.food = st.food || 0; // 식량·금화: 27번(경제)까지 임시로 쌓아만 둔다
+    run.gold = (run.gold || 0) + (st.gold || 0);
+    const care = Run.care();
     Run.resolve();
-    if (run.over === "clear") return { result: "clear", dead: dead };
+    if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = Run.rewardChoices(st);
-    return { result: "win", dead: dead };
+    return { result: "win", dead: dead, care: care };
+  },
+  // 돌봄 (약초꾼·떠돌이 사제의 정수): 이긴 전투 뒤 살아 있는 대원이 최대 체력의 care% 회복. 여럿이면 가장 큰 값 하나. { pct, total } 또는 null
+  care: function () {
+    const k = Trait.best(run.party.members, "care");
+    if (!k) return null;
+    let total = 0;
+    run.party.members.forEach(function (m) {
+      const h = Math.min(m.maxHp - m.hp, Math.floor(m.maxHp * k));
+      m.hp += h;
+      total += h;
+    });
+    return { pct: Math.round(k * 100), total: total };
   },
   // 보상 후보 (임시, 26번에서 보상 규칙으로 바뀐다): 이번 전투에 나온 몬스터의 정수 최대 2개 + 나머지는 임시 정수
   // 엘리트·보스의 정수는 후보에 꼭 들어간다 (essences.md "전투 정수 보상")
@@ -186,13 +202,15 @@ const Run = {
   },
 
   // ---- 휴식 ----
+  // 휴식 회복 비율: 기본 restHeal, 요리사의 정수(camp)가 있으면 그 값 (가장 큰 값 하나)
+  restRate: function () { return Math.max(MAP_CONFIG.restHeal, Trait.best(run.party.members, "camp")); },
   // 살아 있는 대원 체력 회복. 회복한 합계
   rest: function (id) {
     Run.enter(id);
     Run.resolve();
     let total = 0;
     run.party.members.forEach(function (m) {
-      const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * MAP_CONFIG.restHeal));
+      const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * Run.restRate()));
       m.hp += h;
       total += h;
     });

@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.logs = [];
@@ -61,6 +61,12 @@ const BattleView = {
       else if (e.type === "vow_break") BattleView.logs.push(TEXT.boss.logVowBreak(u.name, BattleView.vowNames(BattleState.unitById(st, e.boss || e.holder), e.keys)));
       else if (e.type === "vow_kept") BattleView.logs.push(e.n ? TEXT.boss.logVowKeptMine(u.name, e.n) : TEXT.boss.logVowKept);
       else if (e.type === "bone_break") BattleView.logs.push(TEXT.battle.logBoneBreak(u.name, e.blocked));
+      else if (e.type === "gold") BattleView.logs.push(T.logGold(u.name, e.gain));
+      else if (e.type === "ember") BattleView.logs.push(T.logEmber(u.name, e.ap));
+      else if (e.type === "low_ap") BattleView.logs.push(T.logLowAp(u.name, e.ap));
+      else if (e.type === "food") BattleView.logs.push(T.logFood(e.from, e.to));
+      else if (e.type === "hand_debt") BattleView.logs.push(T.logHandDebt(e.n));
+      else if (e.type === "status_resist" && u && u.side === "ally" && (e.key === "exhaust" || e.key === "despair") && Trait.fatigueCut(st)) BattleView.logs.push(T.logResist(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "ally_grave") BattleView.logs.push(TEXT.battle.logAllyGrave(u.name, e.pos));
       else if (e.type === "bell_stop") BattleView.logs.push(u.name + " " + (e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop));
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
@@ -282,7 +288,7 @@ const BattleView = {
       '<div class="b2-cost">' + Combat.cost(st, c) + "</div>" +
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
-      '<div class="b2-cname">' + d.name + "</div>" +
+      '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + '">' + d.name + "</div>" +
       '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 26 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 4줄
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +

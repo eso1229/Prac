@@ -38,6 +38,8 @@
 .b2-card { position: relative; flex: 0 0 64px; height: 96px; margin-left: 4px; border-radius: 6px; background: var(--paper); color: var(--ink);
   border: 2px solid var(--atk); padding: 8px 3px 3px; text-align: center; transition: transform 0.12s; }
 .b2-card:first-child { margin-left: 0; }
+.b2-card { min-width: 0; } /* 긴 이름이 카드를 넓히지 않게 */
+.b2-cname.long { font-size: 10px; letter-spacing: -1.3px; } /* 6글자 이상 이름 (보존식 만들기) */
 .b2-card.t-defense { border-color: var(--def); }
 .b2-card.t-skill { border-color: var(--skl); }
 .b2-card.sel { transform: translateY(-12px) scale(1.12); z-index: 5; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }

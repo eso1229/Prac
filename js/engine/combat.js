@@ -30,10 +30,13 @@ const Combat = {
     });
     const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     st.scale = opt.scale || { hp: 1, atk: 1 }; // 이 전투의 막 보정 (전투 중에 바뀌어 나오는 적용, 예: 관 → 구울)
+    st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은 골드(도둑) — 전투 뒤 런에 돌려준다
     st.enemies.forEach(Mon.prepare);
     BattleState.start(st);
     Boss.intro(st); // 보스 등장 문구
     Combat.startTurn(st);
+    const extra = st.allies.reduce(function (n, u) { return n + (Trait.get(u).startDraw || 0); }, 0); // 빠른 발 (전령)
+    if (extra) BattleState.draw(st, extra, true);
     return st;
   },
 
@@ -48,14 +51,16 @@ const Combat = {
       const left = Trait.shieldLeft(u); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
+    Status.clearTurnStart(st); // 연막
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0); // ③ 탈진이면 40의 절반. 비축은 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st); // ③ 탈진이면 40의 절반. 비축·고행은 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize - st.hand.length), true);
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n
+    st.handDebt = 0;
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
@@ -231,7 +236,8 @@ const Combat = {
   //   byPos 칸에 따라: 카드의 byPos { 칸: 대상 종류 }에서 쓰는 대원의 칸으로 고른다
   //   allyThenEnemy 아군 1명을 고른 뒤 적 1명(모든 칸)을 고른다 (저주 옮기기)
   //   enemySlot 적 1명의 칸(고름, 도발과 상관없이) / graveEnemy 이 대원의 묘혈 칸에 선 적
-  CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1, allyThenEnemy: 1, enemySlot: 1 },
+  //   allyAdj 옆 칸 아군 1명(고름, 자리를 바꿀 수 있는)
+  CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1, allyThenEnemy: 1, enemySlot: 1, allyAdj: 1 },
   // 단일 대상 공격 (뼈 하수인이 대신 맞는다): 카드 대상 종류, 적 행동 대상 종류
   SINGLE: { enemy1: 1, enemy12: 1, enemyAny: 1, enemyBack: 1, enemyRandom: 1, graveEnemy: 1, ally: 1, allyOther: 1 },
   SINGLE_ACT: ["ally", "allyFront", "allyBack", "graveSlot", "mostBroken"],
@@ -261,6 +267,7 @@ const Combat = {
       case "enemySlot": return ids(E);
       case "ally": case "allyN": return ids(A);
       case "allyOther": return ids(A.filter(function (u) { return u !== owner; }));
+      case "allyAdj": return owner && Pos.movable(owner) ? ids(A.filter(function (u) { return Math.abs(u.pos - owner.pos) === 1 && Pos.movable(u); })) : [];
       case "allyThenEnemy": return (picks || []).length ? ids(Combat.tauntFilter(E)) : ids(A);
       default: return [];
     }
@@ -298,7 +305,7 @@ const Combat = {
     if (owner.locked) return TEXT.battle.lockedCard; // 숨 고르기
     const cost = Combat.cost(st, c);
     if (cost > st.ap) return TEXT.battle.apShort(cost - st.ap);
-    const fxBlock = Fx.blocker(owner, Combat.data(c).fx);
+    const fxBlock = Fx.blocker(owner, Combat.data(c).fx, st);
     if (fxBlock) return fxBlock;
     const t = Combat.spec(st, c).type;
     if (Combat.needsTarget(st, c) ? !Combat.targets(st, c).length
@@ -357,6 +364,7 @@ const Combat = {
     if (!tl) return false;
     const cost = Combat.cost(st, c);
     st.ap -= cost;
+    Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
