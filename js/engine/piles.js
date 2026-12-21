@@ -76,6 +76,7 @@ const Piles = {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
     }
+    Boss.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
   },
   // 턴 끝 손패: 보존은 남고, 임시 카드는 제외, 나머지는 버림 더미 (버림: 효과는 발동하지 않는다)

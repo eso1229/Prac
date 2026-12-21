@@ -53,6 +53,9 @@ const TEXT = {
     pullPick: "묘혈 칸 대원과 자리를 바꿀 옆 칸 대원을 고른다",
     noGrave: "묘혈이 없다", notNow: "아군 차례가 아니다", pulledAlready: "이번 턴에 이미 끌어냈다", cannotPull: "자리를 바꿀 수 있는 대원이 없다",
     bellStop: "종이 멈칫한다", knellCancel: "장송 취소!",
+    vow: "서약", vowBroke: "어김", vowBreak: "서약 위반!", vowKept: "서약을 지켰다", cardVow: "위반", vowKinds: "서약 종류",
+    logVow: function (names) { return "서약 · " + names; }, logVowBreak: function (who, names) { return who + " 서약을 어겼다 (" + names + ")"; },
+    logVowKept: "서약을 지켰다 · 면사포가 벗겨진다", vowEnd: "서약이 끝났다",
   },
   party: {
     title: "원정대",

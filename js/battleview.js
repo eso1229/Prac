@@ -57,6 +57,9 @@ const BattleView = {
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
       else if (e.type === "miss") BattleView.logs.push(u.name + " " + TEXT.boss.miss);
       else if (e.type === "pull_out") BattleView.logs.push(TEXT.boss.pullOut(e.cost) + " · " + u.name + " ↔ " + BattleState.unitById(st, e.other).name);
+      else if (e.type === "vow") BattleView.logs.push(e.vows.length ? TEXT.boss.logVow(BattleView.vowNames(u, e.vows)) : TEXT.boss.vowEnd);
+      else if (e.type === "vow_break") BattleView.logs.push(TEXT.boss.logVowBreak(u.name, BattleView.vowNames(BattleState.unitById(st, e.boss), e.keys)));
+      else if (e.type === "vow_kept") BattleView.logs.push(TEXT.boss.logVowKept);
       else if (e.type === "bell_stop") BattleView.logs.push(u.name + " " + (e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop));
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
@@ -98,7 +101,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span>' + (BattleView.setup.title || TEXT.party.testBattle) + '</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs"></div>' +
+      '<div class="b2-vs">' + BattleView.vowHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -158,6 +161,7 @@ const BattleView = {
     const traits = (u.ess || []).map(function (k) { return GAME_ESSENCES[k] && GAME_ESSENCES[k].trait; }).filter(Boolean);
     const lines = [TEXT.party.stats(u)]
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
+      .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
       .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + t.desc; }))
       .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
       .concat(Status.list(u).map(function (s) {
@@ -167,6 +171,16 @@ const BattleView = {
   },
 
   // 보스 기믹 수치 (bosses.md "기믹 표시"): 칸 안에 늘 보인다. 예) 타종 2/4 · 멈춤 12/30
+  // 재의 신부의 서약 띠 (적 줄과 아군 줄 사이). 이번 턴에 어겼으면 붉게
+  vowHtml: function (st) {
+    const b = Boss.vowBoss(st);
+    if (!b) return "";
+    const V = Mon.data(b).vows, broke = b.vowTurn && b.vowTurn.broke;
+    return '<div class="b2-vow' + (broke ? " broke" : "") + '">' + TEXT.boss.vow + " · " +
+      b.vows.map(function (k) { return "<b>" + V[k].name + "</b> " + V[k].short; }).join(" · ") +
+      (broke ? ' <span class="b2-vowx">' + TEXT.boss.vowBroke + "</span>" : "") + "</div>";
+  },
+  vowNames: function (b, keys) { const V = b ? Mon.data(b).vows || {} : {}; return keys.map(function (k) { return V[k] ? V[k].name : k; }).join(" · "); },
   gaugeHtml: function (u) {
     const g = Boss.gauges(u);
     return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
@@ -244,14 +258,16 @@ const BattleView = {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
     const text = Kw.mark(BattleView.cardText(c)), tag = BattleView.cardTag(c);
+    const vowx = !choosing && !off && Boss.vowBreaks(st, c).length; // 쓰면 서약 위반
     const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
-    return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + '" data-uid="' + c.uid + '"' +
+    return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
       '<div class="b2-band"></div>' +
       '<div class="b2-cost">' + Combat.cost(st, c) + "</div>" +
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
+      (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
       '<div class="b2-cname">' + d.name + "</div>" +
       '<div class="b2-ctext">' + text + "</div>" +
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +

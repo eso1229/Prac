@@ -11,7 +11,7 @@
 //   opensInto { key, turns }  놓인 뒤 turns번째 적 턴 시작에 key 몬스터(최대 체력, 막 보정)로 바뀐다 (빈 관)
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
-// 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
+// 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | vowBreaks: 서약을 어긴 대원이 있을 때 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
 const Mon = {
   data: function (u) { return (u && u.side === "enemy" && GAME_ENEMIES[u.key]) || {}; },
   passive: function (u) { return Mon.data(u).passive || {}; },
@@ -30,6 +30,7 @@ const Mon = {
     if (n.dead && BattleState.slots(st, u.side) >= 4) return false;
     if (n.slot && (BattleState.slots(st, u.side) >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
     if (n.summon && !Mon.summonsOf(st, u).length) return false;
+    if (n.vowBreaks && !Boss.mostBroken(st)) return false; // 배신자의 벌: 서약을 어긴 대원이 있어야
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
   },
@@ -111,6 +112,8 @@ const Mon = {
     if (Mon.data(u).summon) u.summon = true; // 처음부터 놓인 소환체 (빈 관)
     const o = Mon.passive(u).opensInto;
     if (o) u.openIn = o.turns;
+    const ss = Mon.data(u).startStatus; // 처음부터 걸린 상태 (재의 신부의 면사포 3)
+    if (ss) Object.keys(ss).forEach(function (k) { u.status[k] = ss[k]; });
   },
   // 적 턴 시작: 관의 남은 턴 -1, 0이면 열린다
   enemyTurnStart: function (st) {

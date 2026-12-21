@@ -4,7 +4,7 @@
 // 수치: dmgOut 가하는 피해 % / dmgIn 받는 피해 % / allyDmgIn 아군만 받는 피해 % / dot 턴 시작 피해(최대 체력 비율) / regen 턴 시작 회복(최대 체력 비율)
 //       counterK 반격 계수(ATK×) / shield 얻는 방어막 % / playerOnly 아군에게만 걸린다
 //       apMul 턴 시작 행동력 배율(탈진) / apHalf 턴 시작에 보유 행동력 절반(좌절) / cardDmg 카드를 쓸 때 피해(최대 체력 비율, 골절)
-//       perStack { magIn } 스택마다 더하는 % (magIn = 받는 마법 피해, 공명)
+//       perStack { magIn | dmgIn } 스택마다 더하는 % (magIn = 받는 마법 피해, 공명)   noDecay 턴이 지나도 줄지 않는다 (면사포)
 //       스택형: max 최대 스택, at { stacks, dmgOut|dmgIn } 그 스택 이상일 때, full { stun 턴, dmg 최대 체력 비율 } 가득 차면 발동하고 0으로
 const GAME_STATUS = {
   // 디버프 (13번)
@@ -31,6 +31,8 @@ const GAME_STATUS = {
     desc: "스택형(최대 5). 스택당 받는 마법 피해 6% 증가. 장송의 종의 장송이 스택을 추가 피해로 바꾸고 모두 지운다" },
   buried: { name: "묻힘", type: "debuff", stack: "longer", mark: "묻", playerOnly: true,
     desc: "카드를 쓸 수 없고, 밀기·당기기·자리 교환으로 움직이지 않는다. 대신 적의 단일 대상 공격의 대상이 되지 않는다 (모든 아군이 묻힘이면 예외). 전체 공격은 받는다" },
+  veil: { name: "면사포", type: "buff", stack: "stacks", mark: "면", max: 6, perStack: { dmgIn: -10 }, noDecay: true,
+    desc: "스택형(최대 6). 스택당 받는 피해 10% 감소. 턴이 지나도 줄지 않는다 (재의 신부의 서약으로만 늘고 준다)" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다

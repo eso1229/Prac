@@ -4,6 +4,7 @@
 //              plusShield 0.5 = 쓰는 사람 방어막의 50%를, plusStatus 'poison' = 대상의 중독 X(× plusMul)를 % 증감 뒤에 더한다
 //   insert { key, at } 끼워 넣기 소환 (관 놓기)   openCoffins {} 관 모두 열기   toFront {} 쓰는 유닛이 맨 앞으로 끼어든다   markGrave {} 묘혈 파기
 //   to: 'sides' = 대상(첫 번째) 양옆 칸의 유닛
+//   veil { n } 면사포 +n (재의 신부, 3페이즈 뒤에는 생기지 않는다)   reviveAll { k } 쓰러진 자기편 모두 되살리기   endVows {} 서약 끝 (면사포 모두 사라짐)
 //   gimmick { key, add | set }  보스 기믹 값 바꾸기 (js/engine/boss.js, 예: 장송의 종 타종)
 //   breakShield 방어막 파괴: 대상의 방어막을 모두 없앤다 (피해보다 앞에 적는다)
 //   shield     { stat, k }          방어막
@@ -186,6 +187,9 @@ const Fx = {
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;
       case "markGrave": Boss.markGrave(st, owner); break;
+      case "veil": Boss.addVeil(st, owner, f.n); break;
+      case "reviveAll": while (Mon.revive(st, owner, f.k)); break;
+      case "endVows": Boss.endVows(st, owner); break;
       case "explodeSummon": Mon.explode(st, owner); break;
       case "killSummons": Mon.killSummons(st, owner); break;
       case "retainHand": st.hand.forEach(function (c) { c.retain = true; }); Events.emit(st, "retain", { count: st.hand.length }); break;
