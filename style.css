@@ -117,3 +117,13 @@ h1 { font-size: 16px; text-align: center; margin: 0; color: #b89b6a; }
 .chip { background: #231d18; border: 1px solid #3d5a45; border-radius: 6px; padding: 4px; text-align: center; font-size: 11px; }
 .chip.dead { opacity: 0.4; }
 .rest-go { text-align: center; margin: 6px 0 0; }
+
+/* 개발자 메뉴 (?dev=1) */
+#dev-btn { position: fixed; top: 4px; left: 4px; z-index: 50; padding: 2px 6px; font-size: 10px; border: 1px solid #6fa3c7; border-radius: 4px; background: rgba(20,30,40,0.85); color: #6fa3c7; }
+#dev-panel { position: fixed; inset: 0; z-index: 51; background: rgba(0,0,0,0.7); display: flex; align-items: flex-start; justify-content: center; padding: 28px 12px 12px; }
+.dev-box { width: 100%; max-width: 360px; max-height: calc(100vh - 40px); overflow-y: auto; background: #1a2229; border: 1px solid #6fa3c7; border-radius: 8px; padding: 8px; }
+.dev-head { position: relative; font-size: 13px; color: #6fa3c7; margin-bottom: 4px; }
+.dev-close { position: absolute; right: 0; top: -4px; width: 28px; height: 28px; border: none; background: none; color: #e8dcc8; font-size: 20px; }
+.dev-group { font-size: 11px; color: #a89a80; margin: 8px 0 4px; }
+.dev-cmd { display: inline-block; margin: 0 4px 4px 0; padding: 8px 10px; font-size: 13px; border: 1px solid #44525e; border-radius: 6px; background: #26313a; color: #e8dcc8; }
+#dev-toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 52; padding: 6px 12px; font-size: 12px; border-radius: 6px; background: rgba(20,30,40,0.92); color: #e8dcc8; border: 1px solid #6fa3c7; }
