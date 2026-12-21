@@ -55,6 +55,7 @@ const Boss = {
     st.enemies.forEach(function (u) {
       if (u.hp <= 0) return;
       u.hp = 0;
+      u.vanished = true; // 쓰러뜨린 적 수에 넣지 않는다
       Events.emit(st, "death", { unit: u.uid, vanish: true });
     });
   },
