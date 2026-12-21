@@ -6,7 +6,7 @@ function onBattleEnd(st) {
   saveRun();
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
-  if (r.result === "win") { showMap(); showReward(died); }
+  if (r.result === "win") { showMap(); if (r.actClear) showActClear(r.actClear, died); else showReward(died); }
   else showRunOver(r.result, died);
 }
 
@@ -79,11 +79,27 @@ function showReward(note) {
   box.hidden = false;
 }
 
+// 원정 기록 (U66): 도달한 막, 지나온 방, 쓰러뜨린 적, 이긴 전투, 가장 많이 쓴 카드, 잃은 대원, 실패 원인(실패일 때)
+function recordHtml(lose) {
+  const R = Run.record(), T = TEXT.run.rec, row = function (k, v) { return '<div class="rec-row"><span>' + k + "</span><b>" + v + "</b></div>"; };
+  const where = R.cause === "hunger" ? T.hunger : R.cause ? T.fell(R.act + "막 " + TEXT.run.room[R.cause]) : null;
+  return '<div class="rec"><div class="shop-h">' + T.title + "</div>" + row(T.act, R.act + "막") + row(T.rooms, R.rooms) + row(T.kills, R.kills) + row(T.wins, R.wins) +
+    row(T.top, R.top ? GAME_CARDS[R.top[0]].name + " · " + T.times(R.top[1]) : T.none) + row(T.lost, R.lost.length ? R.lost.join(", ") : T.none) +
+    (lose && where ? row(T.cause, where) : "") + "</div>";
+}
+// 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다
+function showActClear(act, note) {
+  const T = TEXT.run, box = document.getElementById("result");
+  box.innerHTML = '<div class="popup room"><h3>' + T.actTitle(act) + '</h3><div class="ex-line">' + T.actText(GAME_ENEMIES[Run.bossKey(act)].name, run.act) + "</div>" +
+    (note ? '<div class="ptrait">' + note + "</div>" : "") + recordHtml(false) + '<button class="punequip" id="act-go">' + T.go + "</button></div>";
+  box.hidden = false;
+  document.getElementById("act-go").onclick = function () { showReward(); };
+}
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   showTitle();
-  box.innerHTML = '<div class="popup"><h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
-    '<div class="ptrait">' + (clear ? T.clearText : T.loseText) + '</div><button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
+  box.innerHTML = '<div class="popup room"><h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+    '<div class="ptrait">' + (clear ? T.clearText : T.loseText) + "</div>" + recordHtml(!clear) + '<button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
   box.hidden = false;
   document.getElementById("new-run-btn").onclick = function () { box.hidden = true; startNewRun(); };
 }

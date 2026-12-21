@@ -366,6 +366,7 @@ const Combat = {
     st.ap -= cost;
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
+    st.played = st.played || {}; st.played[c.id] = (st.played[c.id] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)

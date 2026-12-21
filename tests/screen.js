@@ -91,6 +91,10 @@ const SCREENS = [
   ['run-shop', 'startNewRun(5); run.gold = 160; run.food = 4; run.party.members[0].essences.push({ key: "hunter", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id)'],
   ['run-shop-buy', 'startNewRun(5); run.gold = 160; var r = Run.addRoom("shop", true); startNode(r.id); document.querySelector(".rchoice[data-buy]:not([disabled])").click(); document.querySelector(".rchoice[data-m]").click()'],
   ['run-shop-remove', 'startNewRun(5); run.gold = 160; run.party.members[0].essences.push({ key: "hunter", lv: 0 }, { key: "ghoul", lv: 0 }); var r = Run.addRoom("shop", true); startNode(r.id); document.getElementById("shop-remove").click(); document.querySelector(".rchoice[data-rm]").click()'],
+  ['run-event', 'startNewRun(5); var r = Run.addRoom("event", true); startNode(r.id)'],
+  ['run-actclear', 'startNewRun(5); run.progress = Run.need(1); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 9; Run.log().kills = 14; run.wins = 6; Run.log().cards = { basicAttack: 31, ghoulBite: 12 }; Run.log().lost = ["낡은 헬가"]; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
+  ['run-lose', 'startNewRun(5); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 4; Run.log().kills = 5; run.wins = 2; Run.log().cards = { basicDefense: 9 }; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.allies.forEach(function (a) { a.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
+  ['run-clear', 'startNewRun(5); run.act = 2; Run.log().rooms = 21; Run.log().kills = 37; run.wins = 15; Run.log().cards = { basicAttack: 52 }; showRunOver("clear")'],
   ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -391,6 +395,44 @@ async function shopCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 1막 끝 (구현 31번): 이벤트방 지나가기, 보스를 이기면 막 돌파 창 → 보스 보상 → 2막 탐색, 전멸하면 기록 창 → 새 원정
+async function actCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(7); run.done = 1; var r = Run.addRoom("event", true); startNode(r.id)');
+  await page.click('#event-pass');
+  if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('이벤트방을 지나가면 창이 닫히고 [탐색]이 보여야 한다');
+  await page.evaluate('run.progress = Run.need(1); run.rooms = []; showMap()');
+  await page.click('#ex-go');
+  await page.waitForTimeout(800);
+  await page.click('#map .ex-room >> nth=0');
+  if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 보스 전투가 열려야 한다');
+  await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
+  await page.click('.b2-close');
+  if (!(await page.isVisible('#act-go'))) bad.push('보스를 이기면 "1막 돌파" 창이 떠야 한다');
+  else {
+    if (!(await page.textContent('#result h3')).includes('1막 돌파')) bad.push('제목은 1막 돌파');
+    if (!(await page.textContent('#result .rec')).includes('도달한 막')) bad.push('돌파 창에 원정 기록이 보여야 한다');
+    await page.click('#act-go');
+  }
+  await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('[계속]을 누르면 보스 보상 창이 떠야 한다'));
+  await page.click('#result .rest-go >> text=넘기기').catch(() => bad.push('보상 창에 [넘기기]가 있어야 한다'));
+  if (!(await page.textContent('#map .ex-gauge')).includes('0 / 130')) bad.push('2막 탐색도 0 / 130이 보여야 한다');
+  await page.evaluate('var id = Run.explore()[0]; startNode(id)');
+  if (!(await page.isVisible('#battle2'))) bad.push('2막 첫 방은 전투');
+  await page.evaluate('var s = BattleView.st; s.allies.forEach(function (a) { a.hp = 0; }); Combat.result(s); BattleView.render()');
+  await page.click('.b2-close');
+  if (!(await page.isVisible('#new-run-btn'))) bad.push('전멸하면 원정 실패 창이 떠야 한다');
+  else {
+    const t = await page.textContent('#result .rec');
+    if (!t.includes('실패 원인') || !t.includes('2막')) bad.push('실패 창에 기록(도달한 막 2막, 실패 원인)이 보여야 한다');
+    if (await page.evaluate(() => hasSave())) bad.push('원정이 끝나면 저장이 지워져야 한다');
+    await page.click('#new-run-btn');
+    if (!(await page.isVisible('#map')) || await page.evaluate(() => run.act) !== 1) bad.push('[새 원정 시작]을 누르면 1막 지도로');
+  }
+  console.log(`  ${bad.length ? '실패' : '통과'}  1막 끝 (이벤트방·막 돌파·실패 기록) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 모든 카드: 이름이 잘리지 않고, 긴 이름이 카드를 넓히지 않는다 (6장씩 손패에 놓고 잰다)
 async function cardNameCheck(page, w, h) {
   const bad = await page.evaluate(() => {
@@ -435,6 +477,7 @@ async function cardNameCheck(page, w, h) {
     fail += await cardNameCheck(page, w, h);
     fail += await rewardCheck(page, w, h);
     fail += await shopCheck(page, w, h);
+    fail += await actCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }

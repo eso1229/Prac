@@ -1,7 +1,7 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
 // run = { seed, rng, party, act, progress(탐색도), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
-//         inNode, pendingReward, over, combos, pick, gold, food, wins }
+//         inNode, pendingReward, over, combos, pick, gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
 let runIndex = {}; // 방 id → 방 (저장하지 않고 다시 만든다)
@@ -11,13 +11,21 @@ const Run = {
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
     run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, progress: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
-      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0 };
+      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
+    Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
     for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
     Run.buildIndex();
     return run;
   },
   r: function () { return Rng.next(run.rng); },
+  // 원정 기록 (U66): 들어간 방 수, 쓰러뜨린 적, 카드별 쓴 횟수, 잃은 대원 이름, 실패 원인('hunger' 또는 방 종류). 옛 저장에 없으면 만든다
+  log: function () { return run.log || (run.log = { rooms: 0, kills: 0, cards: {}, lost: [], cause: null }); },
+  // 결과 화면에 쓸 기록: { act, rooms, kills, wins, top: [카드 id, 횟수] 또는 null, lost, cause }
+  record: function () {
+    const L = Run.log(), top = Object.keys(L.cards).sort(function (a, b) { return L.cards[b] - L.cards[a]; })[0];
+    return { act: run.act, rooms: L.rooms, kills: L.kills, wins: run.wins || 0, top: top ? [top, L.cards[top]] : null, lost: L.lost.slice(), cause: L.cause };
+  },
   int: function (a, b) { return Rng.int(run.rng, a, b); },
 
   // ---- 탐색 (content/rooms.md, 수치는 data/map.js) ----
@@ -71,6 +79,7 @@ const Run = {
     if (run.inNode === id) return null;
     if (!Run.pickRoom(id)) return null;
     run.inNode = id;
+    Run.log().rooms++;
     return Run.eat();
   },
   // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
@@ -86,7 +95,8 @@ const Run = {
         m.hp = Math.max(0, m.hp - ECONOMY.hunger);
         if (m.hp <= 0) out.dead.push(Party.kill(run.party, m.key));
       });
-      if (!run.party.members.length) run.over = "lose";
+      out.dead.forEach(function (m) { Run.log().lost.push(Party.fullName(m)); });
+      if (!run.party.members.length) { run.over = "lose"; Run.log().cause = "hunger"; }
     }
     out.food = run.food;
     return out;
@@ -172,18 +182,21 @@ const Run = {
   battleSeed: function () { return Run.int(1, 999999999); },
   // 전투 뒤: 체력·사망을 파티에 반영. 'win' | 'lose' | 'clear'와 쓰러진 대원 목록
   afterBattle: function (st) {
-    const dead = Party.afterBattle(run.party, st);
-    if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; return { result: "lose", dead: dead }; }
+    const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, type = n.type || "battle", act = n.act || 1;
+    L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
+    Object.keys(st.played || {}).forEach(function (k) { L.cards[k] = (L.cards[k] || 0) + st.played[k]; });
+    dead.forEach(function (m) { L.lost.push(Party.fullName(m)); });
+    if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; L.cause = type; return { result: "lose", dead: dead }; }
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
-    const care = Run.care(), n = runIndex[run.inNode] || {}, type = n.type || "battle", act = n.act || 1;
+    const care = Run.care();
     const gold = Run.battleGold(type, act);
     run.gold += gold;
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     run.wins = (run.wins || 0) + 1;
-    return { result: "win", dead: dead, care: care };
+    return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },
   // 돌봄 (약초꾼·떠돌이 사제의 정수): 이긴 전투 뒤 살아 있는 대원이 최대 체력의 care% 회복. 여럿이면 가장 큰 값 하나. { pct, total } 또는 null
   care: function () {
@@ -359,6 +372,13 @@ const Run = {
   // 상인을 떠난다 (방을 끝낸다)
   leaveShop: function () {
     if (!Run.shop()) return false;
+    Run.resolve();
+    return true;
+  },
+  // 이벤트방 (임시, 42번에서 이벤트 엔진): 지금은 빈 방. 지나가면 방이 끝난다
+  passEvent: function () {
+    const n = runIndex[run.inNode];
+    if (!n || n.type !== "event") return false;
     Run.resolve();
     return true;
   },

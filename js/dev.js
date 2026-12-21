@@ -96,6 +96,12 @@ ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, TEMP_ESSENCE_KEYS).forEach(fu
 DEV.add("런", "식량 0", function () { devEnsureRun(); run.food = 0; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 0 (다음 방에서 굶주림)"; });
 DEV.add("런", "식량 +10", function () { devEnsureRun(); run.food = Math.min(ECONOMY.maxFood, run.food + 10); saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 " + run.food; });
 DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "골드 " + run.gold; });
+DEV.add("런", "보스 앞으로", function () {
+  devEnsureRun();
+  if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";
+  run.progress = Run.need(run.act); run.rooms = []; saveRun(); if (!document.getElementById("map").hidden) showMap();
+  return "탐색도 가득 · [탐색]하면 보스방";
+});
 DEV.add("런", "새 판", function () { startNewRun(); });
 DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
 DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
