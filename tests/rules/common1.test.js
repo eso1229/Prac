@@ -198,7 +198,7 @@ test('요리사: 식량이 모자라면 스튜를 못 쓴다. 보존식 +2 → �
 test('런: 이긴 전투 뒤 돌보기 6% (가장 큰 값 하나), 요리사가 있으면 휴식 45%, 식량·금화는 런으로 돌아간다', () => {
   const ev = load();
   ev(`run = Run.create(3); var M = run.party.members; M[0].essences.push({ key: 'herbalist', lv: 0 }); M[1].essences.push({ key: 'wanderPriest', lv: 0 });
-      M.forEach(function (m) { m.hp = 50; }); run.inNode = run.map.acts[0].boss.id; var hp0 = M.map(function (m) { return m.hp; });
+      M.forEach(function (m) { m.hp = 50; }); var bossId = Run.addRoom('boss', true).id; run.inNode = bossId; var hp0 = M.map(function (m) { return m.hp; });
       var st = { over: 'win', allies: M.map(function (m) { return { key: m.key, hp: m.hp }; }), enemies: [], food: 3, gold: 10 };
       var r = Run.afterBattle(st)`);
   eq(ev('r.care.pct'), 6);
@@ -207,7 +207,7 @@ test('런: 이긴 전투 뒤 돌보기 6% (가장 큰 값 하나), 요리사가 
   eq(ev('Run.restRate()'), ev('MAP_CONFIG.restHeal'));
   ev('M[0].essences.push({ key: "cook", lv: 0 })'); eq(ev('Run.restRate()'), 0.45);
   ev('M[0].hp = 0'); eq(ev('Run.restRate()'), ev('MAP_CONFIG.restHeal'));
-  eq(ev('Run.battleSetup(run.map.acts[0].boss.id).food'), 3);
+  eq(ev('Run.battleSetup(Run.addRoom("boss", true).id).food'), 3);
 });
 
 // ---------- 여러 판 ----------

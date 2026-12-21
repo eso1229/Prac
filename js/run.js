@@ -1,93 +1,75 @@
-// 런(한 판)의 진행: 파티, 지도, 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
-// 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v2).
-// run = { seed, rng, party, map, current, visited, inNode, pendingReward, over }
+// 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
+// 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
+// run = { seed, rng, party, act, progress(탐색도), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
+//         inNode, pendingReward, over, combos, pick, gold, food, wins }
+// 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
-let runIndex = {}; // 칸 id → 칸 (저장하지 않고 지도에서 다시 만든다)
+let runIndex = {}; // 방 id → 방 (저장하지 않고 다시 만든다)
 
 const Run = {
-  // 새 런: 무작위 이름 2명(정수 없음), 새 지도
+  // 새 런: 무작위 이름 2명(정수 없음), 1막 탐색도 0
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0 };
-    run.map = Run.generateMap();
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, progress: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
+      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0 };
+    // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
+    for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
     Run.buildIndex();
     return run;
   },
   r: function () { return Rng.next(run.rng); },
   int: function (a, b) { return Rng.int(run.rng, a, b); },
 
-  // ---- 지도 (1차 프로토타입의 갈래 지도, 28번에서 탐색으로 바뀐다) ----
-  // 한 층의 칸들을 다음 층 칸들과 선으로 잇는다 (모든 칸이 이어지도록 보장)
-  linkRows: function (from, to) {
-    from.forEach(function (a, i) {
-      const j = from.length === 1 ? Math.round((to.length - 1) / 2) : Math.round(i * (to.length - 1) / (from.length - 1));
-      const targets = [j];
-      if (Run.r() < 0.5) {
-        const k = Run.r() < 0.5 ? j - 1 : j + 1;
-        if (k >= 0 && k < to.length) targets.push(k);
-      }
-      targets.forEach(function (k) { if (a.next.indexOf(to[k].id) < 0) a.next.push(to[k].id); });
-    });
-    to.forEach(function (b) {
-      if (from.some(function (a) { return a.next.indexOf(b.id) >= 0; })) return;
-      let best = from[0], bestD = 1e9;
-      from.forEach(function (a) {
-        const d = Math.abs(a.idx / Math.max(a.count - 1, 1) - b.idx / Math.max(b.count - 1, 1));
-        if (d < bestD) { bestD = d; best = a; }
-      });
-      best.next.push(b.id);
-    });
+  // ---- 탐색 (content/rooms.md, 수치는 data/map.js) ----
+  // 그 막의 필요 탐색도: 1막 120 / 2막 130 / 3막 140, 그 뒤 막마다 +10
+  need: function (act) {
+    const C = MAP_CONFIG, top = Math.max.apply(null, Object.keys(C.need).map(Number));
+    return C.need[act] || C.need[top] + C.needPerAct * (act - top);
   },
-  generateMap: function () {
-    const cfg = MAP_CONFIG, acts = [];
-    const weights = Object.keys(cfg.typeWeights).map(function (k) { return [k, cfg.typeWeights[k]]; });
-    for (let act = 1; act <= cfg.acts; act++) {
-      const floors = [];
-      for (let f = 1; f <= cfg.floorsPerAct; f++) {
-        const n = Run.int(cfg.nodesPerFloor[0], cfg.nodesPerFloor[1]), row = [];
-        for (let i = 0; i < n; i++) {
-          row.push({ id: "a" + act + "f" + f + "n" + i, act: act, floor: f, idx: i, count: n,
-            type: f === 1 ? "battle" : Rng.weighted(run.rng, weights), next: [], enc: 0 });
-        }
-        floors.push(row);
+  // [탐색]: 후보 방을 만든다 (이미 있으면 그대로). 탐색도가 필요치에 닿았으면 보스방 1개. 후보 방 id 목록
+  explore: function () {
+    if (run.over || run.inNode || run.pendingReward) return [];
+    if (!run.rooms.length) {
+      if (run.progress >= Run.need(run.act)) Run.addRoom("boss", true);
+      else {
+        const n = Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; }));
+        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", Run.r() < MAP_CONFIG.reveal);
       }
-      const last = floors[floors.length - 1]; // 보스 전 마지막 층에는 휴식이 반드시 있다
-      if (!last.some(function (n) { return n.type === "rest"; })) last[Run.int(0, last.length - 1)].type = "rest";
-      floors.forEach(function (row) {
-        row.forEach(function (n) { if (ENCOUNTERS[n.type]) n.enc = Run.int(0, ENCOUNTERS[n.type].length - 1); });
-      });
-      const boss = { id: "a" + act + "boss", act: act, floor: cfg.floorsPerAct + 1, idx: 0, count: 1, type: "boss", next: [], enc: act - 1 };
-      for (let f = 0; f < floors.length - 1; f++) Run.linkRows(floors[f], floors[f + 1]);
-      floors[floors.length - 1].forEach(function (n) { n.next.push(boss.id); });
-      acts.push({ floors: floors, boss: boss });
     }
-    for (let a = 0; a < acts.length - 1; a++) acts[a].boss.next = acts[a + 1].floors[0].map(function (n) { return n.id; }); // 보스 뒤 다음 막 1층
-    // 막마다 보스 1종 (후보 중 같은 확률). 막이 시작될 때 정해 둔 것으로 치고 지도와 함께 저장한다
-    acts.forEach(function (a, i) { const pool = BOSS_POOL[i + 1] || BOSS_POOL[1]; a.boss.key = pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]; });
-    return { acts: acts };
+    return Run.reachable();
+  },
+  // 방 종류 뽑기 (막의 첫 방 뒤). 만든 방(ready)만, 보스 앞(필요치의 85%)에서는 야영지 2배
+  rollType: function () {
+    const C = MAP_CONFIG, near = run.progress >= Run.need(run.act) * C.restNearBoss.at;
+    return Rng.weighted(run.rng, C.ready.map(function (k) { return [k, C.typeWeights[k] * (k === "rest" && near ? C.restNearBoss.mul : 1)]; }));
+  },
+  addRoom: function (type, known) {
+    const room = { id: "a" + run.act + "r" + run.roomNo++, act: run.act, type: type, known: !!known };
+    run.rooms.push(room);
+    runIndex[room.id] = room;
+    return room;
   },
   buildIndex: function () {
     runIndex = {};
-    run.map.acts.forEach(function (a) {
-      a.floors.forEach(function (row) { row.forEach(function (n) { runIndex[n.id] = n; }); });
-      runIndex[a.boss.id] = a.boss;
-    });
+    run.rooms.concat(run.room ? [run.room] : []).forEach(function (r) { runIndex[r.id] = r; });
   },
   node: function (id) { return runIndex[id]; },
-  // 지금 보여 줄 막 (보스를 쓰러뜨렸으면 다음 막)
-  viewAct: function () {
-    if (!run.current) return 1;
-    const n = runIndex[run.current];
-    return n.type === "boss" ? Math.min(n.act + 1, MAP_CONFIG.acts) : n.act;
-  },
-  // 지금 고를 수 있는 칸
-  reachable: function () {
-    if (!run.current) return run.map.acts[0].floors[0].map(function (n) { return n.id; });
-    return runIndex[run.current].next.slice();
+  viewAct: function () { return run.act; },
+  // 지금 고를 수 있는 방
+  reachable: function () { return run.inNode ? [] : run.rooms.map(function (r) { return r.id; }); },
+  // 들어가면 다른 후보는 사라지고, 종류가 드러난다
+  pickRoom: function (id) {
+    const room = runIndex[id];
+    if (!room || run.rooms.indexOf(room) < 0) return null;
+    room.known = true;
+    run.room = room;
+    run.rooms = [];
+    return room;
   },
   // 칸에 들어간다: 식량을 먹는다 (이어하기로 같은 칸에 다시 들어갈 때는 먹지 않는다). Run.eat의 결과 또는 null
   enter: function (id) {
     if (run.inNode === id) return null;
+    if (!Run.pickRoom(id)) return null;
     run.inNode = id;
     return Run.eat();
   },
@@ -109,14 +91,24 @@ const Run = {
     out.food = run.food;
     return out;
   },
-  // 칸을 끝냈다: 지나온 칸으로 기록한다. 마지막 막 보스면 클리어
+  // 방을 끝냈다: 탐색도가 오른다 (12~22). 보스방이면 다음 막(탐색도 0, 마을은 47번), 마지막 막이면 원정 완료. 오른 탐색도
   resolve: function () {
     const n = runIndex[run.inNode];
-    run.visited.push(n.id);
-    run.current = n.id;
     run.inNode = null;
-    if (n.type === "boss" && n.act === MAP_CONFIG.acts) run.over = "clear";
+    run.room = null;
+    if (!n) return 0;
+    if (n.type === "boss") {
+      if (n.act >= MAP_CONFIG.acts) run.over = "clear";
+      else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; } // 마을은 47번
+      return 0;
+    }
+    const g = Run.int(MAP_CONFIG.gain[0], MAP_CONFIG.gain[1]);
+    run.progress += g;
+    run.done++;
+    return g;
   },
+  // 깊은 곳 (탐색도 60 이상): 일반 전투 3마리 확률이 오르고 엘리트는 강화 조합
+  deep: function () { return run.progress >= ENCOUNTER_RULES.deepProgress; },
 
   // ---- 전투 ----
   // 칸의 전투 구성 → BattleView.open 재료. kind를 주면 그 종류로 (개발자 메뉴)
@@ -136,10 +128,7 @@ const Run = {
     };
   },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
-  bossKey: function (act) {
-    const b = run.map.acts[act - 1] && run.map.acts[act - 1].boss;
-    return (b && b.key) || (BOSS_POOL[act] || BOSS_POOL[1])[0];
-  },
+  bossKey: function (act) { return (run.bosses && run.bosses[act - 1]) || (BOSS_POOL[act] || BOSS_POOL[1])[0]; },
   // 보스 전투의 적: 보스 + 함께 나오는 적 (조합표를 쓰지 않는다)
   bossLineup: function (act) {
     const k = Run.bossKey(act), d = GAME_ENEMIES[k];
@@ -156,12 +145,12 @@ const Run = {
     const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
     return { hp: a.hp * k.hp, atk: a.atk * k.atk };
   },
-  // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 60 이상(28번 전까지는 3층 이상)이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
+  // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 60 이상이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
   pickElite: function (n) {
     const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))];
     let e = run.pick && run.pick.node === n.id ? tab.elite.find(function (x) { return x.id === run.pick.combo; }) : null;
     if (!e) { e = Rng.pick(run.rng, tab.elite); run.pick = { node: n.id, combo: e.id }; }
-    return n.floor >= ENCOUNTER_RULES.deepFloor ? e.strong : e.base;
+    return Run.deep() ? e.strong : e.base;
   },
   // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 막의 첫 전투는 첫 방 풀, 그 뒤 2마리·3마리 풀.
   // 바로 앞 조합은 안 나오고, 이번 막에 나온 조합은 가중치 절반. run.combos = { act, last, seen }, run.pick = 이 칸의 조합
@@ -171,7 +160,7 @@ const Run = {
     if (run.pick && run.pick.node === n.id) return all.find(function (c) { return c.id === run.pick.combo; });
     if (!run.combos || run.combos.act !== n.act) run.combos = { act: n.act, last: null, seen: [] };
     const rec = run.combos;
-    const pool = !rec.seen.length ? tab.first : Run.r() < (n.floor >= R.deepFloor ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two;
+    const pool = !rec.seen.length ? tab.first : Run.r() < (Run.deep() ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two;
     let cand = pool.filter(function (c) { return c.id !== rec.last; });
     if (!cand.length) cand = pool;
     const c = Rng.weighted(run.rng, cand.map(function (x) { return [x, x.w * (rec.seen.indexOf(x.id) >= 0 ? R.seenWeight : 1)]; }));
@@ -296,7 +285,7 @@ const Run = {
   write: function () { return SaveData.write(run); },
   read: function (text) {
     const r = SaveData.read(text);
-    if (!r || !r.map || !r.party) return false;
+    if (!r || !r.party || !r.rooms) return false;
     run = r;
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
     run.gold = run.gold || 0; run.wins = run.wins || 0;

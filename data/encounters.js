@@ -33,8 +33,8 @@ const GAME_ENCOUNTERS = {
   },
 };
 
-// 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep. (탐색 화면 28번 전까지는 막의 3층 이상을 "탐색도 60 이상"으로 본다)
-const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepFloor: 3, seenWeight: 0.5 };
+// 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep (엘리트는 강화 조합)
+const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5 };
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)

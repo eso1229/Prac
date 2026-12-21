@@ -13,8 +13,8 @@ const SIZES = [[360, 640], [360, 600]];
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
   ['map', 'startNewRun(5)'],
-  ['run-battle', 'startNewRun(5); startNode(Run.reachable()[0])'],
-  ['run-reward', 'startNewRun(5); Run.enter(Run.reachable()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
+  ['run-battle', 'startNewRun(5); startNode(Run.explore()[0])'],
+  ['run-reward', 'startNewRun(5); Run.enter(Run.explore()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
   ['run-rest', 'startNewRun(5); showMap(); showRest(42)'],
   ['run-party', 'startNewRun(5); Party.gain(run.party, "tempSteel"); Party.gain(run.party, "tempEmber"); Party.recruit(run.party); openParty()'],
   ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
@@ -79,8 +79,10 @@ const SCREENS = [
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],
-  ['run-hunger', 'startNewRun(5); run.food = 0; run.party.members[1].hp = 6; startNode(Run.reachable()[0])'],
-  ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
+  ['run-hunger', 'startNewRun(5); run.food = 0; run.party.members[1].hp = 6; startNode(Run.explore()[0])'],
+  ['run-explore', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; run.done = 3; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
+  ['run-explore-go', 'startNewRun(5); run.progress = 47; mapShown = { act: 1, progress: 47 }; showMap()'],
+  ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 
@@ -201,7 +203,12 @@ async function runCheck(page, w, h) {
   await page.evaluate('clearSave(); showTitle()');
   await page.click('#title button >> text=새 원정');
   if (!(await page.isVisible('#map'))) bad.push('새 원정을 누르면 지도가 떠야 한다');
-  await page.click('.node.can >> nth=0');
+  if (!(await page.textContent('#map .ex-gauge')).includes('탐색도 0 / 120')) bad.push('탐색도 게이지 0 / 120이 보여야 한다');
+  await page.click('#ex-go');
+  const rooms = await page.$$eval('#map .ex-room', l => l.length);
+  if (rooms < 2 || rooms > 4) bad.push('[탐색]을 누르면 후보 방 2~4개가 나와야 한다 (' + rooms + ')');
+  await page.waitForTimeout(800);
+  await page.click('#map .ex-room >> nth=0');
   if (!(await page.isVisible('#battle2'))) bad.push('지도 칸을 누르면 새 전투가 열려야 한다');
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
   if (await page.evaluate(() => run.food) !== 16) bad.push('첫 방에 들어가면 식량 18 → 16');
@@ -214,18 +221,21 @@ async function runCheck(page, w, h) {
   if (await page.$$eval('#result .rchoice[data-m]', l => l.length) !== 3) bad.push('정수를 고르면 대원 2명 + 보유 칸 버튼이 떠야 한다');
   await page.click('#result .rchoice[data-m="inv"]');
   await page.click('#reward-ok');
-  if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 지도로 돌아와야 한다');
+  if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 탐색 화면으로 돌아와야 한다');
+  if (!(await page.isVisible('#ex-go'))) bad.push('방을 끝내면 다시 [탐색] 버튼이 보여야 한다');
+  const pr = await page.evaluate(() => run.progress);
+  if (pr < 12 || pr > 22) bad.push('방을 끝내면 탐색도가 12~22 올라야 한다 (' + pr + ')');
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
   if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
   if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
-  await page.click('#map .cstart');
+  await page.click('#map-camp');
   if (!(await page.isVisible('#party2'))) bad.push('정비를 누르면 원정대 화면이 떠야 한다');
   if (await page.$('.p2-battle')) bad.push('런의 원정대 화면에는 [시험 전투]가 없어야 한다');
   await page.click('.p2-chip[data-inv="0"]');
   await page.click('.p2-member >> nth=0');
   await page.click('.p2-ok');
   await page.click('.p2-close');
-  if (!(await page.isVisible('#map'))) bad.push('정비를 닫으면 지도로 돌아와야 한다');
+  if (!(await page.isVisible('#map'))) bad.push('정비를 닫으면 탐색 화면으로 돌아와야 한다');
   if (await page.evaluate(() => run.party.members[0].essences.length) !== 1) bad.push('장착이 저장되지 않았다');
   console.log(`  ${bad.length ? '실패' : '통과'}  한 판 연결 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
@@ -272,7 +282,7 @@ async function bossCheck(page, w, h) {
   await page.waitForTimeout(2500);
   if (await page.$$eval('.b2-row.enemy .b2-slot.big', l => l.length) !== 1) bad.push('큰 보스 칸(2칸 넓이)이 없다');
   if (!(await page.textContent('.b2-gauge')).includes('타종 0/4')) bad.push('타종 수치가 안 보인다');
-  await page.evaluate('startNewRun(5); var b = run.map.acts[0].boss; Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd)');
+  await page.evaluate('startNewRun(5); var b = Run.addRoom("boss", true); Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd)');
   const bossName = await page.evaluate('GAME_ENEMIES[Run.bossKey(1)].name');
   if (!(await page.textContent('.b2-top')).includes(bossName)) bad.push('보스방 전투 제목에 보스 이름이 없다');
   // 끌어내기: 묘혈 칸(2열) 대원의 버튼 → 옆 칸 2명이 후보 → 하나를 누르면 자리가 바뀌고 행동력 -10

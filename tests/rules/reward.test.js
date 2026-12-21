@@ -6,8 +6,7 @@ const { load, test, eq, ok } = require('../lib');
 function newRun(seed) {
   const ev = load();
   ev(`run = Run.create(${seed || 3});
-      function nodeOf(type, act) { var ks = Object.keys(runIndex).filter(function (k) { return runIndex[k].act === (act || 1); });
-        var id = ks.find(function (k) { return runIndex[k].type === type; }) || ks.find(function (k) { return runIndex[k].type === 'battle'; }); runIndex[id].type = type; return runIndex[id]; }
+      function nodeOf(type, act) { run.act = act || 1; run.rooms = []; return Run.addRoom(type, true); }
       function winAt(type, enemies, act) { var n = nodeOf(type, act); run.inNode = n.id;
         var st = { over: 'win', gold: 0, food: 0, allies: run.party.members.map(function (m) { return { key: m.key, hp: m.hp }; }), enemies: enemies.map(function (k) { return { key: k }; }) };
         return Run.afterBattle(st); }

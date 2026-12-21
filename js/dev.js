@@ -20,10 +20,12 @@ const DEV = {
 function devEnsureRun() { if (!run) startNewRun(DEV.seed); }
 function devInBattle() { return !document.getElementById("battle2").hidden && BattleView.st && !BattleView.st.over; }
 
-// 런 전투를 바로 연다: 지금 갈 수 있는 첫 칸에 들어간 것으로 치고, 그 칸 종류의 첫 적 조합으로
+// 런 전투를 바로 연다: 지금 후보의 첫 방을 그 종류로 바꿔 들어간다
 function devBattle(kind) {
   devEnsureRun();
-  const id = Run.reachable()[0];
+  run.pendingReward = null;
+  const id = run.inNode || Run.explore()[0];
+  Run.node(id).type = kind; // 그 종류의 방에 들어간 것으로 (보스를 이기면 다음 막)
   Run.enter(id);
   BattleView.open(Run.battleSetup(id, kind), Run.battleSeed(), onBattleEnd);
 }
