@@ -93,6 +93,14 @@ const SCREENS = [
     ' s.hand = [["sanctuary", 3], ["purifyPrayer", 3], ["sufferFor", 3], ["silverArrow", 3], ["blessedWater", 3], ["purifyingLight", 3], ["judgment", 3]].map(function (x, i) { return { uid: 980 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['battle2-epic1-keep', 'BattleView.open(DEV_SETUPS.epic1, 3); var s = BattleView.st, P = s.allies; s.ap = 30;' +
     ' s.hand = [["judgment", 3], ["heavyTome", 1], ["meteor", 2]].map(function (x, i) { return { uid: 990 + i, id: x[0], owner: P[x[1]].uid }; }); Combat.endTurn(s); BattleView.refresh()'],
+  ['battle2-legend1', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100;' +
+    ' s.hand = [["advanceOrder", 0], ["warBanner", 0], ["knightSword", 0], ["lastOrder", 0], ["foresight", 2], ["fateTwist", 2], ["ashRain", 2]].map(function (x, i) { return { uid: 1100 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-legend1b', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.turnPlays = 2;' +
+    ' s.hand = [["rewind", 2], ["stolenBreath", 1], ["sandFlip", 1], ["stoppedMoment", 1], ["timeBlade", 1], ["turnBack", 1], ["layHands", 3]].map(function (x, i) { return { uid: 1110 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-legend1c', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.ap = -20;' +
+    ' s.hand = [["guardLight", 3], ["bearBurden", 3], ["saintsMarch", 3], ["lastMiracle", 3], ["basicAttack", 1]].map(function (x, i) { return { uid: 1120 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-legend1-foresee', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.hand = [{ uid: 1130, id: "foresight", owner: P[2].uid }]; Combat.play(s, 1130); BattleView.refresh()'],
+  ['run-reward-legend', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["oldCommander", "timeThief", "bloodKnight"], remove: true }; showMap(); showReward()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],

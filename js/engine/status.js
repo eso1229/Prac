@@ -76,6 +76,15 @@ const Status = {
     Status.apply(st, to, key, v);
     if (key === "burn" && bd) Status.burnSet(to, bd);
   },
+  // 짐을 지다: from의 디버프를 모두 지우고 같은 값으로 to에게 (화상 피해도 그대로)
+  moveAll: function (st, from, to) {
+    Status.debuffs(from).forEach(function (k) {
+      const v = from.status[k], bd = from.burnDmg;
+      Status.remove(st, from, k);
+      if (to.hp > 0 && Status.apply(st, to, k, v) && k === "burn" && bd) Status.burnSet(to, bd);
+    });
+    Events.emit(st, "take_debuffs", { unit: to.uid, from: from.uid });
+  },
   burnSet: function (u, n) { if (n > (u.burnDmg || 0)) u.burnDmg = n; },
   // 화상 한 번의 피해: 건 쪽 MAG로 정한 값 (최소 min) + 불붙은 화살촉
   burnDamage: function (u) { return Math.max(GAME_STATUS.burn.min, u.burnDmg || 0) + (u.burnExtra || 0); },

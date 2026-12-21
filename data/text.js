@@ -19,6 +19,10 @@ const TEXT = {
     logFree: function (name) { return "명령 · " + name + " 비용 0"; }, logDuel: function (name, t, n) { return name + " 일대일 → " + t + " (" + n + ")"; },
     logOverflow: function (name) { return "넘치는 은혜 → " + name; }, logRetainPick: function (n) { return "보존 " + n + "장"; },
     noDefense: "응축 중이다 (이번 턴 방어 카드 불가)",
+    chooseForesee: "예지: 손패로 가져올 카드 (나머지는 덱 맨 아래로)", chooseBack: function (n) { return "버림 더미에서 손패로 가져올 카드 " + n + "장"; },
+    logReroll: function (name, fail) { return fail ? name + "의 운명은 바뀌지 않는다" : "운명 비틀기 · " + name + " 행동이 바뀐다"; },
+    logAtone: function (name, t) { return name + " 대속 · " + t + " 체력 1로 버틴다"; }, logDebt: function (n) { return "빌린 시간 · 빚 " + n + " (다음 턴 탈진)"; },
+    logTakeDebuffs: function (name) { return name + " 짐을 진다"; }, debtLabel: "빚",
     chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
@@ -146,7 +150,7 @@ const TEXT = {
     dmg: function (v, f, o) {
       if (f.fromShield) return "피해 " + v + " (내 방어막, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
-      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
+      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " +이번 턴 쓴 카드 1장당 " + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) : "") + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "");
@@ -197,6 +201,11 @@ const TEXT = {
     duelDraw: function (v, f) { return "일대일 중이면 뽑기 " + f.n; },
     noDefense: function () { return "이번 턴 방어 카드 불가"; },
     starNow: function () { return "지금 별의 주기 (행동력 +20, 다시 센다)"; },
+    apFill: function () { return "행동력을 100으로"; },
+    foresee: function (v, f) { return "덱 위 " + f.n + "장 중 1장을 손패로, 나머지는 덱 맨 아래로"; },
+    reroll: function () { return "공개된 행동을 다시 뽑는다 (예고·연계 제외)"; },
+    fromDiscard: function (v, f) { return (f.thisTurn ? "이번 턴 쓴 카드 " : "버림 더미에서 ") + f.n + "장을 손패로"; },
+    takeDebuffs: function () { return "대상의 디버프를 모두 내게 옮긴다"; },
     endTurn: function () { return "턴을 바로 끝낸다"; },
     gold: function (v, f) { return "골드 " + (f.n > 0 ? "+" : "") + f.n; },
   },

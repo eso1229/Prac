@@ -64,15 +64,14 @@ test('엘리트: 1번 자리 그 엘리트 정수, 나머지 공용. 보스: 1�
   }
 });
 
-test('공용 등급: 일반·희귀·에픽이 나오고, 레전더리가 나와도 없으면 가까운 아래 등급(에픽)에서 채운다', () => {
+test('공용 등급: 4등급이 모두 있고 등급표 확률대로 나온다 (보스 1막 15/40/30/15). 그 등급이 다 떨어지면 가까운 아래 등급에서 채운다', () => {
   const ev = newRun();
   const c = ev(`var all = []; for (var i = 0; i < 50; i++) all = all.concat(Run.rewardChoices({ enemies: [] }, 'elite', 2)); all`);
-  const gs = c.map(k => ev(`GAME_ESSENCES['${k}'].grade`));
-  ok(gs.every(g => g === 'common' || g === 'rare' || g === 'epic') && gs.filter(g => g === 'epic').length > 0 && gs.filter(g => g === 'rare').length > 0, JSON.stringify(gs.slice(0, 12)));
-  ev(`GAME_ESSENCES.testLegend = { name: '시험', grade: 'legend', trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('testLegend');
-    ['rare', 'epic'].forEach(function (g) { GAME_ESSENCES['t' + g] = { name: g, grade: g, trait: { name: 't' }, cards: [] }; ESSENCE_GROUPS.common.push('t' + g); })`);
-  const n = ev(`var n = 0; for (var i = 0; i < 2000; i++) if (Run.commonPick(REWARD_CONFIG.grades.boss[1], []) === 'testLegend') n++; n / 2000`);
-  ok(n > 0.12 && n < 0.18, '보스 1막 레전더리 15% ' + n);
+  ok(c.every(k => ['common', 'rare', 'epic', 'legend'].indexOf(ev(`GAME_ESSENCES['${k}'].grade`)) >= 0));
+  const r = ev(`var n = { common: 0, rare: 0, epic: 0, legend: 0 }; for (var i = 0; i < 4000; i++) n[GAME_ESSENCES[Run.commonPick(REWARD_CONFIG.grades.boss[1], [])].grade]++; n`);
+  [['common', 0.15], ['rare', 0.40], ['epic', 0.30], ['legend', 0.15]].forEach(([g, p]) => ok(Math.abs(r[g] / 4000 - p) < 0.03, g + ' ' + r[g] / 4000));
+  const fb = ev(`var taken = ESSENCE_GROUPS.legend1.slice(), n = 0; for (var i = 0; i < 500; i++) if (GAME_ESSENCES[Run.commonPick([0, 0, 0, 100], taken)].grade === 'epic') n++; n`);
+  eq(fb, 500, '레전더리가 모두 빠지면 에픽');
 });
 
 test('몬스터 정수 중복: 살아 있는 대원이 모두 가지면 후보에서 빠지고, 한 명이라도 없으면 나온다', () => {

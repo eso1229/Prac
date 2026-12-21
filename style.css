@@ -53,7 +53,8 @@ body {
 .popup.reward { max-height: calc(100vh - 32px); overflow-y: auto; }
 .rgold { font-size: 14px; color: #d9b45a; font-weight: bold; margin-bottom: 6px; }
 .rchoice.rflip { border-color: var(--g); animation: rflip 0.35s ease-out both; }
-.rchoice.rflip.g-legend { box-shadow: 0 0 8px rgba(217,180,90,0.55); }
+.rchoice.rflip.g-legend { box-shadow: 0 0 8px rgba(217,180,90,0.55); animation: rflip 0.35s ease-out both, legendGlow 2.4s ease-in-out 0.6s infinite; } /* U61: 레전더리는 빛이 돈다 */
+@keyframes legendGlow { 0%, 100% { box-shadow: 0 0 6px rgba(217,180,90,0.45); } 50% { box-shadow: 0 0 14px rgba(217,180,90,0.9); } }
 @keyframes rflip { from { transform: perspective(400px) rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .rchoice.sel { border-color: #d9b45a; background: #3a2e20; }
 .rchoice:disabled { opacity: 0.45; }

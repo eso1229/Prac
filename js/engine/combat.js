@@ -49,6 +49,7 @@ const Combat = {
     st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
     st.keepAsked = false; // 기록 (기록관)
+    st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다
@@ -57,12 +58,12 @@ const Combat = {
     Status.clearTurnStart(st); // 연막
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + (st.handBonus || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수: +n
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수: +n
     st.handDebt = 0; st.handBonus = 0;
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
@@ -73,6 +74,7 @@ const Combat = {
   endTurn: function (st) {
     if (st.phase !== "player") return;
     if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
+    Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
@@ -144,9 +146,11 @@ const Combat = {
     });
   },
   // 행동 하나를 고르고 공개한다. skip = 이번 턴에 이미 고른 행동 (다중 행동의 두 번째)
-  pickIntent: function (st, u, skip) {
+  // again = 운명 비틀기 (skip = 지금 행동을 빼고 다시 뽑는다)
+  pickIntent: function (st, u, skip, again) {
     const list = Combat.acts(u);
     let a = !skip && u.nextAct ? Combat.act(u, u.nextAct) : null;
+    const chain = !!a; // 확정 연계 (운명 비틀기로 바꿀 수 없다)
     if (!a) {
       const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
       const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
@@ -167,9 +171,18 @@ const Combat = {
       target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
     }
     if (!skip) u.nextTarget = null;
-    const it = { act: a.id, target: target ? target.uid : null };
-    Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: it.target, second: !!skip });
+    const it = { act: a.id, target: target ? target.uid : null, chain: chain };
+    Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: it.target, second: !!skip && !again });
     return it;
+  },
+  // 운명 비틀기: 공개된 첫 행동을 다른 행동으로 다시 뽑는다. 예고형·확정 연계·확률 0(기믹) 행동은 바뀌지 않는다
+  reroll: function (st, u) {
+    const it = u.intent, a = it && Combat.act(u, it.act);
+    const n = a && !a.telegraph && !it.chain && a.w > 0 ? Combat.pickIntent(st, u, it.act, true) : null;
+    if (!n) { Events.emit(st, "reroll", { unit: u.uid, fail: true }); return false; }
+    u.intent = n;
+    Events.emit(st, "reroll", { unit: u.uid, act: n.act });
+    return true;
   },
   // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → (몬스터 패시브는 18번) → 피격 편향. 동점이면 앞 칸
   aimAlly: function (st, u, fixedUid) {
@@ -316,8 +329,8 @@ const Combat = {
     if (Status.has(owner, "buried")) return TEXT.battle.buriedCard;
     if (owner.locked) return TEXT.battle.lockedCard; // 숨 고르기
     if (owner.noDefense && Combat.data(c).type === "defense") return TEXT.battle.noDefense; // 응축
-    const cost = Combat.cost(st, c);
-    if (cost > st.ap) return TEXT.battle.apShort(cost - st.ap);
+    const cost = Combat.cost(st, c), debt = Trait.debt(st); // 빌린 시간: 행동력 0 아래로 debt까지
+    if (cost > st.ap + debt) return TEXT.battle.apShort(cost - st.ap - debt);
     const fxBlock = Fx.blocker(owner, Combat.data(c).fx, st);
     if (fxBlock) return fxBlock;
     const t = Combat.spec(st, c).type;
@@ -382,6 +395,7 @@ const Combat = {
     st.hand.splice(st.hand.indexOf(c), 1);
     st.played = st.played || {}; st.played[c.id] = (st.played[c.id] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
+    st.turnUids = (st.turnUids || []).concat(c.uid);
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
@@ -401,8 +415,10 @@ const Combat = {
     t.shield -= blocked;
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && Mon.undying(t); // 불굴: 체력 1로 버틴다
-    if (hold) hpLoss = t.hp - 1;
+    const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
+    if (hold || saint) hpLoss = t.hp - 1;
     t.hp -= hpLoss;
+    if (saint) Trait.atone(st, saint, t);
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
     if (t.hp <= 0) {
       t.diedAt = st.eventSeq;

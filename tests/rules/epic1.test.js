@@ -19,11 +19,11 @@ function setup(essA, essB, enemies, extra) {
 }
 const ALL = ['bloodKnight', 'tactician', 'wraithHunter', 'archivist', 'mercySaint', 'curseWeaver', 'duelist', 'ashMage', 'astrologer'];
 
-test('공용 에픽 정수 9개: 에픽 등급, 카드 데이터·카드 글·대상 이름이 모두 있다. 공용 풀 36종', () => {
+test('공용 에픽 정수 9개: 에픽 등급, 카드 데이터·카드 글·대상 이름이 모두 있다. 공용 풀 36종 이상', () => {
   const ev = load();
   eq(ev('ESSENCE_GROUPS.epic1'), ALL);
   ok(ev(`${JSON.stringify(ALL)}.every(function (k) { var d = GAME_ESSENCES[k]; return d.grade === 'epic' && !!d.trait.name && ESSENCE_GROUPS.common.indexOf(k) >= 0; })`));
-  eq(ev('ESSENCE_GROUPS.common.length'), 36);
+  ok(ev('ESSENCE_GROUPS.common.length') >= 36);
   eq(ev(`${JSON.stringify(ALL)}.map(function (k) { return GAME_ESSENCES[k].cards.reduce(function (n, c) { return n + c.n; }, 0); })`), [5, 5, 5, 5, 5, 5, 5, 5, 3]);
   const miss = ev(`var miss = [], ids = [];
     ${JSON.stringify(ALL)}.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (c) { ids.push(c.id); }); });

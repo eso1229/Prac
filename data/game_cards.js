@@ -245,3 +245,28 @@ Object.assign(GAME_CARDS, {
   meteor: { name: "유성", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
   starShield: { name: "별빛 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.5 }, { op: "draw", n: 1 }] },
 });
+
+// ---- 공용 정수 레전더리 4 카드 (구현 35번, content/essences-list-3.md·-7.md) ----
+// 새 효과: apFill {} 행동력을 최대로 / foresee { n } 덱 위 n장 중 1장(고름)을 손패로, 나머지는 덱 맨 아래로 / reroll {} 대상 적의 공개된 행동을 다시 뽑는다
+//   fromDiscard { n, thisTurn } 버림 더미에서 n장(고름)을 손패로 (thisTurn = 이번 턴에 쓴 카드만) / takeDebuffs {} 대상의 디버프를 모두 쓰는 대원에게
+//   dmg의 perPlayed k = 이번 턴 이미 쓴 카드 1장당 계수 +k
+Object.assign(GAME_CARDS, {
+  advanceOrder: { name: "진격 명령", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "rage", n: 2 }] },
+  warBanner: { name: "군기", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+  knightSword: { name: "기사단의 검", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
+  lastOrder: { name: "마지막 명령", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "apFill" }] },
+  foresight: { name: "예지", type: "skill", cost: 0, target: "none", fx: [{ op: "foresee", n: 3 }] },
+  fateTwist: { name: "운명 비틀기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "reroll" }] },
+  ashRain: { name: "재의 비", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.4 }, { op: "status", key: "weak", n: 1 }] },
+  rewind: { name: "되감기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "fromDiscard", n: 2 }] },
+  stolenBreath: { name: "훔친 숨", type: "skill", cost: 0, target: "none", fx: [{ op: "ap", n: 20 }, { op: "handDebt", n: 1 }] },
+  sandFlip: { name: "모래 뒤집기", type: "skill", cost: 20, target: "none", fx: [{ op: "fromDiscard", n: 1, thisTurn: true }] },
+  stoppedMoment: { name: "멈춘 순간", type: "skill", cost: 20, target: "enemyAny", once: true, fx: [{ op: "status", key: "stun", n: 1 }] },
+  timeBlade: { name: "시간의 칼날", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.5, perPlayed: 0.4 }] },
+  turnBack: { name: "되돌림", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", keys: ["exhaust", "despair", "fracture"] }, { op: "draw", n: 1 }] },
+  layHands: { name: "손을 얹다", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.8 }, { op: "status", key: "regen", n: 2 }] },
+  guardLight: { name: "수호의 빛", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "ward", n: 2 }, { op: "shield", stat: "def", k: 0.6 }] },
+  bearBurden: { name: "짐을 지다", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "takeDebuffs" }] },
+  saintsMarch: { name: "성인의 행진", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "regen", n: 2 }] },
+  lastMiracle: { name: "마지막 기적", type: "skill", cost: 0, target: "allyAll", once: true, fx: [{ op: "heal", stat: "mag", k: 2.0 }] },
+});

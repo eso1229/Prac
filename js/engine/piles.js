@@ -37,6 +37,15 @@ const Piles = {
       Events.emit(st, "make_temp", { card: c.uid, id: id });
     }
   },
+  // 더미에서 카드 한 장을 손패로 (뽑힌 것과 같다: "뽑힘:" 발동)
+  toHand: function (st, pile, id) {
+    const c = pile.find(function (x) { return x.uid === id; });
+    if (!c) return;
+    pile.splice(pile.indexOf(c), 1);
+    st.hand.push(c);
+    Events.emit(st, "draw", { card: c.uid, start: false, search: true });
+    Piles.trigger(st, c, "onDrawn");
+  },
   // 찾기 조건: { type, id } (없으면 아무 카드)
   match: function (c, filter) {
     const d = GAME_CARDS[c.id];
@@ -69,6 +78,14 @@ const Piles = {
       Rng.shuffle(st.rng, st.deck);
       Events.emit(st, "shuffle", { count: st.deck.length, search: true });
       Piles.trigger(st, c, "onDrawn");
+    } else if (p.kind === "foresee") { // 예지: 고른 1장은 손패로, 나머지는 덱 맨 아래로
+      uids.forEach(function (id) { Piles.toHand(st, st.deck, id); });
+      p.options.filter(function (id) { return uids.indexOf(id) < 0; }).forEach(function (id) {
+        const c = st.deck.find(function (x) { return x.uid === id; });
+        st.deck.splice(st.deck.indexOf(c), 1); st.deck.unshift(c);
+      });
+    } else if (p.kind === "back") { // 되감기·모래 뒤집기: 버림 더미에서 손패로
+      uids.forEach(function (id) { Piles.toHand(st, st.discard, id); });
     } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
       const c = st.hand.find(function (x) { return x.uid === uids[0]; });
       if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }

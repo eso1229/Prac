@@ -39,6 +39,9 @@
 //   copyCard {} 손패 1장(고름)과 같은 임시 카드 (주인은 원래 카드 주인)   copyDebuffs {} 첫 대상의 디버프를 같은 값으로 둘째 대상에게   duel {} 일대일 +1 (결투사)
 //   duelDraw { n } 대상과 일대일 중이면 뽑기   noDefense {} 이번 턴 이 대원은 방어 카드를 못 쓴다   starNow {} 별의 주기를 지금 받고, 다음 주기를 이번 턴부터 센다
 //   dmg의 perRetain k = 보존 중인 손패 1장당 계수 +k, perDebuffK k = 대상의 디버프 1종당 계수 +k   onKill의 duelMax = 일대일이 가득 찬 적을 쓰러뜨렸을 때만
+//   apFill {} 행동력을 최대로   foresee { n } 덱 위 n장 중 1장(고름)을 손패로, 나머지는 덱 맨 아래로   reroll {} 대상 적의 공개된 행동을 다시 뽑는다 (예고·연계·확률 0 행동 제외)
+//   fromDiscard { n, thisTurn } 버림 더미에서 n장(고름)을 손패로 (thisTurn = 이번 턴에 쓴 카드만)   takeDebuffs {} 대상의 디버프를 모두 쓰는 대원에게 같은 값으로
+//   dmg의 perPlayed k = 이번 턴에 이미 쓴 카드 1장당 계수 +k (지금 쓰는 카드는 빼고)
 //   stat에는 atk·def·mag·maxHp, lostHp(잃은 체력)를 쓸 수 있다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
@@ -71,9 +74,10 @@ const Fx = {
   stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
   // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
   adjust: function (st, f, t) {
-    if (!f.perRetain && !f.perDebuffK) return f;
+    if (!f.perRetain && !f.perDebuffK && !f.perPlayed) return f;
     const keep = f.perRetain && st ? st.hand.filter(function (c) { return c.retain || GAME_CARDS[c.id].retain; }).length : 0;
-    return Object.assign({}, f, { k: f.k + (f.perRetain || 0) * keep + (f.perDebuffK && t ? f.perDebuffK * Status.debuffs(t).length : 0) });
+    const played = f.perPlayed && st ? Math.max(0, (st.turnPlays || 0) - (st.playing ? 1 : 0)) : 0; // 시간의 칼날
+    return Object.assign({}, f, { k: f.k + (f.perRetain || 0) * keep + (f.perPlayed || 0) * played + (f.perDebuffK && t ? f.perDebuffK * Status.debuffs(t).length : 0) });
   },
   // 대상의 상태 1당 더하는 계수 (장송: 공명)
   perStatus: function (u, t, f) { return f.perStatus && t ? (u[f.stat] || 0) * f.perStatus.k * (t.status[f.perStatus.key] || 0) : 0; },
@@ -239,6 +243,23 @@ const Fx = {
       case "duelDraw": if (tl[0] && owner.duelT === tl[0].uid) Piles.draw(st, f.n); break; // 찌르고 빠지기
       case "noDefense": owner.noDefense = true; Events.emit(st, "no_defense", { unit: owner.uid }); break; // 응축
       case "starNow": Trait.starNow(st, owner); break; // 별자리 읽기
+      case "apFill": if (st.ap < st.apMax) Fx.addAp(st, st.apMax - st.ap); break; // 마지막 명령
+      case "foresee": { // 예지: 덱 위 n장 (덱이 비었으면 버림 더미를 섞어 덱으로)
+        if (!st.deck.length && st.discard.length) { st.deck = Rng.shuffle(st.rng, st.discard); st.discard = []; Events.emit(st, "shuffle", { count: st.deck.length }); }
+        const opts = st.deck.slice(-f.n).reverse();
+        if (!opts.length || ctx.noWait || st.hand.length >= GAME_RULES.handMax) break;
+        st.pending = { kind: "foresee", n: 1, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "reroll": if (tl[0]) Combat.reroll(st, tl[0]); break; // 운명 비틀기
+      case "fromDiscard": { // 되감기·모래 뒤집기
+        const turn = st.turnUids || [], opts = st.discard.filter(function (c) { return !f.thisTurn || turn.indexOf(c.uid) >= 0; });
+        const n = Math.min(f.n, GAME_RULES.handMax - st.hand.length);
+        if (!opts.length || n <= 0 || ctx.noWait) break;
+        st.pending = { kind: "back", n: n, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "takeDebuffs": tl.forEach(function (t) { if (t !== owner) Status.moveAll(st, t, owner); }); break; // 짐을 지다
       case "makeTempRandom": Piles.makeTemp(st, owner, Rng.pick(st.rng, f.ids), 1); break; // 물약 조제
       case "nextBuff": tl.forEach(function (t) { Trait.nextBuff(st, owner, t, f.type, f.pct); }); break; // 날 갈기·갑옷 손질
       case "endTurn": st.endAfter = true; break; // 명상: 카드가 끝나면 아군 턴을 끝낸다 (Piles.finishPlay)

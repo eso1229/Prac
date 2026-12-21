@@ -102,6 +102,33 @@ const Trait = {
     Events.emit(st, "star", { unit: u.uid, ap: s.ap });
     Fx.addAp(st, s.ap);
   },
+  // ---- 레전더리 (구현 35번) ----
+  sumLiving: function (st, key) { return BattleState.living(st, "ally").reduce(function (n, u) { return n + (Trait.get(u)[key] || 0); }, 0); },
+  apPlus: function (st) { return Trait.sumLiving(st, "apPlus"); }, // 지휘 (옛 기사단장)
+  handSize: function (st) { return Trait.sumLiving(st, "handSize"); }, // 예견 (재의 예언자)
+  // 빌린 시간 (시간 도둑): 행동력 빚 최대 (살아 있는 도둑 중 가장 큰 값)
+  debt: function (st) { return BattleState.living(st, "ally").reduce(function (n, u) { return Math.max(n, Trait.get(u).debt || 0); }, 0); },
+  debtCheck: function (st) {
+    if (st.ap >= 0) return;
+    const u = BattleState.living(st, "ally").find(function (a) { return Trait.get(a).debt; }) || BattleState.living(st, "ally")[0];
+    Events.emit(st, "debt", { unit: u ? u.uid : null, n: -st.ap });
+    if (u) Status.apply(st, u, "exhaust", 1, u);
+  },
+  // 대속 (대속의 성인): 쓰러질 아군 t 대신 희생할 성인 (다른 아군, 전투당 max번, 체력이 희생량보다 많을 때)
+  atoner: function (st, t) {
+    if (t.side !== "ally") return null;
+    return BattleState.living(st, "ally").find(function (u) {
+      const a = Trait.get(u).atone;
+      return a && u !== t && (u.atoneN || 0) < a.max && u.hp > Math.floor(u.maxHp * a.k);
+    }) || null;
+  },
+  atone: function (st, u, t) {
+    const n = Math.floor(u.maxHp * Trait.get(u).atone.k);
+    u.atoneN = (u.atoneN || 0) + 1;
+    u.hp -= n;
+    Events.emit(st, "atone", { unit: u.uid, target: t.uid, n: u.atoneN });
+    Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp });
+  },
   // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
   keepAsk: function (st) {
     if (st.keepAsked) return false;
