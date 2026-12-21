@@ -1,0 +1,29 @@
+// 테스트 도우미 (개발용, 게임에 포함되지 않는다). 외부 라이브러리 없이 Node만 쓴다.
+// 브라우저용 스크립트(data/*.js, js/*.js)를 Node의 vm 안에서 읽어 규칙만 시험한다.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+
+// 규칙 테스트에서 읽는 파일 (화면 코드 main.js·mapview.js 등은 읽지 않는다)
+const RULE_FILES = ['data/rules.js', 'data/cards.js', 'data/essences.js', 'data/enemies.js', 'data/battle_data.js', 'data/map.js', 'js/battle.js', 'js/run.js'];
+
+// 파일들을 새 공간에 읽고, 그 안에서 식을 계산하는 함수 ev("battle.hand.length")를 돌려준다
+function load(files) {
+  const store = {};
+  const ctx = vm.createContext({
+    console,
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+  });
+  for (const f of files || RULE_FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  return src => vm.runInContext(src, ctx);
+}
+
+// 아주 작은 테스트 등록기
+const tests = [];
+function test(name, fn) { tests.push({ name, fn }); }
+function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg ? msg + ': ' : '') + `기대 ${JSON.stringify(b)}, 실제 ${JSON.stringify(a)}`); }
+function ok(v, msg) { if (!v) throw new Error(msg || '참이어야 한다'); }
+
+module.exports = { load, test, tests, eq, ok, ROOT };
