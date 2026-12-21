@@ -44,6 +44,14 @@ const SCREENS = [
     ' var s = BattleView.st; Mon.summon(s, s.enemies[1], "risenBone"); Events.take(s); BattleView.render()'],
   ['battle2-eliteunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: ["executioner", "weeper"].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
+  ['battle2-ess1', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100; A[0].shield = 26;' +
+    ' s.hand = [["shieldBash", 0], ["crush", 0], ["burst", 1], ["curseShift", 2], ["blessing", 3]].map(function (x, i) { return { uid: 700 + i, id: x[0], owner: A[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-ess1b', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100;' +
+    ' s.hand = [["breathe", 0], ["hunger", 1], ["arrowRain", 2], ["witherTouch", 2], ["rotCurse", 2], ["netherHand", 3], ["funeralPrayer", 3]].map(function (x, i) { return { uid: 710 + i, id: x[0], owner: A[x[1]].uid }; }); BattleView.render()'],
+  ['battle2-ess1unit', 'BattleView.open(DEV_SETUPS.ess1, 3); BattleView.tapUnit(BattleView.st.allies[0].uid)'],
+  ['battle2-curse', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st; s.ap = 100; s.allies[1].status = { weak: 2, burn: 3, poison: 4, exhaust: 1 };' +
+    ' s.hand.push({ uid: 720, id: "curseShift", owner: s.allies[2].uid }); Combat.play(s, 720, [s.allies[1].uid, s.enemies[2].uid]); BattleView.chosen = ["burn"]; BattleView.refresh()'],
+  ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 
@@ -217,6 +225,35 @@ async function partyCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 1막 정수 (20번): 저주 옮기기를 손가락으로 (아군 → 적 → 디버프 고르기), 숨 고르기 잠금 안내
+async function essCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st; s.ap = 100; s.allies[1].status = { weak: 2, burn: 3 };' +
+    ' s.hand = [{ uid: 730, id: "curseShift", owner: s.allies[2].uid }, { uid: 731, id: "breathe", owner: s.allies[0].uid }, { uid: 732, id: "shieldUp", owner: s.allies[0].uid }]; BattleView.render()');
+  await page.click('.b2-card[data-uid="730"]');
+  const allyCan = await page.$$eval('.b2-row.ally .b2-slot.can', l => l.length);
+  if (allyCan !== 4) bad.push('저주 옮기기: 먼저 아군 4명이 후보여야 한다 (' + allyCan + ')');
+  await page.click('.b2-row.ally .b2-slot[data-uid="' + await page.evaluate(() => BattleView.st.allies[1].uid) + '"]');
+  const enemyCan = await page.$$eval('.b2-row.enemy .b2-slot.can', l => l.length);
+  if (enemyCan !== 4) bad.push('저주 옮기기: 그다음 적 4명이 후보여야 한다 (' + enemyCan + ')');
+  await page.click('.b2-row.enemy .b2-slot[data-uid="' + await page.evaluate(() => BattleView.st.enemies[3].uid) + '"]');
+  await page.waitForTimeout(100);
+  if (await page.$$eval('.b2-chst', l => l.length) !== 2) bad.push('옮길 디버프 버튼 2개가 떠야 한다');
+  await page.click('.b2-chst[data-key="weak"]');
+  await page.click('.b2-chok');
+  await page.waitForTimeout(100);
+  const r = await page.evaluate(() => { const s = BattleView.st; return [Object.keys(s.allies[1].status).length, s.enemies[3].status.weak || 0]; });
+  if (r[0] !== 0 || r[1] !== 2) bad.push('옮기기 결과가 틀렸다: ' + JSON.stringify(r));
+  await page.click('.b2-card[data-uid="731"]');
+  await page.click('.b2-card[data-uid="731"]');
+  await page.waitForTimeout(100);
+  await page.click('.b2-card[data-uid="732"]');
+  const toast = await page.textContent('.b2-toast');
+  if (!toast.includes('숨을 고르는')) bad.push('숨 고르기 뒤 같은 대원 카드를 누르면 이유가 떠야 한다: ' + toast);
+  console.log(`  ${bad.length ? '실패' : '통과'}  1막 정수 (저주 옮기기·숨 고르기) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -242,6 +279,7 @@ async function partyCheck(page, w, h) {
     }
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
+    fail += await essCheck(page, w, h);
     fail += await runCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();

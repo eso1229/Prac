@@ -74,10 +74,11 @@ const BattleView = {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
     const selCard = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
     const choose = selCard && Combat.needsTarget(st, selCard);
-    const targets = choose ? Combat.targets(st, selCard) : [];
-    // 미리보기: 고르는 카드는 후보마다 따로, 고르지 않는 카드는 맞힐 대상 전체
+    const targets = choose ? Combat.targets(st, selCard, BattleView.picks) : [];
+    // 미리보기: 고르는 카드는 후보마다 따로(차례대로 고르는 카드는 앞에서 고른 대상과 함께), 고르지 않는 카드는 맞힐 대상 전체
     let prev = {};
-    if (selCard && choose) targets.forEach(function (id) { const p = Combat.preview(st, selCard.uid, [id]); if (p[id]) prev[id] = p[id]; });
+    const chain = selCard && Combat.spec(st, selCard).type === "allyThenEnemy" ? BattleView.picks : [];
+    if (selCard && choose) targets.forEach(function (id) { const p = Combat.preview(st, selCard.uid, chain.concat(id)); if (p[id]) prev[id] = p[id]; });
     else if (selCard) prev = Combat.preview(st, selCard.uid);
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
     const aimed = {};
@@ -141,8 +142,10 @@ const BattleView = {
     const u = BattleState.unitById(BattleView.st, uid), T = TEXT.battle;
     const d = Mon.data(u), acts = Combat.acts(u).filter(function (a) { return a.w > 0; }), total = acts.reduce(function (s, a) { return s + a.w; }, 0);
     // 적 상세 (U51): 스탯, 패시브, 행동표(확률), 걸린 상태
+    const traits = (u.ess || []).map(function (k) { return GAME_ESSENCES[k] && GAME_ESSENCES[k].trait; }).filter(Boolean);
     const lines = [TEXT.party.stats(u)]
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
+      .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + t.desc; }))
       .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
       .concat(Status.list(u).map(function (s) {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + "</b> · " + s.data.desc;
@@ -176,6 +179,15 @@ const BattleView = {
   // 버리기·찾기 고르기 창: 후보 카드를 눌러 고르고 [확인]
   chooseHtml: function () {
     const st = BattleView.st, p = st.pending, T = TEXT.battle, need = Piles.chooseCount(st);
+    if (p.kind === "status") { // 저주 옮기기: 옮길 디버프 버튼
+      const from = BattleState.unitById(st, p.from);
+      return '<div class="b2-choose"><div class="b2-chbox"><h3>' + T.chooseStatus + "</h3>" +
+        '<div class="b2-chstatus">' + p.options.map(function (k) {
+          const d = GAME_STATUS[k];
+          return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + d.name + " " + T.statusTurns(d, from.status[k] || 0) + "</button>";
+        }).join("") + "</div>" +
+        '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
+    }
     const pool = p.kind === "discard" ? st.hand : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
@@ -188,8 +200,8 @@ const BattleView = {
   // 카드 글 (키워드 표시 전)
   cardText: function (c) {
     const d = Combat.data(c), owner = BattleState.unitById(BattleView.st, c.owner), T = TEXT.battle;
-    return BattleView.fxText(owner, d.fx) +
-      (d.onDrawn ? "<br>" + T.onDrawn + BattleView.fxText(owner, d.onDrawn) : "") + (d.onDiscard ? "<br>" + T.onDiscard + BattleView.fxText(owner, d.onDiscard) : "");
+    return BattleView.fxText(owner, d.fx, c) +
+      (d.onDrawn ? "<br>" + T.onDrawn + BattleView.fxText(owner, d.onDrawn, c) : "") + (d.onDiscard ? "<br>" + T.onDiscard + BattleView.fxText(owner, d.onDiscard, c) : "");
   },
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
@@ -224,16 +236,17 @@ const BattleView = {
   },
 
   // 카드 글: 계산된 수치만 (U21). 기본 스탯일 때보다 크면 초록, 작으면 빨강 (U22)
-  fxText: function (owner, list) {
+  // card = 그 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용). 상태의 양은 저주 손길(+턴)까지 넣어 보여 준다
+  fxText: function (owner, list, card) {
     return list.map(function (f) {
       let v = null;
+      const baseOf = function () { return Math.floor((f.stat === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + f.stat.charAt(0).toUpperCase() + f.stat.slice(1)]) * f.k); };
+      const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
       if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
-      else if (f.stat) {
-        v = Fx.calc(owner, null, f);
-        const base = Math.floor((f.stat === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + f.stat.charAt(0).toUpperCase() + f.stat.slice(1)]) * f.k);
-        if (v !== base) v = '<b class="' + (v > base ? "up" : "down") + '">' + v + "</b>";
-      } else if (f.n !== undefined) v = f.n;
-      if (f.op === "onKill") v = BattleView.fxText(owner, f.fx);
+      else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
+      else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
+      else if (f.n !== undefined) v = f.n;
+      if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);
       const s = TEXT.fx[f.op] ? TEXT.fx[f.op](v, f) : "";
       // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
       return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
@@ -282,6 +295,9 @@ const BattleView = {
         else if (BattleView.chosen.length < need) BattleView.chosen.push(id);
         BattleView.render();
       };
+    });
+    el.querySelectorAll(".b2-chst").forEach(function (b) {
+      b.onclick = function (ev) { ev.stopPropagation(); BattleView.chosen = [b.dataset.key]; BattleView.render(); };
     });
     const chok = el.querySelector(".b2-chok");
     if (chok) chok.onclick = function (ev) {
@@ -334,7 +350,7 @@ const BattleView = {
     if (!Combat.needsTarget(st, c)) { BattleView.tapCard(c.uid); return; } // 고르지 않는 카드는 아무 칸이나 눌러도 쓴다
     const i = BattleView.picks.indexOf(uid);
     if (i >= 0) { BattleView.picks.splice(i, 1); BattleView.render(); return; }
-    if (Combat.targets(st, c).indexOf(uid) < 0) return;
+    if (Combat.targets(st, c, BattleView.picks).indexOf(uid) < 0) return;
     BattleView.picks.push(uid);
     if (BattleView.picks.length >= Combat.pickCount(st, c)) {
       Combat.play(st, c.uid, BattleView.picks);

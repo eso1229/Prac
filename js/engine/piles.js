@@ -1,7 +1,7 @@
 // 카드 더미 규칙 (구현 12번, content/cards.md "손패·행동력", "카드가 가는 곳"). 화면을 모른다.
 // 카드 데이터 표시: once 일회용(쓰면 제외) / retain 보존(턴 끝에 손패에 남음) / onDrawn 뽑힘: 효과 / onDiscard 버림: 효과
 // 카드 한 장 표시: temp 임시 카드(덱에 섞이지 않고, 쓰거나 턴이 끝나면 제외) / retain 이번에만 보존
-// 고르는 효과(버리기·찾기)는 st.pending에 멈춰 두고, 화면이 Piles.choose로 고르면 남은 효과를 이어서 실행한다.
+// 고르는 효과(버리기·찾기·옮길 디버프)는 st.pending에 멈춰 두고, 화면이 Piles.choose로 고르면 남은 효과를 이어서 실행한다.
 const Piles = {
   // 효과로 뽑기: 뽑힌 카드의 "뽑힘:" 효과가 발동한다 (턴 시작 손패 채우기는 발동하지 않음)
   draw: function (st, n) {
@@ -54,6 +54,8 @@ const Piles = {
     Events.emit(st, "chosen", { kind: p.kind, cards: uids });
     if (p.kind === "discard") {
       uids.forEach(function (id) { Piles.discardCard(st, st.hand.find(function (c) { return c.uid === id; })); });
+    } else if (p.kind === "status") { // 저주 옮기기: 고른 디버프를 적에게
+      Status.transfer(st, BattleState.unitById(st, p.from), BattleState.unitById(st, p.to), uids[0]);
     } else if (p.kind === "search") {
       const c = st.deck.find(function (x) { return x.uid === uids[0]; });
       st.deck.splice(st.deck.indexOf(c), 1);

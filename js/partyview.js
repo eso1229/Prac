@@ -57,7 +57,7 @@ const PartyView = {
   },
   essInfo: function (key) {
     const d = GAME_ESSENCES[key];
-    return d ? d.name + " (" + TEXT.grade[d.grade] + ") · " + TEXT.party.cardList(d.cards) : key;
+    return d ? d.name + " (" + TEXT.grade[d.grade] + ")" + (d.trait ? " · " + TEXT.battle.trait + " " + d.trait.name + ": " + d.trait.desc : "") + " · " + TEXT.party.cardList(d.cards) : key;
   },
 
   bind: function (el) {

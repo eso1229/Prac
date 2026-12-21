@@ -26,7 +26,8 @@ const Party = {
     const n = Party.makeName(p), o = opt || {};
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
-      essences: (o.essences || []).map(function (k) { return { key: k, lv: 0 }; }) };
+      essences: [] };
+    (o.essences || []).forEach(function (k) { m.essences.push({ key: k, lv: 0 }); Party.addTrait(m, k); });
     p.members.push(m);
     return m;
   },
@@ -56,8 +57,15 @@ const Party = {
   // 장착: 보유 칸에서 대원에게로 (되돌릴 수 없다). 성공하면 true
   equip: function (p, memberKey, invIdx) {
     if (Party.equipBlock(p, memberKey, invIdx)) return false;
-    Party.member(p, memberKey).essences.push(p.inv.splice(invIdx, 1)[0]);
+    const m = Party.member(p, memberKey), e = p.inv.splice(invIdx, 1)[0];
+    m.essences.push(e);
+    Party.addTrait(m, e.key);
     return true;
+  },
+  // 장착할 때 대원에게 바로 더하는 특성 (부푼 몸: 최대 체력 +N, 체력도 같이 는다)
+  addTrait: function (m, key) {
+    const t = GAME_ESSENCES[key] && GAME_ESSENCES[key].trait;
+    if (t && t.maxHp) { m.maxHp += t.maxHp; m.hp += t.maxHp; }
   },
   // 장착하면 그 대원의 덱이 어떻게 바뀌나 (U62 미리보기): { attack: 빠지는 기본 공격, defense: 빠지는 기본 방어, cards: 들어오는 카드 수 }
   equipPreview: function (p, memberKey, key) {
