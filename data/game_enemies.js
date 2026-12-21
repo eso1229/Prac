@@ -39,7 +39,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "gather", name: "힘 모으기", w: 40, target: "self", kind: "charge", preAim: "bias", next: "smash", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
       { id: "smash", name: "분쇄", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
     ] },
-  archer: { name: "해골 궁수", hp: 30, atk: 8, def: 0, mag: 0,
+  archer: { name: "해골 궁수", hp: 30, atk: 8, def: 0, mag: 6, // MAG는 불화살의 화상 피해에만 쓴다
     passive: { avoidFront: true }, passiveName: "앞열 기피", passiveDesc: "1열에 서면 그 턴 행동 대신 뒤 칸 적과 자리를 바꾼다",
     acts: [
       { id: "shoot", name: "사격", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },

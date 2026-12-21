@@ -32,6 +32,7 @@ const TEXT = {
     stunned: "기절", resist: "막음",
     logStatus: function (who, name, n) { return who + " " + name + " " + n; },
     logStunned: function (who) { return who + " 기절해서 움직이지 못한다"; },
+    burnPer: function (n) { return "(턴당 " + n + ")"; },
     statusTurns: function (d, v) { return d.stack === "amount" ? "X = " + v : d.stack === "stacks" ? v + "스택" : v + "턴"; },
     pileEmpty: "비어 있다",
     // 로그 한 줄
@@ -172,7 +173,7 @@ const TEXT = {
     makeTemp: function (v, f) { return "임시 " + GAME_CARDS[f.id].name + " ×" + (f.n || 1); },
     reserve: function (v) { return "비축 " + v; },
     retainHand: function () { return "손패 보존"; },
-    status: function (v, f) { return GAME_STATUS[f.key].name + " " + v; },
+    status: function (v, f, o) { return GAME_STATUS[f.key].name + " " + v + (f.key === "burn" && o ? " " + TEXT.battle.burnPer(Math.max(GAME_STATUS.burn.min, Math.floor((o.mag || 0) * GAME_STATUS.burn.magK)) + (Trait.get(o).burnBonus ? Math.floor((o[Trait.get(o).burnBonus.stat] || 0) * Trait.get(o).burnBonus.k) : 0)) : ""); }, // 화상: 턴당 피해
     cleanse: function () { return "정화"; },
     cure: function (v, f) { return f.keys ? "해독: " + f.keys.map(function (k) { return GAME_STATUS[k].name; }).join("·") + " 중 1" : f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },
     killDraw: function (v) { return "이번 턴 처치: 뽑기 " + v; },

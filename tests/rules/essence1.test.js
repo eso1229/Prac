@@ -182,11 +182,11 @@ test('불화살: 피해 11 + 화상 3턴 / 화살비: 적 전원 피해 11 + 화
   eq(ev('E.map(function (e) { return [1000 - e.hp, e.status.burn]; })'), [[11, 2], [11, 2], [22, 5]]);
 });
 
-test('불붙은 화살촉: 이 대원이 건 화상은 턴마다 MAG×0.5 = 5 추가 (다른 대원의 화상은 기본만), 화상이 끝나면 사라진다', () => {
+test('불붙은 화살촉: 이 대원이 건 화상은 턴마다 MAG×0.5 = 5 추가 (다른 대원의 화상은 기본 MAG×0.4 = 4만), 화상이 끝나면 사라진다', () => {
   const ev = setup(['archer']);
   ok(ev(`play('fireArrow', A, [E[0]])`));
   ev(`Status.apply(st, E[1], 'burn', 1, B); var h0 = E[0].hp, h1 = E[1].hp; Combat.endTurn(st)`);
-  eq(ev('[h0 - E[0].hp, h1 - E[1].hp]'), [15, 10], '1000×1% = 10, +5');
+  eq(ev('[h0 - E[0].hp, h1 - E[1].hp]'), [9, 4], 'MAG 10 × 0.4 = 4, +5');
   ev(`Status.cleanse(st, E[0])`);
   eq(ev('E[0].burnExtra'), undefined);
 });

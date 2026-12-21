@@ -22,6 +22,7 @@ const Status = {
     u.status[key] = next;
     if (next > cur && Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh[key] = true; }
     Events.emit(st, "status", { unit: u.uid, key: key, from: cur, value: next });
+    if (key === "burn") Status.burnSet(u, src ? Math.floor((src.mag || 0) * d.magK) : 0); // 화상 피해 = 건 쪽 MAG × k (더 큰 값)
     if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
     Status.afterStack(st, u, key);
     return true;
@@ -68,12 +69,16 @@ const Status = {
   movable: function (u) { return Status.debuffs(u).filter(function (k) { return !GAME_STATUS[k].playerOnly; }); },
   // from의 디버프를 모두 지우고, key를 지우기 전 값 그대로 to에게 건다 (key가 없으면 지우기만)
   transfer: function (st, from, to, key) {
-    const v = key ? from.status[key] : 0;
+    const v = key ? from.status[key] : 0, bd = from.burnDmg; // 옮긴 화상은 피해도 그대로
     Status.cleanse(st, from);
     if (!key || !(v > 0) || !to || to.hp <= 0) return;
     Events.emit(st, "transfer", { from: from.uid, unit: to.uid, key: key, value: v });
     Status.apply(st, to, key, v);
+    if (key === "burn" && bd) Status.burnSet(to, bd);
   },
+  burnSet: function (u, n) { if (n > (u.burnDmg || 0)) u.burnDmg = n; },
+  // 화상 한 번의 피해: 건 쪽 MAG로 정한 값 (최소 min) + 불붙은 화살촉
+  burnDamage: function (u) { return Math.max(GAME_STATUS.burn.min, u.burnDmg || 0) + (u.burnExtra || 0); },
   // 감소: 지속형은 n턴, 중독은 X를 n, 스택형은 n스택
   reduce: function (st, u, key, n) {
     if (!(u.status[key] > 0) || GAME_STATUS[key].type !== "debuff") return;
@@ -84,7 +89,7 @@ const Status = {
   remove: function (st, u, key) {
     if (!u.status[key]) return;
     delete u.status[key];
-    if (key === "burn") delete u.burnExtra;
+    if (key === "burn") { delete u.burnExtra; delete u.burnDmg; }
     if (u.fresh) delete u.fresh[key];
     if (key === "regen") delete u.regenRate;
     if (key === "freeze") delete u.freezeHold;
@@ -112,7 +117,8 @@ const Status = {
       STATUS_TICK_ORDER.forEach(function (k) {
         if (u.hp <= 0 || !Status.has(u, k)) return;
         const d = GAME_STATUS[k];
-        if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot) + (k === "burn" ? u.burnExtra || 0 : 0), k, true); // 화상: 불붙은 화살촉 추가 피해
+        if (k === "burn") Combat.damage(st, null, u, Status.burnDamage(u), k, true); // 화상: 건 쪽 MAG 기반 + 불붙은 화살촉
+        else if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot), k, true);
         else if (k === "poison") Combat.damage(st, null, u, u.status.poison, k, true);
         else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * (u.regenRate || d.regen))); // 깊은 재생 7%
       });
@@ -127,7 +133,7 @@ const Status = {
         if (k === "freeze" && u.freezeHold) { delete u.freezeHold; return; } // 혹한 (서리 술사): 이번 한 번 줄지 않는다
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
-        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "regen") delete u.regenRate; if (k === "stun") Boss.onStunEnd(st, u); }
+        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") { delete u.burnExtra; delete u.burnDmg; } if (k === "regen") delete u.regenRate; if (k === "stun") Boss.onStunEnd(st, u); }
       });
       u.fresh = {};
     });
