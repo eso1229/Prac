@@ -78,6 +78,8 @@ const SCREENS = [
     ' s.hand = [["heartyStew", 3], ["preserveFood", 3], ["antidote", 3], ["endureTogether", 3], ["fallBack", 1], ["chainHook", 1], ["torchSwing", 2]].map(function (x, i) { return { uid: 840 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
+  ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],
+  ['run-hunger', 'startNewRun(5); run.food = 0; run.party.members[1].hp = 6; startNode(Run.reachable()[0])'],
   ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -202,10 +204,12 @@ async function runCheck(page, w, h) {
   await page.click('.node.can >> nth=0');
   if (!(await page.isVisible('#battle2'))) bad.push('지도 칸을 누르면 새 전투가 열려야 한다');
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
+  if (await page.evaluate(() => run.food) !== 16) bad.push('첫 방에 들어가면 식량 18 → 16');
+  if (!(await page.textContent('.b2-top .resbar')).includes('식량 16')) bad.push('전투 위쪽 바에 식량 16이 보여야 한다');
   await page.evaluate('var s = BattleView.st; s.allies[0].hp = 61; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');
   await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('승리 뒤 정수 보상 창이 떠야 한다'));
-  if (!(await page.textContent('#result .rgold')).includes('금화 +45')) bad.push('보상 창에 금화 +45가 보여야 한다');
+  if (!(await page.textContent('#result .rgold')).includes('골드 +45')) bad.push('보상 창에 골드 +45가 보여야 한다');
   await page.click('#result .rchoice[data-id] >> nth=0');
   if (await page.$$eval('#result .rchoice[data-m]', l => l.length) !== 3) bad.push('정수를 고르면 대원 2명 + 보유 칸 버튼이 떠야 한다');
   await page.click('#result .rchoice[data-m="inv"]');

@@ -33,19 +33,40 @@ function resumeRun() {
   else showMap();
 }
 
-// 지도에서 칸을 눌렀을 때
+// 지도에서 칸을 눌렀을 때: 들어가며 식량을 먹고(굶주림이면 먼저 알린다), 그 칸을 연다
 function startNode(id) {
-  const n = Run.node(id);
-  if (n.type === "rest") {
-    const healed = Run.rest(id);
-    saveRun();
-    showMap();
-    showRest(healed);
-    return;
-  }
-  Run.enter(id);
+  const n = Run.node(id), move = Run.enter(id);
   saveRun();
-  BattleView.open(Run.battleSetup(id), Run.battleSeed(), onBattleEnd);
+  const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
+  if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
+  const go = function () {
+    if (n.type === "rest") {
+      const healed = Run.rest(id);
+      saveRun();
+      showMap(move && move.ate);
+      showRest(healed);
+      return;
+    }
+    BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd);
+  };
+  if (move && move.hunger) showHunger(move, died, go); else go();
+}
+
+// 굶주림 알림 (economy.md 글 톤)
+function showHunger(move, died, go) {
+  showMap();
+  const box = document.getElementById("result"), T = TEXT.run;
+  box.innerHTML = '<div class="popup"><h3>' + T.hungerTitle + '</h3><div class="ptrait hunger">' + T.hungerText(move.hunger) + (died ? "<br>" + died : "") + "</div>" +
+    '<button class="punequip" id="hunger-go">' + T.go + "</button></div>";
+  box.hidden = false;
+  document.getElementById("hunger-go").onclick = function () { box.hidden = true; go(); };
+}
+
+// 위쪽 고정 바: 식량·골드 (economy.md "화면 표시"). loss = 방금 먹은 식량 (U60: "-3"이 떠오른다, 0이면 붉게 깜빡)
+function resBar(food, gold, loss) {
+  const T = TEXT.run;
+  return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
+    '<span class="rb-gold">' + T.goldLabel + " <b>" + gold + "</b></span></div>";
 }
 
 function showRest(healed) {
@@ -62,7 +83,7 @@ function openParty(msg) {
   PartyView.open(run.party, msg, function () { saveRun(); showMap(); });
 }
 
-function showMap() {
+function showMap(loss) {
   showScreen("map");
   const root = document.getElementById("map"), T = TEXT.run;
   const act = Run.viewAct(), data = run.map.acts[act - 1], reach = Run.reachable(), rows = MAP_CONFIG.floorsPerAct;
@@ -80,7 +101,7 @@ function showMap() {
       lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="' + (hot ? "hot" : "") + '"/>';
     });
   });
-  root.innerHTML = "<h2>" + T.act(act, MAP_CONFIG.acts) + '</h2><div class="mapbox"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + "</svg></div>";
+  root.innerHTML = resBar(run.food, run.gold, loss) + "<h2>" + T.act(act, MAP_CONFIG.acts) + '</h2><div class="mapbox"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + "</svg></div>";
   const box = root.querySelector(".mapbox");
   nodes.forEach(function (n) {
     const p = pos(n), b = document.createElement("button"), can = reach.indexOf(n.id) >= 0;

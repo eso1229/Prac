@@ -8,7 +8,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 새 지도
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: 0, food: 0, wins: 0 };
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), map: null, current: null, visited: [], inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0 };
     run.map = Run.generateMap();
     Run.buildIndex();
     return run;
@@ -85,7 +85,30 @@ const Run = {
     if (!run.current) return run.map.acts[0].floors[0].map(function (n) { return n.id; });
     return runIndex[run.current].next.slice();
   },
-  enter: function (id) { run.inNode = id; },
+  // 칸에 들어간다: 식량을 먹는다 (이어하기로 같은 칸에 다시 들어갈 때는 먹지 않는다). Run.eat의 결과 또는 null
+  enter: function (id) {
+    if (run.inNode === id) return null;
+    run.inNode = id;
+    return Run.eat();
+  },
+  // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
+  // { ate, food, hunger, dead: [대원] }
+  eat: function () {
+    const n = run.party.members.length, out = { ate: 0, food: run.food, hunger: 0, dead: [] };
+    if (run.food > 0) {
+      out.ate = Math.min(n, run.food);
+      run.food -= out.ate;
+    } else {
+      out.hunger = ECONOMY.hunger;
+      run.party.members.slice().forEach(function (m) {
+        m.hp = Math.max(0, m.hp - ECONOMY.hunger);
+        if (m.hp <= 0) out.dead.push(Party.kill(run.party, m.key));
+      });
+      if (!run.party.members.length) run.over = "lose";
+    }
+    out.food = run.food;
+    return out;
+  },
   // 칸을 끝냈다: 지나온 칸으로 기록한다. 마지막 막 보스면 클리어
   resolve: function () {
     const n = runIndex[run.inNode];
@@ -162,7 +185,7 @@ const Run = {
   afterBattle: function (st) {
     const dead = Party.afterBattle(run.party, st);
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; return { result: "lose", dead: dead }; }
-    run.food = st.food || 0; // 식량·금화: 27번(경제)까지 임시로 쌓아만 둔다
+    if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care(), n = runIndex[run.inNode] || {}, type = n.type || "battle", act = n.act || 1;
     const gold = Run.battleGold(type, act);
@@ -276,7 +299,8 @@ const Run = {
     if (!r || !r.map || !r.party) return false;
     run = r;
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
-    run.gold = run.gold || 0; run.food = run.food || 0; run.wins = run.wins || 0;
+    run.gold = run.gold || 0; run.wins = run.wins || 0;
+    if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
     Run.buildIndex();
     return true;
   },

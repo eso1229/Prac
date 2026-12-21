@@ -91,6 +91,9 @@ DEV.add("런", "대원 영입", function () { devEnsureRun(); const m = Party.re
 ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, TEMP_ESSENCE_KEYS).forEach(function (k) {
   DEV.add("정수 받기 (런)", GAME_ESSENCES[k].name, function () { devEnsureRun(); const ok = Party.gain(run.party, k); saveRun(); return ok ? GAME_ESSENCES[k].name + " 받음 (정비에서 장착)" : TEXT.party.invFull; });
 });
+DEV.add("런", "식량 0", function () { devEnsureRun(); run.food = 0; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 0 (다음 방에서 굶주림)"; });
+DEV.add("런", "식량 +10", function () { devEnsureRun(); run.food = Math.min(ECONOMY.maxFood, run.food + 10); saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 " + run.food; });
+DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "골드 " + run.gold; });
 DEV.add("런", "새 판", function () { startNewRun(); });
 DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
 DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
