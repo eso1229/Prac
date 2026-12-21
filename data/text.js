@@ -82,5 +82,9 @@ const TEXT = {
     cleanse: function () { return "정화"; },
     cure: function (v, f) { return "해독: " + GAME_STATUS[f.key].name; },
     reduce: function (v, f) { return "감소: " + GAME_STATUS[f.key].name + " " + f.n; },
+    push: function (v) { return "밀기 " + (v || 1); },
+    pull: function (v) { return "당기기 " + (v || 1); },
+    swap: function () { return "자리 교환"; },
   },
+  ownerPos: function (list) { return list.join("·") + "열: "; }, // 칸 조건 앞말
 };

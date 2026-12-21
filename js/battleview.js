@@ -207,7 +207,9 @@ const BattleView = {
         if (v !== base) v = '<b class="' + (v > base ? "up" : "down") + '">' + v + "</b>";
       } else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = BattleView.fxText(owner, f.fx);
-      return TEXT.fx[f.op] ? TEXT.fx[f.op](v, f) : "";
+      const s = TEXT.fx[f.op] ? TEXT.fx[f.op](v, f) : "";
+      // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
+      return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
     }).join(", ");
   },
 
