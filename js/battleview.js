@@ -29,14 +29,17 @@ const BattleView = {
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.logs = [];
+    BattleFx.init();
     showScreen("battle2");
+    BattleView.render(); // 첫 화면: 손패는 숨기고 배너 → 뽑기 연출
+    document.getElementById("battle2").classList.add("b2-intro");
     BattleView.refresh();
   },
 
-  // 엔진 이벤트를 꺼내 로그로 바꾸고 다시 그린다 (8번에서 이벤트를 연출로 재생한다)
+  // 엔진 이벤트를 꺼내 로그로 바꾸고, 연출(js/battlefx.js)로 재생한 뒤 다시 그린다
   refresh: function () {
-    const st = BattleView.st, T = TEXT.battle;
-    Events.take(st).forEach(function (e) {
+    const st = BattleView.st, T = TEXT.battle, events = Events.take(st);
+    events.forEach(function (e) {
       const u = e.unit ? BattleState.unitById(st, e.unit) : null;
       if (e.type === "turn" && e.side === "ally") BattleView.logs.push(T.logTurn(e.turn));
       else if (e.type === "ap") BattleView.carry = e.from;
@@ -47,7 +50,10 @@ const BattleView = {
       else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
       else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
     });
-    BattleView.render();
+    BattleFx.play(events, function () {
+      document.getElementById("battle2").classList.remove("b2-intro");
+      BattleView.render();
+    });
   },
 
   color: function (unit) { return ALLY_COLORS[BattleView.st.allies.indexOf(unit)] || "#888"; },
@@ -69,7 +75,7 @@ const BattleView = {
     const logText = selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
-      '<div class="b2-top"><span>시험 전투</span><span>' + T.turnLabel(st.turn) + "</span></div>" +
+      '<div class="b2-top"><span>시험 전투</span><span>' + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs"></div>' +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
@@ -185,7 +191,8 @@ const BattleView = {
     });
     el.querySelector(".b2-end").onclick = function (ev) {
       ev.stopPropagation();
-      BattleView.sel = null;
+      if (BattleFx.busy || st.over) return;
+      BattleView.cancel();
       Combat.endTurn(st);
       BattleView.refresh();
     };
@@ -193,17 +200,19 @@ const BattleView = {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.showPile(b.dataset.pile); };
     });
     el.querySelector(".b2-log").onclick = function (ev) { ev.stopPropagation(); BattleView.showLog(); };
+    el.querySelector(".b2-speed").onclick = function (ev) { ev.stopPropagation(); BattleFx.toggleSpeed(); ev.target.textContent = BattleFx.speed + "×"; };
     const again = el.querySelector(".b2-again");
     if (again) {
       again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
       el.querySelector(".b2-close").onclick = function () { showTitle(); };
     }
-    el.onclick = function () { if (BattleView.sel !== null) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
+    el.onclick = function () { if (BattleView.sel !== null && !BattleFx.busy) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
   },
 
   cancel: function () { BattleView.sel = null; BattleView.picks = []; },
 
   tapCard: function (uid) {
+    if (BattleFx.busy) return;
     const st = BattleView.st, c = Combat.card(st, uid);
     const why = Combat.cannotPlay(st, c);
     if (why) { BattleView.cancel(); BattleView.render(); BattleView.toast(why); return; }
@@ -217,7 +226,7 @@ const BattleView = {
   // 대상 탭: 고른 순서대로 모으고, 다 고르면 쓴다. 고른 대상을 다시 누르면 빠진다
   tapUnit: function (uid) {
     const st = BattleView.st;
-    if (BattleView.sel === null) return; // 유닛 상세 보기는 뒤 단계 (U51·U52)
+    if (BattleView.sel === null || BattleFx.busy) return; // 유닛 상세 보기는 뒤 단계 (U51·U52)
     const c = Combat.card(st, BattleView.sel);
     if (!Combat.needsTarget(st, c)) { BattleView.tapCard(c.uid); return; } // 고르지 않는 카드는 아무 칸이나 눌러도 쓴다
     const i = BattleView.picks.indexOf(uid);

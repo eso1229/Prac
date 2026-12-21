@@ -20,6 +20,7 @@ const TEXT = {
     logEnemyTurn: "― 적 차례 ―",
     logEnemy: function (who, act) { return who + " · " + act; },
     aimed: "노림", allTargets: "전원",
+    bannerEnemy: "적 차례", bannerAlly: function (n) { return n + "턴 · 아군 차례"; }, blocked: "막",
   },
   cardType: { attack: "공격", defense: "방어", skill: "스킬" },
   target: { enemy1: "적 1열", enemy12: "적 1·2열", enemyAny: "적 1명", enemyN: function (n) { return "적 " + n + "명"; },
