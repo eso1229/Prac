@@ -119,7 +119,7 @@ const Status = {
     st[side === "ally" ? "allies" : "enemies"].forEach(function (u) {
       Object.keys(u.status).forEach(function (k) {
         const d = GAME_STATUS[k];
-        if (!d || d.stack === "amount" || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
+        if (!d || d.stack === "amount" || d.noDecay || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
         if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") delete u.burnExtra; if (k === "stun") Boss.onStunEnd(st, u); }

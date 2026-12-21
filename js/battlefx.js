@@ -78,6 +78,9 @@ const BattleFx = {
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
       case "gimmick": if (e.key === "grave" && e.value) { const t = BattleState.unitAt(st, "ally", e.value); if (t) return F.bubbleAt(t.uid, TEXT.boss.grave); } return null;
+      case "vow": return e.vows.length ? F.bubbleAt(e.unit, TEXT.boss.vow + " · " + BattleView.vowNames(BattleState.unitById(st, e.unit), e.vows)) : null;
+      case "vow_break": return F.bubbleAt(e.unit, TEXT.boss.vowBreak);
+      case "vow_kept": return F.bubbleAt(e.unit, TEXT.boss.vowKept);
       case "bell_stop": return F.bubbleAt(e.unit, e.cancel ? TEXT.boss.knellCancel : TEXT.boss.bellStop);
       case "status_full": return F.bubbleAt(e.unit, GAME_STATUS[e.key].name + "!");
       case "status_resist": return F.float(e.unit, TEXT.battle.resist, "block");

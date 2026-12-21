@@ -57,6 +57,35 @@ const GAME_BOSSES = {
   coffin: { name: "빈 관", hp: 20, def: 0, summon: true, passive: { opensInto: { key: "ghoul", turns: 3 } },
     passiveName: "빈 관", passiveDesc: "놓인 뒤 세 번째 적 턴 시작에 열려 굶주린 구울이 된다", acts: [] },
 };
+// 재의 신부 — 덱의 유연성. 하객: 무덤지기 해골(1열), 시체 사제(3열). 기믹: 서약(아군 턴마다 공개, 어기면 벌), 면사포(받는 피해 감소)
+//   vows = 서약 종류 (short = 화면 띠에 보이는 짧은 글, 페이즈의 vows = 한 턴에 공개하는 수). vow = 위반 벌(dmg, 면사포 +breakVeil)과 지킴(면사포 -keepVeil, 방어막 없앰)
+//   같은 행동은 여러 페이즈에 같은 것을 쓴다 (BRIDE_ACTS)
+const BRIDE_ACTS = {
+  kiss: { id: "kiss", name: "재의 입맞춤", target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "burn", n: 3 }] },
+  bouquet: { id: "bouquet", name: "부케 던지기", target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }] },
+  veil: { id: "veil", name: "면사포 고르기", target: "self", kind: "buff", fx: [{ op: "veil", n: 1 }, { op: "shield", stat: "mag", k: 1.0 }] },
+  // 배신자의 벌: 이번 전투 위반이 가장 많은 대원 (동점이면 앞 칸). 위반이 없으면 부케 던지기
+  punish: { id: "punish", name: "배신자의 벌", target: "mostBroken", need: { vowBreaks: true }, alt: "bouquet", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }] },
+};
+function brideAct(id, w, extra) { return Object.assign({}, BRIDE_ACTS[id], { w: w }, extra || {}); }
+GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 180, atk: 6, def: 5, mag: 14, gimmick: "vow",
+  intro: "면사포 아래에서 재가 흩날린다. '맹세하세요.'", lineup: ["graveKeeper", "ashBride", "corpsePriest"], startStatus: { veil: 3 },
+  passiveName: "서약", passiveDesc: "아군 턴마다 서약을 공개한다. 어기면 그 카드의 대원이 마법 피해를 입고 면사포 +1. 한 턴 동안 지키면 면사포 -2, 신부의 방어막이 사라진다",
+  vows: {
+    silence: { name: "침묵", short: "스킬 카드 금지", desc: "스킬 카드를 쓰지 않는다" },
+    peace: { name: "평화", short: "공격 카드 1장까지", desc: "공격 카드를 2장 이상 쓰지 않는다" },
+    obey: { name: "순종", short: "자리 바꾸기 금지", desc: "아군의 자리를 바꾸는 카드를 쓰지 않는다" },
+    temper: { name: "절제", short: "비용 합 40까지", desc: "이번 턴 쓴 카드 비용 합이 40을 넘지 않는다", costMax: 40 },
+  },
+  vow: { dmg: { op: "dmg", kind: "mag", stat: "mag", k: 0.8 }, breakVeil: 1, keepVeil: 2 },
+  phases: [
+    { below: 1, vows: 1, acts: [brideAct("kiss", 35), brideAct("bouquet", 25), brideAct("veil", 20),
+      { id: "guest", name: "하객 부르기", w: 20, target: "none", kind: "summon", once: true, need: { dead: true }, alt: "kiss", fx: [{ op: "revive", k: 0.3 }] }] },
+    { below: 0.5, line: "종소리 없는 혼례가 시작된다.", vows: 2, enter: [{ op: "reviveAll", k: 0.3 }, { op: "veil", n: 1 }],
+      acts: [brideAct("kiss", 30), brideAct("punish", 25), brideAct("bouquet", 20), brideAct("veil", 25)] },
+    { below: 0.2, line: "면사포가 타 버린다.", vows: 0, actions: 2, enter: [{ op: "endVows" }],
+      acts: [brideAct("kiss", 40), brideAct("bouquet", 30), brideAct("punish", 30)] },
+  ] };
 Object.assign(GAME_ENEMIES, GAME_BOSSES);
-// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 1막의 재의 신부는 23번, 2막 보스는 2막 단계에서 넣는다
-const BOSS_POOL = { 1: ["funeralBell", "graveDigger"], 2: ["tempBoss"] };
+// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 2막 보스는 2막 단계에서 넣는다
+const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["tempBoss"] };

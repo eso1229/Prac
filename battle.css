@@ -153,3 +153,9 @@
 .b2-gravemark.bury { color: #fff; background: #a3271c; border-color: #ff6a5a; font-weight: bold; }
 .b2-pull { position: absolute; left: 3px; right: 3px; top: -11px; z-index: 4; height: 20px; font-size: 11px; border-radius: 4px; border: 1px solid #8a6a3a; background: #2e2316; color: #f0dcb8; }
 .b2-pull.off { opacity: 0.45; }
+.b2-vow { margin: 3px 0 1px; padding: 3px 6px; font-size: 11px; line-height: 15px; text-align: center; color: #f0dcb8; background: #2a2118; border: 1px solid #8a6a3a; border-radius: 4px; }
+.b2-vow b { color: var(--gold); }
+.b2-vow.broke { border-color: #ff6a5a; background: #3a1a16; }
+.b2-vowx { color: #ff6a5a; font-weight: bold; }
+.b2-cvow { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 9px; line-height: 12px; padding: 0 4px; border-radius: 3px; background: #a3271c; color: #fff; white-space: nowrap; }
+.b2-card.vowx { box-shadow: 0 0 0 1px #ff6a5a; }

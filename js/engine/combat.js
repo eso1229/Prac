@@ -57,6 +57,7 @@ const Combat = {
     st.reserve = 0;
     BattleState.draw(st, Math.max(0, GAME_RULES.handSize - st.hand.length), true);
     Combat.chooseIntents(st);
+    Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
   },
   // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
   endTurn: function (st) {
@@ -131,8 +132,9 @@ const Combat = {
     if (!a) {
       const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
       const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
-      let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired && x.id !== skip; });
-      if (!pool.length) pool = list.filter(function (x) { return x.w > 0 && x.id !== skip; });
+      const other = function (x) { return x.id !== skip && (!skip || (Mon.resolve(st, u, x) || x).id !== skip); }; // 대체 행동까지 첫 행동과 다르게
+      let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired && other(x); });
+      if (!pool.length) pool = list.filter(function (x) { return x.w > 0 && other(x); });
       if (!pool.length && skip) return null;
       a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
     }
@@ -179,6 +181,7 @@ const Combat = {
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
       case "enemyLow": { const t = Mon.lowest(BattleState.living(st, "enemy")); return t ? [t] : []; }
+      case "mostBroken": { const t = Boss.mostBroken(st); return t ? [t] : []; } // 배신자의 벌: 위반이 가장 많은 대원
       case "graveSlot": { const t = BattleState.unitAt(st, "ally", Boss.get(u, "grave")); return t ? [t] : []; } // 매장: 칸을 친다 (묻힘도 맞는다)
       default: return [];
     }
@@ -344,6 +347,7 @@ const Combat = {
     st.hand.splice(st.hand.indexOf(c), 1);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
+    Boss.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
     if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c }, d.fx)) Piles.finishPlay(st);

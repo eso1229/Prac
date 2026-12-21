@@ -1,7 +1,7 @@
 // 보스 공통 규칙과 장송의 종 (구현 21번): 큰 보스 2칸, 페이즈, 다중 행동, 기절 내성, 보스 승리, 타종·종 멈추기·장송, 공명, 보스 고르기
 'use strict';
 const { load, test, eq, ok } = require('../lib');
-const BOSSES_ACT1 = ['funeralBell', 'graveDigger'];
+const BOSSES_ACT1 = ['ashBride', 'funeralBell', 'graveDigger'];
 
 // 시험용 보스: 3페이즈(60%·30%), 3페이즈는 행동 2개
 const TEST_BOSS = `GAME_ENEMIES.testBoss = { name: '시험 보스', boss: true, hp: 100, atk: 10, phases: [

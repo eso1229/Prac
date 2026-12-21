@@ -61,6 +61,10 @@ const SCREENS = [
     ' var s = BattleView.st, d = s.enemies[2]; d.gimmick = { grave: 2 }; d.intent = { act: "bury", target: null }; s.enemies[0].openIn = 1; Events.take(s); BattleView.render()'],
   ['battle2-digger2', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
     ' var s = BattleView.st, d = s.enemies[2]; Combat.damage(s, s.allies[0], d, 130, "phys", true); s.phase = "enemy"; Status.apply(s, s.allies[1], "buried", 1); s.phase = "player"; d.gimmick = { grave: 3 }; Events.take(s); BattleView.render()'],
+  ['battle2-bride', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
+    ' var s = BattleView.st, b = s.enemies[1]; b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; BattleView.render()'],
+  ['battle2-bride2', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
+    ' var s = BattleView.st, b = s.enemies[1]; Combat.damage(s, s.allies[0], b, 110, "phys", true); b.vows = ["peace", "temper"]; b.vowTurn = { attack: 1, cost: 30, broke: 1 }; s.allies[0].vowBreaks = 1; Events.take(s); BattleView.render()'],
   ['run-bossmap', 'startNewRun(5); var last = run.map.acts[0].floors[3][0]; run.current = last.id; run.visited = [last.id]; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
@@ -260,7 +264,17 @@ async function bossCheck(page, w, h) {
   if (JSON.stringify(pr) !== '[3,2,30]') bad.push('끌어내기 결과가 틀렸다: ' + JSON.stringify(pr));
   await page.click('.b2-pull');
   if (!(await page.textContent('.b2-toast')).includes('이미')) bad.push('두 번째 끌어내기에 이유가 떠야 한다');
-  console.log(`  ${bad.length ? '실패' : '통과'}  보스 등장·큰 보스·기믹 표시·끌어내기 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  // 서약: 어기는 카드에 "위반" 표시, 쓰면 서약 띠가 붉어지고 그 대원이 피해
+  await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return { key: k }; }) }, 3); var s = BattleView.st, b = s.enemies[1];' +
+    ' b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; s.ap = 100; s.hand = [{ uid: 760, id: "keeperCry", owner: s.allies[0].uid }, { uid: 761, id: "shieldUp", owner: s.allies[0].uid }]; BattleView.render()');
+  if (!(await page.textContent('.b2-vow')).includes('침묵')) bad.push('서약 띠가 없다');
+  if (await page.$$eval('.b2-cvow', l => l.length) !== 1) bad.push('스킬 카드 1장에만 위반 표시가 있어야 한다');
+  await page.click('.b2-card[data-uid="760"]');
+  await page.click('.b2-card[data-uid="760"]');
+  await page.waitForTimeout(100);
+  if (!(await page.$('.b2-vow.broke'))) bad.push('어긴 뒤 서약 띠가 붉어져야 한다');
+  if (await page.evaluate(() => BattleView.st.allies[0].vowBreaks) !== 1) bad.push('위반 횟수가 1이어야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  보스 등장·큰 보스·기믹 표시·끌어내기·서약 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
 
