@@ -14,6 +14,8 @@ const GEAR_CONFIG = {
   actMul: { 2: 1.25 },                       // 막 보정: 2막부터 얻은 장비 스탯 ×1.25 (반올림)
   // 일반 전투 드랍 (equipment-common.md "드랍"): 이기면 35%로 공용 장비 1개. 등급 확률(일반/희귀/에픽/레전더리 %)은 막 번호로, 없으면 가장 큰 막
   drop: { battle: 0.35, grades: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] } },
+  // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 확률, 연속 미드랍마다 +miss, 드랍되면 그 몬스터의 고유 장비 중 등급 가중치로
+  unique: { elite: { chance: 0.5, w: { rare: 2, epic: 1 } }, boss: { chance: 0.8, w: { epic: 2, legend: 1 } }, miss: 0.1 },
 };
 // 공용 장비 31 (구현 37번, content/equipment-common.md). 막과 상관없이 나온다. 1막 고유 15는 38번
 const GAME_EQUIPMENT = {
@@ -75,5 +77,47 @@ const GAME_EQUIPMENT = {
   oathBoots: { name: "맹세한 자의 장화", slot: "legs", grade: "legend", stats: { hp: 60, atk: 5 }, fx: { retort: 50, braced: -10 }, up3: { counterPlus: 1 },
     fxText: [["응수", "이 대원의 반격 피해 +50%"], ["버팀목", "반격 중 받는 피해 -10%"]], up3Text: "이 대원이 반격을 걸면 지속 +1턴", desc: "물러서지 않겠다고 했다." },
 };
-// 무리 (드랍·상자·상점이 고르는 풀)
+// 무리 (드랍·상자·상점이 고르는 풀). 공용만 상자·상점·일반 전투에 나온다
 const GEAR_GROUPS = { common: Object.keys(GAME_EQUIPMENT) };
+
+// 1막 고유 장비 15 (구현 38번, content/equipment-act1.md). from = 떨어뜨리는 엘리트·보스. 가격은 장비마다
+Object.assign(GAME_EQUIPMENT, {
+  // 녹슨 수문장
+  gateHelm: { name: "수문장의 녹슨 투구", slot: "head", grade: "rare", from: "gatekeeper", price: 80, stats: { def: 5, hp: 20 }, desc: "녹이 슬어도 막는다." },
+  gateSpear: { name: "수문장의 장창", slot: "weapon", grade: "rare", from: "gatekeeper", price: 90, stats: { atk: 3, def: 2 }, fx: { spearCounter: 0.3 },
+    fxText: [["창끝 반격", "이 대원이 방어막을 가진 채 공격받으면 공격자에게 물리 피해 ATK×0.3"]], desc: "문을 넘는 자를 찔렀다." },
+  gatePlate: { name: "무너진 문의 흉갑", slot: "body", grade: "epic", from: "gatekeeper", price: 170, stats: { hp: 50, def: 3 }, fx: { undying: 1.5, gateFront: 15 },
+    fxText: [["불굴", "전투당 1번, 체력이 0이 되면 1로 버티고 방어막 DEF×1.5"], ["문지기", "이 대원이 1열이면 이 대원 카드의 방어막 +15%"]], desc: "문은 무너졌다. 문지기는 아니다." },
+  // 목 없는 처형인
+  execAxe: { name: "처형인의 도끼", slot: "weapon", grade: "epic", from: "executioner", price: 160, stats: { atk: 6, hp: 10 }, fx: { execute: { below: 0.3, pct: 30 }, killAp: { n: 10, perTurn: 2 } },
+    fxText: [["처형자", "체력 30% 이하인 적에게 주는 피해 +30%"], ["다음 목", "이 대원의 공격으로 적을 쓰러뜨리면 행동력 +10 (턴당 2번)"]], desc: "목을 셀 때마다 무거워진다." },
+  bloodHood: { name: "피 묻은 두건", slot: "head", grade: "rare", from: "executioner", price: 85, stats: { atk: 3, hp: 20 }, fx: { pullWeak: 1 },
+    fxText: [["사슬 감기", "이 대원의 카드로 당긴 적에게 약화 1턴"]], desc: "피가 말라 굳었다." },
+  // 뼈를 엮는 강령술사
+  boneStaff: { name: "뼈 엮은 지팡이", slot: "weapon", grade: "epic", from: "necromancer", price: 150, stats: { mag: 7, hp: 20 }, fx: { drainLow: 0.15 },
+    fxText: [["생명 흡수", "이 대원의 마법 피해에 흡수 15% (체력 비율이 가장 낮은 아군)"]], desc: "뼈와 뼈가 서로를 붙든다." },
+  necroShroud: { name: "강령술사의 수의", slot: "body", grade: "rare", from: "necromancer", price: 85, stats: { hp: 30, mag: 2 }, fx: { deathHeal: 0.03 },
+    fxText: [["망자의 몫", "적이 쓰러질 때마다(소환체 포함) 이 대원 최대 체력의 3% 회복"]], desc: "죽은 자의 몫을 챙긴다." },
+  boneBoots: { name: "뼈 장화", slot: "legs", grade: "rare", from: "necromancer", price: 75, stats: { hp: 30, atk: 2 }, fx: { selfDraw: { n: 1, perTurn: 2 } },
+    fxText: [["뼈를 깎는", "이 대원이 카드 효과로 자기 체력을 잃으면(희생) 카드 1장 뽑기 (턴당 2번)"]], desc: "걸을 때마다 무언가 부러진다." },
+  // 장송의 종
+  ringerHood: { name: "종지기의 두건", slot: "head", grade: "epic", from: "funeralBell", price: 150, stats: { mag: 5, def: 2 }, fx: { echo: { n: 1, perTurn: 2 }, magGuard: -10 },
+    fxText: [["여운", "이 대원이 마법 피해를 주면 대상에게 공명 1 (턴당 2번)"], ["종지기의 귀", "받는 마법 피해 -10%"]], desc: "종소리가 아직 귀에 남아 있다." },
+  bellMace: { name: "종추 철퇴", slot: "weapon", grade: "legend", from: "funeralBell", price: 260, stats: { atk: 9, hp: 30 }, fx: { bellToll: { max: 3, pct: 100 }, bellReserve: { at: 40, n: 10 } }, up3: { bellToll: { max: 3, pct: 150 } },
+    fxText: [["타종", "이 대원의 카드를 쓸 때마다 타종 +1 (최대 3). 타종 3일 때 쓰는 이 대원의 공격 카드는 피해 +100%, 그 뒤 타종 0"], ["멈추지 않는 종", "아군 턴 한 번에 이 대원이 준 피해가 40 이상이면 비축 10"]],
+    up3Text: "타종 공격 피해 +150%", desc: "세 번 울리고, 네 번째에 깨뜨린다." },
+  belfryMail: { name: "종탑의 사슬옷", slot: "body", grade: "epic", from: "funeralBell", price: 145, stats: { hp: 60, def: 3 }, fx: { aoeGuard: -25 },
+    fxText: [["울림 막기", "아군 전원을 노리는 공격으로 받는 피해 -25%"]], desc: "울림이 사슬을 타고 흩어진다." },
+  // 왕의 묘혈꾼
+  diggerSpade: { name: "묘혈꾼의 삽", slot: "weapon", grade: "legend", from: "graveDigger", price: 250, stats: { atk: 9, hp: 30 }, fx: { digStun: 1, buriedAlive: 50 }, up3: { digStun: 2 },
+    fxText: [["흙 파기", "전투 시작 때 맨 앞 적 1명 기절 1턴 (보스는 대신 약화 2턴)"], ["산 채로 묻기", "기절한 적에게 주는 피해 +50%"]], up3Text: "흙 파기 맨 앞 2명", desc: "구덩이는 아직 다 파이지 않았다." },
+  muddyBoots: { name: "흙투성이 장화", slot: "legs", grade: "epic", from: "graveDigger", price: 150, stats: { hp: 50, atk: 3 }, fx: { rooted: 1, shakeOff: 1 },
+    fxText: [["발 묶기", "이 대원은 적의 밀기·당기기로 움직이지 않는다"], ["흙을 털고", "이 대원이 받는 기절·묻힘의 지속 -1 (0이면 걸리지 않는다)"]], desc: "발밑이 무덤이어도 서 있다." },
+  // 재의 신부
+  ashVeil: { name: "재의 면사포", slot: "head", grade: "legend", from: "ashBride", price: 270, stats: { mag: 6, def: 4 }, fx: { veilStart: { n: 1, max: 3 }, gearVow: 1, veilPower: { at: 3, pct: 15 } }, up3: { veilStart: { n: 1, max: 4 } },
+    fxText: [["면사포", "전투 시작 때 이 대원 면사포 1스택 (이 장비로는 최대 3)"], ["이 대원의 서약", "아군 턴 시작에 서약 1개가 공개된다. 턴 끝에 지켰으면 이 대원 면사포 +1, 어겼으면 -1"], ["맹세의 대가", "면사포 3스택 이상이면 이 대원이 주는 피해 +15%"]],
+    up3Text: "면사포 최대 4스택", desc: "맹세를 지키는 동안만 가려 준다." },
+  weddingGown: { name: "빛바랜 혼례복", slot: "body", grade: "epic", from: "ashBride", price: 140, stats: { hp: 60, mag: 2 }, fx: { threeVows: 1, guestRegen: 2 },
+    fxText: [["세 가지 맹세", "한 아군 턴에 이 대원의 공격·방어·스킬 카드를 모두 쓰면 다음 턴 손패 +1"], ["하객의 축복", "전투 시작 때 이 대원 재생 2턴"]], desc: "끝나지 않은 혼례의 옷." },
+});
+GEAR_GROUPS.act1 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from; });

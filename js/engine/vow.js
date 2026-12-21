@@ -1,5 +1,5 @@
 // 서약 판정 (구현 23·24번, content/bosses-act1.md 재의 신부, essences-list-2.md 서약의 정수). 화면을 모른다. 서약 종류는 data/game_bosses.js GAME_VOWS.
-// 서약을 거는 유닛(holder): 재의 신부(보스, 기믹 'vow') 또는 서약의 정수를 장착한 대원 (특성 vow).
+// 서약을 거는 유닛(holder): 재의 신부(보스, 기믹 'vow') 또는 서약의 정수(특성 vow)·재의 면사포(장비 gearVow)를 가진 대원. 둘 다 가지면 서약 하나로 둘 다 판정한다.
 //   u.vows = 이번 아군 턴 서약 키 목록, u.vowTurn = { attack: 쓴 공격 카드 수, cost: 쓴 비용 합, broke: 위반 수, brokeKeys: { 어긴 서약: true } }
 // 서약은 파티 전체가 쓰는 카드에 걸린다. 보스의 서약은 한 카드가 둘을 어겨도 위반 1번, 정수의 서약은 서약마다 따로 센다.
 const Vow = {
@@ -76,24 +76,26 @@ const Vow = {
         Events.emit(st, "vow_break", { unit: a.uid, boss: h.uid, keys: d.keys });
         if (a.hp > 0) Combat.damage(st, h, a, Fx.calc(h, a, V.dmg), "mag", true);
         Boss.addVeil(st, h, V.breakVeil);
-      } else { // 서약의 정수: 서약마다 정수를 가진 대원이 체력을 잃는다
+      } else { // 서약의 정수: 서약마다 정수를 가진 대원이 체력을 잃는다 (재의 면사포만이면 벌은 턴 끝에 면사포 -1)
         const v = Trait.get(h).vow;
         Events.emit(st, "vow_break", { unit: h.uid, holder: h.uid, keys: d.keys });
-        d.keys.forEach(function () { if (h.hp > 0) Combat.damage(st, null, h, Math.floor(h.maxHp * v.hpLoss), "vow", true); });
+        if (v) d.keys.forEach(function () { if (h.hp > 0) Combat.damage(st, null, h, Math.floor(h.maxHp * v.hpLoss), "vow", true); });
       }
     });
   },
   // ---- 서약의 정수 (아군) ----
   allyTurnStart: function (st) {
-    BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).vow) Vow.reveal(st, u, 1); });
+    BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).vow || GearFx.get(u).gearVow) Vow.reveal(st, u, 1); });
   },
-  // 아군 턴 끝: 지킨 서약마다 비축 20, 이 대원 면사포 +1 (최대 3)
+  // 아군 턴 끝: 지킨 서약마다 비축 20, 이 대원 면사포 +1 (최대 3). 재의 면사포: 지킨 서약마다 +1, 어긴 서약마다 -1 (최대 3, 3강 4)
   allyTurnEnd: function (st) {
     BattleState.living(st, "ally").forEach(function (u) {
-      const v = Trait.get(u).vow;
-      if (!v || !(u.vows || []).length) return;
+      const v = Trait.get(u).vow, gv = GearFx.get(u).gearVow && GearFx.get(u).veilStart;
+      if ((!v && !gv) || !(u.vows || []).length) return;
       const bk = (u.vowTurn && u.vowTurn.brokeKeys) || {}, kept = u.vows.filter(function (k) { return !bk[k]; }).length;
-      if (!kept) return;
+      if (gv && kept && !v) Events.emit(st, "vow_kept", { unit: u.uid, n: kept });
+      if (gv) Boss.addVeil(st, u, kept - (u.vows.length - kept), kept ? gv.max : 0);
+      if (!v || !kept) return;
       Events.emit(st, "vow_kept", { unit: u.uid, n: kept });
       st.reserve = (st.reserve || 0) + v.reserve * kept;
       Events.emit(st, "reserve", { gain: v.reserve * kept, total: st.reserve });

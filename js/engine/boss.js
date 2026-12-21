@@ -91,7 +91,7 @@ const Boss = {
   },
   // 칸 위에 늘 보여 줄 기믹 수치: [{ key, value, max }] (max가 없으면 값만). 빈 관은 열릴 때까지 남은 턴
   gauges: function (u) {
-    if (u.side === "ally") return Trait.gauges(u); // 타종 (조종의 정수)
+    if (u.side === "ally") return Trait.gauges(u).concat(GearFx.gauges(u)); // 타종 (조종의 정수), 종추 (장비)
     if (u.openIn) return [{ key: "open", value: u.openIn }];
     const h = Boss.gimmicks[Mon.data(u).gimmick];
     return h && h.gauges ? h.gauges(u) : [];

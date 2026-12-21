@@ -202,6 +202,14 @@ DEV_SETUPS.gear1 = {
     { key: "a4", name: "미라", essences: ["stormMage"], gear: ["stillScepter", "rodHelm", "raggedCloak", "gamblerPants"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 1막 고유 장비 시험 (구현 38번): 엘리트·보스 장비를 4명에게 (장비 스탯은 더하지 않는다)
+DEV_SETUPS.gear2 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["gatekeeper"], gear: ["gateSpear", "gateHelm", "gatePlate", "muddyBoots"] },
+    { key: "a2", name: "리아", essences: ["executioner"], gear: ["execAxe", "bloodHood", "necroShroud", "boneBoots"] },
+    { key: "a3", name: "토비", essences: ["funeralBell"], gear: ["bellMace", "ringerHood", "belfryMail"] },
+    { key: "a4", name: "미라", essences: ["necromancer"], gear: ["diggerSpade", "ashVeil", "weddingGown"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};
 // 시험 장비 (구현 36번): 칸마다 1개, 등급마다 1개. 진짜 장비는 37번부터
 Object.assign(GAME_EQUIPMENT, {
   devSword: { name: "시험용 검", slot: "weapon", grade: "common", stats: { atk: 2 }, desc: "날이 무디다." },

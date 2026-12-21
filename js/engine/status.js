@@ -12,6 +12,7 @@ const Status = {
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
     if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
+    n -= GearFx.shakeOff(u, key); // 흙을 털고 (장비)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;

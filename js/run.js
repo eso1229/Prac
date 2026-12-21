@@ -1,7 +1,7 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
 // run = { seed, rng, party, act, progress(탐색도), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
-//         inNode, pendingReward, over, combos, pick, gold, food, wins, log(원정 기록) }
+//         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
 let runIndex = {}; // 방 id → 방 (저장하지 않고 다시 만든다)
@@ -11,7 +11,7 @@ const Run = {
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
     run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, progress: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
-      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
+      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
     for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
@@ -195,7 +195,7 @@ const Run = {
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
-    if (type === "battle") run.pendingReward.gear = Run.gearDrop(act); // 일반 전투: 35%로 공용 장비
+    run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
     run.wins = (run.wins || 0) + 1;
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },
@@ -253,6 +253,18 @@ const Run = {
     if (Rng.next(run.rng) >= D.battle) return null;
     const key = Gear.rollCommon(run.rng, w);
     return key ? { key: key, got: Gear.gain(run.party, key, 0, act) } : null;
+  },
+  // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 엘리트 50%·보스 80%, 같은 종류로 연속 미드랍하면 +10%p씩 (드랍되면 0으로)
+  // 드랍되면 그 몬스터의 고유 장비 중 등급 가중치로 1개. { key, got } 또는 null
+  uniqueDrop: function (st, type) {
+    const U = GEAR_CONFIG.unique, cfg = U[type], miss = run.gearMiss = run.gearMiss || { elite: 0, boss: 0 };
+    const own = function (key) { return Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from === key; }); };
+    const mon = cfg && ((st && st.enemies) || []).find(function (e) { return own(e.key).length; });
+    if (!mon) return null;
+    if (Rng.next(run.rng) >= cfg.chance + U.miss * miss[type]) { miss[type]++; return null; }
+    miss[type] = 0;
+    const key = Rng.weighted(run.rng, own(mon.key).map(function (k) { return [k, cfg.w[GAME_EQUIPMENT[k].grade] || 1]; }));
+    return { key: key, got: Gear.gain(run.party, key) };
   },
   // 등급 확률표 w(일반/희귀/에픽/레전더리 %)로 등급 번호 하나
   rollGrade: function (w) {
