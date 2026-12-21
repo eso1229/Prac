@@ -297,7 +297,9 @@ const Combat = {
     if (t.hp <= 0) return 0;
     const blocked = pierce ? 0 : Math.min(t.shield, n);
     t.shield -= blocked;
-    const hpLoss = Math.min(t.hp, n - blocked);
+    let hpLoss = Math.min(t.hp, n - blocked);
+    const hold = hpLoss >= t.hp && hpLoss > 0 && Mon.undying(t); // 불굴: 체력 1로 버틴다
+    if (hold) hpLoss = t.hp - 1;
     t.hp -= hpLoss;
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
     if (t.hp <= 0) {
@@ -306,6 +308,11 @@ const Combat = {
       if (t.side === "ally") Combat.exileOwner(st, t);
       Mon.onDeath(st, t); // 쓰러질 때 효과는 당겨지기 전에
       Pos.fill(st, t.side);
+      Mon.refresh(st);
+    }
+    if (hold) {
+      Events.emit(st, "undying", { unit: t.uid });
+      Combat.gainShield(st, t, Math.floor(t.def * Mon.passive(t).undying.k));
     }
     return hpLoss;
   },

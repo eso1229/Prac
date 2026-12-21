@@ -10,11 +10,7 @@ const MAP_CONFIG = {
 };
 
 // 일반 전투의 적은 data/encounters.js의 조합표에서 뽑는다 (18번).
-// 아래는 아직 진짜가 없는 엘리트(19번)·보스(21번)의 임시 조합: 적 키 목록 (앞부터 1번 칸). 임시 적은 data/game_temp.js
+// 엘리트도 조합표에서 뽑는다 (19번). 아래는 아직 진짜가 없는 보스(21번)의 임시 조합: 적 키 목록. 임시 적은 data/game_temp.js
 const ENCOUNTERS = {
-  elite: [
-    ["tempKnight", "tempArcher"],
-    ["tempKnight", "tempCultist", "tempArcher"],
-  ],
   boss: [["tempBoss"], ["tempBoss"]], // 막 번호 순서
 };

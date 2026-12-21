@@ -100,6 +100,7 @@ const Run = {
     const n = runIndex[id], type = kind || n.type;
     let keys;
     if (type === "battle") keys = Run.pickCombo(n).enemies;
+    else if (type === "elite") keys = Run.pickElite(n);
     else { const list = ENCOUNTERS[type]; keys = list[kind ? 0 : Math.min(n.enc, list.length - 1)]; }
     return {
       title: TEXT.run.battleTitle(n.act, type),
@@ -113,6 +114,13 @@ const Run = {
     if (d.summon) return { key: key };
     const a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
     return { key: key, hp: Math.floor(d.hp * a.hp * k.hp), atk: Math.round((d.atk || 0) * a.atk * k.atk), mag: Math.round((d.mag || 0) * a.atk * k.atk) };
+  },
+  // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 60 이상(28번 전까지는 3층 이상)이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
+  pickElite: function (n) {
+    const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))];
+    let e = run.pick && run.pick.node === n.id ? tab.elite.find(function (x) { return x.id === run.pick.combo; }) : null;
+    if (!e) { e = Rng.pick(run.rng, tab.elite); run.pick = { node: n.id, combo: e.id }; }
+    return n.floor >= ENCOUNTER_RULES.deepFloor ? e.strong : e.base;
   },
   // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 막의 첫 전투는 첫 방 풀, 그 뒤 2마리·3마리 풀.
   // 바로 앞 조합은 안 나오고, 이번 막에 나온 조합은 가중치 절반. run.combos = { act, last, seen }, run.pick = 이 칸의 조합

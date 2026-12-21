@@ -42,6 +42,14 @@ function devCombo(c) {
   devEnsureRun();
   BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, 1, "battle"); }) }, DEV.seed);
 }
+GAME_ENCOUNTERS[1].elite.forEach(function (e) {
+  ["base", "strong"].forEach(function (v) {
+    DEV.add("1막 엘리트", e.name + (v === "strong" ? " (강화)" : ""), function () {
+      devEnsureRun();
+      BattleView.open({ title: e.name, allies: Party.battleAllies(run.party), enemies: e[v].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, DEV.seed);
+    });
+  });
+});
 ["first", "two", "three"].forEach(function (pool) {
   GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
 });
