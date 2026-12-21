@@ -195,6 +195,7 @@ const Run = {
     Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    if (type === "battle") run.pendingReward.gear = Run.gearDrop(act); // 일반 전투: 35%로 공용 장비
     run.wins = (run.wins || 0) + 1;
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },
@@ -245,6 +246,13 @@ const Run = {
     const tab = C.grades[type] || C.grades.battle, w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
     for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, out));
     return out;
+  },
+  // 일반 전투 장비 드랍 (equipment-common.md): 35%로 공용 장비 1개를 보유 칸에. { key, got: 보유 칸에 들어갔나 } 또는 null
+  gearDrop: function (act) {
+    const D = GEAR_CONFIG.drop, w = D.grades[act] || D.grades[Math.max.apply(null, Object.keys(D.grades).map(Number))];
+    if (Rng.next(run.rng) >= D.battle) return null;
+    const key = Gear.rollCommon(run.rng, w);
+    return key ? { key: key, got: Gear.gain(run.party, key, 0, act) } : null;
   },
   // 등급 확률표 w(일반/희귀/에픽/레전더리 %)로 등급 번호 하나
   rollGrade: function (w) {

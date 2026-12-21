@@ -10,12 +10,22 @@ const Gear = {
     return p;
   },
   slotOf: function (m, slot) { return (m.gear && m.gear[slot]) || null; },
-  // 장비 하나가 주는 스탯 (강화 1번마다 +15%, 반올림)
+  // 장비 하나가 주는 스탯 (강화 1번마다 +15%, 2막부터 얻은 장비 ×1.25, 반올림)
   stats: function (item) {
-    const d = Gear.data(item.key), out = {};
+    const d = Gear.data(item.key), out = {}, am = (item.act && GEAR_CONFIG.actMul[item.act]) || 1;
     if (!d) return out;
-    Object.keys(d.stats || {}).forEach(function (s) { out[s] = Math.round(d.stats[s] * (100 + GEAR_CONFIG.upPct * (item.lv || 0)) / 100); });
+    Object.keys(d.stats || {}).forEach(function (s) { out[s] = Math.round(d.stats[s] * (100 + GEAR_CONFIG.upPct * (item.lv || 0)) * am / 100); });
     return out;
+  },
+  // 장비 목록 → 합친 특수효과 { 효과 이름: 값 } (3강이면 up3를 덮어쓴다). 전투 유닛의 u.gfx (js/engine/gearfx.js)
+  fxOf: function (items) {
+    const t = {};
+    (items || []).forEach(function (it) {
+      const d = Gear.data(typeof it === "string" ? it : it.key);
+      if (!d) return;
+      Object.assign(t, d.fx || {}, (it.lv || 0) >= GEAR_CONFIG.upMax ? d.up3 || {} : {});
+    });
+    return t;
   },
   // 대원이 착용한 장비 스탯 합 { hp, atk, def, mag }
   total: function (m) {
@@ -28,17 +38,27 @@ const Gear = {
     });
     return t;
   },
-  // 착용한 장비가 주는 카드 키 목록 (덱 만들 때)
-  worn: function (m) { return GEAR_CONFIG.slots.map(function (s) { return Gear.slotOf(m, s); }).filter(Boolean).map(function (it) { return it.key; }); },
+  // 착용한 장비 목록 [{ key, lv }] (전투로 넘긴다: 카드·특수효과)
+  worn: function (m) { return GEAR_CONFIG.slots.map(function (s) { return Gear.slotOf(m, s); }).filter(Boolean).map(function (it) { return { key: it.key, lv: it.lv || 0 }; }); },
   price: function (key) { const d = Gear.data(key); return d ? (d.price || GEAR_CONFIG.price[d.grade]) : 0; },
   sellPrice: function (item) { return Math.floor(Gear.price(item.key) * GEAR_CONFIG.sellPct / 100); },
   invFull: function (p) { return Gear.fix(p).gear.length >= GEAR_CONFIG.invMax; },
 
   // 보유 칸에 넣기. 가득 차면 false (팔거나 버려서 비운다)
-  gain: function (p, key, lv) {
+  gain: function (p, key, lv, act) {
     if (!Gear.data(key) || Gear.invFull(p)) return false;
-    p.gear.push({ key: key, lv: lv || 0 });
+    const it = { key: key, lv: lv || 0 };
+    if (act && GEAR_CONFIG.actMul[act]) it.act = act;
+    p.gear.push(it);
     return true;
+  },
+  // 공용 장비 1개 고르기: 등급 확률표 w로 등급을 정하고 그 등급에서 무작위. rng = Rng 상태
+  rollCommon: function (rng, w) {
+    let r = Rng.next(rng) * w.reduce(function (a, b) { return a + b; }, 0), gi = 0;
+    while (gi < w.length - 1 && r >= w[gi]) { r -= w[gi]; gi++; }
+    const order = ["common", "rare", "epic", "legend"];
+    const l = GEAR_GROUPS.common.filter(function (k) { return GAME_EQUIPMENT[k].grade === order[gi]; });
+    return l.length ? Rng.pick(rng, l) : null;
   },
   // 체력 스탯 반영: sign +1 착용(최대·현재 체력 +), -1 벗기(최대 체력 -, 현재는 새 최대치까지, 최소 1)
   hpChange: function (m, item, sign) {

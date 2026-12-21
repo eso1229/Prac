@@ -59,11 +59,12 @@ const Fx = {
       if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
       p += Trait.cardBoost(src, card, kind); // 날 갈기
+      p += GearFx.dmgPct(src, t, f, card); // 장비 특수효과
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
-      if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind); // 부패: 얻는 방어막 감소, 갑옷 손질
+      if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
     }
     return p;
   },
@@ -84,7 +85,7 @@ const Fx = {
   // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
   calc: function (src, t, f, card) {
     const kind = f.op === "dmg" ? "dmg" : f.op;
-    return Math.floor((Fx.base(src, f) + Fx.perStatus(src, t, f)) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0);
+    return Math.floor((Fx.base(src, f) + Fx.perStatus(src, t, f)) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0) + GearFx.flat(src, f, card); // 가벼운 손
   },
   // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
   flat: function (src, t, f) {
@@ -140,10 +141,12 @@ const Fx = {
       case "dmg":
         ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
         Trait.aura(st, owner); // 쇠약 (저주 직조사)
+        GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
         tl.forEach(function (t) {
-          const had = Status.has(t, "shock"); // 도체: 맞기 전에 감전이 있었나
+          const had = Status.has(t, "shock"), pre0 = GearFx.before(st, t); // 도체: 맞기 전에 감전이 있었나, 장비: 맞기 전 모습
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
+            const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
@@ -151,9 +154,11 @@ const Fx = {
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
+            GearFx.onHit(st, owner, t, n, pre); // 남은 힘·깨뜨림·전류·독가시
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
           Trait.afterHit(st, owner, t, f, had); // 대전·도체
+          GearFx.afterTarget(st, owner, t, ctx.card, pre0); // 짓누름·얼음 꽃
         });
         Trait.duelStep(owner, tl); // 일대일 (결투사)
         break;
@@ -335,7 +340,7 @@ const Fx = {
     return keys.filter(function (k) { return Status.has(t, k); }).sort(function (a, b) { return t.status[b] - t.status[a]; })[0] || null;
   },
   // 받는 회복 % (피의 갈망: 체력이 낮으면 +%)
-  healIn: function (u, n) { const p = Trait.healIn(u); return p ? Math.floor(n * Math.max(0, 1 + p / 100)) : n; },
+  healIn: function (u, n) { const p = Trait.healIn(u) + GearFx.healIn(u); return p ? Math.floor(n * Math.max(0, 1 + p / 100)) : n; },
   // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다. scaled = 받는 회복 %를 이미 넣은 양
   heal: function (st, u, n, scaled) {
     if (!u || u.hp <= 0 || n <= 0) return 0;

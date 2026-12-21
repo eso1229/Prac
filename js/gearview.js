@@ -50,7 +50,12 @@ const GearView = {
   info: function (g) {
     const d = Gear.data(g.key), T = TEXT.gear;
     return d ? d.name + (g.lv ? "+" + g.lv : "") + " (" + TEXT.grade[d.grade] + " · " + T.slot[d.slot] + ") · " + T.statList(Gear.stats(g)) +
-      (d.cards ? " · " + T.cards(d.cards) : "") + (d.desc ? " · " + d.desc : "") : g.key;
+      (d.cards ? " · " + T.cards(d.cards) : "") + GearView.fxHtml(d, g.lv) + (d.desc ? " · " + d.desc : "") : g.key;
+  },
+  // 특수효과 글: 이름(굵게) 설명, 3강 효과 (3강이면 켜진 색)
+  fxHtml: function (d, lv) {
+    return (d.fxText || []).map(function (x) { return " · <b>" + x[0] + "</b> " + x[1]; }).join("") +
+      (d.up3Text ? ' · <span class="g2-up3' + ((lv || 0) >= GEAR_CONFIG.upMax ? " on" : "") + '"><b>' + TEXT.gear.fxUp3 + "</b> " + d.up3Text + "</span>" : "");
   },
 
   bind: function (el) {

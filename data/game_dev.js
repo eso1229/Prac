@@ -194,6 +194,14 @@ DEV_SETUPS.legend1 = {
     { key: "a3", name: "토비", essences: ["ashProphet"] }, { key: "a4", name: "미라", essences: ["atoningSaint"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 공용 장비 시험 (구현 37번): 특수효과 장비를 4명에게 (시험 전투는 장비 스탯을 더하지 않는다. 효과와 카드만)
+DEV_SETUPS.gear1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["hammerMonk"], gear: ["heavyBlade", "citadelHelm", "thornArmor", "oathBoots"] },
+    { key: "a2", name: "리아", essences: ["flameMonk"], gear: ["dawnBlade", "scorchedHood", "chainShirt", "knightGreaves"] },
+    { key: "a3", name: "토비", essences: ["frostMage"], gear: ["witchStaff", "frostCrown", "lifeTreeArmor", "stokerBoots"] },
+    { key: "a4", name: "미라", essences: ["stormMage"], gear: ["stillScepter", "rodHelm", "raggedCloak", "gamblerPants"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};
 // 시험 장비 (구현 36번): 칸마다 1개, 등급마다 1개. 진짜 장비는 37번부터
 Object.assign(GAME_EQUIPMENT, {
   devSword: { name: "시험용 검", slot: "weapon", grade: "common", stats: { atk: 2 }, desc: "날이 무디다." },

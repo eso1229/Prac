@@ -270,3 +270,8 @@ Object.assign(GAME_CARDS, {
   saintsMarch: { name: "성인의 행진", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "regen", n: 2 }] },
   lastMiracle: { name: "마지막 기적", type: "skill", cost: 0, target: "allyAll", once: true, fx: [{ op: "heal", stat: "mag", k: 2.0 }] },
 });
+
+// ---- 장비 카드 (구현 37번, content/equipment-common.md). 장비는 data/game_equipment.js ----
+Object.assign(GAME_CARDS, {
+  gearKnife: { name: "단도 투척", type: "attack", cost: 0, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.5 }] }, // 투척 단도 묶음
+});

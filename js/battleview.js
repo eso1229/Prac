@@ -192,6 +192,7 @@ const BattleView = {
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
       .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + t.desc; }))
+      .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + GearView.fxHtml(e, g.lv); }))
       .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
       .concat(Status.list(u).map(function (s) {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Status.burnDamage(u)) : "") + "</b> · " + s.data.desc;
@@ -319,6 +320,7 @@ const BattleView = {
   // 카드 글: 계산된 수치만 (U21). 기본 스탯일 때보다 크면 초록, 작으면 빨강 (U22)
   // card = 그 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용). 상태의 양은 저주 손길(+턴)까지 넣어 보여 준다
   fxText: function (owner, list, card) {
+    if (BattleView.st && owner && owner.side === "ally") owner.handN = BattleView.st.hand.length; // 넘치는 손 (손패에 있는 이 카드 포함)
     return list.map(function (f) {
       let v = null;
       const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };

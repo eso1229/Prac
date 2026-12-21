@@ -32,6 +32,7 @@ const BattleState = {
       mag: u.mag === undefined ? GAME_RULES.baseMag : u.mag,
       shield: 0, status: {}, size: u.size || 1, // size 2 = 큰 보스 (pos와 pos+1 두 칸)
       ess: (u.essences || []).map(function (e) { return typeof e === "string" ? e : e.key; }), traits: Trait.of(u.essences), // 장착한 정수와 합친 특성 (trait.js)
+      gear: (u.gear || []).map(function (g) { return typeof g === "string" ? { key: g, lv: 0 } : g; }), gfx: Gear.fxOf(u.gear), // 착용 장비와 합친 특수효과 (gearfx.js)
     };
   },
   // 살아 있는 유닛 (칸 순서)

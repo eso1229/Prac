@@ -100,6 +100,9 @@ const SCREENS = [
   ['battle2-legend1c', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.ap = -20;' +
     ' s.hand = [["guardLight", 3], ["bearBurden", 3], ["saintsMarch", 3], ["lastMiracle", 3], ["basicAttack", 1]].map(function (x, i) { return { uid: 1120 + i, id: x[0], owner: P[x[1]].uid }; }); BattleView.render()'],
   ['battle2-legend1-foresee', 'BattleView.open(DEV_SETUPS.legend1, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.hand = [{ uid: 1130, id: "foresight", owner: P[2].uid }]; Combat.play(s, 1130); BattleView.refresh()'],
+  ['battle2-gear1', 'BattleView.open(DEV_SETUPS.gear1, 3); BattleView.showUnit(BattleView.st.allies[2].uid)'],
+  ['run-reward-gear', 'startNewRun(5); run.pendingReward = { gold: 45, loot: 0, choices: ["ghoul", "hunter", "thief"], remove: false, gear: { key: "witchStaff", got: true } }; showMap(); showReward()'],
+  ['run-party-gear-legend', 'startNewRun(5); ["dawnBlade", "citadelHelm", "lifeTreeArmor", "oathBoots", "stillScepter", "rustySword", "chainShirt"].forEach(function (k) { Gear.gain(run.party, k); }); run.party.gear[1].lv = 3; Gear.equip(run.party, run.party.members[0].key, 0); openParty(); PartyView.tab = "gear"; GearView.sel = { inv: 0 }; PartyView.render()'],
   ['run-reward-legend', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["oldCommander", "timeThief", "bloodKnight"], remove: true }; showMap(); showReward()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
