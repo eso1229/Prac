@@ -118,12 +118,8 @@ function render() {
     "에너지 " + battle.energy + "/" + RULES.energyMax;
   document.getElementById("piles").textContent =
     "덱 " + battle.deck.length + " · 버림 " + battle.discard.length + " · 턴 " + battle.turn;
-  const moveBtn = document.getElementById("move");
-  moveBtn.textContent = "이동 (" + RULES.moveCost + ")";
-  moveBtn.disabled = busy || !canMove();
   document.getElementById("end-turn").disabled = busy;
   document.getElementById("log").innerHTML = logLines.slice(-2).join("<br>");
-  moveBtn.classList.toggle("active", moveMode);
 
   const msg = document.getElementById("msg");
   if (busy) {
@@ -187,13 +183,7 @@ document.getElementById("end-turn").onclick = function () {
   runEnemyTurn();
 };
 
-document.getElementById("move").onclick = function () {
-  if (busy) return;
-  const wasOn = moveMode;
-  cancelAll();
-  moveMode = !wasOn && canMove();
-  render();
-};
+// 직접 이동 버튼은 삭제했다 (2026-12-20 규칙, 구현 4번). moveMode는 옛 코드가 정리될 때(17번) 함께 지운다
 
 // 화면 전환: 한 번에 한 화면만 보인다 (겹쳐 뜨는 팝업/결과 창은 닫는다)
 function showScreen(name) {

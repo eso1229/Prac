@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 
 // 규칙 테스트에서 읽는 파일 (화면 코드 main.js·mapview.js 등은 읽지 않는다)
 const RULE_FILES = ['data/rules.js', 'data/cards.js', 'data/essences.js', 'data/enemies.js', 'data/battle_data.js', 'data/map.js', 'js/battle.js', 'js/run.js',
-  'data/game_rules.js', 'js/engine/rng.js', 'js/engine/events.js', 'js/engine/state.js', 'js/engine/save.js'];
+  'data/game_rules.js', 'data/game_cards.js', 'js/engine/rng.js', 'js/engine/events.js', 'js/engine/state.js', 'js/engine/save.js', 'js/engine/combat.js'];
 
 // 파일들을 새 공간에 읽고, 그 안에서 식을 계산하는 함수 ev("battle.hand.length")를 돌려준다
 function load(files) {
