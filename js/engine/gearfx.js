@@ -1,4 +1,4 @@
-// 장비 특수효과 규칙 (구현 37번, content/equipment-common.md). 화면을 모른다. 데이터는 data/game_equipment.js의 fx.
+// 장비 특수효과 규칙 (구현 37번 공용, 38번 1막 고유, content/equipment-common.md·equipment-act1.md). 화면을 모른다. 데이터는 data/game_equipment.js의 fx.
 // 전투 유닛의 u.gfx = 착용한 장비의 특수효과를 합친 것 (state.js makeUnit, Gear.fxOf). 효과는 착용한 대원 하나에만 적용된다.
 // 전투 규칙(combat.js·effects.js·status.js)이 정해진 때에 여기 함수를 부른다.
 const GearFx = {
@@ -17,7 +17,13 @@ const GearFx = {
     if (t && g.lowGuard && t.hp / t.maxHp <= g.lowGuard.below) p += g.lowGuard.dmgIn; // 누더기 망토
     if (t && g.braced && Status.has(t, "counter")) p += g.braced; // 맹세한 자의 장화
     if (t && g.alone && t.alone) p -= g.alone; // 순교자의 흉갑
+    if (t && g.magGuard && f && f.kind === "mag") p += g.magGuard; // 종지기의 귀
+    if (t && g.aoeGuard && src && src.aoeAct) p += g.aoeGuard; // 종탑의 사슬옷: 아군 전원을 노리는 적 행동
     if (!src || (t && !foe)) return p;
+    if (s.execute && t && t.hp / t.maxHp <= s.execute.below) p += s.execute.pct; // 처형인의 도끼
+    if (s.buriedAlive && t && Status.has(t, "stun")) p += s.buriedAlive; // 묘혈꾼의 삽
+    if (s.veilPower && (src.status.veil || 0) >= s.veilPower.at) p += s.veilPower.pct; // 재의 면사포
+    if (card && card.bell) p += card.bell; // 종추 철퇴: 타종 3에 쓴 공격 카드
     if (s.alone && src.alone) p += s.alone;
     if (s.fullHand && f && f.kind === "mag" && (src.handN || 0) >= s.fullHand.at) p += s.fullHand.pct; // 마녀의 지팡이
     if (s.lateTurn && (src.bTurn || 0) >= s.lateTurn.from) p += s.lateTurn.pct; // 해 뜨기 전의 칼
@@ -27,8 +33,8 @@ const GearFx = {
   },
   // 방어막 %: 뿌리 (재생 중이면 이 대원의 방어 카드)
   shieldPct: function (src, card) {
-    const r = GearFx.get(src).root, d = card && GAME_CARDS[card.id];
-    return r && d && d.type === "defense" && Status.has(src, "regen") ? r : 0;
+    const g = GearFx.get(src), d = card && GAME_CARDS[card.id];
+    return (g.root && d && d.type === "defense" && Status.has(src, "regen") ? g.root : 0) + (g.gateFront && card && src.pos === 1 ? g.gateFront : 0); // 뿌리, 문지기
   },
   // 고정값으로 더하는 피해: 가벼운 손 (원래 비용 cost 이하 공격 카드)
   flat: function (src, f, card) {
@@ -45,6 +51,14 @@ const GearFx = {
   statusPlus: function (src, key) { return key === "counter" && src ? GearFx.get(src).counterPlus || 0 : 0; },
   // 걸리지 않는 상태: 굳은 발 (골절·탈진)
   immune: function (u, key) { const s = GearFx.get(u).sureFoot; return !!(s && s.indexOf(key) >= 0); },
+  // 받는 기절·묻힘 지속 -n: 흙을 털고
+  shakeOff: function (u, key) { return key === "stun" || key === "buried" ? GearFx.get(u).shakeOff || 0 : 0; },
+  // 적의 밀기·당기기로 움직이지 않는가: 발 묶기
+  rooted: function (owner, t) { return !!(GearFx.get(t).rooted && owner && owner.side !== t.side); },
+  // 불굴 (무너진 문의 흉갑): 전투당 1번 버티면 방어막 계수, 아니면 0
+  undying: function (t) { const k = GearFx.get(t).undying; if (!k || t.gearUndying) return 0; t.gearUndying = true; return k; },
+  // 칸 위 수치: 종추 철퇴의 타종
+  gauges: function (u) { const b = GearFx.get(u).bellToll; return b ? [{ key: "gToll", value: u.gToll || 0, max: b.max }] : []; },
   // 카드 비용 깎기: 새벽(전투 첫 턴 첫 공격 카드 0), 빈 방(적 전원 마법 카드 -n). 돌려주는 값: 비용 (깎을 게 없으면 cost 그대로)
   cost: function (st, owner, d, cost) {
     const g = GearFx.get(owner);
@@ -55,10 +69,17 @@ const GearFx = {
 
   // ---- 전투 흐름 ----
   // 전투 시작: 날 세우기 (격앙 1턴, 첫 턴 끝에 줄어든다), 고립 표시
+  // 흙 파기 (맨 앞 적 n명 기절 1턴, 보스는 약화 2턴), 면사포, 하객의 축복 (재생 2턴, 첫 턴부터 센다)
   begin: function (st) {
     st.allies.forEach(function (u) {
-      const r = GearFx.get(u).startRage;
-      if (r && Status.apply(st, u, "rage", r, u) && u.fresh) delete u.fresh.rage;
+      const g = GearFx.get(u);
+      if (g.startRage && Status.apply(st, u, "rage", g.startRage, u) && u.fresh) delete u.fresh.rage;
+      if (g.guestRegen && Status.apply(st, u, "regen", g.guestRegen, u) && u.fresh) delete u.fresh.regen;
+      if (g.veilStart) Boss.addVeil(st, u, g.veilStart.n, g.veilStart.max);
+      if (g.digStun) BattleState.living(st, "enemy").slice(0, g.digStun).forEach(function (e) {
+        Events.emit(st, "gear_fx", { unit: u.uid, fx: "digStun", target: e.uid });
+        if (Mon.data(e).boss) Status.apply(st, e, "weak", 2, u); else Status.apply(st, e, "stun", 1, u);
+      });
     });
     GearFx.refreshAlone(st);
   },
@@ -73,7 +94,9 @@ const GearFx = {
     st.handGear = 0;
     GearFx.allies(st).forEach(function (u) {
       const g = GearFx.get(u);
-      u.bTurn = st.turn; u.thornN = 0;
+      u.bTurn = st.turn; u.thornN = 0; u.killApN = 0; u.selfDrawN = 0; u.echoN = 0; u.dealt = 0;
+      if (u.vowHand) { st.handGear += u.vowHand; u.vowHand = 0; } // 세 가지 맹세
+      u.typesPlayed = {};
       if (g.endure && (u.lostEnemy || 0) >= g.endure.lost) { ap += g.endure.ap; Events.emit(st, "gear_fx", { unit: u.uid, fx: "endure" }); }
       u.lostEnemy = 0;
       if (u.ringHand) { st.handGear += u.ringHand; u.ringHand = 0; }
@@ -107,6 +130,10 @@ const GearFx = {
         u.stillPct = Math.min(s.max, Math.floor(Math.max(0, st.ap) / s.per) * s.pct);
         if (u.stillPct) Events.emit(st, "gear_fx", { unit: u.uid, fx: "stillness", pct: u.stillPct });
       }
+      if (g.bellReserve && (u.dealt || 0) >= g.bellReserve.at) { // 멈추지 않는 종
+        st.reserve = (st.reserve || 0) + g.bellReserve.n;
+        Events.emit(st, "reserve", { gain: g.bellReserve.n, total: st.reserve, unit: u.uid });
+      }
     });
   },
   // 적 턴 시작: 버틴 만큼을 새로 센다
@@ -118,20 +145,42 @@ const GearFx = {
       if (w && u.shield > 0 && u.hp < u.maxHp) { Events.emit(st, "gear_fx", { unit: u.uid, fx: "watchtower" }); Fx.heal(st, u, Math.floor(u.maxHp * w)); }
     });
   },
-  // 카드를 쓸 때 (비용을 낸 뒤): 새벽을 썼다고 적는다
-  onPlay: function (st, owner, d) { if (GearFx.get(owner).dawnFree && st.turn === 1 && d.type === "attack") owner.dawnUsed = true; },
-  // 카드를 다 쓴 뒤: 고요는 첫 마법 공격으로 끝
-  afterCard: function (owner, d) { if (owner && owner.stillPct && d.type === "attack" && Trait.isMag(d)) owner.stillPct = 0; },
+  // 카드를 쓸 때 (비용을 낸 뒤): 새벽을 썼다, 종추 철퇴 타종(3이면 이 공격 카드가 받고 0), 세 가지 맹세
+  onPlay: function (st, owner, d, c) {
+    const g = GearFx.get(owner);
+    if (g.dawnFree && st.turn === 1 && d.type === "attack") owner.dawnUsed = true;
+    if (g.bellToll) {
+      if ((owner.gToll || 0) >= g.bellToll.max && d.type === "attack") { c.bell = g.bellToll.pct; owner.gToll = 0; Events.emit(st, "gear_fx", { unit: owner.uid, fx: "bellToll" }); }
+      else owner.gToll = Math.min(g.bellToll.max, (owner.gToll || 0) + 1);
+      Events.emit(st, "gimmick", { unit: owner.uid, key: "gToll", value: owner.gToll });
+    }
+    if (g.threeVows) {
+      const tp = owner.typesPlayed = owner.typesPlayed || {};
+      tp[d.type] = true;
+      if (tp.attack && tp.defense && tp.skill && !tp.done) { tp.done = true; owner.vowHand = (owner.vowHand || 0) + g.threeVows; Events.emit(st, "gear_fx", { unit: owner.uid, fx: "threeVows" }); }
+    }
+  },
+  // 카드를 다 쓴 뒤: 고요는 첫 마법 공격으로 끝, 타종 보너스 지우기
+  afterCard: function (owner, d, c) {
+    if (c) delete c.bell;
+    if (owner && owner.stillPct && d.type === "attack" && Trait.isMag(d)) owner.stillPct = 0;
+  },
 
   // ---- 피해 ----
   // 피해 한 번 직전 (Fx dmg 타격마다): 맞기 전 대상 모습 { shield, freeze, shock, behind }
   before: function (st, t) {
     return { shield: t.shield, freeze: Status.has(t, "freeze"), shock: Status.has(t, "shock"), hp: t.hp, behind: BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) };
   },
-  // 타격 하나 뒤: n = 계산한 피해, pre = before의 값. 남은 힘·깨뜨림·전류·독가시
-  onHit: function (st, owner, t, n, pre) {
-    const s = GearFx.get(owner), g = GearFx.get(t);
+  // 타격 하나 뒤: n = 계산한 피해, pre = before의 값, f = 피해 효과, lost = 줄어든 체력. 남은 힘·깨뜨림·전류·독가시·창끝 반격·생명 흡수·여운
+  onHit: function (st, owner, t, n, pre, f, lost) {
+    const s = GearFx.get(owner), g = GearFx.get(t), mag = f && f.kind === "mag";
     if (owner.side === t.side) return;
+    if (g.spearCounter && pre.shield > 0 && owner.hp > 0 && t.hp > 0) { // 수문장의 장창
+      Events.emit(st, "gear_fx", { unit: t.uid, fx: "spearCounter", target: owner.uid });
+      Combat.damage(st, t, owner, Fx.calc(t, owner, { op: "dmg", kind: "phys", stat: "atk", k: g.spearCounter }), "phys");
+    }
+    if (s.drainLow && mag && lost > 0) Fx.heal(st, Mon.lowest(GearFx.allies(st)), Math.floor(lost * s.drainLow)); // 뼈 엮은 지팡이
+    if (s.echo && mag && n > 0 && t.hp > 0 && (owner.echoN || 0) < s.echo.perTurn) { owner.echoN = (owner.echoN || 0) + 1; Status.apply(st, t, "resonance", s.echo.n, owner); } // 종지기의 두건
     if (g.thorns && owner.hp > 0 && (t.thornN || 0) < g.thorns.perTurn) { // 가시 갑옷: 맞은 대원이 공격자에게
       t.thornN = (t.thornN || 0) + 1;
       Events.emit(st, "gear_fx", { unit: t.uid, fx: "thorns" });
@@ -159,9 +208,10 @@ const GearFx = {
     Combat.damage(st, owner, t, n, "phys");
     if (t.hp <= 0) Trait.onKill(st, owner);
   },
-  // Combat.damage 안: 끊어진 고리(적이 방어막을 모두 깸), 버틴 만큼(적 턴에 잃은 체력)
+  // Combat.damage 안: 끊어진 고리(적이 방어막을 모두 깸), 버틴 만큼(적 턴에 잃은 체력), 멈추지 않는 종(준 피해)
   onDamage: function (st, src, t, blocked, hpLoss) {
     const g = GearFx.get(t);
+    if (src && src.side !== t.side && GearFx.get(src).bellReserve) src.dealt = (src.dealt || 0) + blocked + hpLoss;
     if (t.side !== "ally") return;
     if (g.brokenRing && src && src.side === "enemy" && blocked > 0 && t.shield === 0 && !t.ringUsed) {
       t.ringUsed = true; t.ringHand = (t.ringHand || 0) + g.brokenRing;
@@ -172,12 +222,30 @@ const GearFx = {
   // 유닛이 쓰러질 때 (앞칸 채우기 전): 불씨 (화상 걸린 적 → 옆 칸 적에게 화상), 고립 다시 세기
   onDeath: function (st, t) {
     if (t.side === "ally") { GearFx.refreshAlone(st); return; }
+    GearFx.allies(st).forEach(function (u) { const k = GearFx.get(u).deathHeal; if (k) Fx.heal(st, u, Math.floor(u.maxHp * k)); }); // 강령술사의 수의
     if (!Status.has(t, "burn")) return;
     GearFx.allies(st).forEach(function (u) {
       const n = GearFx.get(u).embers, o = n ? GearFx.beside(st, t) : null;
       if (o && o.hp > 0) { Events.emit(st, "gear_fx", { unit: u.uid, fx: "embers", target: o.uid }); Status.apply(st, o, "burn", n, u); }
     });
   },
+  // 이 대원이 적을 쓰러뜨렸을 때 (Trait.onKill): 다음 목 (행동력, 턴당 n번)
+  onKill: function (st, owner) {
+    const k = GearFx.get(owner).killAp;
+    if (!k || (owner.killApN || 0) >= k.perTurn) return;
+    owner.killApN = (owner.killApN || 0) + 1;
+    Events.emit(st, "gear_fx", { unit: owner.uid, fx: "killAp" });
+    Fx.addAp(st, k.n);
+  },
+  // 이 대원이 카드 효과로 자기 체력을 잃었을 때 (희생): 뼈를 깎는 (뽑기, 턴당 n번)
+  onSacrifice: function (st, owner) {
+    const s = GearFx.get(owner).selfDraw;
+    if (!s || (owner.selfDrawN || 0) >= s.perTurn) return;
+    owner.selfDrawN = (owner.selfDrawN || 0) + 1;
+    Piles.draw(st, s.n);
+  },
+  // 이 대원의 카드로 적을 당겼을 때: 사슬 감기 (약화)
+  onPull: function (st, owner, t) { const w = GearFx.get(owner).pullWeak; if (w && t.side !== owner.side && t.hp > 0) Status.apply(st, t, "weak", w, owner); },
   // 상태를 건 뒤: 성벽 (이 대원이 도발을 걸면 이 대원에게 방어막)
   onApply: function (st, src, key) {
     const r = GearFx.get(src).rampart;

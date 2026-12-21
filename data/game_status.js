@@ -32,7 +32,7 @@ const GAME_STATUS = {
   buried: { name: "묻힘", type: "debuff", stack: "longer", mark: "묻", playerOnly: true,
     desc: "카드를 쓸 수 없고, 밀기·당기기·자리 교환으로 움직이지 않는다. 대신 적의 단일 대상 공격의 대상이 되지 않는다 (모든 아군이 묻힘이면 예외). 전체 공격은 받는다" },
   veil: { name: "면사포", type: "buff", stack: "stacks", mark: "면", max: 6, perStack: { dmgIn: -10 }, noDecay: true,
-    desc: "스택형(최대 6). 스택당 받는 피해 10% 감소. 턴이 지나도 줄지 않는다 (재의 신부의 서약으로만 늘고 준다)" },
+    desc: "스택형(최대 6). 스택당 받는 피해 10% 감소. 턴이 지나도 줄지 않는다 (서약으로만 늘고 준다)" },
   boneMinion: { name: "뼈 하수인", type: "buff", stack: "stacks", mark: "뼈", max: 3, noDecay: true, minion: { k: 0.4, guard: 1.5 },
     desc: "스택형(최대 3). 턴이 끝날 때 하수인 1개당 적 1열에 물리 피해 MAG×0.4. 단일 대상 공격을 받으면 하수인 1개가 대신 맞고 부서진다 (MAG×1.5까지 막는다). 턴이 지나도 줄지 않는다" },
   smoke: { name: "연막", type: "buff", stack: "longer", mark: "연", singleIn: -50, clearAtTurn: true,

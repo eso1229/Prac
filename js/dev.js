@@ -70,6 +70,7 @@ DEV.add("새 전투 (개발 중)", "공용 희귀 정수 시험 (방어·버프�
 DEV.add("새 전투 (개발 중)", "공용 에픽 정수 시험", function () { BattleView.open(DEV_SETUPS.epic1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "공용 레전더리 정수 시험", function () { BattleView.open(DEV_SETUPS.legend1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "공용 장비 시험", function () { BattleView.open(DEV_SETUPS.gear1, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "1막 고유 장비 시험", function () { BattleView.open(DEV_SETUPS.gear2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
 DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
 DEV.add("새 파티 (개발 중)", "대원 영입", function () {
@@ -104,6 +105,10 @@ ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE
     const l = GEAR_GROUPS.common.filter(function (k) { return GAME_EQUIPMENT[k].grade === g; }), got = l.filter(function (k) { return Gear.gain(run.party, k); });
     saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < l.length ? " · " + TEXT.gear.full : "");
   });
+});
+DEV.add("장비 받기 (런)", "1막 고유 15 모두", function () { // 1막 고유 장비 (38번)
+  devEnsureRun(); const got = GEAR_GROUPS.act1.filter(function (k) { return Gear.gain(run.party, k); });
+  saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act1.length ? " · " + TEXT.gear.full : "");
 });
 DEV.add("장비 받기 (런)", "보유 첫 장비 강화 +1", function () {
   devEnsureRun(); const it = Gear.fix(run.party).gear[0];

@@ -174,14 +174,14 @@ test('일반 전투 드랍: 35%로 공용 장비 1개 (1막 등급 60/30/9/1), �
   eq(ev('[d.got, run.party.gear.length]'), [false, 30]);
 });
 
-test('일반 전투를 이기면 보상에 장비가 붙을 수 있고, 엘리트는 공용 장비를 주지 않는다', () => {
+test('일반 전투를 이기면 보상에 장비가 붙을 수 있고, 엘리트는 공용 장비를 주지 않는다 (고유 장비만)', () => {
   const ev = load();
   ev(`run = Run.create(5);
       function winAt(type, enemies) { run.rooms = []; var nd = Run.addRoom(type, true); run.inNode = nd.id;
         var st = { over: 'win', gold: 0, food: 0, allies: run.party.members.map(function (m) { return { key: m.key, hp: m.hp }; }), enemies: enemies.map(function (k) { return { key: k }; }) };
         return Run.afterBattle(st); }
       var got = 0; for (var i = 0; i < 40; i++) { run.party.gear = []; winAt('battle', ['ghoul']); if (run.pendingReward.gear) got++; run.pendingReward = null; }
-      var elite = 0; for (var j = 0; j < 20; j++) { winAt('elite', ['gatekeeper']); if (run.pendingReward.gear) elite++; run.pendingReward = null; }`);
+      var elite = 0; for (var j = 0; j < 20; j++) { winAt('elite', ['gatekeeper']); var gd = run.pendingReward.gear; if (gd && !GAME_EQUIPMENT[gd.key].from) elite++; run.pendingReward = null; }`);
   ok(ev('got') > 5 && ev('got') < 25, '40번 중 ' + ev('got'));
-  eq(ev('elite'), 0);
+  eq(ev('elite'), 0, '엘리트는 고유 장비만 (38번)');
 });

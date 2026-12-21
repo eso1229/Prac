@@ -145,7 +145,7 @@ const Trait = {
   afterCard: function (owner, c) {
     const d = GAME_CARDS[c.id];
     if (!owner || d.type !== "attack") return;
-    GearFx.afterCard(owner, d); // 고요 (정적의 홀)
+    GearFx.afterCard(owner, d, c); // 고요 (정적의 홀), 타종 보너스
     owner.atkUsed = true;
     if (Trait.isMag(d)) owner.magUsed = true;
   },
@@ -280,6 +280,7 @@ const Trait = {
   },
   // 이 유닛이 효과 피해로 상대를 쓰러뜨렸을 때: 포식(회복), 허기(이번 턴 처치하면 뽑기)
   onKill: function (st, owner) {
+    GearFx.onKill(st, owner); // 다음 목 (장비)
     owner.killsTurn = (owner.killsTurn || 0) + 1;
     const g = Trait.get(owner).killGold; // 도둑: 그 전투 골드
     if (g) { st.gold = (st.gold || 0) + g; Events.emit(st, "gold", { unit: owner.uid, gain: g, total: st.gold }); }

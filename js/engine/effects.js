@@ -154,7 +154,7 @@ const Fx = {
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
-            GearFx.onHit(st, owner, t, n, pre); // 남은 힘·깨뜨림·전류·독가시
+            GearFx.onHit(st, owner, t, n, pre, f, lost); // 남은 힘·깨뜨림·전류·독가시
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
           Trait.afterHit(st, owner, t, f, had); // 대전·도체
@@ -187,6 +187,7 @@ const Fx = {
         const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
         owner.hp -= n;
         Events.emit(st, "sacrifice", { unit: owner.uid, amount: n, left: owner.hp });
+        if (n > 0) GearFx.onSacrifice(st, owner); // 뼈를 깎는 (장비)
         break;
       }
       case "ap": Fx.addAp(st, f.n); break;
@@ -292,8 +293,8 @@ const Fx = {
       case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
-      case "push": tl.forEach(function (t) { if (Pos.shift(st, t, 1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;
-      case "pull": tl.forEach(function (t) { if (Pos.shift(st, t, -1, f.n || 1)) Fx.pushHit(st, owner, t); }); break;
+      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) Fx.pushHit(st, owner, t); }); break; // 발 묶기 (장비)
+      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, f.n || 1)) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); } }); break; // 사슬 감기 (장비)
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
       case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;

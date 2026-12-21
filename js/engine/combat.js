@@ -245,7 +245,9 @@ const Combat = {
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
+    u.aoeAct = a.target === "allyAll"; // 울림 막기 (장비)
     Fx.run(st, { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 }, a.fx);
+    u.aoeAct = false;
     u.nextAct = a.next || null;
     u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
@@ -400,7 +402,7 @@ const Combat = {
     if (!tl) return false;
     const cost = Combat.cost(st, c);
     st.ap -= cost;
-    GearFx.onPlay(st, owner, d); // 새벽을 썼다
+    GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
@@ -425,7 +427,7 @@ const Combat = {
     const blocked = pierce ? 0 : Math.min(t.shield, n);
     t.shield -= blocked;
     let hpLoss = Math.min(t.hp, n - blocked);
-    const hold = hpLoss >= t.hp && hpLoss > 0 && Mon.undying(t); // 불굴: 체력 1로 버틴다
+    const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
     const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
     if (hold || saint) hpLoss = t.hp - 1;
     t.hp -= hpLoss;
@@ -444,7 +446,7 @@ const Combat = {
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {
       Events.emit(st, "undying", { unit: t.uid });
-      Combat.gainShield(st, t, Math.floor(t.def * Mon.passive(t).undying.k));
+      Combat.gainShield(st, t, Math.floor(t.def * hold));
     }
     return hpLoss;
   },
