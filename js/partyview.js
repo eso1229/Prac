@@ -36,7 +36,7 @@ const PartyView = {
       '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
         return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
-      '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + " · <b>" + T.pickMember + "</b>" : "") + "</div>" +
+      '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + ' <button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button> · <b>" + T.pickMember + "</b>" : "") + "</div>" +
       '<div class="p2-bottom">' +
         (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
@@ -75,6 +75,8 @@ const PartyView = {
     el.querySelector(".p2-close").onclick = function () { if (PartyView.onClose) PartyView.onClose(); else showTitle(); };
     const battle = el.querySelector(".p2-battle");
     if (battle) battle.onclick = function () { PartyView.testBattle(); };
+    const cards = el.querySelector(".p2-cards");
+    if (cards) cards.onclick = function (ev) { ev.stopPropagation(); PartyView.showEss(cards.dataset.key, null); };
     const disc = el.querySelector(".p2-discard");
     if (disc) disc.onclick = function () { PartyView.askDiscard(PartyView.sel); };
     el.querySelectorAll(".p2-chip[data-inv]").forEach(function (c) {
@@ -89,7 +91,7 @@ const PartyView = {
       c.onclick = function (ev) {
         if (PartyView.sel !== null) return; // 고른 정수가 있으면 대원 탭으로
         ev.stopPropagation();
-        PartyView.toast(PartyView.essInfo(c.dataset.ess));
+        PartyView.showEss(c.dataset.ess, c.closest(".p2-member").dataset.key); // 특성과 카드 설명 (그 대원의 스탯으로)
       };
     });
     el.querySelectorAll(".p2-member").forEach(function (m) {
@@ -119,6 +121,16 @@ const PartyView = {
       PartyView.sel = null;
       PartyView.render();
     });
+  },
+  // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글, 키워드·상태 이상 설명. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
+  showEss: function (key, memberKey) {
+    const p = PartyView.party, m = memberKey ? Party.member(p, memberKey) : null, d = GAME_ESSENCES[key], pop = document.querySelector("#party2 .p2-pop");
+    pop.innerHTML = '<div class="p2-pbox ci-box"><h3><span class="g-' + d.grade + '">' + d.name + "</span> <small>" + TEXT.grade[d.grade] + (m ? " · " + Party.fullName(m) : " · " + TEXT.party.baseStats) + "</small></h3>" +
+      CardInfo.essLines(key, CardInfo.unitOf(p, m)).map(function (l) { return "<div>" + l + "</div>"; }).join("") +
+      '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";
+    pop.hidden = false;
+    pop.onclick = function () { pop.hidden = true; };
+    Kw.bind(pop, function (name, lines) { PartyView.toast(name + " · " + lines[0]); });
   },
   confirm: function (title, lines, okText, onOk) {
     const pop = document.querySelector("#party2 .p2-pop");

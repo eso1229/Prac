@@ -31,6 +31,7 @@
 | `data/game_cards.js` | **새 엔진** 카드 데이터 (종류·비용·대상·효과 목록 `fx`). 지금은 기본 공격·방어 |
 | `js/engine/` | **새 전투 엔진** (구현 2번~, 화면을 모름). `combat.js` = 덱 만들기·턴 시작/끝·카드 쓰기·대상·피해·방어막·승패 (구현 4번). `rng.js` 시드 고정 난수(상태가 숫자 하나라 저장 가능), `events.js` 이벤트 목록(엔진이 일어난 일을 적고 화면이 꺼내 연출로 재생), `state.js` 전투 상태·유닛·뽑기, `save.js` 저장 형식 v2(키 `darkdeck_run_v2`, 옛 v1 저장은 읽지 않음, 버전 바꾸기 표 `MIGRATE`). 파일마다 묶음 하나(`Rng`, `Events`, `BattleState`, `SaveData`)라 옛 코드와 이름이 겹치지 않는다 |
 | `js/run.js` | 런 진행 `Run`(파티, 지도 생성(시드), 이동, 전투 준비·뒤처리, 보상, 휴식, 저장 v2) (화면을 직접 만지지 않음) |
+| `js/cardinfo.js` | 카드 설명 (화면 전용): 카드 글(계산된 수치)·대상 표기·설명 창 줄. 전투 화면과 정비 화면(정수 설명 창)이 함께 쓴다 |
 | `data/relics.js`, `js/engine/relic.js`, `js/relicview.js` | 유물 (구현 39번~): 데이터 `GAME_RELICS`·`RELIC_CONFIG`(엘리트·보스 등급 확률, 모두 가지면 골드), 규칙 `Relic`(얻기·중복 없음, 전투 효과는 전투 규칙이 부른다), 런 `run.relics`, 화면(위쪽 바 유물 줄·목록 창·장의사의 집게) |
 | `data/game_equipment.js`, `js/engine/gear.js`, `js/engine/gearfx.js`, `js/gearview.js` | 장비 (구현 36~38번): 설정 `GEAR_CONFIG`(4칸·보유 30·강화 +15%·판매 20%·등급 가격·2막 보정·일반 전투 드랍·고유 장비 드랍)와 공용 장비 31·1막 고유 15 `GAME_EQUIPMENT`·`GEAR_GROUPS`, 규칙 `Gear`(착용·벗기·옮기기·팔기·버리기·강화·사망 시 보유 칸으로), 특수효과 `GearFx`(전투 규칙이 부른다), 정비 화면의 [장비] 탭 |
 | `js/engine/party.js`, `js/partyview.js`, `party.css`, `data/names.js` | 새 파티 규칙과 화면 (구현 9번~). 런에서는 지도·휴식의 [정비]로 연다 |
