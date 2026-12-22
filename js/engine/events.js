@@ -5,6 +5,7 @@
 //   battle_start {}                    전투 시작
 //   shuffle {count}                    버림 더미를 섞어 덱으로
 //   draw {card, start}                 카드 1장 뽑음 (start = 턴 시작 뽑기)
+//   trait_fx, gear_fx {unit, fx}       특성·장비 효과가 발동함 (fx = 데이터의 값 이름. 화면이 이름을 띄운다)
 //   (4번 이후) turn, ap, play, damage, shield, heal, status, move, death, intent ...
 const Events = {
   // 이벤트 하나를 기록한다. data의 내용이 이벤트에 그대로 붙는다

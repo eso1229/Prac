@@ -1,6 +1,7 @@
 // 새 전투 연출 (구현 8번): 엔진이 남긴 이벤트 목록을 화면에서 차례로 재생한다.
 // 엔진은 연출을 기다리지 않는다. 재생하는 동안은 화면(DOM)만 고치고, 끝나면 BattleView.render()로 최종 상태를 그린다.
 // content/ui.md: U23 뽑기, U24 사용, U26 턴 끝 쓸기, U27 섞기, U33 튀어나옴, U34 흔들림, U35 피해 숫자, U37 회복,
+// 나머지 연출(섞기·깨짐·상태 아이콘·승리·발동 표시 등, 구현 62번)은 js/battlefx2.js가 이 묶음에 붙인다
 //                U38 쓰러짐, U41 적 차례 강조·말풍선, U42 턴 배너, U43 큰 피해 화면 흔들림, U47 속도, U73 모션 줄이기
 const BattleFx = {
   busy: false,
@@ -13,12 +14,15 @@ const BattleFx = {
     try { saved = localStorage.getItem("darkdeck_fx_speed"); } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     BattleFx.speed = saved ? +saved : (reduce ? 2 : 1);
+    BattleFx.reduce = !!reduce; // 조각·흔들림 같은 꾸밈은 뺀다
+    BattleFx.actor = null;
+    BattleFx.bindHold();
   },
   toggleSpeed: function () {
     BattleFx.speed = BattleFx.speed === 1 ? 2 : 1;
     try { localStorage.setItem("darkdeck_fx_speed", String(BattleFx.speed)); } catch (e) { /* 무시 */ }
   },
-  ms: function (t) { return t / BattleFx.speed; },
+  ms: function (t) { return t / (BattleFx.speed * (BattleFx.hold ? BattleFx.HOLD.mul : 1)); },
   wait: function (t) { return new Promise(function (ok) { setTimeout(ok, BattleFx.ms(t)); }); },
 
   root: function () { return document.getElementById("battle2"); },
@@ -39,7 +43,8 @@ const BattleFx = {
     if (BattleFx.instant || !events.length) { done(); return; }
     BattleFx.busy = true;
     BattleFx.root().classList.add("b2-busy");
-    const after = { draws: [], temps: [], ap: null };
+    const after = { draws: [], temps: [], gains: [], ap: null };
+    if (BattleFx.hold) BattleFx.holdOn(true);
     let p = Promise.resolve();
     events.forEach(function (e, i) {
       const next = events[i + 1]; // 한 행동이 여럿을 맞히면 동시에 (마지막 대상에서만 기다린다)
@@ -58,6 +63,7 @@ const BattleFx = {
   // 이벤트 하나. 기다릴 것이 있으면 Promise를 돌려준다
   step: function (e, after) {
     const st = BattleView.st, F = BattleFx;
+    if (F.TRAIT_OF[e.type]) F.fired(e.unit, "trait", F.TRAIT_OF[e.type]);
     switch (e.type) {
       case "play": return F.playCard(e);
       case "damage": return F.damage(e, BattleState.unitById(st, e.unit));
@@ -66,10 +72,16 @@ const BattleFx = {
       case "death": return F.death(e);
       case "move": return F.slide(e);
       case "discard_hand": return F.sweep();
-      case "turn": return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
+      case "turn": F.actor = null; return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
-      case "status": return (e.tick || !(e.value > (e.from || 0))) ? null : F.float(e.unit, GAME_STATUS[e.key].name + " " + e.value, GAME_STATUS[e.key].type);
+      case "status": return F.status(e);
+      case "trait_fx": return F.fired(e.unit, "trait", e.fx);
+      case "gear_fx": return F.fired(e.unit, "gear", e.fx);
+      case "relic": return F.relic(e.key);
+      case "trigger": if (e.kind === "onDrawn") after.gains.push(e); return null;
+      case "terrain": F.flash(F.root().querySelector(".b2-terrain")); return null;
+      case "limit": F.flash(F.root().querySelector(".b2-limit")); F.dim("ash", 700); return F.wait(300);
       case "revive": return F.float(e.unit, TEXT.battle.revived, "buff");
       case "summon": return F.float(e.by, TEXT.battle.summoned, "buff");
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
@@ -83,7 +95,7 @@ const BattleFx = {
       case "gale": return F.bubbleAt(e.unit, TEXT.battle.gale); // 2막: 호위·몰수·수의 감기
       case "seize": return F.float(e.from, TEXT.battle.seize + " · " + GAME_STATUS[e.key].name, "debuff");
       case "max_hp": return F.float(e.unit, TEXT.battle.maxHpUp(e.amount), "buff");
-      case "boss_intro": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
+      case "boss_intro": F.dim("boss", F.T.boss); return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
       case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
@@ -104,8 +116,8 @@ const BattleFx = {
       case "discard": return F.flyToPile(e.card, "discard");
       case "to_exile": return e.temp ? F.fadeCard(e.card) : null;
       case "ap": after.ap = e; return null;
-      case "shuffle": F.anim(F.root().querySelector('.b2-pile[data-pile="deck"]'), [{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 300); return null;
-      case "battle_end": return F.wait(300);
+      case "shuffle": return F.shuffle(e);
+      case "battle_end": return F.end(e);
       default: return null;
     }
   },
@@ -113,6 +125,7 @@ const BattleFx = {
   // 카드 사용 (U24): 카드가 떠올라 첫 대상 쪽으로 날아가며 사라진다. 주인이 공격하면 적 쪽으로 튀어나온다 (U33)
   playCard: function (e) {
     const F = BattleFx, card = F.root().querySelector('.b2-card[data-uid="' + e.card + '"]');
+    F.actor = e.owner;
     const tgt = e.targets.length ? F.slot(e.targets[0]) : F.slot(e.owner);
     F.root().querySelectorAll(".b2-preview, .b2-pick").forEach(function (x) { x.remove(); });
     F.root().querySelectorAll(".b2-slot.can, .b2-slot.picked, .b2-slot.owner").forEach(function (x) { x.classList.remove("can", "picked", "owner"); });
@@ -143,11 +156,12 @@ const BattleFx = {
     if (!el || !u) return null;
     F.setHp(el, e.left, u.maxHp, e.shield);
     if (e.hp) F.float(e.unit, "-" + e.hp, ["mag", "burn", "poison", "freeze", "fracture"].indexOf(e.kind) >= 0 ? e.kind : "phys", e.hp >= u.maxHp * 0.2);
-    if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block", false, e.hp ? 14 : 0);
+    if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block");
+    if (e.blocked && !e.shield) F.shieldBreak(el);
     if (e.hp) {
       F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
         { transform: "translateX(-3px)" }, { transform: "translateX(0)", filter: "brightness(1)" }], 260);
-      if (e.hp >= u.maxHp * 0.2) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
+      if (e.hp >= u.maxHp * 0.2 && !F.reduce) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
     }
     return e.chain ? null : F.wait(F.T.hit);
   },
@@ -156,6 +170,7 @@ const BattleFx = {
     if (fill) fill.style.width = Math.max(0, Math.round(100 * hp / maxHp)) + "%";
     if (txt) txt.textContent = hp + "/" + maxHp;
     if (bar && shield !== undefined) {
+      BattleFx.shieldMark(el, shield > 0);
       let s = bar.querySelector(".b2-shield");
       if (shield > 0) { if (!s) { s = document.createElement("span"); s.className = "b2-shield"; bar.appendChild(s); } s.textContent = shield; }
       else if (s) s.remove();
@@ -167,7 +182,10 @@ const BattleFx = {
     if (!el || !u || !e.amount) return null;
     F.setHp(el, e.left, u.maxHp);
     F.float(e.unit, (e.type === "heal" ? "+" : "-") + e.amount, e.type === "heal" ? "heal" : "sac");
-    if (e.type === "heal") F.anim(el, [{ boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }, { boxShadow: "inset 0 -20px 18px -6px rgba(143,220,122,0.55)" }, { boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }], 500);
+    if (e.type === "heal") {
+      F.burst(el, "heal", 6, 700);
+      F.anim(el, [{ boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }, { boxShadow: "inset 0 -20px 18px -6px rgba(143,220,122,0.55)" }, { boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }], 500);
+    }
     return F.wait(F.T.hit);
   },
   // 방어막 얻기(+N 파랑) / 사라짐 / 파괴
@@ -180,7 +198,8 @@ const BattleFx = {
       if (!s && bar) { s = document.createElement("span"); s.className = "b2-shield"; bar.appendChild(s); }
       if (s) { s.textContent = e.value; F.anim(s, [{ transform: "scale(1.6)" }, { transform: "scale(1)" }], 250); }
     } else if (s) s.remove();
-    if (e.broken) { F.float(e.unit, TEXT.battle.broken, "block"); return F.wait(F.T.hit); }
+    F.shieldMark(el, e.value > 0);
+    if (e.broken) { F.shieldBreak(el); F.float(e.unit, TEXT.battle.broken, "block"); return F.wait(F.T.hit); }
     if (e.amount > 0) { F.float(e.unit, "+" + e.amount, "shield"); return F.wait(F.T.hit); }
     return null;
   },
@@ -200,20 +219,12 @@ const BattleFx = {
     if (el) F.anim(el, [{ filter: "grayscale(0)", opacity: 1, transform: "translateY(0)" }, { filter: "grayscale(1)", opacity: 0.15, transform: "translateY(10px)" }], F.T.death, "ease-out", true);
     return F.wait(F.T.death);
   },
-  // 떠오르는 숫자. cls = phys / mag / block / shield / heal, big = 큰 글씨, dy = 아래로 밀기
-  float: function (uid, text, cls, big, dy) {
+  // 떠오르는 숫자. cls = phys / mag / block / shield / heal, big = 큰 글씨
+  float: function (uid, text, cls, big) {
     const F = BattleFx, el = F.slot(uid);
     if (!el) return null;
-    const r = F.rect(el), f = document.createElement("div");
-    f.className = "b2-float f-" + cls + (big ? " big" : "");
-    f.textContent = text;
-    f.style.left = r.cx + "px";
-    f.style.top = (r.y + 30 + (dy || 0)) + "px";
-    F.root().appendChild(f);
-    const a = F.anim(f, [{ transform: "translate(-50%,0) scale(1.3)", opacity: 1 }, { transform: "translate(-50%,-10px) scale(1)", opacity: 1, offset: 0.3 },
-      { transform: "translate(-50%,-28px)", opacity: 0 }], 900);
-    if (a) a.onfinish = function () { f.remove(); }; else setTimeout(function () { f.remove(); }, 900);
-    return null;
+    const r = F.rect(el);
+    return F.label(uid, r.cx, r.y + 30, text, "f-" + cls + (big ? " big" : ""));
   },
   // 효과로 버린 카드: 손패에서 더미로 날아간다
   flyToPile: function (uid, pileKey) {
@@ -245,16 +256,16 @@ const BattleFx = {
     return F.wait(F.T.sweep + 30 * cards.length);
   },
   // 턴 배너 (U42)
-  banner: function (text, side) {
+  banner: function (text, side, t) {
     const F = BattleFx, b = document.createElement("div");
     b.className = "b2-banner " + side;
     b.textContent = text;
     F.root().appendChild(b);
     const a = F.anim(b, [{ transform: "translate(-120%,-50%)", opacity: 0 }, { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.25 },
-      { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.75 }, { transform: "translate(20%,-50%)", opacity: 0 }], F.T.banner, "linear");
+      { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.75 }, { transform: "translate(20%,-50%)", opacity: 0 }], t || F.T.banner, "linear");
     if (a) a.onfinish = function () { b.remove(); }; else b.remove();
     if (side === "enemy") F.root().querySelectorAll(".b2-row.enemy .b2-slot").forEach(function (s) { s.classList.add("enemy-phase"); });
-    return F.wait(F.T.banner);
+    return F.wait(t || F.T.banner);
   },
   // 보스 등장·페이즈 전환 (bosses.md "연출"): 이름과 문구 한 줄
   bossBanner: function (title, line) {
@@ -270,6 +281,7 @@ const BattleFx = {
   // 적 한 명의 행동 (U41): 커지며 앞으로 나오고, 행동 이름 말풍선. 예고 아이콘은 지운다
   enemyAct: function (e) {
     const F = BattleFx, el = F.slot(e.unit);
+    F.actor = e.unit;
     const log = F.root().querySelector(".b2-log"), u = BattleState.unitById(BattleView.st, e.unit);
     if (log && u) log.textContent = TEXT.battle.logEnemy(u.name, e.name);
     if (!el) return null;
@@ -317,6 +329,7 @@ const BattleFx = {
         }, F.ms(F.T.draw * i));
       });
     }
+    after.gains.forEach(function (t) { F.drawnGain(t, Math.max(0, after.draws.indexOf(t.card))); }); // 뽑힘 (U30)
     // 임시 카드가 생길 때 빛난다 (U28)
     after.temps.forEach(function (uid) {
       const c = root.querySelector('.b2-hand .b2-card[data-uid="' + uid + '"]');

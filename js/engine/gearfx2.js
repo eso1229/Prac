@@ -72,6 +72,7 @@ const GearFx2 = {
     const g = GearFx2.get(owner);
     if (g.charge && owner.movedAll && !owner.chargeUsed && d.type === "attack") { owner.chargeUsed = true; c.chargeB = g.charge; Events.emit(st, "gear_fx", { unit: owner.uid, fx: "charge" }); }
     if (g.twoFace) {
+      if ((d.type === "defense" && owner.faceDef) || (d.type === "attack" && owner.faceAtk)) GearFx.fire(st, owner, "twoFace");
       if (d.type === "defense" && owner.faceDef) { c.faceS = owner.faceDef; owner.faceDef = 0; }
       if (d.type === "attack" && owner.faceAtk) { c.faceA = owner.faceAtk; owner.faceAtk = 0; }
       if (d.type === "attack") owner.faceDef = g.twoFace.def;
@@ -80,17 +81,17 @@ const GearFx2 = {
     owner.playedTurn = true; owner.silenceCut = false; owner.tempoCut = 0;
     st.turnOwners = st.turnOwners || [];
     if (st.turnOwners.indexOf(owner.uid) < 0) st.turnOwners.push(owner.uid);
-    const mv = BattleState.living(st, "ally").map(function (u) { return GearFx2.get(u).movement; }).find(Boolean);
-    if (mv && !st.movementDone && st.turnOwners.length >= mv.need) { st.movementDone = true; Events.emit(st, "gear_fx", { unit: owner.uid, fx: "movement" }); Fx.addAp(st, mv.ap); }
-    if (g.chorusDraw && d.target === "allyAll" && (owner.chorusN || 0) < g.chorusDraw.perTurn) { owner.chorusN = (owner.chorusN || 0) + 1; Piles.draw(st, g.chorusDraw.n); }
+    const mvU = BattleState.living(st, "ally").find(function (u) { return GearFx2.get(u).movement; }), mv = mvU && GearFx2.get(mvU).movement; // mvU = 지휘봉을 든 대원
+    if (mv && !st.movementDone && st.turnOwners.length >= mv.need) { st.movementDone = true; Events.emit(st, "gear_fx", { unit: mvU.uid, fx: "movement" }); Fx.addAp(st, mv.ap); }
+    if (g.chorusDraw && d.target === "allyAll" && (owner.chorusN || 0) < g.chorusDraw.perTurn) { owner.chorusN = (owner.chorusN || 0) + 1; GearFx.fire(st, owner, "chorusDraw"); Piles.draw(st, g.chorusDraw.n); }
   },
   afterCard: function (c) { if (c) { delete c.chargeB; delete c.faceA; delete c.faceS; } },
   // 한 대상의 타격이 모두 끝난 뒤 (GearFx.afterTarget, 대상이 살아 있을 때): 정오 (해의 파편), 죄의 무게 (심문관의 법의), 고발 (판관의 두건)
   afterTarget: function (st, owner, t, card) {
     const s = GearFx2.get(owner), d = card && GAME_CARDS[card.id];
-    if (s.noonBurn && card && card.multi) Status.apply(st, t, "burn", s.noonBurn, owner);
-    if (s.sinWeight && Status.has(t, "brand") && (owner.sinN || 0) < s.sinWeight.perTurn) { owner.sinN = (owner.sinN || 0) + 1; Status.apply(st, t, "weak", s.sinWeight.n, owner); }
-    if (s.accuse && d && d.type === "attack" && !owner.atkUsed) Status.apply(st, t, "brand", s.accuse, owner);
+    if (s.noonBurn && card && card.multi) { GearFx.fire(st, owner, "noonBurn"); Status.apply(st, t, "burn", s.noonBurn, owner); }
+    if (s.sinWeight && Status.has(t, "brand") && (owner.sinN || 0) < s.sinWeight.perTurn) { owner.sinN = (owner.sinN || 0) + 1; GearFx.fire(st, owner, "sinWeight"); Status.apply(st, t, "weak", s.sinWeight.n, owner); }
+    if (s.accuse && d && d.type === "attack" && !owner.atkUsed) { GearFx.fire(st, owner, "accuse"); Status.apply(st, t, "brand", s.accuse, owner); }
   },
   // 다른 아군이 쓰러졌을 때 (GearFx.onDeath): 남은 하나 (일식의 흉갑)
   onAllyDeath: function (st, t) {
@@ -132,6 +133,7 @@ const GearFx2 = {
     const a = GearFx2.get(owner).anointHeal;
     if (!a || !owner || t.side !== owner.side || t.hp <= 0 || (owner.anointN || 0) >= a.perTurn) return;
     owner.anointN = (owner.anointN || 0) + 1;
+    GearFx.fire(st, owner, "anointHeal");
     Status.apply(st, t, "anoint", a.n, owner);
   },
   // 아군 카드가 제외될 때 (Trait.onExile): 봉인 (그 카드 주인에게 방어막, 턴당 n번)
@@ -140,7 +142,7 @@ const GearFx2 = {
     const u = c && BattleState.unitById(st, c.owner), s = u && GearFx2.get(u).sealShield;
     if (!s || u.hp <= 0 || (u.sealN || 0) >= s.perTurn) return;
     u.sealN = (u.sealN || 0) + 1;
-    Events.emit(st, "gear_fx", { unit: u.uid, fx: "seal" });
+    Events.emit(st, "gear_fx", { unit: u.uid, fx: "sealShield" });
     Combat.gainShield(st, u, Fx.calc(u, u, { op: "shield", stat: "def", k: s.k }));
   },
 };

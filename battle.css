@@ -178,3 +178,18 @@
 .ci-head { color: #a89a80; font-size: 12px; }
 .ci-text { display: block; margin: 4px 0 6px; color: #e8dcc8; }
 .b2-pbox b.kw, .ci-box b.kw { color: var(--gold); }
+/* 연출 다듬기 (구현 62번, js/battlefx2.js) */
+#battle2 { touch-action: manipulation; }
+.b2-slot.shielded::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--shield); border-radius: 8px; box-shadow: 0 0 6px rgba(111,163,199,0.55); pointer-events: none; }
+.b2-bit { position: absolute; z-index: 28; pointer-events: none; }
+.b2-bit.shard { width: 8px; height: 10px; background: #8fc6ee; clip-path: polygon(50% 0, 100% 70%, 20% 100%); }
+.b2-bit.heal { width: 4px; height: 4px; border-radius: 50%; background: #b8f5a4; box-shadow: 0 0 5px 1px #8fdc7a; }
+.b2-bit.ash { width: 5px; height: 4px; background: #8a8078; border-radius: 1px; }
+.b2-dim { position: absolute; inset: 0; z-index: 27; pointer-events: none; }
+.b2-dim.boss { background: radial-gradient(circle at 50% 30%, rgba(40,8,6,0.55), rgba(0,0,0,0.88) 75%); }
+.b2-dim.ash { background: rgba(120,108,98,0.35); } .b2-dim.win { background: rgba(10,8,6,0.45); }
+.b2-banner.win { color: var(--gold); font-size: 24px; letter-spacing: 6px; }
+.b2-fly { position: absolute; z-index: 29; pointer-events: none; }
+.b2-float.f-fire { color: #ffe0a0; font-size: 11px; } .b2-float.b2-gain { font-size: 18px; color: var(--gold); }
+.b2-back { position: absolute; z-index: 26; width: 14px; height: 20px; border-radius: 2px; background: #5a4630; border: 1px solid #8a6d2c; pointer-events: none; }
+.b2-ff { position: absolute; z-index: 41; right: 8px; top: 24px; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--ink); background: var(--gold); pointer-events: none; }
