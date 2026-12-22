@@ -60,7 +60,7 @@ test('[동행→참회]: 전투 뒤 결말. 재의 신부면 면사포 0·처음
   eq(ev2('P.inv.some(function (e) { return e.key === "lateLetter"; })'), true);
 });
 
-test('[약탈→용서/망자]: 골드를 돌려준다(없으면 식량 3). 망자는 전투, 이기면 꺼진 등불의 정수 + 재의 신부 면사포 4', () => {
+test('[약탈→용서/망자]: 골드를 돌려준다(없으면 식량 3). 망자는 전투, 이기면 꺼진 등불의 정수 + 재의 신부 면사포 3', () => {
   const ev = newRun();
   ev('run.bosses = ["ashBride"]; room("bridal1"); var g0 = run.gold; RunEvent.choose(1)');
   eq(ev('[run.gold - g0, RunEvent.ev().reveal, RunEvent.series().bridal.route]'), [40, true, 'loot']);
@@ -70,7 +70,7 @@ test('[약탈→용서/망자]: 골드를 돌려준다(없으면 식량 3). 망�
   ev2('run.bosses = ["ashBride"]; room("bridal1"); RunEvent.choose(1); enterSeries(); RunEvent.choose(1); enterSeries(); var o = RunEvent.choose(0)');
   eq(ev2('o.battle.enemies.join(",")'), 'risenBone,lostHost,risenBone');
   ev2('var w = RunEvent.battleWon(RunEvent.node())');
-  eq(ev2('[P.inv.some(function (e) { return e.key === "lantern"; }), RunEvent.flagVal("brideVeil")]'), [true, 4]);
+  eq(ev2('[P.inv.some(function (e) { return e.key === "lantern"; }), RunEvent.flagVal("brideVeil")]'), [true, 3]);
 });
 
 test('혼주의 행렬은 막이 바뀌면 끊긴다', () => {

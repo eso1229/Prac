@@ -21,8 +21,8 @@ test('2막 보스 후보: 해와 달의 성상·이단 재판장·성가대장. 
 
 test('균형: 아군 턴 끝에 체력 비율 차이가 20%p를 넘으면 낮은 쪽이 회복해 20%p로 (높은 쪽은 그대로)', () => {
   const ev = setup(['sunStatue', 'moonStatue']);
-  ev('E[0].hp = 126; E[1].hp = 70; Boss.allyTurnEnd(st)');
-  eq(ev('[E[0].hp, E[1].hp]'), [126, 98], '해 90%, 달 50% → 달 70%');
+  ev('E[0].hp = 132; E[1].hp = 66; Boss.allyTurnEnd(st)');
+  eq(ev('[E[0].hp, E[1].hp]'), [132, 100], '해 80%, 달 40% → 달 60%');
   ev('E[1].hp = 100; Boss.allyTurnEnd(st)');
   eq(ev('E[1].hp'), 100, '차이 20%p 이하면 그대로');
 });
@@ -42,11 +42,11 @@ test('홀로 남음: 한쪽이 쓰러지면 남은 성상은 격앙 2턴 + 한 �
 test('월식: 파티에 망각 1 + 해의 성상에게 방어막 (홀로 남으면 자신). 성상마다 체력 50%에서 2페이즈', () => {
   const ev = setup(['sunStatue', 'moonStatue']);
   ev('act(E[1], "eclipse")');
-  eq(ev('[A.status.oblivion, E[0].shield, E[1].shield]'), [1, 13, 0]);
-  ev('hit(E[1], 80)');
+  eq(ev('[A.status.oblivion, E[0].shield, E[1].shield]'), [1, 16, 0]);
+  ev('hit(E[1], 90)');
   eq(ev('[E[0].phase || 0, E[1].phase]'), [0, 1]);
   ev('hit(E[0], 999); E[1].shield = 0; act(E[1], "eclipse2")');
-  eq(ev('E[1].shield'), 13);
+  eq(ev('E[1].shield'), 16);
 });
 
 test('죄목: 고발장은 덱 맨 위에 2장, 심문은 손패에 1장. 손패에 남은 채 턴이 끝나면 지목된 대원이 방어막 무시 피해, 판결 +1', () => {
@@ -54,9 +54,9 @@ test('죄목: 고발장은 덱 맨 위에 2장, 심문은 손패에 1장. 손패
   ev('var J = E[1]; act(J, "indict")');
   eq(ev('st.deck.slice(0, 2).map(function (c) { return c.id; })'), ['sinCharge', 'sinCharge']);
   ev('st.hand = []; act(J, "interrogate", A)');
-  eq(ev('[st.hand.length, st.hand[0].id, 100 - A.hp]'), [1, 'sinCharge', 15]);
+  eq(ev('[st.hand.length, st.hand[0].id, 100 - A.hp]'), [1, 'sinCharge', 25]);
   ev('var who = BattleState.unitById(st, st.hand[0].owner); who.shield = 50; var hp0 = who.hp; [E[0], E[2]].forEach(function (u) { u.intent = null; }); J.intent = null; Combat.endTurn(st)');
-  eq(ev('[hp0 - who.hp, Boss.get(J, "verdict")]'), [9, 1]);
+  eq(ev('[hp0 - who.hp, Boss.get(J, "verdict")]'), [15, 1]);
   ok(ev('st.discard.concat(st.deck, st.hand).some(function (c) { return c.id === "sinCharge"; })'), '버린 더미로 가서 다시 나온다');
 });
 
@@ -67,7 +67,7 @@ test('죄목을 쓰면 제외된다 (속죄). 판결은 스택마다 재판장 �
   ev('Boss.set(st, J, "verdict", 3)');
   eq(ev('Mon.dmgPct(J, A, {})'), 30);
   ev('A.hp = B.hp = C.hp = 100; act(J, "pyre")');
-  eq(ev('100 - C.hp'), Math.floor(12 * 1.3) + 6);
+  eq(ev('100 - C.hp'), Math.floor(20 * 1.3) + 6);
   ev('Boss.set(st, J, "verdict", 5); act(J, "ledger")');
   eq(ev('Boss.get(J, "verdict")'), 5);
   ev('J.hp = 70; Boss.advance(st, J)');
@@ -82,11 +82,11 @@ test('성가대장 지휘대: 서 있는 칸의 행동표를 쓴다 (3·4열 자
   ev('Combat.damage(st, null, E[0], 999, "phys", true)');
   eq(ev('[M.pos, Combat.acts(M)[0].id]'), [2, 'cmRequiem']);
   ev('act(M, "stepBack")');
-  eq(ev('[M.pos, M.shield]'), [2, 14], '뒤 칸이 없으면 방어막만');
+  eq(ev('[M.pos, M.shield]'), [2, 20], '뒤 칸이 없으면 방어막만');
   ev('Combat.damage(st, null, E[1], 999, "phys", true)');
   eq(ev('[M.pos, Combat.acts(M)[0].id, Mon.dmgPct(A, M, {})]'), [1, 'baton', 20]);
   ev('act(M, "cmMarch")');
-  eq(ev('300 - A.hp - B.hp - C.hp'), 18, '마법 피해 9 × 2회');
+  eq(ev('300 - A.hp - B.hp - C.hp'), 26, '마법 피해 13 × 2회');
 });
 
 test('성가대 부르기: 자기가 부른 성가대는 동시에 2마리, 전투당 3번 (넘으면 자장가). 2페이즈: 성가대 1마리(횟수에 포함) + 행동 2개', () => {
