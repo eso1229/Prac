@@ -30,7 +30,7 @@
 | `data/game_rules.js` | **새 엔진** 기본 수치 (스탯 100/10/10/10, 행동력 100·30·+40, 손패 5·최대 10, 슬롯 4, 기본 카드). |
 | `data/game_cards.js` | **새 엔진** 카드 데이터 (종류·비용·대상·효과 목록 `fx`). 지금은 기본 공격·방어 |
 | `js/engine/` | **새 전투 엔진** (구현 2번~, 화면을 모름). `combat.js` = 덱 만들기·턴 시작/끝·카드 쓰기·대상·피해·방어막·승패 (구현 4번). `rng.js` 시드 고정 난수(상태가 숫자 하나라 저장 가능), `events.js` 이벤트 목록(엔진이 일어난 일을 적고 화면이 꺼내 연출로 재생), `state.js` 전투 상태·유닛·뽑기, `save.js` 저장 형식 v2(키 `darkdeck_run_v2`, 옛 v1 저장은 읽지 않음, 버전 바꾸기 표 `MIGRATE`). 파일마다 묶음 하나(`Rng`, `Events`, `BattleState`, `SaveData`)라 옛 코드와 이름이 겹치지 않는다 |
-| `js/run.js` | 런 진행 `Run`(파티, 지도 생성(시드), 이동, 전투 준비·뒤처리, 보상, 휴식, 저장 v2) (화면을 직접 만지지 않음) |
+| `js/run.js`, `js/runrooms.js` | 런 진행 `Run`(파티, 탐색·방 만들기, 이동·식량, 전투 준비·뒤처리, 보상, 저장) / 전투가 아닌 방(야영지·보물방·방랑 상인, `runrooms.js`가 `Run`에 더한다) (화면을 직접 만지지 않음) |
 | `data/events.js`, `js/runevent.js`, `js/engine/mark.js`, `js/eventview.js` | 이벤트 (구현 42번~): 설정 `EVENT_CONFIG`·각인 `MARK_DATA`·이벤트 `GAME_EVENTS`(데이터 형식은 파일 머리 주석), 진행 `RunEvent`(뽑기·선택·결과·이벤트 전투, 런의 `run.ev`·방의 `node.event`), 각인 `Mark`(대원 `m.marks`, 전투 효과), 화면 |
 | `js/cardinfo.js` | 카드 설명 (화면 전용): 카드 글(계산된 수치)·대상 표기·설명 창 줄. 전투 화면과 정비 화면(정수 설명 창)이 함께 쓴다 |
 | `data/relics.js`, `js/engine/relic.js`, `js/relicview.js` | 유물 (구현 39번~): 데이터 `GAME_RELICS`·`RELIC_CONFIG`(엘리트·보스 등급 확률, 모두 가지면 골드), 규칙 `Relic`(얻기·중복 없음, 전투 효과는 전투 규칙이 부른다), 런 `run.relics`, 화면(위쪽 바 유물 줄·목록 창·장의사의 집게) |
