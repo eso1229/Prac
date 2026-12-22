@@ -43,6 +43,8 @@
 //   fromDiscard { n, thisTurn } 버림 더미에서 n장(고름)을 손패로 (thisTurn = 이번 턴에 쓴 카드만)   takeDebuffs {} 대상의 디버프를 모두 쓰는 대원에게 같은 값으로
 //   dmg의 perPlayed k = 이번 턴에 이미 쓴 카드 1장당 계수 +k (지금 쓰는 카드는 빼고)
 //   stat에는 atk·def·mag·maxHp, lostHp(잃은 체력)를 쓸 수 있다
+//   (2막 적, 구현 52번) dmg의 behind k = 대상 바로 뒤 칸에도 k만큼(관통), ignoreShield = 방어막 무시(철갑 볼트)   to: 'behind' = 쓰는 유닛 바로 뒤 칸
+//   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
@@ -56,6 +58,7 @@ const Fx = {
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
       if (f && f.kind === "mag") p += Status.mod(t, "magIn"); // 공명
+      p += Status.duelPct(src, t); // 결투: 건 유닛에게서 받는 피해
       if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
       p += Trait.cardBoost(src, card, kind); // 날 갈기
@@ -105,7 +108,8 @@ const Fx = {
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
     if (f.to === "others") return BattleState.living(st, side).filter(function (u) { return u !== ctx.owner; }); // 재가 되다: 다른 아군 전원
-    if (f.to === "randomFoe") { const l = BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; }
+    if (f.to === "randomFoe") { const l = other === "ally" ? Combat.aimable(st) : BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; } // 적이 고르면 묻힘은 빠진다
+    if (f.to === "behind") { const b = BattleState.unitAt(st, side, ctx.owner.pos + (ctx.owner.size || 1)); return b && b.hp > 0 ? [b] : []; } // 성벽: 쓰는 유닛 바로 뒤 칸
     if (f.to === "sides") {
       const t = ctx.targets[0];
       return t ? [t.pos - 1, t.pos + 1].map(function (p) { return BattleState.unitAt(st, t.side, p); }).filter(function (x) { return x && x !== t; }) : [];
@@ -155,7 +159,11 @@ const Fx = {
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
-            const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind) : 0;
+            const g = ctx.single && !f.to && t.side !== owner.side && n > 0 ? Mon.guardOf(st, t) : null; // 호위 (납골당 기사): 피해 일부를 대신 받는다
+            if (g) { const part = Math.floor(n * Mon.passive(g).guard); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
+            const back = f.behind ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
+            const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield) : 0; // 철갑 볼트: 방어막 무시
+            if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * f.behind), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
@@ -166,6 +174,18 @@ const Fx = {
           GearFx.afterTarget(st, owner, t, ctx.card, pre0); // 짓누름·얼음 꽃
         });
         Trait.duelStep(owner, tl); // 일대일 (결투사)
+        break;
+      case "maxHp": // 수의 감기: 이번 전투 최대 체력 +n (체력도 n)
+        tl.forEach(function (t) { if (t.hp > 0) { t.maxHp += f.n; t.hp += f.n; Events.emit(st, "max_hp", { unit: t.uid, amount: f.n, left: t.hp }); } });
+        break;
+      case "seizeBuffs": // 몰수: 대상의 버프를 모두 빼앗아 쓰는 유닛이 갖는다 (남은 턴 그대로, 기절 내성 제외)
+        tl.forEach(function (t) {
+          Status.list(t).filter(function (s) { return s.data.type === "buff" && s.key !== "stunGuard"; }).forEach(function (s) {
+            Status.remove(st, t, s.key);
+            Events.emit(st, "seize", { unit: owner.uid, from: t.uid, key: s.key, value: s.value });
+            Status.apply(st, owner, s.key, s.value);
+          });
+        });
         break;
       case "breakShield":
         tl.forEach(function (t) {
@@ -189,7 +209,7 @@ const Fx = {
         });
         break;
       case "sacrifice": {
-        const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
+        const n = Math.max(0, Math.min(owner.hp - (owner.side === "enemy" ? 1 : 0), Fx.sacrificeAmount(owner, f))); // 몬스터의 희생은 체력 1을 남긴다 (자기 채찍)
         owner.hp -= n;
         Events.emit(st, "sacrifice", { unit: owner.uid, amount: n, left: owner.hp });
         Trait.afterSacrifice(st, owner, n); // 늦은 참회의 누적, 대가 (늦은 혼서)

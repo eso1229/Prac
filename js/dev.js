@@ -39,10 +39,10 @@ DEV.add("전투", "즉시 승리", function () {
   Combat.result(st);
   BattleView.refresh();
 });
-// 1막 조합을 골라 바로 싸운다 (일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
-function devCombo(c) {
+// 막 조합을 골라 바로 싸운다 (그 막의 일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
+function devCombo(c, act) {
   devEnsureRun();
-  BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, 1, "battle"); }) }, DEV.seed);
+  BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, act || 1, "battle"); }) }, DEV.seed);
 }
 GAME_ENCOUNTERS[1].elite.forEach(function (e) {
   ["base", "strong"].forEach(function (v) {
@@ -54,6 +54,9 @@ GAME_ENCOUNTERS[1].elite.forEach(function (e) {
 });
 ["first", "two", "three"].forEach(function (pool) {
   GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
+});
+["first", "two", "three"].forEach(function (pool) { // 2막 (구현 52번)
+  GAME_ENCOUNTERS[2][pool].forEach(function (c) { DEV.add("2막 조합", c.name, function () { devCombo(c, 2); }); });
 });
 DEV.add("새 전투 (개발 중)", "2명 대 3명", function () { BattleView.open(DEV_SETUPS.small, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.open(DEV_SETUPS.full, DEV.seed); });

@@ -9,6 +9,10 @@
 //   undying { k }    처음으로 체력이 0이 되면 체력 1로 버티고 방어막 DEF×k (전투당 1번, 불굴)
 //   executioner { below, dmgOut }  체력 비율이 below 이하인 상대에게 주는 피해 +dmgOut% (처형자)
 //   opensInto { key, turns }  놓인 뒤 turns번째 적 턴 시작에 key 몬스터(최대 체력, 막 보정)로 바뀐다 (빈 관)
+//   guard 0.5        호위: 바로 뒤 칸 자기편이 받는 단일 대상 피해의 이 비율을 대신 받는다 (납골당 기사, 2막)
+//   hitCap 12        한 번의 타격으로 받는 피해 상한 (뼈 무더기). 상태 restacked가 있으면 더 낮은 쪽
+//   zeal { per, pct, max }  잃은 체력 per마다 가하는 피해 +pct% (최대 max, 피 굳은 광신도)
+//   aim 'lowShield' 방어막이 가장 적은 아군 (빈틈 노리기) / 'buffed' 버프를 가진 아군 먼저 (몰수). 같으면 피격 편향
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
 // 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | vowBreaks: 서약을 어긴 대원이 있을 때 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
@@ -31,6 +35,7 @@ const Mon = {
     if (n.slot && (BattleState.slots(st, u.side) >= 4 || Mon.summonsOf(st, u).length >= (n.maxSummons || 4))) return false;
     if (n.summon && !Mon.summonsOf(st, u).length) return false;
     if (n.vowBreaks && !Boss.mostBroken(st)) return false; // 배신자의 벌: 서약을 어긴 대원이 있어야
+    if (n.foeBuff && !Combat.aimable(st).some(Mon.hasBuff)) return false; // 몰수: 버프를 가진 아군이 있어야
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
   },
@@ -117,9 +122,20 @@ const Mon = {
     const vs = u.gimmick && u.gimmick.veilStart; // 혼주의 행렬: 재의 신부 시작 면사포를 바꾼다 (0이면 없음)
     if (vs !== undefined) { if (vs > 0) u.status.veil = vs; else delete u.status.veil; }
   },
-  // 적 턴 시작: 관의 남은 턴 -1, 0이면 열린다
+  hasBuff: function (u) { return Status.list(u).some(function (s) { return s.data.type === "buff"; }); },
+  // 호위하는 유닛: t 바로 앞 칸에 선 같은 편 유닛 중 호위 패시브가 있는 유닛
+  guardOf: function (st, t) {
+    return BattleState.living(st, t.side).find(function (g) { return g !== t && Mon.passive(g).guard && g.pos + (g.size || 1) === t.pos; }) || null;
+  },
+  // 한 번에 받는 피해 상한 (흩어지는 뼈, 다시 쌓은 뼈)
+  capHit: function (t, n) {
+    const caps = [Mon.passive(t).hitCap, Status.has(t, "restacked") ? GAME_STATUS.restacked.hitCap : 0].filter(Boolean);
+    return caps.length ? Math.min(n, Math.min.apply(null, caps)) : n;
+  },
+  // 적 턴 시작: 다음 적 턴까지만 가는 상태(다시 쌓은 뼈)가 사라지고, 관의 남은 턴 -1, 0이면 열린다
   enemyTurnStart: function (st) {
     BattleState.living(st, "enemy").forEach(function (u) {
+      Object.keys(u.status).forEach(function (k) { if (GAME_STATUS[k] && GAME_STATUS[k].clearAtEnemyTurn) Status.remove(st, u, k); });
       if (!u.openIn) return;
       u.openIn--;
       if (u.openIn <= 0) Mon.open(st, u);
@@ -168,6 +184,7 @@ const Mon = {
     if (t && (!f || f.kind !== "mag")) p += tp.physIn || 0;
     if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
     if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
+    if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;
   },
 

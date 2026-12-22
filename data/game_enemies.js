@@ -98,6 +98,65 @@ Object.assign(GAME_ENEMIES, {
     acts: [{ id: "claw", name: "할퀴기", w: 100, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] }] },
 });
 
+// ---- 2막 일반 8종 (구현 52번, content/enemies-act2.md). 스탯은 막 보정 전 값 ----
+// 2막 기믹: 호위(guard)·피해 상한(hitCap)·관통(dmg behind)·광신(zeal)·빈틈 노리기(aim lowShield)·몰수(aim buffed, seizeBuffs)·망각·성유
+Object.assign(GAME_ENEMIES, {
+  cryptKnight: { name: "납골당 기사", hp: 80, atk: 12, def: 12, mag: 0,
+    passive: { guard: 0.5 }, passiveName: "호위", passiveDesc: "바로 뒤 칸 적이 받는 단일 대상 피해의 50%를 대신 받는다 (기사의 방어막이 먼저 막는다)",
+    acts: [
+      { id: "rampart", name: "성벽", w: 40, target: "self", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.2 }, { op: "shield", stat: "def", k: 0.8, to: "behind" }] },
+      { id: "cleave", name: "내리베기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
+      { id: "march", name: "진군", w: 20, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 0.8 }, { op: "status", key: "rage", n: 1, to: "self" }] },
+    ] },
+  bonePile: { name: "뼈 무더기", hp: 75, atk: 10, def: 0, mag: 0,
+    passive: { hitCap: 12 }, passiveName: "흩어지는 뼈", passiveDesc: "한 번의 타격으로 받는 피해는 최대 12 (연타·지속 피해는 타격마다 따로 센다)",
+    acts: [
+      { id: "press", name: "짓누르기", w: 45, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.3 }] },
+      { id: "shards", name: "뼈 파편", w: 35, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.5 }] },
+      { id: "restack", name: "다시 쌓기", w: 20, target: "self", kind: "buff", fx: [{ op: "heal", stat: "maxHp", k: 0.1 }, { op: "status", key: "restacked", n: 1 }] },
+    ] },
+  skelSpear: { name: "해골 창병", hp: 55, atk: 13, def: 5, mag: 0,
+    passiveName: "관통", passiveDesc: "찌르기는 대상 바로 뒤 칸 아군에게도 50% 피해를 준다",
+    acts: [
+      { id: "thrust", name: "찌르기", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1, behind: 0.5 }] },
+      { id: "javelin", name: "창 던지기", w: 30, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
+      { id: "trip", name: "걸어 넘기기", w: 20, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "push", n: 2 }] },
+    ] },
+  bloodZealot: { name: "피 굳은 광신도", hp: 60, atk: 12, def: 0, mag: 0,
+    passive: { zeal: { per: 0.25, pct: 15, max: 45 } }, passiveName: "광신", passiveDesc: "잃은 체력 25%마다 가하는 피해 +15% (최대 +45%)",
+    acts: [
+      { id: "frenzy", name: "채찍 광란", w: 45, target: "none", kind: "attack", fx: [{ op: "dmg", stat: "atk", k: 0.5, to: "randomFoe" }, { op: "dmg", stat: "atk", k: 0.5, to: "randomFoe" }, { op: "dmg", stat: "atk", k: 0.5, to: "randomFoe" }] },
+      { id: "selfLash", name: "자기 채찍", w: 25, target: "self", kind: "buff", fx: [{ op: "sacrifice", k: 0.1 }, { op: "status", key: "rage", n: 2 }] },
+      { id: "bloodBlow", name: "피의 일격", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.4 }] },
+    ] },
+  choirWraith: { name: "성가대 망령", hp: 32, atk: 0, def: 0, mag: 13,
+    acts: [
+      { id: "requiem", name: "진혼가", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
+      { id: "lethe", name: "망각의 노래", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }] },
+      { id: "highNote", name: "고음", w: 25, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
+    ] },
+  cursedXbow: { name: "저주받은 석궁수", hp: 34, atk: 12, def: 0, mag: 0,
+    passive: { aim: "lowShield" }, passiveName: "빈틈 노리기", passiveDesc: "아군 1명을 노릴 때 방어막이 가장 적은 아군을 노린다 (같으면 피격 편향)",
+    acts: [
+      { id: "bolt", name: "볼트", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1 }] },
+      { id: "apBolt", name: "철갑 볼트", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9, ignoreShield: true }] },
+      { id: "mark", name: "표식", w: 20, target: "ally", kind: "debuff", fx: [{ op: "status", key: "brand", n: 2 }] }, // 1턴이면 적 턴 전에 사라져서 2턴 (정함)
+    ] },
+  embalmer: { name: "시체 방부사", hp: 38, atk: 4, def: 0, mag: 12,
+    acts: [
+      { id: "embalm", name: "방부 처리", w: 35, target: "enemyDebuffed", kind: "buff", need: { debuffs: true }, alt: "shroud", fx: [{ op: "cleanse" }, { op: "status", key: "ward", n: 2 }] },
+      { id: "shroud", name: "수의 감기", w: 40, target: "enemyLow", kind: "buff", fx: [{ op: "heal", stat: "mag", k: 1.5 }, { op: "maxHp", n: 5 }] },
+      { id: "oil", name: "성유 바르기", w: 25, target: "enemyAll", kind: "buff", fx: [{ op: "status", key: "anoint", n: 2 }] },
+    ] },
+  inquisitor: { name: "이단 심문관", hp: 36, atk: 6, def: 0, mag: 12,
+    passive: { aim: "buffed" }, passiveName: "몰수", passiveDesc: "아군 1명을 노릴 때 버프를 가진 아군을 먼저 노린다",
+    acts: [
+      { id: "seize", name: "몰수", w: 30, target: "ally", kind: "debuff", need: { foeBuff: true }, alt: "accuse", fx: [{ op: "seizeBuffs" }] },
+      { id: "accuse", name: "고발", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "status", key: "brand", n: 2 }] },
+      { id: "confess", name: "자백 강요", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }, { op: "status", key: "despair", n: 1 }] },
+    ] },
+});
+
 // ---- 시리즈 이벤트 적 (구현 46번, content/events-series.md). 조합표·정수에 없다 (이벤트 전투에서만) ----
 Object.assign(GAME_ENEMIES, {
   lostHost: { name: "등불 잃은 혼주", hp: 80, atk: 8, def: 0, mag: 10,

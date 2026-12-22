@@ -73,8 +73,9 @@ const Combat = {
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
     st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
+    Status.clearOblivion(st); // 망각: 뽑은 뒤 모두 사라진다
     GearFx.afterDraw(st); // 빈손 (도박꾼의 바지)
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
@@ -205,11 +206,17 @@ const Combat = {
     if (!A.length) return null;
     const taunt = A.filter(function (a) { return a.status.taunt > 0; });
     if (taunt.length) return taunt[0];
+    const duel = Status.duelFilter(u, A); // 결투: 건 유닛만
+    if (duel.length === 1 && duel !== A) return duel[0];
     const fixed = fixedUid ? A.find(function (a) { return a.uid === fixedUid; }) : null;
     if (fixed) return fixed;
-    if (Mon.passive(u).aim === "lowHp") return Mon.lowest(A); // 피 냄새
-    const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
-    return Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
+    const aim = Mon.passive(u).aim;
+    if (aim === "lowHp") return Mon.lowest(A); // 피 냄새
+    let pool = A;
+    if (aim === "lowShield") { const m = Math.min.apply(null, A.map(function (a) { return a.shield; })); pool = A.filter(function (a) { return a.shield === m; }); } // 빈틈 노리기
+    if (aim === "buffed" && A.some(Mon.hasBuff)) pool = A.filter(Mon.hasBuff); // 몰수
+    const bias = GAME_RULES.hitBias[Math.min(pool.length, 4)];
+    return Rng.weighted(st.rng, pool.map(function (a, i) { return [a, bias[i] || 0]; }));
   },
   // 적의 단일 대상 공격이 노릴 수 있는 아군: 묻힘은 빠진다 (모두 묻힘이면 모두)
   aimable: function (st) {
@@ -227,6 +234,10 @@ const Combat = {
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
       case "enemyLow": { const t = Mon.lowest(BattleState.living(st, "enemy")); return t ? [t] : []; }
+      case "enemyDebuffed": { // 방부 처리: 디버프가 가장 많은 적 (같으면 앞 칸)
+        const t = BattleState.living(st, "enemy").slice().sort(function (a, b) { return Status.debuffs(b).length - Status.debuffs(a).length || a.pos - b.pos; })[0];
+        return t ? [t] : [];
+      }
       case "mostBroken": { const t = Boss.mostBroken(st); return t ? [t] : []; } // 배신자의 벌: 위반이 가장 많은 대원
       case "graveSlot": { const t = BattleState.unitAt(st, "ally", Boss.get(u, "grave")); return t ? [t] : []; } // 매장: 칸을 친다 (묻힘도 맞는다)
       default: return [];
@@ -305,8 +316,8 @@ const Combat = {
     const E = BattleState.living(st, "enemy"), A = BattleState.living(st, "ally");
     const ids = function (l) { return l.map(function (u) { return u.uid; }); };
     switch (sp.type) {
-      case "enemy12": return ids(Combat.tauntFilter(E.filter(function (u) { return u.pos <= 2; })));
-      case "enemyAny": case "enemyN": return ids(Combat.tauntFilter(E));
+      case "enemy12": return ids(Status.duelFilter(owner, Combat.tauntFilter(E.filter(function (u) { return u.pos <= 2; })))); // 결투: 건 유닛만
+      case "enemyAny": case "enemyN": return ids(Status.duelFilter(owner, Combat.tauntFilter(E)));
       case "enemySlot": return ids(E);
       case "ally": case "allyN": return ids(A);
       case "allyOther": return ids(A.filter(function (u) { return u !== owner; }));
@@ -431,6 +442,7 @@ const Combat = {
   // 피해: 방어막이 먼저 막고 남은 만큼 체력. pierce = 방어막 무시(상태 이상 피해). 돌려주는 값: 실제로 줄어든 체력
   damage: function (st, src, t, n, kind, pierce) {
     if (t.hp <= 0) return 0;
+    n = Mon.capHit(t, n); // 흩어지는 뼈: 한 번에 받는 피해 상한
     const blocked = pierce ? 0 : Math.min(t.shield, n);
     t.shield -= blocked;
     let hpLoss = Math.min(t.hp, n - blocked);

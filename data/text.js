@@ -53,6 +53,9 @@ const TEXT = {
     broken: "파괴",
     onDrawn: "뽑힘: ", onDiscard: "버림: ",
     avoidFront: "뒤로 숨기", elite: "엘리트", summoned: "소환", undying: "불굴!",
+    guard: "호위", seize: "몰수", maxHpUp: function (n) { return "최대 체력 +" + n; }, // 2막 적 (구현 52번)
+    logGuard: function (g, t, n) { return g + "이(가) " + t + "을(를) 호위해 " + n + " 피해를 대신 받았다"; },
+    logSeize: function (u, from, s) { return u + "이(가) " + from + "의 " + s + "을(를) 빼앗았다"; },
     logSummon: function (who) { return who + " 나타남"; },
     tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시",
     chooseDiscard: function (n) { return "버릴 카드 " + n + "장을 고른다"; },
