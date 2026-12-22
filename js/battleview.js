@@ -54,6 +54,8 @@ const BattleView = {
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
+      else if (e.type === "guard") BattleView.logs.push(T.logGuard(u.name, BattleState.unitById(st, e.target).name, e.amount)); // 호위 (2막)
+      else if (e.type === "seize") BattleView.logs.push(T.logSeize(u.name, BattleState.unitById(st, e.from).name, GAME_STATUS[e.key].name)); // 몰수 (2막)
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
       else if (e.type === "miss") BattleView.logs.push(u.name + " " + TEXT.boss.miss);

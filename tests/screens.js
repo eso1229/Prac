@@ -27,6 +27,10 @@ const SCREENS = [
   ['party-equip', 'var pq = Party.create(6); Party.recruit(pq); Party.recruit(pq); ["devBlade", "devWall", "devStar", "devCrown"].forEach(function (k) { Party.gain(pq, k); Party.equip(pq, pq.members[0].key, 0); });' +
     ' for (var i = 0; i < 20; i++) Party.gain(pq, Object.keys(DEV_ESSENCES)[i % 4]); PartyView.open(pq); PartyView.sel = 1; PartyView.render()'],
   ['party-confirm', 'var pc = Party.create(7); Party.gain(pc, "devStar"); PartyView.open(pc); PartyView.sel = 0; PartyView.render(); PartyView.askEquip(pc.members[0].key, 0)'],
+  ['battle-act2', 'startNewRun(5); Party.recruit(run.party); var c = GAME_ENCOUNTERS[2].three[0]; BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, 2, "battle"); }) }, 3);' +
+    ' var s = BattleView.st; s.allies.forEach(function (u) { Status.apply(s, u, "oblivion", 1); }); Status.apply(s, s.enemies[0], "anoint", 2); BattleView.refresh()'],
+  ['battle-act2-info', 'startNewRun(5); var c = GAME_ENCOUNTERS[2].three[4]; BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, 2, "battle"); }) }, 3);' +
+    ' BattleView.showUnit(BattleView.st.enemies[0].uid)'],
   ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
   ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
     ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],

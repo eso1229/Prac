@@ -22,6 +22,7 @@ const Status = {
     else if (d.stack === "stacks") next = Math.min(Trait.statusMax(u, key) || d.max || 99, cur + n);
     else next = cur + n; // turns, amount
     u.status[key] = next;
+    if (key === "challenge" && src && (next > cur || !u.challengeBy)) u.challengeBy = src.uid; // 결투: 더 긴 쪽을 건 유닛
     if (next > cur && Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh[key] = true; }
     Events.emit(st, "status", { unit: u.uid, key: key, from: cur, value: next });
     if (key === "burn") Status.burnSet(u, src ? Math.floor((src.mag || 0) * d.magK) : 0); // 화상 피해 = 건 쪽 MAG × k (더 큰 값)
@@ -50,6 +51,17 @@ const Status = {
   partyHas: function (st, key) { return BattleState.living(st, "ally").some(function (u) { return Status.has(u, key); }); },
   // 턴 시작 ③ 받는 행동력 (탈진이면 절반)
   apGain: function (st) { return Math.floor(GAME_RULES.apGain * (Status.partyHas(st, "exhaust") ? GAME_STATUS.exhaust.apMul : 1)); },
+  // 망각 (2막): 이번 아군 턴에 덜 뽑는 손패 = 대원 중 가장 큰 스택. 뽑은 뒤 clearOblivion으로 모두 사라진다
+  handCut: function (st) { return BattleState.living(st, "ally").reduce(function (m, u) { return Math.max(m, (u.status.oblivion || 0) * GAME_STATUS.oblivion.handCut); }, 0); },
+  clearOblivion: function (st) { BattleState.living(st, "ally").forEach(function (u) { if (u.status.oblivion) Status.remove(st, u, "oblivion"); }); },
+  // 결투 (2막): t가 결투에 걸려 있고 그 결투를 건 유닛이 src면 받는 피해 +%
+  duelPct: function (src, t) { return src && t && t.status && t.status.challenge > 0 && t.challengeBy === src.uid ? GAME_STATUS.challenge.duelOut : 0; },
+  // 결투: u가 결투에 걸려 있으면 고를 수 있는 목록 list에서 건 유닛만 (없으면 그대로)
+  duelFilter: function (u, list) {
+    if (!u || !(u.status.challenge > 0)) return list;
+    const c = list.filter(function (x) { return x.uid === u.challengeBy; });
+    return c.length ? c : list;
+  },
   // 골절: 카드를 쓰면 그 대원이 피해
   onCardPlayed: function (st, owner) {
     if (Status.has(owner, "fracture")) Combat.damage(st, null, owner, Math.floor(owner.maxHp * GAME_STATUS.fracture.cardDmg), "fracture", true);

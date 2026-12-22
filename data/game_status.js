@@ -38,6 +38,14 @@ const GAME_STATUS = {
   smoke: { name: "연막", type: "buff", stack: "longer", mark: "연", singleIn: -50, clearAtTurn: true,
     desc: "이번 적 턴에 받는 단일 대상 공격 피해 50% 감소 (다음 아군 턴 시작에 사라진다)" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해 25% 증가" },
+  // 2막 (구현 52번, content/enemies-act2.md). handCut 손패 감소(스택당) / duelOut 건 유닛에게서 받는 피해 % / hitCap 한 번에 받는 피해 상한 / clearAtEnemyTurn 다음 적 턴 시작에 사라진다
+  oblivion: { name: "망각", type: "debuff", stack: "stacks", mark: "망", max: 2, playerOnly: true, noDecay: true, handCut: 1,
+    desc: "스택당 다음 아군 턴에 뽑는 손패 -1 (최대 2). 카드를 뽑은 뒤 모두 사라진다. 파티 전체에 걸린다" },
+  challenge: { name: "결투", type: "debuff", stack: "longer", mark: "결", duelOut: 25,
+    desc: "상대 1명을 노릴 때 결투를 건 유닛을 고를 수 있으면 그 유닛만 고른다. 결투를 건 유닛에게서 받는 피해 25% 증가" },
+  anoint: { name: "성유", type: "buff", stack: "longer", mark: "성", dmgIn: -20, desc: "받는 피해 20% 감소" },
+  restacked: { name: "다시 쌓은 뼈", type: "buff", stack: "longer", mark: "쌓", hitCap: 8, clearAtEnemyTurn: true,
+    desc: "다음 적 턴 시작까지 한 번에 받는 피해 최대 8" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
 GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다 (보스가 기절에서 풀린 뒤 2턴, 피해는 들어간다)" };

@@ -31,7 +31,32 @@ const GAME_ENCOUNTERS = {
       { id: "necromancer", name: "뼈를 엮는 강령술사", base: ["graveKeeper", "necromancer"], strong: ["ghoul", "necromancer", "corpsePriest"] },
     ],
   },
+  // 2막 (구현 52번, content/enemies-act2-combos.md). 엘리트는 53번에서 넣는다 (그 전에는 1막 엘리트를 2막 보정으로)
+  2: {
+    first: [
+      { id: "guardSpear", name: "호위받는 창", w: 40, enemies: ["cryptKnight", "skelSpear"] },
+      { id: "madPile", name: "쌓이는 광기", w: 35, enemies: ["bonePile", "bloodZealot"] },
+      { id: "wallGap", name: "성벽의 틈", w: 25, enemies: ["cryptKnight", "cursedXbow"] },
+    ],
+    two: [
+      { id: "guardSong", name: "호위받는 노래", w: 22, enemies: ["cryptKnight", "choirWraith"] },
+      { id: "bloodMass", name: "피의 미사", w: 20, enemies: ["bloodZealot", "embalmer"] },
+      { id: "gapHunt", name: "빈틈 사냥", w: 20, enemies: ["skelSpear", "cursedXbow"] },
+      { id: "endlessBone", name: "무너지지 않는 뼈", w: 18, enemies: ["bonePile", "embalmer"] },
+      { id: "stolenBless", name: "빼앗긴 축복", w: 20, enemies: ["cryptKnight", "inquisitor"] },
+    ],
+    three: [
+      { id: "wallChoir", name: "성벽 뒤의 합창", w: 16, enemies: ["cryptKnight", "choirWraith", "cursedXbow"] },
+      { id: "bloodConfess", name: "피의 고해", w: 15, enemies: ["bloodZealot", "inquisitor", "embalmer"] },
+      { id: "spearMarch", name: "꿰뚫는 행진", w: 15, enemies: ["cryptKnight", "skelSpear", "choirWraith"] },
+      { id: "boneFort", name: "뼈의 성채", w: 14, enemies: ["bonePile", "embalmer", "cursedXbow"] },
+      { id: "silentTrial", name: "침묵의 재판", w: 14, enemies: ["bonePile", "inquisitor", "choirWraith"] },
+      { id: "madPilgrim", name: "광란의 순례", w: 13, enemies: ["bloodZealot", "skelSpear", "embalmer"] },
+      { id: "seizeTarget", name: "몰수와 표적", w: 13, enemies: ["skelSpear", "inquisitor", "cursedXbow"] },
+    ],
+  },
 };
+GAME_ENCOUNTERS[2].elite = GAME_ENCOUNTERS[1].elite; // 임시: 2막 엘리트(53번) 전까지
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep (엘리트는 강화 조합)
 const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5 };
