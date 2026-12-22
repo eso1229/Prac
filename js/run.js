@@ -41,7 +41,7 @@ const Run = {
       if (run.progress >= Run.need(run.act)) Run.addRoom("boss", true);
       else {
         const n = Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; }));
-        const scout = Mark.partySum(run.party, "scout") / 100; // 길잡이 (각인)
+        const scout = (Mark.partySum(run.party, "scout") + run.party.members.reduce(function (s, m) { return s + (Trait.of(m.essences).scout || 0); }, 0)) / 100; // 길잡이 (각인), 눈금 (측량사의 정수)
         const all = RunEvent.ev().reveal; RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개
         for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", all || Run.r() < MAP_CONFIG.reveal + scout);
       }
@@ -199,7 +199,7 @@ const Run = {
     const care = Run.care();
     const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
-    const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
+    const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
     if (!evWin || !evWin.keep) Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };

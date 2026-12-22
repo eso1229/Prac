@@ -43,8 +43,10 @@ const Combat = {
     Mark.beforeDraw(st); // 맑은 정신·흐린 눈 (각인): 첫 턴 손패
     Combat.startTurn(st);
     Mark.begin(st); // 동행·역병 (각인)
+    Trait.battleStart(st); // 앞선 발 (훔친 지도의 정수)
     const extra = st.allies.reduce(function (n, u) { return n + (Trait.get(u).startDraw || 0); }, 0); // 빠른 발 (전령)
     if (extra) BattleState.draw(st, extra, true);
+    if (extra && st.pending && st.pending.kind === "peek") { st.pending = null; st.phase = "player"; Trait.peekAsk(st); } // 눈금: 빠른 발로 더 뽑았으면 새 맨 위 카드를 본다
     return st;
   },
 
@@ -267,7 +269,7 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0));
+    const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     return o ? GearFx.cost(st, o, Combat.data(c), n) : n; // 새벽·빈 방 (장비)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
@@ -479,6 +481,7 @@ const Combat = {
   // 'win' / 'lose' / null. 처음 정해질 때 이벤트를 남긴다
   result: function (st) {
     if (st.over) return st.over;
+    if (st.allies.some(function (u) { return u.hp < u.maxHp * 0.5; })) st.halfDown = true; // 사슬의 투기장: 누가 체력 50% 아래로 내려갔나
     if (Boss.allDown(st)) { Boss.vanishRest(st); st.over = "win"; } // 보스가 쓰러지면 승리, 남은 적은 사라진다
     else if (!BattleState.living(st, "enemy").length) st.over = "win";
     else if (!BattleState.living(st, "ally").length) st.over = "lose";

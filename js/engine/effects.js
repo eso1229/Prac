@@ -71,7 +71,9 @@ const Fx = {
   },
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
-    return Fx.stat(u, f.stat) * (f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0)) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0); // 타종 1당, 다른 스탯 더하기(몸으로 막기)
+    const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
+    const sac = f.plusSac ? Math.min((u.sacTotal || 0) * f.plusSac.k, Fx.stat(u, f.stat) * f.plusSac.max) : 0; // 늦은 참회: 이번 전투 희생한 체력의 k (최대 스탯 × max)
+    return Fx.stat(u, f.stat) * k + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
   },
   stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
   // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
@@ -102,6 +104,7 @@ const Fx = {
     if (f.to === "self") return [ctx.owner];
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
+    if (f.to === "others") return BattleState.living(st, side).filter(function (u) { return u !== ctx.owner; }); // 재가 되다: 다른 아군 전원
     if (f.to === "randomFoe") { const l = BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; }
     if (f.to === "sides") {
       const t = ctx.targets[0];
@@ -189,6 +192,7 @@ const Fx = {
         const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
         owner.hp -= n;
         Events.emit(st, "sacrifice", { unit: owner.uid, amount: n, left: owner.hp });
+        Trait.afterSacrifice(st, owner, n); // 늦은 참회의 누적, 대가 (늦은 혼서)
         if (n > 0) { GearFx.onSacrifice(st, owner); Relic.onSacrifice(st, owner, n); } // 뼈를 깎는 (장비), 피 묻은 그릇 (유물)
         break;
       }
@@ -267,7 +271,28 @@ const Fx = {
         st.pending = { kind: "back", n: n, options: opts.map(function (c) { return c.uid; }) };
         return "wait";
       }
-      case "takeDebuffs": tl.forEach(function (t) { if (t !== owner) Status.moveAll(st, t, owner); }); break; // 짐을 지다
+      case "takeDebuffs": tl.forEach(function (t) { if (t !== owner) { if (f.n === 1) Status.moveOne(st, t, owner); else Status.moveAll(st, t, owner); } }); break; // 짐을 지다, 가마 메기 (1종)
+      case "burnDebuffs": { // 혼서 태우기: 내 디버프를 모두 지우고 1종당 행동력
+        const n = Status.movable(owner).length;
+        Status.movable(owner).forEach(function (k) { Status.remove(st, owner, k); });
+        if (n) Fx.addAp(st, n * f.ap);
+        break;
+      }
+      case "apTurns": Fx.addAp(st, Math.min(f.max, Math.max(0, st.turn - 1) * f.per)); break; // 마지막 눈금: 지난 아군 턴 수 × per
+      case "searchTop": { // 지도 그리기: 덱에서 비용이 가장 높은 카드 (같으면 덱 위쪽)
+        if (!st.deck.length || st.hand.length >= GAME_RULES.handMax) break;
+        const c = st.deck.reduce(function (b, x) { return GAME_CARDS[x.id].cost > GAME_CARDS[b.id].cost ? x : b; }, st.deck[st.deck.length - 1]);
+        c.cut = { n: f.cut, turn: st.turn };
+        Piles.toHand(st, st.deck, c.uid);
+        break;
+      }
+      case "pushPull": { // 줄자 던지기: 밀기·당기기 중 고른다 (고르기 없이 쓰면 밀기)
+        const t = tl.find(function (u) { return u.hp > 0; });
+        if (!t) break;
+        if (ctx.noWait) { Fx.one(st, ctx, { op: "push", n: f.n }); break; }
+        st.pending = { kind: "dir", n: 1, dirN: f.n, options: ["push", "pull"], to: t.uid };
+        return "wait";
+      }
       case "makeTempRandom": Piles.makeTemp(st, owner, Rng.pick(st.rng, f.ids), 1); break; // 물약 조제
       case "makeTempPick": { // 물약 조제 (강화 ①): n장을 만들어 보여 주고 1장만 남긴다
         const before = st.hand.length, ids = Rng.shuffle(st.rng, f.ids.slice()).slice(0, f.n || 2);

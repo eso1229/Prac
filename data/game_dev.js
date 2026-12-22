@@ -217,6 +217,12 @@ DEV_SETUPS.relic1 = {
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
   relics: Object.keys(GAME_RELICS),
 };
+// 이벤트 전용 정수 6종 시험 (구현 45번)
+DEV_SETUPS.event1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["arena", "stolenMap"] }, { key: "a2", name: "리아", essences: ["lantern", "herald"] },
+    { key: "a3", name: "토비", essences: ["bridalHost"] }, { key: "a4", name: "미라", hp: 80, essences: ["lateLetter", "surveyor"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+};
 // 시험 장비 (구현 36번): 칸마다 1개, 등급마다 1개. 진짜 장비는 37번부터
 Object.assign(GAME_EQUIPMENT, {
   devSword: { name: "시험용 검", slot: "weapon", grade: "common", stats: { atk: 2 }, desc: "날이 무디다." },

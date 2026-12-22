@@ -199,6 +199,25 @@ const GAME_ESSENCES = {
   atoningSaint: { name: "대속의 성인의 정수", grade: "legend",
     trait: { name: "대속", desc: "다른 아군이 쓰러질 피해를 받으면 이 대원이 최대 체력 15%를 희생하고 그 아군은 체력 1로 남는다 (전투당 2번, 이 대원 체력이 희생량 이하면 안 된다). 전투 뒤 돌보기 12%", atone: { k: 0.15, max: 2 }, care: 0.12 },
     cards: [{ id: "layHands", n: 1 }, { id: "guardLight", n: 1 }, { id: "bearBurden", n: 1 }, { id: "saintsMarch", n: 1 }, { id: "lastMiracle", n: 1 }] },
+  // ---- 이벤트 전용 정수 6종 (구현 45번, content/essences-list-4.md): 이벤트에서만 얻는다 (상점·상자·보상 풀에 없다). 강화할 수 있다 ----
+  arena: { name: "투기장의 정수", grade: "rare", event: true,
+    trait: { name: "함성", desc: "이 대원이 적을 처치하면 행동력 +10 (전투당 3번까지)", killAp: { n: 10, max: 3 } },
+    cards: [{ id: "gladiator", n: 2 }, { id: "throwNet", n: 1 }, { id: "crowdCheer", n: 1 }] },
+  lantern: { name: "꺼진 등불의 정수", grade: "rare", event: true,
+    trait: { name: "꺼진 등불", desc: "이 대원의 카드가 카드 효과·특성으로 버려질 때마다 (턴 끝 버림 제외) 무작위 적 1명에게 마법 MAG×0.4", lantern: 0.4 },
+    cards: [{ id: "reachOut", n: 2 }, { id: "wail", n: 1 }, { id: "emptyPalanquin", n: 1 }] },
+  stolenMap: { name: "훔친 지도의 정수", grade: "rare", event: true,
+    trait: { name: "앞선 발", desc: "전투 첫 턴 손패에 임시 카드 '앞선 발'(비용 0, 다른 아군과 자리 교환)이 들어온다", freeStep: 1 },
+    cards: [{ id: "chainWhip", n: 2 }, { id: "frozenHand", n: 1 }, { id: "shortcut", n: 1 }] },
+  bridalHost: { name: "혼주의 정수", grade: "epic", event: true,
+    trait: { name: "짐 지기", desc: "아군 턴 시작에 체력 비율이 가장 낮은 다른 아군의 디버프 1종을 이 대원에게 옮긴다. 이 대원의 디버프 1종당 받는 피해 -5% (최대 -20%)", bearer: { per: 5, max: 20 } },
+    cards: [{ id: "carryPalanquin", n: 2 }, { id: "raiseLantern", n: 1 }, { id: "lateFarewell", n: 1 }, { id: "burnLetter", n: 1 }] },
+  lateLetter: { name: "늦은 혼서의 정수", grade: "epic", event: true,
+    trait: { name: "대가", desc: "이 대원이 희생하면 희생한 양의 50%만큼 체력 비율이 가장 낮은 다른 아군을 회복한다", sacShare: 0.5 },
+    cards: [{ id: "signLetter", n: 1 }, { id: "fatherHand", n: 2 }, { id: "latePenance", n: 1 }, { id: "becomeAsh", n: 1 }] },
+  surveyor: { name: "측량사의 정수", grade: "epic", event: true,
+    trait: { name: "눈금", desc: "살아 있으면 탐색 성공 확률 +10%p (전투 밖). 아군 턴 시작에 덱 맨 위 카드를 보고, 원하면 버린다", scout: 10, peekTop: 1 },
+    cards: [{ id: "tapeThrow", n: 2 }, { id: "drawMap", n: 1 }, { id: "marginName", n: 1 }, { id: "lastMark", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
@@ -208,4 +227,5 @@ const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "a
   rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"],
   legend1: ["oldCommander", "ashProphet", "timeThief", "atoningSaint"],
   epic1: ["bloodKnight", "tactician", "wraithHunter", "archivist", "mercySaint", "curseWeaver", "duelist", "ashMage", "astrologer"] };
+ESSENCE_GROUPS.event = ["arena", "lantern", "stolenMap", "bridalHost", "lateLetter", "surveyor"]; // 이벤트 전용 (이벤트에서만, 한 판에 각각 최대 1개)
 ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다

@@ -276,3 +276,38 @@ Object.assign(GAME_CARDS, {
 Object.assign(GAME_CARDS, {
   gearKnife: { name: "단도 투척", type: "attack", cost: 0, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.5 }] }, // 투척 단도 묶음
 });
+// ---- 이벤트 전용 정수 6종의 카드 (구현 45번, content/essences-list-4.md) ----
+// 새 효과: pushPull { n } 밀기 또는 당기기(고른다) / searchTop { cut } 덱에서 비용이 가장 높은 카드 1장을 손패로, 이번 턴 그 카드 비용 -cut
+//   burnDebuffs { ap } 쓰는 대원의 디버프를 모두 지우고 1종당 행동력 +ap / apTurns { per, max } 행동력 + 지난 아군 턴 수 × per (최대 max)
+//   takeDebuffs의 n: 1 = 디버프 1종(가장 오래 남은 것)만 / dmg의 perOwnDebuff k = 쓰는 대원의 디버프 1종당 계수 +k, plusSac { k, max } = 이번 전투 희생한 체력 × k (최대 스탯 × max)
+//   shield의 perKills k = 이번 전투에 쓰는 대원이 처치한 적 1명당 계수 +k / to: 'others' = 쓰는 대원을 뺀 아군 전원
+Object.assign(GAME_CARDS, {
+  // 투기장의 정수
+  gladiator: { name: "검투", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "onKill", fx: [{ op: "draw", n: 1 }] }] },
+  throwNet: { name: "그물 던지기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "pull", n: 2 }, { op: "status", key: "weak", n: 1 }] },
+  crowdCheer: { name: "관중의 환호", type: "skill", cost: 0, target: "self", fx: [{ op: "status", key: "rage", n: 1 }, { op: "shield", stat: "def", k: 0, perKills: 0.5 }] },
+  // 꺼진 등불의 정수
+  reachOut: { name: "손 뻗기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "status", key: "weak", n: 1 }], onDiscard: [{ op: "status", key: "weak", n: 1, to: "randomFoe" }] },
+  wail: { name: "부르짖음", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8 }] },
+  emptyPalanquin: { name: "빈 가마", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.5 }], onDiscard: [{ op: "shield", stat: "mag", k: 0.8 }, { op: "draw", n: 1 }] },
+  // 훔친 지도의 정수
+  chainWhip: { name: "쇠줄 휘감기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "pull", n: 2 }] },
+  frozenHand: { name: "얼어붙은 손", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "status", key: "freeze", n: 2 }] },
+  shortcut: { name: "지름길", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
+  freeStep: { name: "앞선 발", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }] }, // 앞선 발 (특성): 첫 턴 손패에 임시로
+  // 혼주의 정수
+  carryPalanquin: { name: "가마 메기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }, { op: "takeDebuffs", n: 1 }] },
+  raiseLantern: { name: "등불 들기", type: "skill", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "mag", k: 0.6 }, { op: "draw", n: 1 }] },
+  lateFarewell: { name: "늦은 배웅", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0, perOwnDebuff: 0.6 }] },
+  burnLetter: { name: "혼서 태우기", type: "skill", cost: 0, target: "self", fx: [{ op: "burnDebuffs", ap: 10 }] },
+  // 늦은 혼서의 정수
+  signLetter: { name: "혼서 서명", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.1 }, { op: "ap", n: 20 }, { op: "draw", n: 1 }] },
+  fatherHand: { name: "아버지의 손", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "status", key: "ward", n: 1 }] },
+  latePenance: { name: "늦은 참회", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0, plusSac: { k: 0.5, max: 3 } }] },
+  becomeAsh: { name: "재가 되다", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "sacrifice", k: 0.3 }, { op: "heal", stat: "maxHp", k: 0.1, to: "others" }, { op: "status", key: "rage", n: 2, to: "others" }] },
+  // 측량사의 정수
+  tapeThrow: { name: "줄자 던지기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "pushPull", n: 1 }] },
+  drawMap: { name: "지도 그리기", type: "skill", cost: 10, target: "none", fx: [{ op: "searchTop", cut: 10 }] },
+  marginName: { name: "여백의 이름", type: "defense", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 0.8 }, { op: "drawIf", max: 3, n: 1 }] },
+  lastMark: { name: "마지막 눈금", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "apTurns", per: 10, max: 40 }] },
+});

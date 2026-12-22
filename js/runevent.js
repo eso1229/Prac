@@ -152,7 +152,12 @@ const RunEvent = {
       case "maxHp": who().forEach(function (m) { const d = Math.trunc(m.maxHp * f.k); m.maxHp = Math.max(1, m.maxHp + d); m.hp = Math.max(1, Math.min(m.maxHp, m.hp + Math.max(0, d))); L.push(T.maxHp(Party.fullName(m), d)); }); break;
       case "mark": who().forEach(function (m) { const ok = Mark.add(m, f.key, f.dur); L.push(T.mark(Party.fullName(m), MARK_DATA[f.key], f.dur, ok)); }); break;
       case "essPick": { const ch = RunEvent.essChoices(f, act); if (ch.length) { ctx.out.reward = ch; L.push(T.essPick(ch.length)); } break; }
-      case "essGain": { const k = f.key || RunEvent.essChoices(Object.assign({ n: 1 }, f), act)[0]; if (k) { const ok = Party.gain(p, k); L.push(T.essGain(GAME_ESSENCES[k], ok)); } break; }
+      case "essGain": { // 정수 1개 보유 칸으로. 이벤트 전용 정수는 한 판에 1번만 (run.ev.got)
+        const k = f.key || RunEvent.essChoices(Object.assign({ n: 1 }, f), act)[0], E = RunEvent.ev();
+        if (k && GAME_ESSENCES[k].event && (E.got || {})[k]) { L.push(T.essHad(GAME_ESSENCES[k])); break; }
+        if (k) { const ok = Party.gain(p, k); L.push(T.essGain(GAME_ESSENCES[k], ok)); if (ok && GAME_ESSENCES[k].event) (E.got = E.got || {})[k] = true; }
+        break;
+      }
       case "loseEss": { const lost = RunEvent.loseRandom(f.from || "any"); if (lost) { ctx.lost.push(lost); L.push(T.loseEss(GAME_ESSENCES[lost.key], lost.who)); } break; }
       case "remove": { // 고른 정수(또는 all: 고른 대원의 장착 정수 전부)를 잃는다. 장착 정수면 신전 제거와 같다
         const list = f.all ? (ctx.pick ? ctx.pick.essences.map(function (e) { return { e: e, m: ctx.pick }; }) : []) : ctx.picks;
@@ -257,9 +262,10 @@ const RunEvent = {
     };
   },
   // 이벤트 전투에서 이겼다 (Run.afterBattle이 부른다): 더하는 결과를 적용하고, 다음 장면이 있으면 그 장면(방은 끝나지 않는다). 결과 글
-  battleWon: function (n) {
+  battleWon: function (n, st) {
     const b = n.event.battle, out = { lines: [] };
-    (b.fx || []).forEach(function (f) { RunEvent.apply(f, { pick: null, rand: null, out: out }); });
+    if (st && st.halfDown) n.event.dirty = true; // 이 이벤트의 전투에서 누가 체력 50% 아래로 내려갔다 (투기장의 정수 조건)
+    (b.fx || []).forEach(function (f) { if (!f.clean || !n.event.dirty) RunEvent.apply(f, { pick: null, rand: null, out: out, lost: [], picks: [] }); });
     n.event.battle = null;
     n.event.combo = b.combo;
     if (b.win) n.event.page = b.win;

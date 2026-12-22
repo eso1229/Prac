@@ -76,7 +76,7 @@ test('잊힌 무기고: 장비 3개 중 1개를 고르는 장면 (이어하기�
   eq(ev('P.gear.length'), 4);
 });
 
-test('화덕 장비: 고른 장비 강화 / 사슬의 투기장: 1승 뒤 그만두거나 3마리 전투 (이기면 몬스터 정수 + 골드 60)', () => {
+test('화덕 장비: 고른 장비 강화 / 사슬의 투기장: 1승 뒤 그만두거나 3마리 전투 (이기면 몬스터 정수 + 골드 60, 깨끗한 2승이면 투기장의 정수)', () => {
   const ev = newRun();
   ev('Gear.gain(P, Object.keys(GAME_EQUIPMENT)[0], 0, 1); room("forge")');
   eq(ev('RunEvent.targets(sc().choices[1].pick).length'), 1);
@@ -85,9 +85,11 @@ test('화덕 장비: 고른 장비 강화 / 사슬의 투기장: 1승 뒤 그만
   ev('room("chainArena"); o = RunEvent.choose(0); var n = RunEvent.node(), w = RunEvent.battleWon(n)');
   eq(ev('[o.battle.pool, w.keep, n.event.page, sc().choices.length]'), ['two', true, 'won1', 2]);
   ev('o = RunEvent.choose(1)');
-  eq(ev('[o.battle.pool, n.event.battle.pool, n.event.battle.fx.length]'), ['three', 'three', 2]);
-  ev('var inv0 = P.inv.length, g0 = run.gold; w = RunEvent.battleWon(n)');
-  eq(ev('[w.keep, P.inv.length - inv0, run.gold - g0, !!GAME_ENEMIES[P.inv[P.inv.length - 1].key]]'), [false, 1, 60, true]);
+  eq(ev('[o.battle.pool, n.event.battle.pool, n.event.battle.fx.length]'), ['three', 'three', 3]);
+  ev('var inv0 = P.inv.length, g0 = run.gold; w = RunEvent.battleWon(n, { halfDown: false })');
+  eq(ev('[w.keep, P.inv.length - inv0, run.gold - g0, !!GAME_ENEMIES[P.inv[inv0].key], P.inv[inv0 + 1].key]'), [false, 2, 60, true, 'arena'], '아무도 50% 아래로 안 내려감: 투기장의 정수');
+  ev('RunEvent.ev().got = {}; room("chainArena"); RunEvent.choose(0); n = RunEvent.node(); RunEvent.battleWon(n, { halfDown: true }); RunEvent.choose(1); inv0 = P.inv.length; RunEvent.battleWon(n, { halfDown: false })');
+  eq(ev('[P.inv.length - inv0, P.inv.some(function (e, i) { return i >= inv0 && e.key === "arena"; })]'), [1, false], '첫 전투에서 내려갔다');
 });
 
 test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울: 같은 대원에게 쇠약과 날 선 의지 / 함정형만 떠날 수 없다', () => {

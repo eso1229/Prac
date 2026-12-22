@@ -46,6 +46,9 @@ const SCREENS = [
   ['party2-essup', 'var pu = Party.create(13); Party.gain(pu, "wanderSoldier"); Party.equip(pu, pu.members[0].key, 0); EssUp.upgrade(pu.members[0].essences[0], pu.members[0]); EssUp.upgrade(pu.members[0].essences[0], pu.members[0]); PartyView.open(pu); document.querySelector(".p2-member .p2-chip[data-ess]").click()'],
   ['battle2-brew', 'var bs = { allies: [{ key: "a", name: "갑", essences: [{ key: "alchemist", lv: 2 }] }], enemies: DEV_SETUPS.small.enemies }; BattleView.open(bs, 3); var s = BattleView.st; s.ap = 100;' +
     ' var id = EssUp.cards({ key: "alchemist", lv: 2 })[0].id; s.hand.push({ uid: 730, id: id, owner: s.allies[0].uid }); Combat.play(s, 730); BattleView.refresh()'],
+  ['battle2-eventess', 'BattleView.open(DEV_SETUPS.event1, 3)'],
+  ['battle2-eventess2', 'BattleView.open(DEV_SETUPS.event1, 3); var s = BattleView.st; if (s.pending) Piles.choose(s, []); s.ap = 100; s.hand.push({ uid: 740, id: "tapeThrow", owner: s.allies[3].uid }); Combat.play(s, 740, [s.enemies[1].uid]); BattleView.refresh()'],
+  ['party2-eventess', 'var pv = Party.create(13); Party.equipNew(pv, pv.members[0].key, "bridalHost"); PartyView.open(pv); document.querySelector(".p2-member .p2-chip[data-ess]").click()'],
   ['party2-invcards', 'var pj = Party.create(13); Party.gain(pj, "bloodKnight"); PartyView.open(pj); PartyView.sel = 0; PartyView.render(); document.querySelector(".p2-cards").click()'],
   ['battle2-cardinfo', 'BattleView.open(DEV_SETUPS.relic1, 3); BattleView.tapCard(BattleView.st.hand[4].uid); document.querySelector(".b2-cinfo").click()'],
   ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
