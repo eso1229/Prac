@@ -1,0 +1,288 @@
+// 진짜 게임 코드(js/, data/)를 신중한 사람처럼 자동으로 플레이해 난이도를 잰다 (구현 64번). 개발용, 게임에 들어가지 않는다.
+// 사용: node tools/sim/real.js [판 수] [씨앗]      실험: REAL_SET='ENEMY_SCALE.act[1].atk = 1.3' node tools/sim/real.js 200 1
+// 보스만: DOORS=파일 node tools/sim/real.js 300 1 (보스방 앞 파티를 파일에 저장) → node tools/sim/real.js boss 파일 '실험 1' '실험 2' … (같은 파티로 보스마다 승률)
+// 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력)
+// 전투: 쓸 수 있는 카드·대상마다 상태를 복사해 "쓰고 턴을 끝내 본" 결과를 견줘 가장 좋은 것을 쓴다. 난수는 따로 뽑아 앞일을 훔쳐보지 않는다.
+// 방·보상·이벤트·마을: 런 전체의 가치 점수(RV)가 가장 큰 쪽을 고른다.
+'use strict';
+const { load } = require('../../tests/lib');
+
+const AI = `
+var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8 }; // 전투 판단의 무게
+var aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
+function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
+var aiSeed = Rng.make(1);
+function autoPending(st) { for (var g = 0; g < 20 && st.pending; g++) if (!Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st)))) throw new Error('고르기 실패 ' + st.pending.kind); }
+function statusValue(u) {
+  var s = 0; Object.keys(u.status).forEach(function (k) { var v = u.status[k], d = GAME_STATUS[k]; if (!(v > 0) || !d) return; var n = Math.min(3, v);
+    if (k === 'poison') s -= v * 1.8; else if (k === 'boneMinion') s += W.minion * v; else if (k === 'stun') s -= 12; else if (k === 'veil') s += W.veil * v; else s += d.type === 'buff' ? W.buff * n * 0.6 : -W.debuff * n * 0.6; });
+  return s;
+}
+// 이 상태에서 턴을 끝내면 얼마나 좋은가 (seed: 견주는 후보끼리 같은 난수)
+function lookEnd(c, seed) {
+  autoPending(c); Combat.result(c);
+  if (!c.over) { c.rng = Rng.make(seed); Combat.endTurn(c); for (var g = 0; g < 5 && c.pending; g++) autoPending(c); Combat.result(c); }
+  var ally = 0; c.allies.forEach(function (u) { ally += u.hp > 0 ? u.hp + W.dead * Math.min(1, 0.4 + u.hp / u.maxHp) + u.shield * 0.15 + statusValue(u) : 0; });
+  if (c.over === 'win') return 1000 + ally;
+  if (c.over) return -1000;
+  var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; });
+  return ally - en + c.ap * W.ap + (c.gold || 0) * 0.1;
+}
+function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
+  if (!Combat.needsTarget(st, c)) return [undefined];
+  if (Combat.spec(st, c).type === 'allyThenEnemy') { var o = []; Combat.targets(st, c, []).forEach(function (a) { Combat.targets(st, c, [a]).forEach(function (b) { o.push([a, b]); }); }); return o; }
+  var L = Combat.targets(st, c), k = Combat.pickCount(st, c); if (k <= 1) return L.map(function (x) { return [x]; });
+  var out = []; (function go(i, cur) { if (cur.length === k) { out.push(cur); return; } for (var j = i; j < L.length; j++) go(j + 1, cur.concat(L[j])); })(0, []); return out;
+}
+function bestPlay(st) {
+  var seeds = [1, 2].map(function () { return Math.floor(Rng.next(aiSeed) * 1e9); });
+  var val = function (f) { var s = 0; seeds.forEach(function (sd) { var c = copyOf(st); s += f(c) === false ? -5000 : lookEnd(c, sd); }); return s / seeds.length; };
+  var best = { v: val(function () {}) + 0.5, c: null }, seen = {};
+  st.hand.forEach(function (c) {
+    var key = c.id + '|' + c.owner + '|' + Combat.cost(st, c); if (seen[key] || Combat.cannotPlay(st, c)) return; seen[key] = 1;
+    pickSets(st, c).forEach(function (p) { var v = val(function (x) { return Combat.play(x, c.uid, p); }); if (v > best.v) best = { v: v, c: c, p: p }; });
+  });
+  return best;
+}
+function choosePending(st) {
+  for (var g = 0; g < 20 && st.pending; g++) {
+    var n = Piles.chooseCount(st), opts = st.pending.options, sets = n === 1 ? opts.map(function (o) { return [o]; }) : [opts.slice(0, n)], best = null, sd = Math.floor(Rng.next(aiSeed) * 1e9);
+    if (st.pending.upTo) sets.push([]);
+    if (sets.length === 1) best = { s: sets[0] };
+    else sets.forEach(function (s) { var c = copyOf(st), v = Piles.choose(c, s) ? lookEnd(c, sd) : -9999; if (!best || v > best.v) best = { v: v, s: s }; });
+    if (!Piles.choose(st, best.s)) throw new Error('고르기 실패 ' + st.pending.kind);
+  }
+}
+function fight(setup) {
+  aiSeed = Rng.make(run.seed + run.roomNo * 31 + 7);
+  var st = Combat.begin(Object.assign({ seed: Run.battleSeed() }, setup)), plays = 0;
+  for (var t = 0; t < 80 && !st.over; t++) {
+    for (var g = 0; g < 40 && !st.over; g++) {
+      choosePending(st); if (st.over) break;
+      var b = bestPlay(st); if (!b.c) break;
+      if (!Combat.play(st, b.c.uid, b.p)) break;
+      plays++; choosePending(st); Combat.result(st);
+    }
+    if (!st.over) { Combat.endTurn(st); choosePending(st); Combat.result(st); }
+    st.events = [];
+  }
+  st.plays = plays;
+  return st;
+}
+
+// ───── 전투 밖: 런의 가치 ─────
+var GVAL = { common: 9, rare: 14, epic: 20, legend: 27 };
+function essVal(e) { return GVAL[GAME_ESSENCES[e.key].grade] * (1 + 0.15 * (e.lv || 0)); }
+function gearVal(it) { var s = Gear.stats(it); return (s.hp || 0) / 10 + (s.atk || 0) + (s.def || 0) + (s.mag || 0) + 2.5 * Object.keys(Gear.data(it.key).fx || {}).length; }
+function runVal() {
+  var p = run.party, v = 0, n = p.members.length;
+  if (run.over) return -1000;
+  p.members.forEach(function (m) {
+    var h = m.hp / m.maxHp; v += 60 + 45 * h + (h < 0.4 ? -(0.4 - h) * 60 : 0) + m.maxHp * 0.12 + (m.atk + m.def + m.mag) * 1.2;
+    m.essences.forEach(function (e, i) { v += essVal(e) * (i ? 1 : 1.2); }); Gear.worn(m).forEach(function (g) { v += gearVal(g); });
+    (m.marks || []).forEach(function (k) { v += (MARK_DATA[k.key].type === 'curse' ? -1 : 1) * Math.min(14, 2 + 1.5 * Mark.rank(k.left)); });
+  });
+  p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
+  var need = n * 5; v += Math.min(run.food, need) * 2.2 + Math.max(0, run.food - need) * 0.7;
+  return v + run.gold * 0.11 + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0) + (run.pieceOpen ? 3 : 0);
+}
+function tidy() { // 정비: 장비 갈아입기, 보유 정수 장착, 합치기
+  var p = run.party;
+  for (var g = 0; g < 40; g++) {
+    var best = null; p.gear.forEach(function (it, i) { p.members.forEach(function (m) { var cur = Gear.slotOf(m, Gear.data(it.key).slot), d = gearVal(it) - (cur ? gearVal(cur) : 0); if (d > 0.01 && (!best || d > best.d)) best = { d: d, i: i, m: m }; }); });
+    if (!best || !Gear.equip(p, best.m.key, best.i)) break;
+  }
+  for (g = 0; g < 30; g++) {
+    var b = null; p.inv.forEach(function (e, i) {
+      p.members.forEach(function (m) { if (!Party.blockFor(m, e.key)) { var v = essVal(e) - m.essences.length * 0.5; if (!b || v > b.v) b = { v: v, i: i, m: m }; } });
+      if (Party.mergeTargets(p, i).some(function (t) { return t.m; }) && (!b || 5 > b.v)) b = { v: 5, i: i, merge: true };
+    });
+    if (!b) break;
+    if (b.merge ? !Party.merge(p, b.i, 0) : !Party.equip(p, b.m.key, b.i)) break;
+  }
+}
+function trial(f) { // 런을 복사해 해 보고 가치를 잰 뒤 되돌린다 (난수도 따로)
+  var txt = Run.write(), s = 0, N = 3;
+  for (var i = 0; i < N; i++) { run.rng = Rng.make(Math.floor(Rng.next(aiRng) * 1e9)); var x = f(); if (x === null) s = -1e9; else { s += (x || 0); tidy(); s += runVal(); } Run.read(txt); }
+  return s / N;
+}
+function takeReward() {
+  var R = run.pendingReward; if (!R) return;
+  if (run.tongs) Run.tongsRemove();
+  var opts = [[null]]; R.choices.forEach(function (k) { run.party.members.forEach(function (m) { if (!Party.blockFor(m, k)) opts.push([k, m.key]); }); opts.push([k, 'inv']); });
+  var best = null; opts.forEach(function (o) { var v = trial(function () { return Run.takeReward(o[0], o[1]) ? 0 : null; }); if (o[1] && o[1] !== 'inv') v -= Party.member(run.party, o[1]).essences.length * 0.5; if (!best || v > best.v) best = { v: v, o: o }; });
+  // 슬롯이 가득하면 후보 대신 약한 정수 제거 (보유 칸에 훨씬 좋은 정수가 있을 때)
+  if (R.remove) run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { var v = trial(function () { return Run.removeReward(m.key, i) ? 0 : null; }); if (v > best.v + 2) best = { v: v, rm: [m.key, i] }; }); });
+  if (best.rm) Run.removeReward(best.rm[0], best.rm[1]); else if (!Run.takeReward(best.o[0], best.o[1])) Run.takeReward();
+  tidy();
+}
+function avgHp() { var M = run.party.members; return M.reduce(function (s, m) { return s + m.hp / m.maxHp; }, 0) / M.length; }
+function doBattle(setup, kind, L) {
+  var hp0 = run.party.members.reduce(function (s, m) { return s + m.hp; }, 0), max0 = run.party.members.reduce(function (s, m) { return s + m.maxHp; }, 0), a = run.act, st = fight(setup);
+  if (!st.over) throw new Error('전투가 끝나지 않음');
+  var hp1 = st.allies.reduce(function (s, u) { return s + Math.max(0, u.hp); }, 0), dead = st.allies.filter(function (u) { return u.hp <= 0; }).length, k = a + kind, F = L.f[k] = L.f[k] || { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 };
+  F.n++; F.win += st.over === 'win' ? 1 : 0; F.t += st.turn; F.lost += (hp0 - hp1) / max0; F.dead += dead; F.plays += st.plays;
+  var ck = a + ':' + setup.enemies.map(function (e) { return e.key; }).join('+'), C = L.c[ck] = L.c[ck] || { n: 0, win: 0, t: 0, lost: 0, dead: 0 };
+  C.n++; C.win += st.over === 'win' ? 1 : 0; C.t += st.turn; C.lost += (hp0 - hp1) / max0; C.dead += dead;
+  return Run.afterBattle(st);
+}
+function doEvent(L) {
+  if (!RunEvent.start().key) { Run.passEvent(); return; }
+  for (var g = 0; g < 12 && run.inNode && !run.over; g++) {
+    var sc = RunEvent.scene(), best = null;
+    sc.choices.forEach(function (c, i) {
+      if (RunEvent.why(c)) return;
+      var sels = [undefined];
+      if (c.pick === 'member') sels = run.party.members.filter(function (m) { return RunEvent.memberOk(c, m); }).map(function (m) { return m.key; });
+      else if (c.pick) { var T = RunEvent.targets(c.pick).map(function (x) { return x.ref; }), n = c.pick.n || 1; sels = n === 1 ? T : T.slice(0, 6).map(function (r, j) { return T.slice(j, j + n); }).filter(function (x) { return x.length === n; }); if (n === 1) sels = sels.map(function (r) { return [r]; }); }
+      sels.forEach(function (s) { var v = trial(function () { var o = RunEvent.choose(i, s); if (!o) return null; return o.battle ? (avgHp() > 0.65 ? 14 : -25) : o.reward ? 12 : o.next ? 4 : 0; }); if (!best || v > best.v) best = { v: v, i: i, s: s }; });
+    });
+    var out = RunEvent.choose(best.i, best.s); if (!out) throw new Error('이벤트 선택 실패');
+    if (out.battle && doBattle(RunEvent.battleSetup(), 'battle', L).result === 'lose') return;
+    takeReward();
+  }
+}
+function buyStuff(foodTo) {
+  var sh = Run.shop(), n = run.party.members.length, keep = Math.max(0, foodTo - run.food) * Run.foodPrice() * 0.7;
+  for (var g = 0; g < 6; g++) {
+    var best = null, now = trial(function () { return 0; });
+    sh.stock.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; run.party.members.map(function (m) { return m.key; }).concat('inv').forEach(function (mk) { var v = trial(function () { return Run.buyEssence(i, mk) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyEssence(i, mk); } }; }); });
+    sh.gear.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; var v = trial(function () { return Run.buyGear(i) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyGear(i); } }; });
+    if (!best) break; best.f(); tidy();
+  }
+  if (run.food < foodTo) Run.buyFood(foodTo - run.food);
+}
+function doTown(L) {
+  L.goldIn = run.gold; L.sizeIn = run.party.members.length;
+  for (var g = 0; g < 8 && run.party.members.length < 4; g++) {
+    var n = run.party.members.length, spare = n < 3 ? 30 : 110, o = run.tavern.offers.map(function (x, i) { return { i: i, x: x, v: (x.essences.reduce(function (s, k) { return s + GVAL[GAME_ESSENCES[k].grade]; }, 30) + Run.offerScore(x)) / x.price }; }).filter(function (a) { return !Run.hireWhy(a.i) && run.gold - a.x.price >= spare; }).sort(function (a, b) { return b.v - a.v; })[0];
+    if (o) { Run.hire(o.i); continue; }
+    if (n < 3 && run.gold >= Run.refreshPrice() + 90) { Run.refreshTavern(); continue; }
+    break;
+  }
+  tidy(); L.sizeOut = run.party.members.length;
+  buyStuff(run.party.members.length * 6 + 4);
+  for (g = 0; g < 3; g++) { var b = null, now = trial(function () { return 0; }); run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { var v = trial(function () { return Run.templeRemove(m.key, i) ? 0 : null; }); if (v > now + 2 && (!b || v > b.v)) b = { v: v, a: [m.key, i] }; }); }); if (!b) break; Run.templeRemove(b.a[0], b.a[1]); tidy(); }
+  var t = Run.smithTargets().filter(function (x) { return x.m && !Run.smithWhy(x.ref); }).sort(function (a, b) { return gearVal(b.it) - gearVal(a.it); })[0]; if (t) Run.smithUp(t.ref);
+  L.goldOut = run.gold; Run.leaveTown();
+}
+function roomScore(n, skipped) {
+  var h = avgHp(), al = run.party.members.length;
+  if (n.piece) return skipped >= 4 ? 999 : n.piece === 'guard' ? (h > 0.75 ? 60 : h > 0.6 ? 20 : -20) : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 60 : -10;
+  if (!n.known) return 26;
+  switch (n.type) {
+    case 'rest': return run.food >= MAP_CONFIG.campFood + al ? (1 - h) * 120 - 15 : -50;
+    case 'elite': return h > 0.75 ? 45 : h > 0.6 ? 5 : -40;
+    case 'battle': return 30 - (1 - h) * 40;
+    case 'treasure': return 40;
+    case 'shop': return run.gold >= 50 ? 38 : 8;
+    default: return 32;
+  }
+}
+function realRun(seed) {
+  Run.create(seed); aiRng = Rng.make(seed + 99);
+  var L = { f: {}, c: {}, rooms: { 1: 0, 2: 0 }, starve: { 1: 0, 2: 0 }, boss: {} }, skipped = 0, where = null;
+  for (var step = 0; step < 200 && !run.over; step++) {
+    if (Run.inTown() && realStop) { run.over = 'stop'; break; }
+    if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); continue; }
+    if (run.pendingReward) { takeReward(); continue; }
+    var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y), skipped) - roomScore(Run.node(x), skipped); })[0], n = Run.node(id);
+    skipped = n.piece ? 0 : ids.some(function (x) { return Run.node(x).piece; }) ? skipped + 1 : skipped;
+    var hung = Run.enter(id); L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
+    where = a + n.type; if (run.over) { where = a + 'starve'; break; }
+    if (n.type === 'boss') { L.boss[a] = Run.bossKey(a); L.bossHp = avgHp(); L.bossSize = run.party.members.length; if (doors) doors.push([a, Run.write()]); }
+    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
+      for (var g = 0; g < 3 && !run.over && (g === 0 || (run.inNode === id && Run.node(id).grave === 1)); g++) { doBattle(Run.battleSetup(id), g ? 'battle' : n.type, L); if (!run.over) takeReward(); }
+      if (!run.over && run.inNode === id && Run.node(id).chest) { Run.openChest(); takeReward(); }
+    } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood && avgHp() < 0.95);
+    else if (n.type === 'treasure') { Run.openChest(); if (run.tongs) Run.tongsRemove(); takeReward(); }
+    else if (n.type === 'shop') { buyStuff(14); Run.leaveShop(); }
+    else if (n.type === 'event') doEvent(L);
+    tidy();
+    if (run.inNode && !run.over) throw new Error(n.type + ' 방이 끝나지 않음');
+  }
+  L.end = run.over || 'stuck'; L.act = run.act; L.where = L.end === 'clear' || L.end === 'stop' ? null : where; L.size = run.party.members.length;
+  return JSON.stringify(L);
+}
+// 정수의 세기: 보스방 앞 파티에 정수 1개를 더 주고 그 막 보스와 싸운다. { 키: [싸움, 승리, 턴, 0, 남은 체력 비율] } ("-" = 안 줌)
+function essTest(list, keys) {
+  var o = {};
+  list.forEach(function (d) { keys.forEach(function (k) {
+    Run.read(d[1]);
+    var m = run.party.members.slice().sort(function (a, b) { return a.essences.length - b.essences.length; }).find(function (x) { return k === '-' || !Party.blockFor(x, k); }); if (!m) return;
+    if (k !== '-') Party.equipNew(run.party, m.key, k);
+    var max = run.party.members.reduce(function (s, x) { return s + x.maxHp; }, 0), st = fight(Run.battleSetup(run.inNode)), r = o[k] = o[k] || [0, 0, 0, 0, 0];
+    r[0]++; r[1] += st.over === 'win' ? 1 : 0; r[2] += st.turn; r[4] += st.allies.reduce(function (s, u) { return s + Math.max(0, u.hp); }, 0) / max;
+  }); });
+  return JSON.stringify(o);
+}
+// 저장해 둔 보스방 앞 파티로 그 막의 보스마다 싸워 본다. { 보스: [싸움, 승리, 턴, 사망, 남은 체력 비율] }
+function bossTest(list) {
+  var o = {};
+  list.forEach(function (d) { BOSS_POOL[d[0]].forEach(function (k) {
+    Run.read(d[1]); run.bosses[d[0] - 1] = k;
+    var max = run.party.members.reduce(function (s, m) { return s + m.maxHp; }, 0), st = fight(Run.battleSetup(run.inNode)), r = o[k] = o[k] || [0, 0, 0, 0, 0];
+    r[0]++; r[1] += st.over === 'win' ? 1 : 0; r[2] += st.turn; r[3] += st.allies.filter(function (u) { return u.hp <= 0; }).length; r[4] += st.allies.reduce(function (s, u) { return s + Math.max(0, u.hp); }, 0) / max;
+  }); });
+  return JSON.stringify(o);
+}`;
+
+function play(N, seed) {
+  const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET);
+  if (process.env.DOORS) ev('doors = []');
+  const out = [], errs = [];
+  for (let i = 0; i < N; i++) { const s = seed + i * 7919; try { out.push(JSON.parse(ev(`realRun(${s})`))); } catch (e) { errs.push(s + ': ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' | ')); } }
+  return { out, errs, doors: process.env.DOORS ? JSON.parse(ev('JSON.stringify(doors)')) : [] };
+}
+function report(res, errs) {
+  const N = res.length, pct = x => (100 * x).toFixed(1) + '%', avg = (l, f) => l.length ? l.reduce((s, r) => s + f(r), 0) / l.length : 0, o = [];
+  const A = res.filter(r => r.act >= 2), C = A.filter(r => r.end === 'clear');
+  o.push(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(C.length / (A.length || 1))} · 전체 ${pct(C.length / N)} · 오류 ${errs.length}`);
+  o.push(`방 수: 1막 ${avg(A, r => r.rooms[1]).toFixed(1)} · 2막 ${avg(C, r => r.rooms[2]).toFixed(1)} · 굶주림 겪은 판: 1막 ${pct(avg(res, r => r.starve[1] ? 1 : 0))} · 2막 ${pct(avg(A, r => r.starve[2] ? 1 : 0))}`);
+  o.push(`마을: 도착 ${avg(A, r => r.sizeIn).toFixed(2)}명 → 출발 ${avg(A, r => r.sizeOut).toFixed(2)}명 · 골드 ${avg(A, r => r.goldIn).toFixed(0)} → ${avg(A, r => r.goldOut).toFixed(0)} · 정수 ${avg(A, r => r.ess1).toFixed(1)} · 식량 ${avg(A, r => r.food1).toFixed(1)}`);
+  for (const a of [1, 2]) { const F = {}; for (const r of res) for (const [k, v] of Object.entries(r.f)) if (k[0] == a) { const f = F[k] || (F[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }); for (const x in v) f[x] += v[x]; }
+    o.push(`${a}막 전투: ` + Object.entries(F).map(([k, f]) => `${k.slice(1)} ${f.n}회 승률 ${pct(f.win / f.n)}·${(f.t / f.n).toFixed(1)}턴·체력 -${pct(f.lost / f.n)}·사망 ${(f.dead / f.n).toFixed(2)}`).join(' / ')); }
+  for (const a of [1, 2]) { const B = {}; for (const r of res) if (r.boss[a]) { const b = B[r.boss[a]] || (B[r.boss[a]] = [0, 0]); b[0]++; if (a === 1 ? r.act >= 2 : r.end === 'clear') b[1]++; } o.push(`${a}막 보스: ` + Object.entries(B).map(([k, b]) => `${k} ${b[1]}/${b[0]} ${pct(b[1] / b[0])}`).join(', ')); }
+  const w = {}; for (const r of res) if (r.where) w[r.where] = (w[r.where] || 0) + 1; o.push('패배 위치: ' + Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v / N)}`).join(', '));
+  const K = {}; for (const r of res) for (const [k, v] of Object.entries(r.c)) { const c = K[k] || (K[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0 }); for (const x in v) c[x] += v[x]; }
+  if (process.env.COMBO) for (const [k, c] of Object.entries(K).filter(x => x[1].n >= 5).sort((a, b) => b[1].lost / b[1].n - a[1].lost / a[1].n)) o.push(`  ${k.padEnd(40)} ${c.n}회 승률 ${pct(c.win / c.n)} ${(c.t / c.n).toFixed(1)}턴 체력 -${pct(c.lost / c.n)} 사망 ${(c.dead / c.n).toFixed(2)}`);
+  return o.concat(errs.slice(0, 5)).join('\n');
+}
+// 여러 개로 동시에: 이 파일을 다시 부른다 (기기의 코어 수만큼, 최대 4)
+const CPU = Math.max(1, Math.min(4, require('os').cpus().length));
+function child(args, env) {
+  return new Promise((ok, no) => {
+    const p = require('child_process').spawn(process.execPath, [__filename, ...args.map(String)], { stdio: ['ignore', 'pipe', 'inherit'], env: Object.assign({}, process.env, env) }); let s = '';
+    p.stdout.on('data', d => { s += d; }); p.on('close', () => { try { ok(JSON.parse(s)); } catch (e) { no(e); } });
+  });
+}
+async function essMode(file, keys) {
+  const L = await Promise.all(Array.from({ length: CPU }, (_, i) => child(['esspart', file, i, keys]))), sum = {};
+  L.forEach(o => Object.entries(o).forEach(([k, v]) => { sum[k] = (sum[k] || [0, 0, 0, 0, 0]).map((x, i) => x + v[i]); }));
+  Object.entries(sum).sort((a, b) => b[1][4] / b[1][0] - a[1][4] / a[1][0]).forEach(([k, v]) => console.log(`${k.padEnd(16)} ${v[0]}회 승률 ${(100 * v[1] / v[0]).toFixed(1)}% · ${(v[2] / v[0]).toFixed(1)}턴 · 남은 체력 ${(100 * v[4] / v[0]).toFixed(1)}%`));
+}
+async function bossMode(file, sets) {
+  for (const set of sets.length ? sets : ['']) {
+    const L = await Promise.all(Array.from({ length: CPU }, (_, i) => child(['bosspart', file, i], { REAL_SET: set }))), sum = {};
+    L.forEach(o => Object.entries(o).forEach(([k, v]) => { sum[k] = (sum[k] || [0, 0, 0, 0, 0]).map((x, i) => x + v[i]); }));
+    console.log('== ' + set + '\n' + Object.entries(sum).map(([k, v]) => `  ${k.padEnd(12)} ${v[0]}회 승률 ${(100 * v[1] / v[0]).toFixed(1)}% · ${(v[2] / v[0]).toFixed(1)}턴 · 사망 ${(v[3] / v[0]).toFixed(2)} · 남은 체력 ${(100 * v[4] / v[0]).toFixed(0)}%`).join('\n'));
+  }
+}
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  if (a[0] === 'boss') bossMode(a[1], a.slice(2));
+  else if (a[0] === 'ess') essMode(a[1], a[2]);
+  else if (a[0] === 'bosspart' || a[0] === 'esspart') {
+    const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET);
+    const doors = JSON.stringify(JSON.parse(require('fs').readFileSync(a[1], 'utf8')).filter((_, i) => i % CPU === +a[2]));
+    process.stdout.write(ev(a[0] === 'bosspart' ? `bossTest(${doors})` : `essTest(${doors}, ['-'].concat(${JSON.stringify(a[3].split(','))}))`));
+  } else if (a[2] === 'part') process.stdout.write(JSON.stringify(play(+a[0], +a[1])));
+  else {
+    const N = +a[0] || 100, seed = +a[1] || 1;
+    Promise.all(Array.from({ length: CPU }, (_, i) => child([Math.floor(N / CPU) + (i < N % CPU ? 1 : 0), seed + i * 1000003, 'part']))).then(L => {
+      if (process.env.DOORS) require('fs').writeFileSync(process.env.DOORS, JSON.stringify(L.flatMap(x => x.doors)));
+      console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)));
+    });
+  }
+}
+module.exports = { play, report };
