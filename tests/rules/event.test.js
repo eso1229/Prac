@@ -68,13 +68,19 @@ test('이벤트 전투: 이번 막 2마리 풀, 이기면 일반 전투 보상 +
 
 test('각인: 대원당 4개, 같은 각인은 더 긴 지속만, 최대 체력은 붙일 때 바뀌고 사라질 때 되돌린다, 전투마다 -1, 막 끝 각인은 다음 막에 사라진다', () => {
   const ev = newRun();
-  ev('var m = M[0]; m.hp = 100; Mark.add(m, "bloodWard", 2)'); eq(ev('[m.maxHp, m.hp]'), [115, 115]);
+  ev('var m = M[0]; m.hp = 100; Mark.add(m, "frailty", 2)'); eq(ev('[m.maxHp, m.hp]'), [85, 85]);
   ev('Mark.add(m, "keenWill", "act"); Mark.add(m, "keenWill", 2)'); eq(ev('m.marks[1].left'), 'act', '짧은 쪽은 무시');
   ev('Mark.add(m, "dimEyes", 1); Mark.add(m, "plague", "perm")'); eq(ev('[Mark.add(m, "steelSkin", 3), m.marks.length]'), [false, 4]);
-  ev('Mark.afterBattle(run.party)'); eq(ev('[m.marks.length, m.maxHp]'), [3, 115], '흐린 눈(1전투)이 끝났다');
-  ev('Mark.afterBattle(run.party)'); eq(ev('[m.marks.length, m.maxHp, m.hp]'), [2, 100, 100], '피의 가호가 끝나 되돌린다');
+  ev('Mark.afterBattle(run.party)'); eq(ev('[m.marks.length, m.maxHp]'), [3, 85], '흐린 눈(1전투)이 끝났다');
+  ev('Mark.afterBattle(run.party)'); eq(ev('[m.marks.length, m.maxHp, m.hp]'), [2, 100, 85], '쇠약이 끝나 최대 체력을 되돌린다');
   ev('Mark.actEnd(run.party)'); eq(ev('m.marks.map(function (x) { return x.key; })'), ['plague']);
   ev('m.marks = []; m.hp = 10; Mark.add(m, "frailty", 1)'); eq(ev('[m.maxHp, m.hp]'), [85, 10]);
+});
+
+test('저장에 지워진 각인(피의 가호)이 남아 있으면 읽을 때 떼고 최대 체력을 되돌린다', () => {
+  const ev = newRun();
+  ev('var m = M[0]; m.maxHp = 115; m.hp = 115; m.marks = [{ key: "bloodWard", left: 2, hp: 15 }, { key: "keenWill", left: 2 }]; var t = Run.write(); Run.read(t); m = run.party.members[0]');
+  eq(ev('[m.maxHp, m.hp, m.marks.map(function (x) { return x.key; }).join()]'), [100, 100, 'keenWill']);
 });
 
 test('각인 효과: 받는·주는 피해, 받는 회복, 전투 시작 방어막·중독, 첫 턴 손패, 식량(허기), 탐색(길잡이)', () => {

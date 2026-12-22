@@ -169,6 +169,7 @@ function buyStuff(foodTo) {
     sh = Run.shop(); var v, best = null, now = trial(function () { return 0; });
     sh.stock.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; run.party.members.map(function (m) { return m.key; }).concat('inv').forEach(function (mk) { var v = trial(function () { return Run.buyEssence(i, mk) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyEssence(i, mk); } }; }); });
     sh.gear.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; var v = trial(function () { return Run.buyGear(i) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyGear(i); } }; });
+    if (sh.relic && !sh.relic.sold && run.gold - sh.relic.price >= keep) { v = trial(function () { return Run.buyRelic() ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyRelic(); if (run.tongs) Run.tongsRemove(); } }; }
     if (!run.town && !sh.key && run.gold - SHOP_CONFIG.keyPrice >= keep) { v = trial(function () { return Run.buyKey() ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyKey(); } }; }
     if (!best) { if (!run.town && run.act >= MAP_CONFIG.acts && run.gold - Run.shopRefreshPrice() >= keep + 120 && Run.refreshShop()) continue; break; }
     best.f(); tidy();

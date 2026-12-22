@@ -71,7 +71,21 @@ Object.assign(Run, {
     if (!n || n.type !== "shop") return null;
     if (!n.shop) n.shop = { stock: Run.shopEss(C.grades, n.act, C.essences), removed: false };
     if (!n.shop.gear) n.shop.gear = Run.shopGear(C.grades, n.act, C.gear); // 장비 진열 (41번, 그 전 저장에는 없다)
+    if (n.shop.relic === undefined) n.shop.relic = Run.shopRelic(n.act); // 유물 진열 (2026-12-22, 그 전 저장에는 없다)
     return n.shop;
+  },
+  // 유물 진열: 안 가진 유물 1개 { key, price, sold } (다 가졌으면 null)
+  shopRelic: function (act) {
+    const k = Relic.roll(run.rng, Run.chestGrades("relic", act), run.relics || []);
+    return k ? { key: k, price: SHOP_CONFIG.relicPrice[GAME_RELICS[k].grade], sold: false } : null;
+  },
+  buyRelic: function () {
+    const sh = Run.shop(), it = sh && sh.relic;
+    if (!it || it.sold || run.gold < it.price) return false;
+    run.gold -= it.price;
+    it.sold = true;
+    Run.gainRelic(it.key);
+    return true;
   },
   // 열쇠: 들를 때마다 1개
   buyKey: function () {

@@ -28,6 +28,7 @@ Object.assign(Run, {
     const newG = Run.shopGear(C.grades, act, C.gear - keepG.length, keepG.map(function (x) { return x.key; }));
     sh.stock = sh.stock.map(function (x) { return x.sold ? x : newE.shift() || x; });
     sh.gear = sh.gear.map(function (x) { return x.sold ? x : newG.shift() || x; });
+    if (!run.town && sh.relic && !sh.relic.sold) sh.relic = Run.shopRelic(act);
     return true;
   },
 

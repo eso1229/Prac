@@ -75,6 +75,20 @@ test('열쇠: 들를 때마다 1개, 60골드. 이어해도 산 것으로 남고
   eq(ev('shopRoom(); [Run.buyKey(), run.keys]'), [true, 2]);
 });
 
+test('유물: 안 가진 유물 1개, 등급별 80/130/200/320. 한 번만 살 수 있고 이어해도 같다. 새로고침은 안 산 유물만 바꾼다', () => {
+  const ev = newRun();
+  ev('run.relics = ["walkerStaff"]; shopRoom(); var sh = Run.shop(), k = sh.relic.key; run.gold = 0');
+  eq(ev('[Run.buyRelic(), k !== "walkerStaff", sh.relic.price === SHOP_CONFIG.relicPrice[GAME_RELICS[k].grade]]'), [false, true, true]);
+  ev('run.gold = sh.relic.price + 100');
+  eq(ev('[Run.buyRelic(), Run.buyRelic(), run.relics.length, run.relics.indexOf(k) >= 0, run.gold]'), [true, false, 2, true, 100]);
+  ev('var t = Run.write(); Run.create(1); Run.read(t)');
+  eq(ev('[Run.shop().relic.key === k, Run.refreshShop(), Run.shop().relic.key === k, Run.shop().relic.sold]'), [true, true, true, true]);
+  ev('Run.leaveShop(); shopRoom(); run.gold = 99');
+  eq(ev('[Run.shop().relic.sold, run.relics.indexOf(Run.shop().relic.key), Run.refreshShop(), run.relics.indexOf(Run.shop().relic.key)]'), [false, -1, true, -1]);
+  ev('run.relics = Object.keys(GAME_RELICS); Run.leaveShop(); shopRoom()');
+  eq(ev('[Run.shop().relic, Run.buyRelic()]'), [null, false], '다 가졌으면 팔지 않는다');
+});
+
 test('방랑 상인 새로고침: 20 → 40, 산 자리는 남는다. 다음 상인은 다시 20', () => {
   const ev = newRun();
   ev('shopRoom(); var sh = Run.shop(); run.gold = 999; Run.buyGear(0); var g0 = sh.gear[0].key; run.gold = 65');

@@ -176,6 +176,7 @@ const SCREENS = [
   ['run-chest-relic', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { relic: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
   ['run-shop-gear', 'startNewRun(5); run.gold = 300; var r = Run.addRoom("shop", true); startNode(r.id); document.querySelector("#result .popup").scrollTop = 220'],
   ['run-shop-key', 'startNewRun(5); run.gold = 300; var r = Run.addRoom("shop", true); startNode(r.id); document.getElementById("shop-key").scrollIntoView()'],
+  ['run-shop-relic', 'startNewRun(5); run.gold = 300; var r = Run.addRoom("shop", true); startNode(r.id); document.getElementById("shop-relic").scrollIntoView()'],
   ['run-camp-censer', 'startNewRun(5); run.relics = ["ashCenser"]; var r = Run.addRoom("rest", true); startNode(r.id)'],
   ['run-censer-pick', 'startNewRun(5); run.relics = ["ashCenser"]; Party.equipNew(run.party, run.party.members[0].key, "hunter"); var r = Run.addRoom("rest", true); startNode(r.id); document.getElementById("camp-censer").click(); document.querySelector("#result .rchoice[data-rm]").click()'],
   ['run-tongs', 'startNewRun(5); Party.equipNew(run.party, run.party.members[0].key, "hunter"); run.relics = ["undertakerTongs", "rustyDrum", "frostBell"]; run.tongs = true; showMap()'],
