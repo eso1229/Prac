@@ -180,6 +180,7 @@ Object.assign(GAME_CARDS, {
   steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   brewPotion: { name: "물약 조제", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTempRandom", ids: ["potionVital", "potionAwaken", "potionCatalyst"] }] },
   potionVital: { name: "활력 물약", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.2 }] },
+  potionVitalUp: { name: "활력 물약+", type: "skill", cost: 10, target: "ally", up: true, fx: [{ op: "heal", stat: "mag", k: 1.6 }] }, // 연금술사 강화 ②
   potionAwaken: { name: "각성 물약", type: "skill", cost: 10, target: "none", fx: [{ op: "ap", n: 15 }] },
   potionCatalyst: { name: "촉매 물약", type: "skill", cost: 10, target: "none", fx: [{ op: "draw", n: 2 }] },
   acidFlask: { name: "산성 플라스크", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "rot", n: 2 }] },

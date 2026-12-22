@@ -59,5 +59,7 @@
 .ci-card { border-left: 3px solid #777; padding: 4px 8px; margin: 8px 0; background: #1a1512; border-radius: 4px; }
 .ci-card.t-attack { border-color: #c0573f; } .ci-card.t-defense { border-color: #4f86c6; } .ci-card.t-skill { border-color: #6fae5a; }
 .ci-card > b { color: #e8dcc8; }
+.ci-up { margin: 6px 0; padding: 4px 8px; background: #161210; border-radius: 4px; color: #9a8f80; font-size: 12px; }
+.ci-up > b { color: #d9b56a; } .ci-up .on { color: #e8dcc8; }
 .ci-box b.kw-kw { color: var(--gold); } .ci-box b.kw-buff { color: #8fdc7a; } .ci-box b.kw-debuff { color: #d79ae8; }
 .p2-cards { padding: 1px 6px; font-size: 11px; color: #e8dcc8; background: #2a221c; border: 1px solid var(--gold); border-radius: 10px; }

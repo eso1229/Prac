@@ -7,8 +7,8 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 
 // 규칙 테스트에서 읽는 파일 (화면 코드 main.js·mapview.js 등은 읽지 않는다)
-const RULE_FILES = ['data/game_rules.js', 'data/game_cards.js', 'data/names.js', 'data/game_enemies.js', 'data/game_essences.js', 'data/game_equipment.js', 'data/relics.js', 'data/events.js', 'data/game_status.js', 'data/keywords.js', 'data/game_temp.js', 'data/game_bosses.js', 'data/encounters.js', 'data/map.js', 'data/rewards.js', 'data/economy.js', 'data/game_dev.js', 'data/text.js',
-  'js/engine/rng.js', 'js/engine/events.js', 'js/engine/state.js', 'js/engine/save.js', 'js/engine/status.js', 'js/engine/position.js', 'js/engine/monster.js', 'js/engine/trait.js', 'js/engine/boss.js', 'js/engine/vow.js', 'js/engine/effects.js', 'js/engine/piles.js', 'js/engine/combat.js', 'js/engine/party.js', 'js/engine/gear.js', 'js/engine/gearfx.js', 'js/engine/relic.js', 'js/engine/mark.js', 'js/run.js', 'js/runrooms.js', 'js/runevent.js'];
+const RULE_FILES = ['data/game_rules.js', 'data/game_cards.js', 'data/names.js', 'data/game_enemies.js', 'data/game_essences.js', 'data/essence_up.js', 'data/game_equipment.js', 'data/relics.js', 'data/events.js', 'data/game_status.js', 'data/keywords.js', 'data/game_temp.js', 'data/game_bosses.js', 'data/encounters.js', 'data/map.js', 'data/rewards.js', 'data/economy.js', 'data/game_dev.js', 'data/text.js',
+  'js/engine/rng.js', 'js/engine/events.js', 'js/engine/state.js', 'js/engine/save.js', 'js/engine/status.js', 'js/engine/position.js', 'js/engine/monster.js', 'js/engine/trait.js', 'js/engine/boss.js', 'js/engine/vow.js', 'js/engine/effects.js', 'js/engine/piles.js', 'js/engine/combat.js', 'js/engine/party.js', 'js/engine/essup.js', 'js/engine/gear.js', 'js/engine/gearfx.js', 'js/engine/relic.js', 'js/engine/mark.js', 'js/run.js', 'js/runrooms.js', 'js/runevent.js'];
 
 // 파일들을 새 공간에 읽고, 그 안에서 식을 계산하는 함수 ev("battle.hand.length")를 돌려준다
 function load(files) {

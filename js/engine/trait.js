@@ -5,11 +5,11 @@ const Trait = {
   of: function (essences) {
     const t = {};
     (essences || []).forEach(function (e) {
-      const d = GAME_ESSENCES[typeof e === "string" ? e : e.key];
-      if (!d || !d.trait) return;
-      Object.keys(d.trait).forEach(function (k) {
+      const tr = EssUp.trait(e); // 강화 반영 (essup.js)
+      if (!tr) return;
+      Object.keys(tr).forEach(function (k) {
         if (k === "name" || k === "desc") return;
-        const v = d.trait[k];
+        const v = tr[k];
         if (typeof v === "number") t[k] = (t[k] || 0) + v;
         else if (k === "statusPlus") { t[k] = Object.assign({}, t[k]); Object.keys(v).forEach(function (s) { t[k][s] = (t[k][s] || 0) + v[s]; }); }
         else if (k === "statusStat" || k === "vs") { // 상태마다 묶음: 같은 상태면 계수·%를 더한다
@@ -174,9 +174,9 @@ const Trait = {
     BattleState.living(st, "ally").forEach(function (u) { const l = Trait.get(u).lowAp; if (l && st.ap <= l.at) { n += l.ap; Events.emit(st, "low_ap", { unit: u.uid, ap: l.ap }); } });
     return n;
   },
-  // 든든한 등: 짐꾼이 살아 있으면 탈진·좌절 지속 -n
-  fatigueCut: function (st) {
-    return BattleState.living(st, "ally").reduce(function (n, u) { return Math.max(n, Trait.get(u).sturdyBack || 0); }, 0);
+  // 든든한 등: 짐꾼이 살아 있으면 탈진·좌절 지속 -n (강화 ②: 골절도)
+  fatigueCut: function (st, key) {
+    return BattleState.living(st, "ally").reduce(function (n, u) { const t = Trait.get(u); return key === "fracture" && !t.sturdyFracture ? n : Math.max(n, t.sturdyBack || 0); }, 0);
   },
   // 수문장의 의지: 방어막이 있는 동안 반격 배율
   counterMul: function (u) { const m = Trait.get(u).counterShield; return m && u.shield > 0 ? m : 1; },
@@ -231,8 +231,8 @@ const Trait = {
     t.nextBuff = Object.assign({}, t.nextBuff);
     t.nextBuff[type] = (t.nextBuff[type] || 0) + pct;
     Events.emit(st, "next_buff", { unit: t.uid, kind: type, pct: t.nextBuff[type] });
-    const n = Trait.get(owner).smithDraw; // 손질: 다른 아군을 강화하면 뽑기 (턴당 1번)
-    if (n && t !== owner && !owner.smithUsed) { owner.smithUsed = true; Piles.draw(st, n); }
+    const n = Trait.get(owner).smithDraw; // 손질: 다른 아군을 강화하면 뽑기 (턴당 1번, 강화 ② 2번)
+    if (n && t !== owner && (owner.smithUsed || 0) < (Trait.get(owner).smithMax || 1)) { owner.smithUsed = (owner.smithUsed || 0) + 1; Piles.draw(st, n); }
   },
   // 카드를 쓸 때: 그 종류의 강화가 있으면 카드가 받는다 (c.boost, 카드가 끝나면 지운다)
   // 응축: 'mag' = 다음 마법 공격 카드 (공격 카드 강화와 함께 받는다)
@@ -291,7 +291,7 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = false; u.noDefense = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
   },

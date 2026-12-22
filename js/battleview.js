@@ -269,7 +269,7 @@ const BattleView = {
         }).join("") + "</div>" +
         '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1 }, title = { keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1 }, title = { brew: T.chooseBrew, keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
     const pool = fromHand[p.kind] ? st.hand : p.kind === "back" ? st.discard : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게

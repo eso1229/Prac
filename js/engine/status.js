@@ -11,7 +11,7 @@ const Status = {
     const d = Status.data(key);
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
-    if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
+    if ((key === "exhaust" || key === "despair" || key === "fracture") && u.side === "ally") n -= Trait.fatigueCut(st, key); // 든든한 등
     n -= GearFx.shakeOff(u, key); // 흙을 털고 (장비)
     n += Relic.statusPlus(st, u, key, src); // 약사의 붕대·검은 성배 (유물)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
