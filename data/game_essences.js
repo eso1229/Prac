@@ -101,7 +101,7 @@ const GAME_ESSENCES = {
   sunStatue: { name: "일월의 정수", grade: "epic",
     trait: { name: "균형", desc: "이 대원의 카드 한 장이 적 2명 이상에게 피해를 주면 그 카드의 모든 피해 +25%", sunMoon: 25 },
     cards: [{ id: "smSunMoon", n: 2 }, { id: "smNoon", n: 1 }, { id: "smEclipse", n: 1 }, { id: "smShield", n: 1 }] },
-  heresyJudge: { name: "판결의 정수", grade: "legendary",
+  heresyJudge: { name: "판결의 정수", grade: "legend",
     trait: { name: "판결", desc: "아군 턴이 끝날 때 손패 1장을 골라 제외할 수 있다 (전투당 3번). 아군 카드가 제외될 때마다 판결 +1 (최대 5), 판결 1당 이 대원이 주는 피해 +10%", verdictEss: { per: 10, max: 5, cut: 3 } },
     cards: [{ id: "jdRecord", n: 1 }, { id: "jdInterrogate", n: 2 }, { id: "jdPyre", n: 1 }, { id: "jdClose", n: 1 }] },
   choirMaster: { name: "지휘의 정수", grade: "epic",

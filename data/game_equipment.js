@@ -139,6 +139,32 @@ Object.assign(GAME_EQUIPMENT, {
   sealedRobe: { name: "봉인된 제의", slot: "body", grade: "rare", from: "archbishop", price: 95, stats: { hp: 50, mag: 1 }, fx: { sealShield: { k: 0.8, perTurn: 2 } },
     fxText: [["봉인", "이 대원의 카드가 제외될 때마다(일회용·임시 카드 포함) 방어막 DEF×0.8 (턴당 2번)"]], desc: "봉인을 뜯을 때마다 옷깃이 단단해진다." },
 });
+Object.assign(GAME_EQUIPMENT, {
+  // 해와 달의 성상 (보스 키는 해의 성상)
+  sunShard: { name: "해의 파편", slot: "weapon", grade: "epic", from: "sunStatue", price: 175, stats: { atk: 8, hp: 20 }, fx: { noonBurn: 1 },
+    fxText: [["정오", "이 대원의 카드 한 장이 적 2명 이상에게 피해를 주면, 맞은 적마다 화상 1턴"]], desc: "깨진 돌에서 아직 빛이 샌다." },
+  moonShard: { name: "달의 파편", slot: "head", grade: "epic", from: "sunStatue", price: 170, stats: { mag: 7, def: 3 }, fx: { waxing: { gap: 0.3, k: 0.8 } },
+    fxText: [["차오름", "아군 턴이 끝날 때 아군 중 체력 비율이 가장 높은 대원과 가장 낮은 대원의 차이가 30%p 이상이면, 가장 낮은 대원 회복 MAG×0.8"]], desc: "기울면 채운다." },
+  eclipsePlate: { name: "일식의 흉갑", slot: "body", grade: "legend", from: "sunStatue", price: 300, stats: { hp: 80, def: 6 }, fx: { twoFace: { def: 40, atk: 25 }, lastOne: { rage: 2, heal: 0.2 } }, up3: { twoFace: { def: 60, atk: 40 } },
+    fxText: [["두 얼굴", "이 대원이 공격 카드를 쓰면 이번 턴 다음 방어 카드 방어막 +40%, 방어 카드를 쓰면 이번 턴 다음 공격 카드 피해 +25%"], ["남은 하나", "다른 아군이 쓰러지면 이 대원 격앙 2턴 + 최대 체력의 20% 회복"]],
+    up3Text: "두 얼굴 +60% / +40%", desc: "해와 달이 한 몸에 겹친다." },
+  // 이단 재판장
+  judgeLedger: { name: "재판장의 장부", slot: "weapon", grade: "legend", from: "heresyJudge", price: 310, stats: { mag: 11, hp: 30 }, fx: { writ: "ledgerWrit", sentence: { per: 3, max: 30 } }, up3: { writ: "ledgerWrit2" },
+    fxText: [["판결문", "아군 턴 시작에 이 대원 손패에 임시 카드 '판결문'(비용 0: 손패 1장을 골라 제외하고 카드 1장 뽑기)"], ["형량", "이번 전투에서 제외된 아군 카드 1장당 이 대원의 마법 피해 +3% (최대 +30%)"]],
+    up3Text: "판결문이 카드 2장 뽑기", desc: "이름은 지워지지 않는다. 넘겨질 뿐이다." },
+  inqRobe: { name: "심문관의 법의", slot: "body", grade: "epic", from: "heresyJudge", price: 170, stats: { hp: 50, mag: 3 }, fx: { heretic: 20, sinWeight: { n: 1, perTurn: 1 } },
+    fxText: [["이단 감별", "버프를 가진 적에게 주는 이 대원 피해 +20%"], ["죄의 무게", "이 대원이 낙인 걸린 적을 공격하면 그 적에게 약화 1턴 (턴당 1번)"]], desc: "죄를 찾는 옷." },
+  judgeHood: { name: "판관의 두건", slot: "head", grade: "epic", from: "heresyJudge", price: 165, stats: { mag: 6, def: 2 }, fx: { silence: 15, accuse: 1 },
+    fxText: [["묵비권", "아군 턴에 이 대원이 카드를 1장도 쓰지 않으면, 다음 턴 이 대원이 처음 쓰는 카드 비용 -15"], ["고발", "매 턴 이 대원의 첫 공격에 맞은 적에게 낙인 1턴"]], desc: "말하지 않는 것도 증언이다." },
+  // 성가대장
+  batonGear: { name: "지휘봉", slot: "weapon", grade: "legend", from: "choirMaster", price: 300, stats: { mag: 11, atk: 3 }, fx: { tempo: { n: 10, perTurn: 1 }, movement: { need: 3, ap: 15 } }, up3: { tempo: { n: 10, perTurn: 2 } },
+    fxText: [["템포", "아군 턴에 이 대원이 이동하면 이번 턴 이 대원이 다음에 쓰는 카드 비용 -10 (턴당 1번)"], ["악장", "한 아군 턴에 서로 다른 대원 3명이 각각 카드를 쓰면 행동력 +15 (턴당 1번)"]],
+    up3Text: "템포 턴당 2번", desc: "박자를 놓친 자는 없었다." },
+  choirBoots: { name: "성가대의 장화", slot: "legs", grade: "epic", from: "choirMaster", price: 170, stats: { hp: 50, mag: 3 }, fx: { chorusDraw: { n: 1, perTurn: 1 }, backstage: 10 },
+    fxText: [["합창", "이 대원이 아군 전원 카드를 쓰면 카드 1장 뽑기 (턴당 1번)"], ["무대 뒤", "이 대원이 3·4열이면 받는 피해 -10%"]], desc: "한목소리로 걷는다." },
+  choirRobe: { name: "성가대의 제의", slot: "body", grade: "epic", from: "choirMaster", price: 175, stats: { hp: 60, def: 3 }, fx: { endSong: 1, harmony: 10 },
+    fxText: [["끝난 노래", "이 대원이 살아 있으면 파티가 받는 망각 -1 (1이면 걸리지 않는다)"], ["화음", "이 대원 바로 앞뒤 칸 아군이 받는 마법 피해 -10%"]], desc: "노래는 끝났다. 잊지 않는다." },
+});
 GEAR_GROUPS.act2 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from && GEAR_GROUPS.act1.indexOf(k) < 0; });
 // 이벤트 장비 (구현 45번): 이벤트에서만 얻는다 (상자·상인·보상 풀에 없다)
 Object.assign(GAME_EQUIPMENT, {

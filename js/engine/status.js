@@ -12,7 +12,7 @@ const Status = {
     if (!d || !u || u.hp <= 0 || n <= 0) return false;
     if (d.playerOnly && u.side !== "ally") return false;
     if ((key === "exhaust" || key === "despair" || key === "fracture") && u.side === "ally") n -= Trait.fatigueCut(st, key); // 든든한 등
-    n -= GearFx.shakeOff(u, key); // 흙을 털고 (장비)
+    n -= GearFx.shakeOff(u, key) + GearFx2.endSong(st, u, key); // 흙을 털고, 끝난 노래 (장비)
     n += Relic.statusPlus(st, u, key, src); // 약사의 붕대·검은 성배 (유물)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
