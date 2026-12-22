@@ -47,7 +47,8 @@ function showRest(healed) {
 // 보물방: 상자를 열거나 지나간다. 정수 상자는 보상 창(3개 중 1개)으로
 function showTreasure() {
   const T = TEXT.run;
-  const box = roomPopup("<h3>" + T.room.treasure + '</h3><div class="ex-line">' + T.chestLine + '</div><div class="chest-ic">▣</div>' +
+  const n = Run.node(run.inNode), dig = n && n.chest; // 도굴 가능 (지형): 전투 방의 상자
+  const box = roomPopup("<h3>" + (dig ? GAME_TERRAIN.graverob.name : T.room.treasure) + '</h3><div class="ex-line">' + (dig ? TEXT.terrain.chestLine : T.chestLine) + '</div><div class="chest-ic">▣</div>' +
     '<button class="punequip" id="chest-open">' + T.chestOpen + '</button><button class="rchoice rest-go" id="chest-pass">' + T.pass + "</button>");
   document.getElementById("chest-pass").onclick = function () { Run.passChest(); roomDone(box); };
   document.getElementById("chest-open").onclick = function () {

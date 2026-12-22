@@ -40,7 +40,8 @@ Object.assign(Run, {
   // 상자를 연다 (방을 끝낸다). { kind: 'equip', grade, gear: { key, got } } / { kind: 'relic', grade, relic: { key } 또는 { gold } } / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
   openChest: function () {
     const n = runIndex[run.inNode], T = TREASURE_CONFIG;
-    if (!n || n.type !== "treasure") return null;
+    if (!n || (n.type !== "treasure" && !n.chest)) return null;
+    if (n.chest) { n.chest = false; n.chestDone = true; } // 도굴 가능 (지형): 전투 방의 상자
     const kind = Rng.weighted(run.rng, Object.keys(T.chests).map(function (k) { return [k, T.chests[k]]; })), out = { kind: kind };
     if (kind === "trap") {
       out.dmg = T.trapDmg;
@@ -143,7 +144,8 @@ Object.assign(Run, {
   // 상자를 열지 않고 지나간다
   passChest: function () {
     const n = runIndex[run.inNode];
-    if (!n || n.type !== "treasure") return false;
+    if (!n || (n.type !== "treasure" && !n.chest)) return false;
+    if (n.chest) { n.chest = false; n.chestDone = true; }
     Run.resolve();
     return true;
   }

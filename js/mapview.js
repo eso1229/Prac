@@ -41,7 +41,7 @@ function startNode(id) {
   const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
   if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
   const go = function () {
-    const room = { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js)
+    const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
     if (room) { showMap(move && move.ate); room(); return; }
     BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd);
   };
@@ -77,14 +77,15 @@ function showMap(loss) {
   const root = document.getElementById("map"), T = TEXT.run, act = Run.viewAct(), need = Run.need(act);
   const from = mapShown.act === act ? Math.min(mapShown.progress, run.progress) : 0, pct = function (v) { return Math.min(100, v / need * 100); };
   mapShown = { act: act, progress: run.progress };
-  const rooms = run.rooms.map(function (r) { return Run.node(r.id); });
+  const rooms = run.rooms.map(function (r) { return Run.node(r.id); }), scout = Run.seesTerrain();
   let body;
   if (rooms.length) {
     body = '<div class="ex-line">' + (rooms[0].type === "boss" ? T.bossNear : T.forkLine) + '</div><div class="ex-rooms n' + rooms.length + '">' +
       rooms.map(function (r, i) {
         const k = r.known ? r.type : "unknown";
         const label = r.type === "boss" ? Run.bossName(r.act) : r.series ? EVENT_SERIES[GAME_EVENTS[r.series].series.key].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md), 시리즈 다음 편은 시리즈 이름
-        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small></button>";
+        const tr = scout && r.known && TERRAIN_CONFIG.rooms.indexOf(r.type) >= 0 ? '<em class="ex-terrain">' + TEXT.terrain.scout(Run.terrainOf(r).map(function (t) { return GAME_TERRAIN[t].name; })) + "</em>" : ""; // 정밀 정찰 (지형)
+        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small>" + tr + "</button>";
       }).join("") + "</div>";
   } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";
   root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + "</h2>" +

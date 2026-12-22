@@ -47,7 +47,7 @@ const Run = {
         const all = RunEvent.ev().reveal || RunEvent.flag("revealAct"); RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개. 측량사의 지도: 이번 막 내내
         for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", all || Run.r() < MAP_CONFIG.reveal + scout);
         const sk = run.done ? RunEvent.nextSeries() : null; // 시리즈 다음 편: 후보 방 1개가 그 편의 방으로 (종류 공개). 들어가지 않으면 다음 탐색에서 또
-        if (sk) { const r = run.rooms[run.rooms.length - 1]; r.type = "event"; r.known = true; r.series = sk; }
+        if (sk) { const r = run.rooms[run.rooms.length - 1]; r.type = "event"; r.known = true; r.series = sk; r.terrain = []; }
       }
     }
     return Run.reachable();
@@ -59,6 +59,7 @@ const Run = {
   },
   addRoom: function (type, known) {
     const room = { id: "a" + run.act + "r" + run.roomNo++, act: run.act, type: type, known: !!known };
+    room.terrain = Terrain.roll(Rng.make((run.seed + run.roomNo * 7919) >>> 0), run.act, type); // 지형 (방마다 따로 뽑아 런 난수는 그대로)
     run.rooms.push(room);
     runIndex[room.id] = room;
     return room;
@@ -108,6 +109,14 @@ const Run = {
     out.food = run.food;
     return out;
   },
+  // 방에 붙은 지형 (옛 저장에는 없다)
+  terrainOf: function (n) { return (n && n.terrain) || []; },
+  hasTerrain: function (n, k) { return Run.terrainOf(n).indexOf(k) >= 0; },
+  // 정밀 정찰: 들어가기 전에 방의 지형이 보이나 (정수 특성·장비·유물·각인의 terrainScout)
+  seesTerrain: function () {
+    return Mark.partySum(run.party, "terrainScout") > 0 || !!Relic.fxOf(run.relics || []).terrainScout ||
+      run.party.members.some(function (m) { return Trait.of(m.essences).terrainScout || Gear.fxOf(Gear.worn(m)).terrainScout; });
+  },
   // 방을 끝냈다: 탐색도가 오른다 (12~22). 보스방이면 마을을 거쳐 다음 막(탐색도 0), 마지막 막이면 원정 완료. 오른 탐색도
   resolve: function () {
     const n = runIndex[run.inNode];
@@ -119,7 +128,13 @@ const Run = {
       else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; Mark.actEnd(run.party); Run.arriveTown(n.act); } // '막 끝까지' 각인이 사라지고 마을로 (js/runtown.js)
       return 0;
     }
-    const g = Run.int(MAP_CONFIG.gain[0], MAP_CONFIG.gain[1]);
+    let g = Run.int(MAP_CONFIG.gain[0], MAP_CONFIG.gain[1]);
+    Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소 (식량), 지름길·미로 (탐색도)
+      const d = GAME_TERRAIN[k];
+      if (d && d.food) run.food = Math.min(ECONOMY.maxFood, run.food + d.food);
+      if (d && d.progress) g += d.progress;
+    });
+    g = Math.max(-run.progress, g); // 미로: 0 아래로는 내려가지 않는다
     run.progress += g;
     run.done++;
     return g;
@@ -131,7 +146,7 @@ const Run = {
   // 칸의 전투 구성 → BattleView.open 재료. kind를 주면 그 종류로 (개발자 메뉴)
   // 일반 전투는 조합표에서 뽑고(한 번 뽑은 칸은 이어하기에도 같은 조합), 적 스탯에 막 보정 × 종류 보정을 곱한다
   battleSetup: function (id, kind) {
-    const n = runIndex[id], type = kind || n.type;
+    const n = runIndex[id], type = kind || (n.grave === 1 ? "battle" : n.type); // 공동묘지의 두 번째 전투는 일반 전투
     let keys;
     if (type === "battle") keys = Run.pickCombo(n).enemies;
     else if (type === "elite") keys = Run.pickElite(n);
@@ -145,7 +160,8 @@ const Run = {
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { const e = Run.scaled(k, n.act, type); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
+      enemies: keys.map(function (k) { let e = Run.scaled(k, n.act, type); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
+      terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
@@ -195,7 +211,8 @@ const Run = {
   // 전투 뒤: 체력·사망을 파티에 반영. 'win' | 'lose' | 'clear'와 쓰러진 대원 목록
   afterBattle: function (st) {
     const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, act = n.act || 1;
-    const type = n.type === "event" ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
+    const extra = n.grave === 1; // 공동묘지의 두 번째 전투: 보상은 일반 전투
+    const type = n.type === "event" || extra ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
     const penance = n.type === "boss" && RunEvent.flag("penance") && Run.bossKey(act) === "ashBride"; // 참회한 아버지: 재의 신부를 이기면 늦은 혼서의 정수 (막이 바뀌기 전에 본다)
     Mark.afterBattle(run.party); // 전투 수 각인 -1
     L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
@@ -208,7 +225,12 @@ const Run = {
     const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
-    if (!evWin || !evWin.keep) Run.resolve();
+    const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
+    if (more) { n.grave = 1; run.pick = null; }
+    else if (extra) n.grave = 2;
+    const chest = !more && Run.hasTerrain(n, "graverob") && !n.chestDone; // 도굴 가능: 마지막 전투 뒤 보물상자 (상자를 열거나 지나가면 방이 끝난다)
+    if (chest) n.chest = true;
+    if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (evWin && evWin.lines.length) run.pendingReward.ev = evWin.lines;
