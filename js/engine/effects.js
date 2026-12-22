@@ -45,6 +45,8 @@
 //   stat에는 atk·def·mag·maxHp, lostHp(잃은 체력)를 쓸 수 있다
 //   (2막 적, 구현 52번) dmg의 behind k = 대상 바로 뒤 칸에도 k만큼(관통), ignoreShield = 방어막 무시(철갑 볼트)   to: 'behind' = 쓰는 유닛 바로 뒤 칸
 //   (2막 엘리트, 구현 53번) dmg의 byPos [k...] = 대상의 칸마다 계수(짓밟기)   tpos [칸...] = 대상 중 그 칸에 있는 유닛만   toBack {} 쓰는 유닛이 맨 뒤로
+//   (2막 보스, 구현 55번) sins { n, where: deck|hand } 죄목 카드   alone {} 짝 성상이 홀로 남는다   gimmick의 max = 최대값   dmg의 plusGimmick { key, mul } = 기믹 값 × mul을 더한다
+//   to: 'twin' = 짝 성상 (없으면 자신)
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
@@ -99,7 +101,7 @@ const Fx = {
   },
   // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
   flat: function (src, t, f) {
-    return (f.plusShield ? Math.floor(src.shield * f.plusShield) : 0) + (f.plusStatus ? (t.status[f.plusStatus] || 0) * (f.plusMul || 1) : 0);
+    return (f.plusGimmick ? Boss.get(src, f.plusGimmick.key) * f.plusGimmick.mul : 0) + (f.plusShield ? Math.floor(src.shield * f.plusShield) : 0) + (f.plusStatus ? (t.status[f.plusStatus] || 0) * (f.plusMul || 1) : 0);
   },
   sacrificeAmount: function (u, f) { return Math.floor(u.maxHp * f.k); },
   // 거는 상태의 양 (저주 손길이면 지속 +n)
@@ -114,6 +116,7 @@ const Fx = {
     if (f.to === "foes") return BattleState.living(st, other);
     if (f.to === "others") return BattleState.living(st, side).filter(function (u) { return u !== ctx.owner; }); // 재가 되다: 다른 아군 전원
     if (f.to === "randomFoe") { const l = other === "ally" ? Combat.aimable(st) : BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; } // 적이 고르면 묻힘은 빠진다
+    if (f.to === "twin") { const p = Boss.partner(st, ctx.owner); return [p && p.hp > 0 ? p : ctx.owner]; } // 월식: 짝 성상 (홀로 남으면 자신)
     if (f.to === "behind") { const b = BattleState.unitAt(st, side, ctx.owner.pos + (ctx.owner.size || 1)); return b && b.hp > 0 ? [b] : []; } // 성벽: 쓰는 유닛 바로 뒤 칸
     if (f.to === "sides") {
       const t = ctx.targets[0];
@@ -363,7 +366,9 @@ const Fx = {
       case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, (f.n || 1) + (t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0))) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비), 줄 감기 (측량사의 쇠줄자): +1칸
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
-      case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;
+      case "gimmick": Boss.set(st, owner, f.key, Math.min(f.max || Infinity, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0))); break;
+      case "sins": Boss.sins(st, owner, f.n, f.where); break; // 죄목 (이단 재판장)
+      case "alone": Boss.alone(st, owner); break; // 홀로 남음 (해와 달의 성상)
       case "transferCurse": Mon.transferCurse(st, owner, tl[0]); break;
       case "summon": Mon.summon(st, owner, f.key); break;
       case "insert": Mon.insert(st, owner, f.key, f.at); break;

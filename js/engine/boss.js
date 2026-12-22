@@ -2,13 +2,14 @@
 // 보스 데이터 (GAME_ENEMIES에 함께 들어간다):
 //   boss: true, size: 2(큰 보스: 연속 2칸), intro: 등장 문구, companions: [함께 나오는 적 키...] (보스 뒤 칸부터)
 //   phases: [{ below: 체력 비율(이하가 되면 이 페이즈), line: 전환 문구, enter: [전환 효과], actions: 한 턴 행동 수(없으면 1), acts: [...], 기믹 수치 }]
-//   extraActs: [확률표에 없는 행동 (기믹이 고정하는 행동)]   gimmick: 기믹 종류 ('bell' = 장송의 종, 'grave' = 왕의 묘혈꾼, 'vow' = 재의 신부)
+//   extraActs: [확률표에 없는 행동 (기믹이 고정하는 행동)]   gimmick: 기믹 종류 ('bell' = 장송의 종, 'grave' = 왕의 묘혈꾼, 'vow' = 재의 신부, 'twin' = 해와 달의 성상, 'judge' = 이단 재판장)
+//   title: 보스방·게시판에 보일 이름 (둘이 한 보스인 해와 달의 성상), twin: 짝 보스 키, balance: 체력 비율 차이 문턱, verdict { per, max }: 판결 1당 주는 피해 %·최대 스택
 // 유닛: u.phase(0부터), u.gimmick = { 기믹 값 }, u.turnDmg(이번 아군 턴에 깎인 체력), u.phaseDue(적 턴 중이라 미뤄 둔 페이즈 전환)
 const Boss = {
   is: function (u) { return !!Mon.data(u).boss; },
   phaseData: function (u) { const d = Mon.data(u); return d.phases ? d.phases[u.phase || 0] : {}; },
   // 한 턴에 고르는 행동 수 (다중 행동)
-  actionCount: function (u) { return Boss.phaseData(u).actions || 1; },
+  actionCount: function (u) { return Math.max(Boss.phaseData(u).actions || 1, Boss.get(u, "alone") ? 2 : 1); }, // 홀로 남은 성상: 2개
   // 기믹 값
   get: function (u, key) { return (u.gimmick && u.gimmick[key]) || 0; },
   set: function (st, u, key, v) {
@@ -21,7 +22,7 @@ const Boss = {
 
   // 전투 시작: 등장 문구
   intro: function (st) {
-    st.enemies.forEach(function (u) { if (Boss.is(u)) Events.emit(st, "boss_intro", { unit: u.uid, line: Mon.data(u).intro || "" }); });
+    st.enemies.forEach(function (u) { if (Boss.is(u) && Mon.data(u).intro !== null) Events.emit(st, "boss_intro", { unit: u.uid, line: Mon.data(u).intro || "" }); }); // intro: null = 배너 없음 (달의 성상)
   },
   // 피해를 받은 뒤 (Combat.damage): 이번 아군 턴 피해를 세고, 페이즈 문턱을 본다
   onDamage: function (st, u, hpLoss) {
@@ -72,6 +73,13 @@ const Boss = {
     BattleState.living(st, "enemy").forEach(function (u) {
       const h = Boss.gimmicks[Mon.data(u).gimmick];
       if (h && h.allyTurnStart) h.allyTurnStart(st, u);
+    });
+  },
+  // 아군 턴 끝, 손패를 버리기 전 (죄목 처벌)
+  handEnd: function (st) {
+    BattleState.living(st, "enemy").forEach(function (u) {
+      const h = Boss.gimmicks[Mon.data(u).gimmick];
+      if (h && h.handEnd) h.handEnd(st, u);
     });
   },
   // 아군 턴 끝 (Combat.endTurn, 적 차례 전)
@@ -169,7 +177,56 @@ const Boss = {
     Events.emit(st, "vow", { unit: u.uid, vows: [] });
   },
 
+  // ---- 해와 달의 성상 ----
+  partner: function (st, u) { const k = Mon.data(u).twin; return k ? st.enemies.find(function (x) { return x.key === k; }) || null : null; },
+  // 짝이 쓰러지면 (쓰러진 성상의 onDeath): 남은 성상은 격앙 2턴 + 이후 한 턴에 행동 2개
+  alone: function (st, dead) {
+    const p = Boss.partner(st, dead);
+    if (!p || p.hp <= 0 || Boss.get(p, "alone")) return;
+    Boss.set(st, p, "alone", 1);
+    Events.emit(st, "alone", { unit: p.uid });
+    Status.apply(st, p, "rage", 2, p);
+  },
+  // ---- 이단 재판장: 죄목 카드 ----
+  // 죄목 n장 (지목된 대원은 무작위). where = deck(뽑을 더미 맨 위) | hand(손패, 가득이면 덱 맨 위)
+  sins: function (st, u, n, where) {
+    for (let i = 0; i < n; i++) {
+      const A = BattleState.living(st, "ally");
+      if (!A.length) return;
+      const c = { uid: st.nextUid++, id: Mon.data(u).sinCard, owner: Rng.pick(st.rng, A).uid, sin: u.uid };
+      if (where === "hand" && st.hand.length < GAME_RULES.handMax) st.hand.push(c); else st.deck.unshift(c);
+      Events.emit(st, "sin", { unit: u.uid, card: c.uid, owner: c.owner, where: where === "hand" && st.hand.indexOf(c) >= 0 ? "hand" : "deck" });
+    }
+  },
+
   gimmicks: {
+    // 해와 달의 성상: 아군 턴 끝에 두 성상의 체력 비율 차이가 balance를 넘으면 낮은 쪽이 회복해 차이를 balance로
+    twin: {
+      allyTurnEnd: function (st, u) {
+        const p = Boss.partner(st, u), lim = Mon.data(u).balance;
+        if (!p || p.hp <= 0 || Boss.get(u, "alone")) return;
+        const mine = u.hp / u.maxHp, other = p.hp / p.maxHp;
+        if (other - mine <= lim + 1e-9) return; // 낮은 쪽만 회복한다
+        const n = Math.ceil((other - lim) * u.maxHp) - u.hp;
+        if (n <= 0) return;
+        Events.emit(st, "balance", { unit: u.uid, amount: n });
+        Fx.heal(st, u, n, true);
+      },
+    },
+    // 이단 재판장: 손패에 남은 죄목마다 지목된 대원이 마법 피해(방어막 무시), 판결 +1. 판결은 칸 위에 보인다
+    judge: {
+      handEnd: function (st, u) {
+        const d = Mon.data(u), k = Boss.phaseData(u).sinK;
+        st.hand.filter(function (c) { return c.id === d.sinCard; }).forEach(function (c) {
+          const t = BattleState.unitById(st, c.owner);
+          if (!t || t.hp <= 0 || u.hp <= 0) return;
+          Events.emit(st, "sin_punish", { unit: u.uid, target: t.uid, card: c.uid });
+          Combat.damage(st, u, t, Fx.calc(u, t, { op: "dmg", kind: "mag", stat: "mag", k: k }), "mag", true);
+          Boss.set(st, u, "verdict", Math.min(d.verdict.max, Boss.get(u, "verdict") + 1));
+        });
+      },
+      gauges: function (u) { return [{ key: "verdict", value: Boss.get(u, "verdict"), max: Mon.data(u).verdict.max }]; },
+    },
     // 재의 신부: 아군 턴 시작에 서약 공개 (바로 앞 서약은 빼고), 아군 턴 끝에 한 번도 어기지 않았으면 면사포 -2 · 방어막 사라짐
     vow: {
       allyTurnStart: function (st, u) { Vow.reveal(st, u, st.turn <= Boss.get(u, "vowDelay") ? 0 : Boss.phaseData(u).vows || 0); }, // 참회한 아버지: 처음 n턴 서약 없음

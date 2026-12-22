@@ -71,7 +71,11 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추" },
+    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로" },
+    balance: "균형", alone: "홀로 남음", sin: "죄목", sinPunish: "죄목의 벌", // 2막 보스 (구현 55번)
+    logBalance: function (u, n) { return u + "이(가) 균형을 맞춘다 (회복 " + n + ")"; },
+    logSin: function (u, who, hand) { return u + "이(가) 죄목을 적었다 · " + who + (hand ? " (손패)" : " (덱 맨 위)"); },
+    logSinPunish: function (who) { return who + "이(가) 죄목의 벌을 받았다"; },
     grave: "묘혈", bury: "매장!", miss: "헛침", opened: "관이 열린다",
     pullOut: function (cost) { return "끌어내기 " + cost; },
     pullPick: "묘혈 칸 대원과 자리를 바꿀 옆 칸 대원을 고른다",

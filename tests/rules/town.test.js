@@ -23,9 +23,9 @@ test('게시판은 다음 막 보스와 기믹 한 줄을 보여 준다', () => 
   const ev = load();
   bossWin(ev, 4);
   const b = ev('Run.board()');
-  eq([b.key, b.name], [ev('run.bosses[1]'), ev('GAME_ENEMIES[run.bosses[1]].name')]);
+  eq([b.key, b.name], [ev('run.bosses[1]'), ev('Run.bossName(2)')]);
   ok(b.note && b.hint, '게시판 글과 기믹 한 줄');
-  ok(ev('BOSS_POOL[1].every(function (k) { return GAME_ENEMIES[k].boardNote && GAME_ENEMIES[k].boardHint; })'), '1막 보스 3종도 게시판 글이 있다');
+  ok(ev('BOSS_POOL[1].concat(BOSS_POOL[2]).every(function (k) { return GAME_ENEMIES[k].boardNote && GAME_ENEMIES[k].boardHint; })'), '1막·2막 보스도 게시판 글이 있다');
 });
 
 test('마을은 저장·이어하기에 남고, [출발]하면 2막 탐색(탐색도 0)으로', () => {

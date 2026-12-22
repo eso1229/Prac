@@ -144,6 +144,6 @@ Object.assign(Run, {
   // 게시판: 다음 막 보스 { key, name, note(게시판 글), hint(기믹 한 줄) }
   board: function () {
     const k = Run.bossKey(run.act), d = GAME_ENEMIES[k];
-    return { key: k, name: d.name, note: d.boardNote || "", hint: d.boardHint || (d.passiveName ? d.passiveName + ": " + d.passiveDesc : "") };
+    return { key: k, name: d.title || d.name, note: d.boardNote || "", hint: d.boardHint || (d.passiveName ? d.passiveName + ": " + d.passiveDesc : "") };
   },
 });

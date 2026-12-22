@@ -91,6 +91,58 @@ GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 180, atk: 6, def
     { below: 0.2, line: "면사포가 타 버린다.", vows: 0, actions: 2, enter: [{ op: "endVows" }],
       acts: [brideAct("kiss", 40), brideAct("bouquet", 30), brideAct("punish", 30)] },
   ] };
+// ---- 2막 보스 (구현 55번, content/bosses-act2.md). 수치는 막 보정 전 ----
+// 해와 달의 성상 — 피해 나누기. 둘 다 보스라 둘 다 쓰러져야 이긴다. 페이즈는 성상마다 따로 (자기 체력 50%)
+const TWIN_LINE = "석상에 금이 간다. 금 사이로 빛이 샌다.";
+const TWIN_COMMON = { boss: true, gimmick: "twin", balance: 0.2, title: "해와 달의 성상", passive: { onDeath: [{ op: "alone" }] },
+  boardNote: "관 양쪽에 놓인 두 석상의 그림. '하나만 깨면 다른 하나가 메운다.'", boardHint: "두 성상의 체력 차이가 벌어지면 낮은 쪽이 회복한다. 한쪽이 쓰러지면 남은 쪽이 사나워진다.",
+  passiveName: "균형", passiveDesc: "아군 턴이 끝날 때 두 성상의 체력 비율 차이가 20%p를 넘으면 낮은 쪽이 회복해 20%p로 줄인다. 한쪽이 쓰러지면 남은 성상은 격앙 2턴, 이후 한 턴에 행동 2개" };
+GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", hp: 140, atk: 17, def: 12, mag: 0, twin: "moonStatue",
+  intro: "두 석상이 동시에 눈을 뜬다.", lineup: ["sunStatue", "moonStatue"],
+  phases: [
+    { below: 1, acts: [
+      { id: "sunStrike", name: "햇살 내려치기", w: 40, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
+      { id: "noon", name: "정오", w: 35, target: "allyFront2", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6 }] },
+      { id: "lightShield", name: "빛의 방패", w: 25, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
+    ] },
+    { below: 0.5, line: TWIN_LINE, acts: [
+      { id: "sunStrike2", name: "햇살 내려치기", w: 40, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }, { op: "status", key: "burn", n: 2 }] },
+      { id: "noon2", name: "정오", w: 35, target: "allyFront2", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }] },
+      { id: "lightShield2", name: "빛의 방패", w: 25, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
+    ] },
+  ] });
+GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상", hp: 140, atk: 0, def: 8, mag: 17, twin: "sunStatue", intro: null,
+  phases: [
+    { below: 1, acts: [
+      { id: "moonlight", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
+      { id: "shadow", name: "그림자", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1 }] },
+      { id: "eclipse", name: "월식", w: 25, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }, { op: "shield", stat: "mag", k: 0.8, to: "twin" }] },
+    ] },
+    { below: 0.5, line: TWIN_LINE, acts: [
+      { id: "moonlight2", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.7 }] },
+      { id: "shadow2", name: "그림자", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
+      { id: "eclipse2", name: "월식", w: 25, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }, { op: "shield", stat: "mag", k: 0.8, to: "twin" }] },
+    ] },
+  ] });
+// 이단 재판장 — 덱 정리. 기믹: 죄목 카드(손패에 남으면 지목된 대원 처벌, 판결 +1), 판결(스택마다 주는 피해 +10%, 최대 5)
+const JUDGE_INTERROGATE = { id: "interrogate", name: "심문", w: 30, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "sins", n: 1, where: "hand" }] };
+const JUDGE_INDICT = { id: "indict", name: "고발장", w: 35, target: "none", kind: "debuff", fx: [{ op: "sins", n: 2, where: "deck" }] };
+const JUDGE_SENTENCE = { id: "sentence", name: "화형 선고", w: 20, target: "none", kind: "charge", next: "pyre", fx: [] };
+GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 160, atk: 6, def: 6, mag: 15, gimmick: "judge", sinCard: "sinCharge", verdict: { per: 10, max: 5 },
+  intro: "장부가 펼쳐진다. '피고들은 앞으로.'", lineup: ["cryptKnight", "heresyJudge", "inquisitor"],
+  boardNote: "불에 그을린 장부 한 장. '죄목이 적힌 종이를 손에 쥔 채로 두지 마라.'", boardHint: "덱에 죄목 카드를 넣는다. 손패에 남긴 채 턴을 끝내면 벌을 받고 판결이 쌓인다.",
+  passiveName: "판결", passiveDesc: "덱에 죄목 카드를 넣는다. 죄목이 손패에 남은 채 아군 턴이 끝나면 지목된 대원이 마법 피해(방어막 무시)를 입고 판결 +1. 판결 1마다 재판장이 주는 피해 +10% (최대 5)",
+  phases: [
+    { below: 1, sinK: 0.6, acts: [JUDGE_INDICT, JUDGE_INTERROGATE,
+      { id: "ledger", name: "장부 펼치기", w: 15, target: "self", kind: "defense", fx: [{ op: "shield", stat: "mag", k: 1.0 }, { op: "gimmick", key: "verdict", add: 1, max: 5 }] },
+      JUDGE_SENTENCE] },
+    { below: 0.5, line: "재판장이 장부를 덮는다. '판결을 내린다.'", sinK: 1.0, enter: [{ op: "gimmick", key: "verdict", add: 1, max: 5 }], acts: [
+      Object.assign({}, JUDGE_INTERROGATE, { id: "interrogate2", w: 35 }), Object.assign({}, JUDGE_INDICT, { id: "indict2", w: 25 }),
+      Object.assign({}, JUDGE_SENTENCE, { id: "sentence2", w: 25 }),
+      { id: "execute", name: "형 집행", w: 15, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },
+    ] },
+  ],
+  extraActs: [{ id: "pyre", name: "화형", w: 0, target: "allyAll", telegraph: true, kind: "attack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8, plusGimmick: { key: "verdict", mul: 2 } }] }] };
 Object.assign(GAME_ENEMIES, GAME_BOSSES);
-// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 2막 보스는 2막 단계에서 넣는다
-const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["tempBoss"] };
+// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 2막 성가대장은 56번에서 넣는다
+const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["sunStatue", "heresyJudge"] };

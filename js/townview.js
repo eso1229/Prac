@@ -3,7 +3,7 @@ function showTown() {
   showScreen("town");
   const root = document.getElementById("town"), T = TEXT.town, a = run.town.act;
   root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + "</h2>" +
-    '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(GAME_ENEMIES[Run.bossKey(a)].name) + "</div>" +
+    '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
     '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
     '<div class="tw-list">' + TOWN_CONFIG.facilities.map(function (f) {
       return '<button class="tw-fac ' + f.key + '" data-f="' + f.key + '"' + (f.open ? "" : " disabled") + "><b>" + T.fac[f.key] + "</b><small>" + (f.open ? T.facDesc[f.key] : T.closed) + "</small></button>";
