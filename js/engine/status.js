@@ -82,6 +82,16 @@ const Status = {
     if (key === "burn" && bd) Status.burnSet(to, bd);
   },
   // 짐을 지다: from의 디버프를 모두 지우고 같은 값으로 to에게 (화상 피해도 그대로)
+  // 디버프 1종(가장 오래 남은 것)을 같은 값으로 옮긴다 (가마 메기·짐 지기). 옮겼으면 그 키
+  moveOne: function (st, from, to) {
+    const list = Status.movable(from).sort(function (a, b) { return (from.status[b] || 0) - (from.status[a] || 0); }), k = list[0];
+    if (!k || to.hp <= 0) return null;
+    const v = from.status[k], bd = from.burnDmg;
+    Status.remove(st, from, k);
+    if (Status.apply(st, to, k, v) && k === "burn" && bd) Status.burnSet(to, bd);
+    Events.emit(st, "take_debuffs", { unit: to.uid, from: from.uid, key: k });
+    return k;
+  },
   moveAll: function (st, from, to) {
     Status.debuffs(from).forEach(function (k) {
       const v = from.status[k], bd = from.burnDmg;

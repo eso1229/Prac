@@ -38,7 +38,7 @@ const MARK_DATA = {
 //   mark { who, key, dur } 각인 (dur = 전투 수 | 'act' 막 끝까지 | 'perm' 영구)
 //   essPick { n, group: 'common'|'monster', grades? } 정수 n개 중 1개 고르기 (보상 창) / essGain { key | group, grades? } 정수 1개 보유 칸으로
 //   loseEss { from: 'any'|'inv'|'equipped' } 무작위 정수 1개 잃기 / gear { n } 공용 장비 n개 (그 막 상자 등급) / relic {} 유물 1개 (상자 등급)
-//   battle { pool: 'two'|'three', win?: 이긴 뒤 장면, fx?: 이기면 더하는 결과 } 이벤트 전투 (보상은 일반 전투와 같다)
+//   battle { pool: 'two'|'three', win?: 이긴 뒤 장면, fx?: 이기면 더하는 결과 } 이벤트 전투 (보상은 일반 전투와 같다). fx의 clean: true = 이 이벤트의 전투에서 아무도 체력 50% 아래로 내려가지 않았을 때만
 //   town { key, n } 다음 마을에 남는 표시 (47번~ 마을에서 쓴다: tavernCut = 선술집 매물 1명 영입가 -n%, brother = 용병의 동생)
 //   up { target: 'pick'|'random', n?, sure? } 정수 강화 (pick = 고른 정수, random = 고른 대원(없으면 파티)의 강화할 수 있는 장착 정수 n개. sure가 없으면 60%, 실패의 30%는 저주)
 //   gearUp { sure? } 고른 장비 강화 (같은 확률) / remove { all? } 고른 정수(all = 고른 대원의 장착 정수 전부)를 잃는다
@@ -81,7 +81,8 @@ const GAME_EVENTS = {
     pages: {
       won1: { text: "해골들이 뼈를 두드린다. 사슬이 한 번 더 내려온다.", choices: [
         { label: "그만둔다", fx: [{ op: "gold", n: 40 }], text: "해골 하나가 금화를 던진다." },
-        { label: "한 번 더 싸운다", fx: [{ op: "battle", pool: "three", fx: [{ op: "essGain", group: "monster" }, { op: "gold", n: 60 }] }], hint: "더 센 전투 (사이에 회복 없음). 이기면 몬스터 정수 1개 + 골드 60" },
+        { label: "한 번 더 싸운다", fx: [{ op: "battle", pool: "three", fx: [{ op: "essGain", group: "monster" }, { op: "gold", n: 60 }, { op: "essGain", key: "arena", clean: true }] }],
+          hint: "더 센 전투 (사이에 회복 없음). 이기면 몬스터 정수 1개 + 골드 60. 두 번 모두 아무도 체력 50% 아래로 내려가지 않으면 투기장의 정수" },
       ] },
     } },
   floodedChapel: { name: "물에 잠긴 기도실", tone: "zero", pool: "common",

@@ -24,7 +24,7 @@ const TEXT = {
     logAtone: function (name, t) { return name + " 대속 · " + t + " 체력 1로 버틴다"; }, logDebt: function (n) { return "빌린 시간 · 빚 " + n + " (다음 턴 탈진)"; },
     logTakeDebuffs: function (name) { return name + " 짐을 진다"; }, debtLabel: "빚",
     cardInfo: "ⓘ 카드 설명", costLabel: function (now, base) { return "비용 " + now + (now !== base ? " (원래 " + base + ")" : ""); },
-    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)", chooseBrew: "물약 조제: 만들 물약 1장을 고른다", upTitle: function (lv, max) { return "강화 " + lv + "/" + max; }, upStep: function (i, done) { return (done ? "✓ " : "· ") + "①②③④⑤"[i]; }, upNever: "몬스터 정수는 강화할 수 없다 (처음부터 강하다)",
+    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)", chooseBrew: "물약 조제: 만들 물약 1장을 고른다", choosePeek: "눈금: 덱 맨 위 카드. 버릴까? (고르면 버린다, 안 골라도 된다)", chooseDir: "줄자 던지기: 밀까, 당길까", dirName: { push: "밀기 1칸", pull: "당기기 1칸" }, upTitle: function (lv, max) { return "강화 " + lv + "/" + max; }, upStep: function (i, done) { return (done ? "✓ " : "· ") + "①②③④⑤"[i]; }, upNever: "몬스터 정수는 강화할 수 없다 (처음부터 강하다)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
     logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },
@@ -116,6 +116,7 @@ const TEXT = {
     maxHp: function (name, n) { return name + " 최대 체력 " + (n < 0 ? n : "+" + n); },
     mark: function (name, d, dur, ok) { return name + ' <span class="mk-' + d.type + '">' + (d.type === "bless" ? "축복" : "저주") + " " + d.name + "</span> " + TEXT.event.dur(dur) + (ok ? "" : " (붙지 않았다)") + "<small>" + d.desc + "</small>"; },
     essPick: function (n) { return "정수 " + n + "개 중 1개를 고른다"; },
+    essHad: function (d) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span> — 이미 얻은 이벤트 정수라 나오지 않았다"; },
     essGain: function (d, ok) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span> " + (ok ? "— 보유 칸으로" : "— 보유 칸이 가득 차 두고 왔다"); },
     loseEss: function (d, who) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span>을(를) 잃었다" + (who ? " (" + who + ")" : ""); },
     relic: function (d) { return '유물 <span class="g-' + d.grade + '">' + d.name + "</span><small>" + d.desc + "</small>"; },
@@ -222,9 +223,10 @@ const TEXT = {
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " +이번 턴 쓴 카드 1장당 " + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) : "") + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
-        (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "");
+        (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
+        (f.perOwnDebuff ? " (내 디버프 1종당 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+이번 전투 희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
     },
-    shield: function (v, f, o) { return "방어막 " + v + (f.stat === "lostHp" ? " (잃은 체력 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o); },
+    shield: function (v, f, o) { return (f.perKills && f.k === 0 ? "방어막 (이번 전투 처치 1명당 " + Math.floor((o ? o[f.stat] : 10) * f.perKills) + ") " : "방어막 ") + v + (f.stat === "lostHp" ? " (잃은 체력 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o); },
     toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
     moveGrave: function () { return "묘혈 옮기기"; },
     breakBone: function () { return "하수인 부숨"; },
@@ -274,7 +276,11 @@ const TEXT = {
     foresee: function (v, f) { return "덱 위 " + f.n + "장 중 1장을 손패로, 나머지는 덱 맨 아래로"; },
     reroll: function () { return "공개된 행동을 다시 뽑는다 (예고·연계 제외)"; },
     fromDiscard: function (v, f) { return (f.thisTurn ? "이번 턴 쓴 카드 " : "버림 더미에서 ") + f.n + "장을 손패로"; },
-    takeDebuffs: function () { return "대상의 디버프를 모두 내게 옮긴다"; },
+    takeDebuffs: function (v, f) { return f.n === 1 ? "대상의 디버프 1종을 내게 옮긴다" : "대상의 디버프를 모두 내게 옮긴다"; },
+    burnDebuffs: function (v, f) { return "내 디버프를 모두 지우고 1종당 행동력 +" + f.ap; },
+    apTurns: function (v, f, o) { return "행동력 + 지난 턴 수×" + f.per + " (최대 " + f.max + ")"; },
+    searchTop: function (v, f) { return "찾기: 덱에서 비용이 가장 높은 카드, 이번 턴 비용 -" + f.cut; },
+    pushPull: function (v, f) { return "밀기 또는 당기기 " + f.n + " (고른다)"; },
     endTurn: function () { return "턴을 바로 끝낸다"; },
     gold: function (v, f) { return "골드 " + (f.n > 0 ? "+" : "") + f.n; },
   },

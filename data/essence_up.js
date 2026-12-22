@@ -48,4 +48,11 @@ const ESSENCE_UP = {
   ashProphet: [{ d: "예지 4장 보기", c: "foresight", i: 0, set: { n: 4 } }, { d: "재의 비 비용 30", c: "ashRain", cost: 30 }, { d: "예견 손패 7장", t: { handSize: 2 } }],
   timeThief: [{ d: "빌린 시간 빚 최대 40", t: { debt: 40 } }, { d: "시간의 칼날 1장당 ×0.6", c: "timeBlade", i: 0, set: { perPlayed: 0.6 } }, { d: "멈춘 순간 비용 10", c: "stoppedMoment", cost: 10 }],
   atoningSaint: [{ d: "대속 3번", t: { atone: { k: 0.15, max: 3 } } }, { d: "손을 얹다 MAG×2.2", c: "layHands", i: 0, set: { k: 2.2 } }, { d: "수호의 빛 비용 20", c: "guardLight", cost: 20 }],
+  // ---- 이벤트 전용 (구현 45번, essences-list-4.md) ----
+  arena: [{ d: "검투 ATK×1.7", c: "gladiator", i: 0, set: { k: 1.7 } }, { d: "함성 +15", t: { killAp: { n: 15, max: 3 } } }, { d: "그물 던지기 비용 10", c: "throwNet", cost: 10 }],
+  lantern: [{ d: "꺼진 등불 MAG×0.6", t: { lantern: 0.6 } }, { d: "부르짖음 비용 25", c: "wail", cost: 25 }, { d: "손 뻗기 ATK×1.3", c: "reachOut", i: 0, set: { k: 1.3 } }],
+  stolenMap: [{ d: "쇠줄 휘감기 ATK×1.3", c: "chainWhip", i: 0, set: { k: 1.3 } }, { d: "얼어붙은 손 빙결 3", c: "frozenHand", i: 1, set: { n: 3 } }, { d: "지름길 +1장", c: "shortcut", n: 1 }],
+  bridalHost: [{ d: "가마 메기 DEF×1.8", c: "carryPalanquin", i: 0, set: { k: 1.8 } }, { d: "짐 지기 1종당 -7% (최대 -28%)", t: { bearer: { per: 7, max: 28 } } }, { d: "늦은 배웅 1종당 MAG×0.8", c: "lateFarewell", i: 0, set: { perOwnDebuff: 0.8 } }],
+  lateLetter: [{ d: "대가 75%", t: { sacShare: 0.75 } }, { d: "늦은 참회 최대 ATK×4.0", c: "latePenance", i: 0, set: { plusSac: { k: 0.5, max: 4 } } }, { d: "아버지의 손 비용 15", c: "fatherHand", cost: 15 }],
+  surveyor: [{ d: "탐색 +15%p", t: { scout: 15 } }, { d: "지도 그리기 비용 0", c: "drawMap", cost: 0 }, { d: "줄자 던지기 ATK×1.3", c: "tapeThrow", i: 0, set: { k: 1.3 } }],
 };

@@ -20,6 +20,18 @@ const Piles = {
     else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
     Piles.trigger(st, c, "onDiscard");
     Relic.onDiscard(st); // 장례 종의 추
+    Trait.onDiscard(st, c); // 꺼진 등불
+  },
+  // 덱 맨 위 카드를 효과·특성으로 버림 더미로 (눈금: 측량사의 정수). 버린 카드와 같다 ("버림:" 발동)
+  discardTop: function (st, uid) {
+    const c = st.deck.find(function (x) { return x.uid === uid; });
+    if (!c) return;
+    st.deck.splice(st.deck.indexOf(c), 1);
+    st.discard.push(c);
+    Events.emit(st, "discard", { card: c.uid, top: true });
+    Piles.trigger(st, c, "onDiscard");
+    Relic.onDiscard(st);
+    Trait.onDiscard(st, c);
   },
   // 뽑힘·버림 효과: 카드 주인(살아 있으면)이 자신을 대상으로 실행한다. 고르는 효과는 넣지 않는다
   trigger: function (st, c, key) {
@@ -90,7 +102,12 @@ const Piles = {
     } else if (p.kind === "seal") { // 봉인된 기록함: 고른 카드를 이번에만 남긴다 (0장도 된다)
       uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; });
       if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
- } else if (p.kind === "brew") { // 물약 조제 (강화): 고르지 않은 물약은 사라진다
+ } else if (p.kind === "peek") { // 눈금: 덱 맨 위 카드를 버린다 (안 골라도 된다)
+      uids.forEach(function (id) { Piles.discardTop(st, id); });
+      return true;
+    } else if (p.kind === "dir") { // 줄자 던지기: 고른 쪽으로 (남은 효과보다 먼저)
+      p.ctx.queue.unshift({ op: uids[0], n: p.dirN });
+    } else if (p.kind === "brew") { // 물약 조제 (강화): 고르지 않은 물약은 사라진다
       p.options.filter(function (id) { return uids.indexOf(id) < 0; }).forEach(function (id) { const c = st.hand.find(function (x) { return x.uid === id; }); if (c) st.hand.splice(st.hand.indexOf(c), 1); });
     } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
       const c = st.hand.find(function (x) { return x.uid === uids[0]; });

@@ -35,6 +35,8 @@ const Trait = {
     const big = Trait.get(src).bigHit, d = card && GAME_CARDS[card.id];
     if (big && d && d.type === "attack" && d.cost >= big.cost) p += big.dmgOut;
     const foe = t && src && t.side !== src.side;
+    const br = t && Trait.get(t).bearer; // 짐 지기 (혼주의 정수): 내 디버프 1종당 받는 피해 -per% (최대 max)
+    if (br) p -= Math.min(br.max, br.per * Status.debuffs(t).length);
     const ex = Trait.get(src).execute; // 처형자
     if (ex && foe && t.hp / t.maxHp <= ex.below) p += ex.dmgOut;
     const gm = Trait.get(src).graveMark; // 묘혈 파기: 묘혈 칸에 선 적
@@ -128,6 +130,37 @@ const Trait = {
     u.hp -= n;
     Events.emit(st, "atone", { unit: u.uid, target: t.uid, n: u.atoneN });
     Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp });
+    Trait.afterSacrifice(st, u, n); // 대가 (늦은 혼서)
+  },
+  // 눈금 (측량사의 정수): 아군 턴 시작에 덱 맨 위 카드를 보고, 원하면 버린다 (0~1장 고르기)
+  peekAsk: function (st) {
+    if (st.over || st.pending || !st.deck.length || !BattleState.living(st, "ally").some(function (u) { return Trait.get(u).peekTop; })) return false;
+    st.pending = { kind: "peek", n: 1, upTo: true, options: [st.deck[st.deck.length - 1].uid] };
+    st.phase = "choose";
+    Events.emit(st, "choose", { kind: "peek", n: 1, options: st.pending.options });
+    return true;
+  },
+  // 희생한 뒤 (카드 희생·대속): 이번 전투 희생한 양을 적어 두고(늦은 참회), 대가(늦은 혼서)면 체력 비율이 가장 낮은 다른 아군을 회복
+  afterSacrifice: function (st, u, n) {
+    if (!(n > 0)) return;
+    u.sacTotal = (u.sacTotal || 0) + n;
+    const k = Trait.get(u).sacShare, o = k ? Mon.lowest(BattleState.living(st, u.side).filter(function (x) { return x !== u; })) : null;
+    if (o) Fx.heal(st, o, Fx.healIn(o, Math.floor(n * k)));
+  },
+  // 카드가 효과·특성으로 버려질 때 (턴 끝 버림 제외): 꺼진 등불이면 무작위 적에게 마법 피해
+  onDiscard: function (st, c) {
+    const o = BattleState.unitById(st, c.owner), k = o && o.hp > 0 && Trait.get(o).lantern;
+    const foes = k ? BattleState.living(st, "enemy") : [];
+    if (!foes.length || st.over) return;
+    const t = Rng.pick(st.rng, foes), n = Fx.calc(o, t, { op: "dmg", kind: "mag", stat: "mag", k: k });
+    Events.emit(st, "lantern", { unit: o.uid, target: t.uid });
+    if (n > 0) Combat.damage(st, o, t, n, "mag");
+    if (t.hp <= 0) Trait.onKill(st, o);
+    Combat.result(st);
+  },
+  // 전투 시작 (첫 손패 뒤): 앞선 발 (훔친 지도의 정수) = 첫 턴 손패에 임시 카드 '앞선 발'
+  battleStart: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).freeStep) Piles.makeTemp(st, u, "freeStep", 1); });
   },
   // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
   keepAsk: function (st) {
@@ -201,6 +234,12 @@ const Trait = {
   },
   // ---- 묘혈 파기 (묘혈의 정수): 아군 턴 시작에 적이 있는 칸 하나(무작위). u.graveMark = 적 칸 번호 ----
   allyTurnStart: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) { // 짐 지기 (혼주의 정수): 체력 비율이 가장 낮은 다른 아군의 디버프 1종을 내게
+      if (!Trait.get(u).bearer) return;
+      const o = Mon.lowest(BattleState.living(st, "ally").filter(function (x) { return x !== u && Status.movable(x).length; }));
+      if (o) Status.moveOne(st, o, u);
+    });
+    Trait.peekAsk(st); // 눈금 (측량사의 정수)
     BattleState.living(st, "ally").forEach(function (u) {
       if (!Trait.get(u).graveMark) return;
       const slots = [];
@@ -283,6 +322,9 @@ const Trait = {
     GearFx.onKill(st, owner); // 다음 목 (장비)
     Relic.onKill(st, owner); // 처형대의 밧줄 (유물)
     owner.killsTurn = (owner.killsTurn || 0) + 1;
+    owner.killsBattle = (owner.killsBattle || 0) + 1; // 관중의 환호
+    const ka = Trait.get(owner).killAp; // 함성 (투기장의 정수): 전투당 max번
+    if (ka && (owner.killApN || 0) < ka.max) { owner.killApN = (owner.killApN || 0) + 1; Fx.addAp(st, ka.n); Events.emit(st, "kill_ap", { unit: owner.uid, ap: ka.n }); }
     const g = Trait.get(owner).killGold; // 도둑: 그 전투 골드
     if (g) { st.gold = (st.gold || 0) + g; Events.emit(st, "gold", { unit: owner.uid, gain: g, total: st.gold }); }
     const k = Trait.get(owner).killHeal;
