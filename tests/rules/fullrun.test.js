@@ -3,76 +3,7 @@
 'use strict';
 const { load, test, eq, ok } = require('../lib');
 
-const AUTO = `
-function autoBattle(id, setup) {
-  var s = setup || Run.battleSetup(id);
-  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, food: s.food });
-  for (var turn = 0; turn < 80 && !st.over; turn++) {
-    for (var guard = 0; guard < 40 && !st.over; guard++) {
-      var ok = st.hand.filter(function (x) { return !Combat.cannotPlay(st, x); });
-      var c = ok.find(function (x) { return Combat.data(x).type === 'attack'; }) || ok[0]; // 공격 카드 먼저
-      if (!c) break;
-      var picks, t = Combat.spec(st, c).type;
-      if (t === 'allyThenEnemy') { var a = Combat.targets(st, c, [])[0]; picks = [a, Combat.targets(st, c, [a])[0]]; }
-      else if (Combat.needsTarget(st, c)) picks = Combat.targets(st, c).slice(0, Combat.pickCount(st, c));
-      if (!Combat.play(st, c.uid, picks)) { st.hand.splice(st.hand.indexOf(c), 1); st.discard.push(c); continue; }
-      while (st.pending) Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st)));
-      Combat.result(st);
-      Events.take(st);
-    }
-    if (!st.over) { Combat.endTurn(st); while (st.pending) Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st))); Combat.result(st); } // 기록(기록관): 턴 끝에 보존할 카드를 고른다
-    Events.take(st);
-  }
-  if (!st.over) throw new Error('전투가 80턴 안에 끝나지 않음: ' + id);
-  return Run.afterBattle(st);
-}
-function takeFirst() {
-  var R = run.pendingReward; if (!R) return;
-  var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
-  if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
-}
-// 이벤트 자동 진행: 고를 수 있는 선택지 중 (step 번째로) 하나, 대원·정수·장비는 앞에서부터. 이벤트 전투는 autoBattle
-function autoEvent(step, events) {
-  if (!RunEvent.start().key) { Run.passEvent(); return null; }
-  events[RunEvent.node().event.key] = (events[RunEvent.node().event.key] || 0) + 1;
-  for (var g = 0; g < 10 && run.inNode && !run.over; g++) {
-    var sc = RunEvent.scene(), ok = sc.choices.map(function (c, i) { return i; }).filter(function (i) { return !RunEvent.why(sc.choices[i]); });
-    var i = ok[(step + g) % ok.length], c = sc.choices[i], sel;
-    if (c.pick === 'member') sel = run.party.members.find(function (m) { return RunEvent.memberOk(c, m); }).key;
-    else if (c.pick) sel = RunEvent.targets(c.pick).slice(0, c.pick.n || 1).map(function (x) { return x.ref; });
-    var out = RunEvent.choose(i, sel);
-    if (!out) throw new Error('이벤트 선택 실패 ' + RunEvent.node().event.key + ' ' + i);
-    if (out.battle) { var r = autoBattle(null, RunEvent.battleSetup()); if (r.result === 'lose') return 'lose'; }
-    takeFirst();
-  }
-  return null;
-}
-// 1막 한 판: { end: 'act2' | 'lose', rooms, types, boss, actClear, saved }
-function playAct1(seed, events) {
-  Run.create(seed); events = events || {};
-  var types = {}, boss = false, actClear = 0, saved = true;
-  for (var step = 0; step < 60 && !run.over && run.act === 1; step++) {
-    var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
-    var id = ids[step % ids.length], n = Run.node(id);
-    Run.enter(id);
-    // 방마다 저장 → 다시 읽기 (이어하기)가 깨지지 않는지
-    var txt = Run.write(); if (!Run.read(txt)) saved = false;
-    if (run.over) break;
-    n = Run.node(id); types[n.type] = (types[n.type] || 0) + 1;
-    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
-      if (n.type === 'boss') boss = true;
-      var r = autoBattle(id);
-      if (r.result === 'lose') break;
-      if (r.actClear) actClear = r.actClear;
-      takeFirst();
-    } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
-    else if (n.type === 'treasure') { Run.openChest(); takeFirst(); }
-    else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
-    else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
-    if (run.inNode) throw new Error(n.type + ' 방이 끝나지 않음');
-  }
-  return { end: run.over || (run.act === 2 ? 'act2' : 'stuck'), rooms: Run.log().rooms, types: types, boss: boss, actClear: actClear, saved: saved };
-}`;
+const { AUTO } = require('../autoplay');
 
 test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실패"로 끝난다', () => {
   const ev = load();

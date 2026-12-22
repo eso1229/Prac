@@ -396,6 +396,31 @@ async function epic1Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 2막 끝 (구현 58번): 2막 보스방 → 2막 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 2막) → 새 원정은 1막
+async function act2Check(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; run.progress = Run.need(2); run.rooms = []; showMap()');
+  await page.click('#ex-go');
+  await page.waitForTimeout(800);
+  if (!(await page.textContent('#map')).includes('이단 재판장')) bad.push('2막 보스방에 보스 이름이 보여야 한다');
+  await page.click('#map .ex-room >> nth=0');
+  if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 2막 보스 전투');
+  else if (!(await page.evaluate('BattleView.st.enemies.some(function (e) { return e.key === "heresyJudge"; })'))) bad.push('2막 보스 전투에 이단 재판장');
+  await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
+  await page.click('.b2-close');
+  if (!(await page.isVisible('#new-run-btn'))) bad.push('2막 보스를 이기면 원정 완료 창');
+  else {
+    const t = await page.textContent('#result');
+    if (!t.includes('원정 완료') || !t.includes('2막')) bad.push('원정 완료 창에 제목과 기록(도달한 막 2막)');
+    if (t.includes('실패 원인')) bad.push('원정 완료에는 실패 원인이 없다');
+    if (await page.evaluate(() => hasSave())) bad.push('원정이 끝나면 저장이 지워져야 한다');
+    await page.click('#new-run-btn');
+    if (!(await page.isVisible('#map')) || await page.evaluate(() => run.act) !== 1) bad.push('[새 원정 시작]을 누르면 1막 지도로');
+  }
+  console.log(`  ${bad.length ? '실패' : '통과'}  2막 끝 (2막 보스 → 원정 완료) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 1막 끝 (구현 31번, 47번): 이벤트방 지나가기, 보스를 이기면 보스 보상(1막 돌파) → 마을(게시판, 출발) → 2막 탐색, 전멸하면 기록 창 → 새 원정
 async function actCheck(page, w, h) {
   const bad = [];
@@ -483,6 +508,7 @@ async function cardNameCheck(page, w, h) {
     fail += await rewardCheck(page, w, h);
     fail += await shopCheck(page, w, h);
     fail += await actCheck(page, w, h);
+    fail += await act2Check(page, w, h);
     fail += await costCheck(page, w, h);
     fail += await rare2Check(page, w, h);
     fail += await epic1Check(page, w, h);
