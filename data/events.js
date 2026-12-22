@@ -2,6 +2,7 @@
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
+  sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
   upChance: 0.6, upCurse: 0.3, upCurseKey: "dryWound", upCurseDur: 2, // 무료 강화: 성공 60%, 실패의 30%는 그 대원에게 저주 "마른 상처" 2전투
 };
 
@@ -41,7 +42,8 @@ const MARK_DATA = {
 //   up { target: 'pick'|'random', n?, sure? } 정수 강화 (pick = 고른 정수, random = 고른 대원(없으면 파티)의 강화할 수 있는 장착 정수 n개. sure가 없으면 60%, 실패의 30%는 저주)
 //   gearUp { sure? } 고른 장비 강화 (같은 확률) / remove { all? } 고른 정수(all = 고른 대원의 장착 정수 전부)를 잃는다
 //   better { gold, legendGold } 이번 선택에서 잃은 정수 중 높은 등급보다 한 등급 높은 공용 정수 + 골드 (레전더리를 잃었으면 레전더리 + legendGold)
-//   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비
+//   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
+//   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
 const GAME_EVENTS = {
   // ---- 공통 이벤트 1~11 (구현 43번, content/events-common.md) ----
@@ -129,6 +131,80 @@ const GAME_EVENTS = {
       { label: "유품을 챙긴다", fx: [{ op: "gold", n: 50 }, { op: "essGain", group: "common", grades: [60, 40, 0, 0] }], hint: "골드 +50, 공용 정수 1개 (일반·희귀)", text: "주머니에 동전과 정수 하나." },
       { label: "편지를 전한다고 약속한다", fx: [{ op: "town", key: "brother" }], hint: "다음 마을 선술집에 그의 동생이 나온다 (정수 2개, 1개는 에픽, 영입가 -50%)", text: "편지에 마을 이름이 적혀 있다." },
       { label: "떠난다", leave: true },
+    ] },
+  // ---- 공통 이벤트 12~21 (구현 44번): 도박, 정수 제거·팔기·사기, 강화, 식량 함정 ----
+  skullGambler: { name: "해골 도박사", tone: "zero", pool: "common",
+    text: "해골이 주사위를 굴린다. \"걸어라. 금이든, 힘이든.\"",
+    choices: [
+      { label: "금을 건다", cost: { gold: 50 }, roll: [{ w: 1, fx: [{ op: "gold", n: 150 }], text: "주사위가 웃는다. 금화가 쏟아진다." }, { w: 1, fx: [], text: "해골이 금화를 턱 안에 넣는다." }] },
+      { label: "정수를 건다", need: { ess: "any" }, bet: "any", roll: [
+        { w: 1, fx: [{ op: "sameGrade", n: 2 }], text: "해골이 손가락 뼈를 튕긴다. 정수 둘이 굴러온다." },
+        { w: 1, fx: [{ op: "loseBet" }, { op: "gold", n: 60 }, { op: "mark", who: "random", key: "pathfinder", dur: "act" }], text: "정수가 해골의 눈구멍으로 사라진다. 지도 한 장과 동전이 남았다." },
+      ], hint: "무작위 정수 1개를 건다. 무언가 일어난다" },
+      { label: "떠난다", leave: true },
+    ] },
+  pyre: { name: "식지 않은 화장로", tone: "good", pool: "common", repeat: 3, need: { ess: "equipped" },
+    text: "무너진 화장터. 화로가 아직 붉다. 던져 넣은 것은 재가 되어 돌아오지 않는다.",
+    choices: [
+      { label: "정수를 태운다", pick: { ess: "equipped" }, fx: [{ op: "remove" }, { op: "heal", who: "pick", k: 0.2 }], hint: "고른 장착 정수 제거 (기본 카드가 돌아온다), 그 대원 회복 최대 체력의 20%", text: "정수가 재가 된다. 몸이 조금 가볍다." },
+      { label: "둘을 태운다", cost: { gold: 40 }, pick: { ess: "equipped", n: 2 }, fx: [{ op: "remove" }], hint: "고른 장착 정수 2개 제거", text: "불꽃이 두 번 높이 솟는다." },
+      { label: "떠난다", leave: true },
+    ] },
+  lethe: { name: "망각의 우물", tone: "zero", pool: "common", repeat: 2,
+    text: "마른 우물. 바닥에서 누군가 이름을 부른다. 대답하면 무언가를 잊는다.",
+    choices: [
+      { label: "이름을 버린다", pick: "member", pickNeed: "ess", fx: [{ op: "remove", all: true }, { op: "maxHp", who: "pick", k: 0.1 }, { op: "mark", who: "pick", key: "pathfinder", dur: "act" }],
+        hint: "고른 대원의 장착 정수를 모두 잃는다, 최대 체력 +10%, 축복 길잡이 막 끝까지", text: "대답한 뒤로 그는 무엇을 잊었는지도 모른다." },
+      { label: "물을 긷는다", fx: [{ op: "food", n: 3 }], text: "바닥에 고인 물이 의외로 맑다." },
+      { label: "떠난다", leave: true },
+    ] },
+  essHunter: { name: "이종족 정수 사냥꾼", tone: "zero", pool: "common", repeat: 3,
+    text: "가면을 쓴 이종족. 자루 속에서 무언가 꿈틀댄다. \"팔 건가, 살 건가.\"",
+    choices: [
+      { label: "판다", pick: { ess: "any" }, fx: [{ op: "sell" }], hint: "고른 정수를 판다 (일반 20 · 희귀 36 · 에픽 60 · 레전더리 100골드)", text: "사냥꾼이 정수를 자루에 넣고 동전을 센다." },
+      { label: "산다", cost: { gold: 90 }, fx: [{ op: "essPick", n: 3, group: "monster" }], hint: "이번 막 몬스터 정수 3개 중 1개", text: "자루가 열린다. 셋이 꿈틀댄다." },
+      { label: "떠난다", leave: true },
+    ] },
+  wanderJeweler: { name: "떠돌이 세공사", tone: "good", pool: "common", repeat: 3, need: { up: true },
+    text: "등에 작은 화로를 진 노인. 정수를 손바닥에 굴려 본다. \"흠집이 있군. 다듬어 주지.\"",
+    choices: [
+      { label: "맡긴다", cost: { gold: 50 }, pick: { ess: "equipped", up: true }, fx: [{ op: "up", target: "pick", sure: true }], hint: "고른 장착 정수 강화 확정", text: "노인이 숨을 불어 넣는다. 정수가 맑아진다." },
+      { label: "그냥 봐 달라고 한다", pick: { ess: "equipped", up: true }, fx: [{ op: "up", target: "pick", noCurse: true }], hint: "고른 장착 정수 강화 (실패할 수 있다, 실패해도 아무 일 없다)", text: "노인이 정수를 이리저리 돌려 본다." },
+      { label: "떠난다", leave: true },
+    ] },
+  nightVigil: { name: "밤샘 수련", tone: "zero", pool: "common", repeat: 3, need: { up: true },
+    text: "무너진 수도원의 수련장. 바닥에 무릎 자국이 깊다. 밤새 버티면 무언가 깨닫는다고 적혀 있다.",
+    choices: [
+      { label: "차분히 수련한다", cost: { food: 3 }, pick: { ess: "equipped", up: true }, fx: [{ op: "up", target: "pick", sure: true }], hint: "고른 장착 정수 강화 확정", text: "새벽이 올 때까지 아무도 말하지 않았다." },
+      { label: "몰아친다", pick: "member", pickNeed: "up", fx: [{ op: "hurt", who: "pick", k: 0.25 }, { op: "up", target: "random", n: 2 }],
+        hint: "고른 대원 피해 최대 체력의 25%, 그 대원의 장착 정수 2개 강화 시도 (실패할 수 있다)", text: "피가 바닥의 무릎 자국을 채운다." },
+      { label: "떠난다", leave: true },
+    ] },
+  penanceWhip: { name: "참회의 채찍", tone: "zero", pool: "common", repeat: 3, need: { ess: "equipped" },
+    text: "피 묻은 채찍이 걸린 고해소. \"버리고 싶은 것을 말하라. 그리고 맞아라.\"",
+    choices: [
+      { label: "채찍을 받는다", pick: { ess: "equipped" }, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "remove" }, { op: "mark", who: "pick", key: "steelSkin", dur: 3 }],
+        hint: "고른 정수의 대원 피해 최대 체력의 15%, 그 정수 제거, 축복 강철 피부 3전투", text: "채찍 소리가 열다섯 번 울린다." },
+      { label: "대신 맞을 사람을 산다", cost: { gold: 30 }, pick: { ess: "equipped" }, fx: [{ op: "remove" }], hint: "고른 장착 정수 제거", text: "누군가 대신 무릎을 꿇는다. 얼굴은 보지 않았다." },
+      { label: "떠난다", leave: true },
+    ] },
+  rats: { name: "쥐 떼", tone: "bad", pool: "common",
+    text: "밤사이 자루가 갉혔다. 쥐들이 아직 안에 있다.",
+    choices: [
+      { label: "쫓아낸다", fx: [{ op: "food", n: -2 }, { op: "hurt", who: "random", k: 0.1 }], hint: "식량 -2, 무작위 대원 피해 최대 체력의 10%", text: "한 마리가 손을 물고 달아났다." },
+      { label: "내버려 둔다", fx: [{ op: "food", n: -4 }], text: "쥐들이 배부르게 먹고 떠났다." },
+    ] },
+  rottenFood: { name: "썩은 식량", tone: "bad", pool: "common",
+    text: "꾸러미를 열자 곰팡내가 난다. 절반이 푸르게 변했다.",
+    choices: [
+      { label: "버린다", fx: [{ op: "foodPct", k: 0.3, min: 2 }], hint: "식량 -30% (최소 2)", text: "썩은 것을 골라냈다. 꾸러미가 가볍다." },
+      { label: "그냥 먹는다", fx: [{ op: "mark", who: "all", key: "plague", dur: 2 }], text: "모두 말없이 씹어 삼켰다." },
+    ] },
+  wildDogs: { name: "굶주린 들개 떼", tone: "bad", pool: "common",
+    text: "어둠 속에서 눈이 여럿 빛난다. 으르렁거림이 가까워진다. 짐에서 고기 냄새가 난다.",
+    choices: [
+      { label: "던져 준다", cost: { food: 4 }, fx: [], hint: "개들이 물러난다", text: "고기를 던지자 개들이 물러난다." },
+      { label: "쫓아낸다", fx: [{ op: "hurt", who: "all", k: 0.1 }, { op: "food", n: -1 }], hint: "전원 피해 최대 체력의 10%, 식량 -1", text: "이빨 자국을 남기고 개들이 흩어졌다." },
     ] },
   plaguePit: { name: "역병 구덩이", tone: "bad", pool: "common",
     text: "발밑이 꺼진다. 시체 더미 위로 떨어졌다. 공기가 썩었다.",

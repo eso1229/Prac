@@ -116,6 +116,7 @@ const RunEvent = {
     let fx = c.fx || [];
     if (c.roll) { const r = Rng.weighted(run.rng, c.roll.map(function (x) { return [x, x.w]; })); fx = r.fx; out.text = r.text || out.text; }
     const ctx = { pick: memberKey ? Party.member(run.party, memberKey) : null, picks: picks, rand: null, out: out, lost: [] };
+    if (c.bet) { const all = RunEvent.essTargets({ ess: c.bet }); ctx.bet = all.length ? Rng.pick(run.rng, all) : null; if (ctx.bet) out.lines.push(TEXT.event.bet(GAME_ESSENCES[ctx.bet.e.key])); } // 해골 도박사: 건 정수 (무작위)
     fx.forEach(function (f) { RunEvent.apply(f, ctx); });
     if (out.offer) { n.event.offer = out.offer; RunEvent.after(n, "~offer", out); return out; }
     if (out.battle) { n.event.battle = { win: out.battle.win || null, fx: out.battle.fx || [] }; return out; }
@@ -172,10 +173,22 @@ const RunEvent = {
           list = [];
           while (list.length < (f.n || 1) && pool.length) list.push(pool.splice(Math.floor(Rng.next(run.rng) * pool.length), 1)[0]);
         }
-        list.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return EssUp.upgrade(y.e, y.m); }, GAME_ESSENCES[x.e.key].name); });
+        list.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return EssUp.upgrade(y.e, y.m); }, GAME_ESSENCES[x.e.key].name, f.noCurse); });
         if (!list.length) L.push(T.upNone);
         break;
       }
+      case "sell": ctx.picks.forEach(function (x) { // 이종족 정수 사냥꾼: 고른 정수를 없애고 상점 가격의 40%
+        const g = Math.floor(SHOP_CONFIG.essPrice[GAME_ESSENCES[x.e.key].grade] * EVENT_CONFIG.sellPct / 100);
+        if (x.m) Party.removeEssence(p, x.m.key, x.m.essences.indexOf(x.e)); else p.inv.splice(p.inv.indexOf(x.e), 1);
+        L.push(T.loseEss(GAME_ESSENCES[x.e.key], x.m ? Party.fullName(x.m) : null)); run.gold += g; L.push(T.gold(g));
+      }); break;
+      case "sameGrade": { // 해골 도박사: 건 정수와 같은 등급 공용 정수 n개
+        if (!ctx.bet) break;
+        const G = REWARD_CONFIG.gradeOrder, gi = G.indexOf(GAME_ESSENCES[ctx.bet.e.key].grade), got = [];
+        for (let j = 0; j < f.n; j++) { const k = Run.commonPick(G.map(function (g, x) { return x === gi ? 1 : 0; }), got); if (k) { got.push(k); L.push(T.essGain(GAME_ESSENCES[k], Party.gain(p, k))); } }
+        break;
+      }
+      case "loseBet": if (ctx.bet) { const x = ctx.bet; ctx.picks = [x]; RunEvent.apply({ op: "remove" }, ctx); } break;
       case "gearUp": ctx.picks.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return Gear.upgrade(y.it, y.m); }, GAME_EQUIPMENT[x.it.key].name); }); break;
       case "offer": { const keys = []; for (let g = 0; g < 20 && keys.length < f.n; g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k && keys.indexOf(k) < 0) keys.push(k); } if (keys.length) ctx.out.offer = { kind: "gear", keys: keys }; break; }
       case "gearKey": L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Gear.gain(p, f.key, 0, act))); break;
@@ -186,11 +199,11 @@ const RunEvent = {
     }
   },
   // 강화 시도 하나: sure면 확정, 아니면 성공 60%. 실패하면 30%로 그 대원에게 저주 "마른 상처" 2전투 (EVENT_CONFIG)
-  tryUp: function (x, sure, L, doUp, name) {
+  tryUp: function (x, sure, L, doUp, name, noCurse) {
     const T = TEXT.event, C = EVENT_CONFIG;
     if (sure || Rng.next(run.rng) < C.upChance) { doUp(x); L.push(T.upOk(name, x.e ? x.e.lv : x.it.lv)); return true; }
     L.push(T.upFail(name));
-    if (x.m && Rng.next(run.rng) < C.upCurse) { const ok = Mark.add(x.m, C.upCurseKey, C.upCurseDur); L.push(T.mark(Party.fullName(x.m), MARK_DATA[C.upCurseKey], C.upCurseDur, ok)); }
+    if (x.m && !noCurse && Rng.next(run.rng) < C.upCurse) { const ok = Mark.add(x.m, C.upCurseKey, C.upCurseDur); L.push(T.mark(Party.fullName(x.m), MARK_DATA[C.upCurseKey], C.upCurseDur, ok)); }
     return false;
   },
   // 정수 후보 n개 (서로 다름): group common = 공용(grades 등급 확률, 없으면 상자 정수 등급), monster = 이번 막 몬스터 고유 정수
