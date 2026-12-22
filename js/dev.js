@@ -44,11 +44,13 @@ function devCombo(c, act) {
   devEnsureRun();
   BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, act || 1, "battle"); }) }, DEV.seed);
 }
-GAME_ENCOUNTERS[1].elite.forEach(function (e) {
-  ["base", "strong"].forEach(function (v) {
-    DEV.add("1막 엘리트", e.name + (v === "strong" ? " (강화)" : ""), function () {
-      devEnsureRun();
-      BattleView.open({ title: e.name, allies: Party.battleAllies(run.party), enemies: e[v].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, DEV.seed);
+[1, 2].forEach(function (act) { // 막 엘리트 (2막은 구현 53번)
+  GAME_ENCOUNTERS[act].elite.forEach(function (e) {
+    ["base", "strong"].forEach(function (v) {
+      DEV.add(act + "막 엘리트", e.name + (v === "strong" ? " (강화)" : ""), function () {
+        devEnsureRun();
+        BattleView.open({ title: e.name, allies: Party.battleAllies(run.party), enemies: e[v].map(function (k) { return Run.scaled(k, act, "elite"); }) }, DEV.seed);
+      });
     });
   });
 });

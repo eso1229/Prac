@@ -13,8 +13,12 @@
 //   hitCap 12        한 번의 타격으로 받는 피해 상한 (뼈 무더기). 상태 restacked가 있으면 더 낮은 쪽
 //   zeal { per, pct, max }  잃은 체력 per마다 가하는 피해 +pct% (최대 max, 피 굳은 광신도)
 //   aim 'lowShield' 방어막이 가장 적은 아군 (빈틈 노리기) / 'buffed' 버프를 가진 아군 먼저 (몰수). 같으면 피격 편향
+//   bond { dmgIn }   결속: 다른 자기편이 하나라도 살아 있으면 받는 피해 dmgIn% (망자 기사단장, 2막 엘리트)
+//   gale 0.5         질풍: 아군 턴마다 처음 받는 단일 대상 공격 1번(연타는 첫 타격)의 피해 × 0.5 (망령 기병)
+//   reliquary 'key'  성물함: 자기 소환체 key가 있으면 체력이 1 아래로 내려가지 않는다 (납골당 대주교)
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
+// 행동의 limit n = 전투당 n번 (once는 1번). need의 notBack = 자기편 맨 뒤가 아닐 때, 2막 (구현 53번)
 // 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | vowBreaks: 서약을 어긴 대원이 있을 때 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
 const Mon = {
   data: function (u) { return (u && u.side === "enemy" && GAME_ENEMIES[u.key]) || {}; },
@@ -26,6 +30,8 @@ const Mon = {
   // 조건이 맞는가
   ok: function (st, u, a) {
     if (a.once && u.used && u.used[a.id]) return false;
+    if (a.limit && u.used && (u.used[a.id] || 0) >= a.limit) return false; // 성물함 세우기: 전투당 2번
+    if (a.need && a.need.notBack && !BattleState.living(st, u.side).some(function (x) { return x.pos > u.pos; })) return false; // 선회: 이미 맨 뒤면 돌진
     const n = a.need;
     if (!n) return true;
     if (n.notSelf && Status.has(u, n.notSelf)) return false;
@@ -59,6 +65,7 @@ const Mon = {
     dead.hp = Math.max(1, Math.floor(dead.maxHp * k));
     dead.shield = 0; dead.status = {}; dead.fresh = {}; dead.intent = null; dead.nextAct = null; dead.revived = true;
     dead.pos = pos; // 맨 뒤 빈 칸
+    Mon.refresh(st);
     Events.emit(st, "revive", { unit: dead.uid, by: owner.uid, hp: dead.hp, pos: dead.pos });
     return dead;
   },
@@ -167,8 +174,35 @@ const Mon = {
     Mon.summonsOf(st, owner).forEach(function (s) { Combat.damage(st, null, s, s.hp, "phys", true); });
   },
   // 강령: 소환체가 있는지 유닛에 적어 둔다 (피해 계산은 전투 상태 없이 유닛만 본다)
+  // 결속: 다른 자기편이 살아 있는지도 적어 둔다
   refresh: function (st) {
-    st.enemies.concat(st.allies).forEach(function (u) { if (Mon.passive(u).necro) u.guarded = u.hp > 0 && Mon.summonsOf(st, u).length > 0; });
+    st.enemies.concat(st.allies).forEach(function (u) {
+      if (Mon.passive(u).necro) u.guarded = u.hp > 0 && Mon.summonsOf(st, u).length > 0;
+      if (Mon.passive(u).bond) u.bonded = u.hp > 0 && BattleState.living(st, u.side).some(function (x) { return x !== u; });
+    });
+  },
+  // 성물함: 이번 피해로 쓰러질 때 자기 성물함이 있으면 체력 1로 버틴다
+  reliquaryHold: function (st, t) {
+    const k = Mon.passive(t).reliquary;
+    return !!k && Mon.summonsOf(st, t).some(function (s) { return s.key === k; });
+  },
+  // 질풍: 이번 아군 턴에 처음 받는 단일 대상 공격이면 피해를 줄인다
+  gale: function (st, t, n) {
+    const g = Mon.passive(t).gale;
+    if (!g || t.galeUsed) return n;
+    t.galeUsed = true;
+    Events.emit(st, "gale", { unit: t.uid });
+    return Math.floor(n * g);
+  },
+  // 아군 턴 시작: 질풍이 다시 준비된다
+  allyTurnStart: function (st) { BattleState.living(st, "enemy").forEach(function (u) { u.galeUsed = false; }); },
+  // 맨 뒤 칸으로 물러난다 (뒤에 있던 유닛은 1칸씩 앞으로, 선회)
+  toBack: function (st, u) {
+    const L = BattleState.living(st, u.side), last = L[L.length - 1];
+    if (u.hp <= 0 || u === last || (u.size || 1) > 1) return;
+    const from = u.pos, end = last.pos + (last.size || 1) - 1;
+    L.filter(function (x) { return x.pos > from; }).forEach(function (x) { Pos.setPos(st, x, x.pos - 1, "insert"); });
+    Pos.setPos(st, u, end, "insert");
   },
   // 불굴: 이번 피해로 쓰러질 때 체력 1로 버틴다. 버텼으면 true (방어막은 Combat.damage가 준다)
   undying: function (t) {
@@ -184,6 +218,7 @@ const Mon = {
     if (t && (!f || f.kind !== "mag")) p += tp.physIn || 0;
     if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
     if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
+    if (t && tp.bond && t.bonded) p += tp.bond.dmgIn; // 결속
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;
   },
