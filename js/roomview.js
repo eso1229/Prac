@@ -81,15 +81,16 @@ function gearSellView(pick) {
     (pick !== null && list[pick] ? '<button class="punequip" id="reward-ok">' + G.sellOk(Gear.sellPrice(list[pick])) + "</button>" : "") +
     essBtn("rest-go", ' id="reward-back"', TEXT.run.back);
 }
+// 마을에 있으면 마을 상점 (구현 49번): 정수 제거 없음, 진열 새로고침, 닫으면 마을로
 function showShop() {
-  const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result");
+  const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result"), town = !!run.town, W = TEXT.town;
   let view = "list", idx = -1, pick = null, msg = "";
   const draw = function () {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      const fp = SHOP_CONFIG.foodPrice, room = ECONOMY.maxFood - run.food;
-      h = "<h3>" + T.room.shop + '</h3><div class="ex-line">' + S.line + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
+      const fp = Run.foodPrice(), room = ECONOMY.maxFood - run.food;
+      h = "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
           const d = GAME_ESSENCES[it.key];
@@ -103,10 +104,11 @@ function showShop() {
             G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price);
         }).join("") +
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
-        [1, 5].map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
-        '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed) +
+        (town ? [1, 5, 10] : [1, 5]).map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
+        (town ? "" : '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed)) +
         '<div class="shop-h">' + G.sellH + "</div>" + essBtn("", ' id="shop-sell"', G.sellBtn(Gear.fix(run.party).gear.length), G.sellNote, !run.party.gear.length) +
-        '<button class="punequip" id="shop-leave">' + S.leave + "</button>";
+        (town ? essBtn("rest-go", ' id="shop-refresh"', W.shopRefresh(Run.shopRefreshPrice()), null, run.gold < Run.shopRefreshPrice()) : "") +
+        '<button class="punequip" id="shop-leave">' + (town ? W.shopLeave : S.leave) + "</button>";
     } else if (view === "sell") h = gearSellView(pick);
     else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
     else h = essRemoveView(pick, pick ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
@@ -114,7 +116,8 @@ function showShop() {
     msg = "";
     wire();
   };
-  const back = function () { saveRun(); showMap(); view = "list"; pick = null; draw(); box.hidden = false; }; // 위쪽 바의 골드·식량도 새로
+  const bg = function () { if (town) showTown(); else showMap(); }; // 뒤 화면 (위쪽 바의 골드·식량도 새로)
+  const back = function () { saveRun(); bg(); view = "list"; pick = null; draw(); box.hidden = false; };
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
@@ -131,13 +134,14 @@ function showShop() {
         const it = run.party.gear[pick], name = it && Gear.data(it.key).name, g = Run.sellGear(pick);
         msg = g ? G.sold(name, g) : ""; pick = null;
         if (!run.party.gear.length) view = "list";
-        saveRun(); showMap(); draw(); box.hidden = false; // 위쪽 바의 골드도 새로
+        saveRun(); bg(); draw(); box.hidden = false; // 위쪽 바의 골드도 새로
         return;
       }
       const ok = view === "remove" ? Run.shopRemove(pick[0], pick[1]) : Run.buyEssence(idx, pick);
       if (ok) back(); else { msg = view === "remove" ? S.noGold : (pick === "inv" ? TEXT.party.invFull : S.noGold); draw(); }
     });
-    on("#shop-leave", function () { Run.leaveShop(); roomDone(box); });
+    on("#shop-refresh", function () { if (Run.refreshShop()) back(); });
+    on("#shop-leave", function () { if (town) { box.hidden = true; saveRun(); showTown(); return; } Run.leaveShop(); roomDone(box); });
   };
   draw();
   box.hidden = false;

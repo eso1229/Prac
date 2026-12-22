@@ -63,21 +63,27 @@ Object.assign(Run, {
   },
   // ---- 방랑 상인 (수치는 data/economy.js SHOP_CONFIG). 진열은 방에 저장해 이어하기에도 같다 ----
   // { stock: [{ key, price, sold }](정수), gear: [{ key, price, sold }](장비), removed } 또는 null (상인 방 밖)
+  // 마을에 있으면 마을 상점 (run.townShop, js/runtown.js)
   shop: function () {
+    if (run.town) return Run.townShop();
     const n = runIndex[run.inNode], C = SHOP_CONFIG;
     if (!n || n.type !== "shop") return null;
-    if (!n.shop) {
-      const w = Run.chestGrades(C.grades, n.act), keys = [];
-      for (let g = 0; keys.length < C.essences && g < 50; g++) { const k = Run.commonPick(w, keys); if (k) keys.push(k); }
-      n.shop = { stock: keys.map(function (k) { return { key: k, price: C.essPrice[GAME_ESSENCES[k].grade], sold: false }; }), removed: false };
-    }
-    if (!n.shop.gear) { // 장비 진열 (41번, 그 전 저장에는 없다): 공용 장비, 서로 다르다
-      const w = Run.chestGrades(C.grades, n.act), keys = [];
-      for (let g = 0; keys.length < C.gear && g < 50; g++) { const k = Gear.rollCommon(run.rng, w); if (k && keys.indexOf(k) < 0) keys.push(k); }
-      n.shop.gear = keys.map(function (k) { return { key: k, price: Gear.price(k), sold: false }; });
-    }
+    if (!n.shop) n.shop = { stock: Run.shopEss(C.grades, n.act, C.essences), removed: false };
+    if (!n.shop.gear) n.shop.gear = Run.shopGear(C.grades, n.act, C.gear); // 장비 진열 (41번, 그 전 저장에는 없다)
     return n.shop;
   },
+  // 진열: 공용 정수 n개 / 공용 장비 n개 (서로 다르다, taken = 뺄 키). grades = 등급 %, act = 막 보정
+  shopEss: function (grades, act, n, taken) {
+    const w = Run.chestGrades(grades, act), keys = [], skip = (taken || []).slice();
+    for (let g = 0; keys.length < n && g < 50; g++) { const k = Run.commonPick(w, skip); if (k) { keys.push(k); skip.push(k); } }
+    return keys.map(function (k) { return { key: k, price: SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade], sold: false }; });
+  },
+  shopGear: function (grades, act, n, taken) {
+    const w = Run.chestGrades(grades, act), keys = [], skip = taken || [];
+    for (let g = 0; keys.length < n && g < 50; g++) { const k = Gear.rollCommon(run.rng, w); if (k && keys.indexOf(k) < 0 && skip.indexOf(k) < 0) keys.push(k); }
+    return keys.map(function (k) { return { key: k, price: Gear.price(k), sold: false }; });
+  },
+  foodPrice: function () { return run.town ? TOWN_SHOP_CONFIG.foodPrice : SHOP_CONFIG.foodPrice; }, // 마을 5, 방랑 상인 7
   // 정수 사기: i번 진열품을 memberKey 대원에게 바로 장착("inv"면 보유 칸). 성공하면 true
   buyEssence: function (i, memberKey) {
     const sh = Run.shop(), it = sh && sh.stock[i];
@@ -89,9 +95,9 @@ Object.assign(Run, {
   },
   // 장비 사기: i번 진열 장비를 보유 칸으로 (그 막의 장비). 성공하면 true (골드가 모자라거나 보유 칸이 가득 차면 false)
   buyGear: function (i) {
-    const sh = Run.shop(), it = sh && sh.gear[i], n = runIndex[run.inNode];
+    const sh = Run.shop(), it = sh && sh.gear[i], act = run.town ? run.act : runIndex[run.inNode].act; // 마을에서 사면 다음 막의 장비
     if (!it || it.sold || run.gold < it.price || Gear.invFull(run.party)) return false;
-    Gear.gain(run.party, it.key, 0, n.act);
+    Gear.gain(run.party, it.key, 0, act);
     run.gold -= it.price;
     it.sold = true;
     return true;
@@ -99,9 +105,9 @@ Object.assign(Run, {
   // 식량 n개 사기 (최대 60까지). 산 개수
   buyFood: function (n) {
     if (!Run.shop()) return 0;
-    const k = Math.max(0, Math.min(n, ECONOMY.maxFood - run.food, Math.floor(run.gold / SHOP_CONFIG.foodPrice)));
+    const p = Run.foodPrice(), k = Math.max(0, Math.min(n, ECONOMY.maxFood - run.food, Math.floor(run.gold / p)));
     run.food += k;
-    run.gold -= k * SHOP_CONFIG.foodPrice;
+    run.gold -= k * p;
     return k;
   },
   shopRemovePrice: function (key) { return SHOP_CONFIG.removePrice[GAME_ESSENCES[key].grade]; },
@@ -121,7 +127,7 @@ Object.assign(Run, {
     return g;
   },
   leaveShop: function () {
-    if (!Run.shop()) return false;
+    if (run.town || !Run.shop()) return false;
     Run.resolve();
     return true;
   },

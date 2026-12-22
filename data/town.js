@@ -5,7 +5,7 @@ const TOWN_CONFIG = {
   facilities: [
     { key: "board", open: true },   // 게시판: 다음 막 보스와 기믹 한 줄 (무료)
     { key: "tavern", open: true },  // 선술집: 영입
-    { key: "shop", open: false },   // 상점: 정수·장비·식량
+    { key: "shop", open: true },    // 상점: 정수·장비·식량
     { key: "smith", open: false },  // 대장간: 장비 강화
     { key: "temple", open: false }, // 신전: 정수 제거·저주 지우기
   ],
@@ -20,4 +20,13 @@ const TAVERN_CONFIG = {
   price: { base: 40, essPct: 50, perScore: 5 },              // 영입가 = 40 + 정수 가격 합(SHOP_CONFIG.essPrice) × 50% + 능력 점수 × 5
   refresh: { base: 15, step: 15 },                           // 새로고침 15 → 30 → 45… (막을 클리어하면 처음으로)
   brother: { ess: 2, epic: 1, cut: 50 },                     // 쓰러진 용병의 유품 "그의 동생": 정수 2개(1개는 에픽), 영입가 -50%
+};
+
+// 마을 상점 (town.md "상점", essences.md "마을 상점 진열"): 귀환마다 진열이 바뀐다. 던전 방랑 상인(SHOP_CONFIG)보다 덜 희귀하다.
+// 가격은 방랑 상인과 같은 등급표(SHOP_CONFIG.essPrice, 장비 GEAR_CONFIG.price). 장비 판매는 기준 가격의 20%. 정수 제거는 신전(50번)
+const TOWN_SHOP_CONFIG = {
+  essences: 3, gear: 3,                 // 진열 수 (서로 다르다)
+  grades: [60, 30, 9, 1],               // 진열 등급 % (일반/희귀/에픽/레전더리), 다음 막 기준으로 보물방과 같은 막 보정
+  foodPrice: 5,                         // 식량 1개 (던전 방랑 상인 7), 무제한 (식량 최대까지)
+  refresh: { base: 15, step: 15 },      // 진열 새로고침 15 → 30 → 45… (선술집과 따로, 막을 클리어하면 처음으로)
 };

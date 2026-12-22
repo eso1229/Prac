@@ -13,6 +13,7 @@ function showTown() {
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";
   root.querySelector('.tw-fac[data-f="board"]').onclick = showBoard;
   root.querySelector('.tw-fac[data-f="tavern"]').onclick = function () { showTavern(); };
+  root.querySelector('.tw-fac[data-f="shop"]').onclick = function () { showShop(); };
   document.getElementById("town-party").onclick = function () { PartyView.open(run.party, "", function () { saveRun(); showTown(); }); };
   document.getElementById("town-go").onclick = showDepart;
 }
