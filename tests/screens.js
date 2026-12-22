@@ -107,6 +107,7 @@ const SCREENS = [
   ['battle2-gear2b', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 2; BattleView.render()'],
   ['run-reward-unique', 'startNewRun(5); run.pendingReward = { gold: 100, loot: 0, choices: ["gatekeeper", "hunter", "thief"], remove: true, gear: { key: "gatePlate", got: true } }; showMap(); showReward()'],
   ['battle2-relic1', 'BattleView.open(DEV_SETUPS.relic1, 3)'],
+  ['battle2-relic-seal', 'BattleView.open(DEV_SETUPS.relic1, 3); Combat.endTurn(BattleView.st); BattleView.render()'],
   ['battle2-relic-list', 'BattleView.open(DEV_SETUPS.relic1, 3); document.querySelector(".rb-relics").click()'],
   ['run-reward-relic', 'startNewRun(5); run.relics = ["walkerStaff", "barredDoor"]; run.pendingReward = { gold: 100, loot: 0, choices: ["gatekeeper", "hunter", "thief"], remove: true, gear: { key: "gatePlate", got: true }, relic: { key: "oldVestment" } }; showMap(); showReward()'],
   ['run-chest-relic', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { relic: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],

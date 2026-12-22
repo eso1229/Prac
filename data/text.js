@@ -23,7 +23,7 @@ const TEXT = {
     logReroll: function (name, fail) { return fail ? name + "의 운명은 바뀌지 않는다" : "운명 비틀기 · " + name + " 행동이 바뀐다"; },
     logAtone: function (name, t) { return name + " 대속 · " + t + " 체력 1로 버틴다"; }, logDebt: function (n) { return "빌린 시간 · 빚 " + n + " (다음 턴 탈진)"; },
     logTakeDebuffs: function (name) { return name + " 짐을 진다"; }, debtLabel: "빚",
-    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)",
+    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
     logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },

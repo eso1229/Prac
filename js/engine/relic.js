@@ -39,11 +39,14 @@ const Relic = {
     st.rfx = Relic.fxOf(st.relics);
     st.rc = {};
     const R = st.rfx;
+    if (R.apMax) st.apMax += R.apMax; // 종지기의 모래시계
     if (R.startWard) { Relic.emit(st, "oldVestment"); BattleState.living(st, "ally").forEach(function (u) { Status.apply(st, u, "ward", R.startWard); }); }
   },
   // 아군 턴 시작 (행동력 받기 전): 횟수 세기를 지우고, 약초 주머니 (아군 전용 디버프 1종)
   turnStart: function (st) {
     st.rc = {};
+    st.sealAsked = false;
+    st.enemies.forEach(function (e) { delete e.ring; }); // 맞물린 반지: 이번 턴 공격한 대원
     const hp = Relic.fx(st).herbPouch;
     if (!hp) return;
     const A = BattleState.living(st, "ally"), k = hp.find(function (key) { return A.some(function (u) { return Status.has(u, key); }); });
@@ -68,7 +71,13 @@ const Relic = {
     if (n > 0 && u.side === "ally") { Relic.emit(st, "keeperLamp"); Combat.gainShield(st, u, n); }
   },
   // 상태를 걸 때 (Status.apply): 받는 양 더하기 (약사의 붕대: 아군 재생 +1턴)
-  statusPlus: function (st, u, key) { return key === "regen" && u.side === "ally" ? Relic.fx(st).bandage || 0 : 0; },
+  // 검은 성배: 아군이 적에게 거는 디버프 +1 (중독은 피해 +MAG×0.1)
+  statusPlus: function (st, u, key, src) {
+    const R = Relic.fx(st), d = GAME_STATUS[key];
+    if (key === "regen" && u.side === "ally") return R.bandage || 0;
+    if (!R.chalice || !src || src.side !== "ally" || u.side !== "enemy" || d.type !== "debuff") return 0;
+    return d.stack === "amount" ? Math.floor((src.mag || 0) * R.chalice.poisonK) : R.chalice.n;
+  },
   // 상태가 걸린 뒤: 녹슨 북 (다른 아군에게 버프), 서리 낀 방울 (적 빙결·감전이 4스택 이상이 됨)
   onApply: function (st, src, u, key, cur, next) {
     const R = Relic.fx(st), d = GAME_STATUS[key];
@@ -80,6 +89,60 @@ const Relic = {
       Relic.emit(st, "frostBell");
       Piles.draw(st, R.frostBell.n);
     }
+    if (key === "stun" && next > cur) Relic.onStun(st, u);
+  },
+  // 행동력 +ap·뽑기 (밧줄·시계)
+  apDraw: function (st, name, key) {
+    const v = Relic.fx(st)[name];
+    if (!v || !Relic.count(st, name, v.perTurn)) return;
+    Relic.emit(st, key);
+    Fx.addAp(st, v.ap);
+    Piles.draw(st, v.draw);
+  },
+  // 아군이 적을 처치했을 때 (Trait.onKill): 처형대의 밧줄
+  onKill: function (st, owner) { if (owner && owner.side === "ally") Relic.apDraw(st, "rope", "gallowsRope"); },
+  // 적이 기절했을 때 (상태 걸기·빙결/감전 가득): 멈춘 시계
+  onStun: function (st, u) { if (u.side === "enemy" && u.hp > 0) Relic.apDraw(st, "clock", "stoppedClock"); },
+  // 적이 아군을 공격했을 때 (Combat.damage): 방패꾼의 맹세 (도발 중이거나 대속)
+  onGuard: function (st, src, t, saint) {
+    const s = Relic.fx(st).shieldOath;
+    if (!s || !src || src.side !== "enemy" || t.side !== "ally" || src.hp <= 0) return;
+    if (!saint && !Status.has(t, "taunt")) return;
+    if (!Relic.count(st, "shieldOath", s.perTurn)) return;
+    Relic.emit(st, "shieldOath");
+    Status.apply(st, src, "weak", s.n);
+  },
+  // 맞물린 반지: 아군 카드의 피해가 적을 맞히기 전에 공격한 대원을 적는다
+  ringNote: function (st, owner, t) {
+    if (!Relic.fx(st).rings || owner.side !== "ally" || t.side !== "enemy") return;
+    t.ring = t.ring || { k: Relic.fx(st).rings, by: [] };
+    if (t.ring.by.indexOf(owner.uid) < 0) t.ring.by.push(owner.uid);
+  },
+  // 피해 % (Fx.pct): 이번 턴 그 적을 먼저 공격한 다른 대원이 있으면 +15
+  ringPct: function (src, t) {
+    const r = t && t.ring;
+    return r && src && r.by.length && r.by[0] !== src.uid ? r.k : 0;
+  },
+  // 봉인된 기록함: 아군 턴을 끝낼 때 손패를 n장까지 골라 남긴다 (턴마다 한 번 묻는다). 물을 게 있으면 true
+  sealAsk: function (st) {
+    const n = Relic.fx(st).seal;
+    if (!n || st.sealAsked) return false;
+    st.sealAsked = true;
+    const opts = st.hand.filter(function (c) { return !c.temp && !(c.retain || GAME_CARDS[c.id].retain); });
+    if (!opts.length) return false;
+    st.pending = { kind: "seal", n: n, upTo: true, options: opts.map(function (c) { return c.uid; }) };
+    st.phase = "choose";
+    Events.emit(st, "choose", { kind: "seal", n: n, options: st.pending.options });
+    return true;
+  },
+  fullDraw: function (st) { return !!Relic.fx(st).seal; }, // 다음 턴 손패와 상관없이 5장
+  // 버림 더미를 섞어 덱으로 만들 때: 닳은 기도서
+  onShuffle: function (st) {
+    const p = Relic.fx(st).prayer;
+    if (!p) return;
+    Relic.emit(st, "wornPrayer");
+    Fx.addAp(st, p.ap);
+    BattleState.living(st, "ally").forEach(function (u) { Fx.heal(st, u, Math.floor(u.maxHp * p.heal), true); });
   },
   // 아군이 희생했을 때: 피 묻은 그릇 (희생한 양의 50% 방어막)
   onSacrifice: function (st, owner, n) {

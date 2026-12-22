@@ -60,6 +60,7 @@ const Fx = {
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
       p += Trait.cardBoost(src, card, kind); // 날 갈기
       p += GearFx.dmgPct(src, t, f, card); // 장비 특수효과
+      p += Relic.ringPct(src, t); // 맞물린 반지 (유물)
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
@@ -144,6 +145,7 @@ const Fx = {
         GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
         tl.forEach(function (t) {
           const had = Status.has(t, "shock"), pre0 = GearFx.before(st, t); // 도체: 맞기 전에 감전이 있었나, 장비: 맞기 전 모습
+          Relic.ringNote(st, owner, t); // 맞물린 반지
           for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
             const pre = h ? GearFx.before(st, t) : pre0;
@@ -251,7 +253,7 @@ const Fx = {
       case "starNow": Trait.starNow(st, owner); break; // 별자리 읽기
       case "apFill": if (st.ap < st.apMax) Fx.addAp(st, st.apMax - st.ap); break; // 마지막 명령
       case "foresee": { // 예지: 덱 위 n장 (덱이 비었으면 버림 더미를 섞어 덱으로)
-        if (!st.deck.length && st.discard.length) { st.deck = Rng.shuffle(st.rng, st.discard); st.discard = []; Events.emit(st, "shuffle", { count: st.deck.length }); }
+        if (!st.deck.length && st.discard.length) { st.deck = Rng.shuffle(st.rng, st.discard); st.discard = []; Events.emit(st, "shuffle", { count: st.deck.length }); Relic.onShuffle(st); }
         const opts = st.deck.slice(-f.n).reverse();
         if (!opts.length || ctx.noWait || st.hand.length >= GAME_RULES.handMax) break;
         st.pending = { kind: "foresee", n: 1, options: opts.map(function (c) { return c.uid; }) };
