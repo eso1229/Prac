@@ -3,6 +3,14 @@
 // 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
+  ['codex-enemy', 'CodexView.open()'],
+  ['codex-boss', 'CodexView.open(); CodexView.show("graveDigger")'],
+  ['codex-ess', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render()'],
+  ['codex-ess-one', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render(); CodexView.show("hunter")'],
+  ['codex-event', 'CodexView.open(); CodexView.tab = "event"; CodexView.render()'],
+  ['codex-event-one', 'CodexView.open(); CodexView.tab = "event"; CodexView.render(); CodexView.show("bridal1")'],
+  ['codex-relic', 'CodexView.open(); CodexView.tab = "relic"; CodexView.render()'],
+  ['codex-gear-one', 'CodexView.open(); CodexView.tab = "gear"; CodexView.render(); CodexView.show(GEAR_GROUPS.act1[0])'],
   ['map', 'startNewRun(5)'],
   ['run-battle', 'startNewRun(5); startNode(Run.explore()[0])'],
   ['run-reward', 'startNewRun(5); Run.enter(Run.explore()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
