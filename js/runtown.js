@@ -90,6 +90,49 @@ Object.assign(Run, {
     return true;
   },
   inTown: function () { return !!run.town; },
+  // ---- 대장간 (구현 50번): 귀환마다 장비 1번 강화. run.town.smith = 이번 귀환에 강화한 횟수 ----
+  // 강화할 수 있는 장비 (착용·보유 칸): [{ ref, it, m }] (js/runevent.js의 이름과 같다)
+  smithTargets: function () { return RunEvent.gearTargets({ up: true }); },
+  smithPrice: function (it) { return SMITH_CONFIG.base[Gear.data(it.key).grade] * ((it.lv || 0) + 1); },
+  smithLeft: function () { return run.town ? Math.max(0, SMITH_CONFIG.perReturn - (run.town.smith || 0)) : 0; },
+  // 강화할 수 없는 이유 (되면 null)
+  smithWhy: function (ref) {
+    const x = Run.smithTargets().find(function (t) { return t.ref === ref; }), T = TEXT.town;
+    if (!x) return T.noTarget;
+    if (!Run.smithLeft()) return T.smithUsed;
+    if (run.gold < Run.smithPrice(x.it)) return TEXT.event.noGold;
+    return null;
+  },
+  // 강화 (확정). 강화한 장비 또는 null
+  smithUp: function (ref) {
+    if (!run.town || Run.smithWhy(ref)) return null;
+    const x = Run.smithTargets().find(function (t) { return t.ref === ref; });
+    run.gold -= Run.smithPrice(x.it);
+    run.town.smith = (run.town.smith || 0) + 1;
+    Gear.upgrade(x.it, x.m);
+    return x.it;
+  },
+
+  // ---- 신전 (구현 50번): 장착 정수 제거 (귀환마다 3번, run.town.removed = 쓴 횟수), 저주 지우기 ----
+  templePrice: function (key) { const k = Relic.fxOf(run.relics || []).tongs || 1; return Math.floor(TEMPLE_CONFIG.removePrice[GAME_ESSENCES[key].grade] * k); }, // 장의사의 집게: 반값
+  templeLeft: function () { return run.town ? Math.max(0, TEMPLE_CONFIG.removeMax - (run.town.removed || 0)) : 0; },
+  // 장착 정수 제거: 그 정수의 카드가 사라지고 기본 카드가 되살아난다. 제거한 정수 또는 null
+  templeRemove: function (memberKey, idx) {
+    const m = Party.member(run.party, memberKey), e = m && m.essences[idx];
+    if (!run.town || !e || !Run.templeLeft() || run.gold < Run.templePrice(e.key)) return null;
+    run.gold -= Run.templePrice(e.key);
+    run.town.removed = (run.town.removed || 0) + 1;
+    return Party.removeEssence(run.party, memberKey, idx);
+  },
+  // 저주 지우기: 대원의 i번 각인(저주)을 지운다. 성공하면 true
+  cureCurse: function (memberKey, i) {
+    const m = Party.member(run.party, memberKey), it = m && Mark.list(m)[i];
+    if (!run.town || !it || Mark.data(it.key).type !== "curse" || run.gold < TEMPLE_CONFIG.cursePrice) return false;
+    run.gold -= TEMPLE_CONFIG.cursePrice;
+    Mark.remove(m, i);
+    return true;
+  },
+
   // [출발]: 마을을 떠나 다음 막 탐색으로
   leaveTown: function () {
     if (!run.town) return false;

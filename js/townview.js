@@ -14,6 +14,8 @@ function showTown() {
   root.querySelector('.tw-fac[data-f="board"]').onclick = showBoard;
   root.querySelector('.tw-fac[data-f="tavern"]').onclick = function () { showTavern(); };
   root.querySelector('.tw-fac[data-f="shop"]').onclick = function () { showShop(); };
+  root.querySelector('.tw-fac[data-f="smith"]').onclick = function () { showSmith(); };
+  root.querySelector('.tw-fac[data-f="temple"]').onclick = function () { showTemple(); };
   document.getElementById("town-party").onclick = function () { PartyView.open(run.party, "", function () { saveRun(); showTown(); }); };
   document.getElementById("town-go").onclick = showDepart;
 }
@@ -66,4 +68,61 @@ function showTavernEss(key) {
     '<button class="rchoice rest-go" id="tw-essback">' + TEXT.run.back + "</button></div>";
   box.hidden = false;
   document.getElementById("tw-essback").onclick = function () { showTavern(); };
+}
+
+// 대장간 (구현 50번): 강화할 장비를 고르고 [강화]. 귀환마다 1번, 확정 성공
+function showSmith(msg, pick) {
+  const box = document.getElementById("result"), T = TEXT.town, G = TEXT.gear, list = Run.smithTargets(), left = Run.smithLeft();
+  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.smith + '</h3><div class="ptrait">' + (left ? T.smithText : T.smithUsed) + "</div>" +
+    (list.length ? list.map(function (x) {
+      const d = Gear.data(x.it.key), lv = x.it.lv || 0, next = Gear.stats(Object.assign({}, x.it, { lv: lv + 1 }));
+      return essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
+        (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(x.it)) + " → " + G.statList(next), !left);
+    }).join("") : '<div class="ptrait">' + T.smithNone + "</div>") +
+    (pick ? '<button class="punequip" id="smith-ok"' + (Run.smithWhy(pick) ? " disabled" : "") + ">" + T.smithOk + "</button>" : "") +
+    '<div class="cnotice">' + (msg || "") + "</div>" + essBtn("rest-go", ' id="smith-back"', TEXT.run.back) + "</div>";
+  box.hidden = false;
+  box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) { b.onclick = function () { showSmith("", b.dataset.ref); }; });
+  const ok = document.getElementById("smith-ok");
+  if (ok) ok.onclick = function () {
+    const it = Run.smithUp(pick);
+    saveRun(); showTown();
+    showSmith(it ? T.smithDone(Gear.data(it.key).name, it.lv) : Run.smithWhy(pick) || "");
+  };
+  document.getElementById("smith-back").onclick = function () { box.hidden = true; };
+}
+
+// 신전 (구현 50번): 정수 제거 (남은 횟수) / 저주 지우기
+function showTemple(msg) {
+  const box = document.getElementById("result"), T = TEXT.town, C = TEMPLE_CONFIG, curses = [];
+  run.party.members.forEach(function (m) { Mark.list(m).forEach(function (it, i) { if (Mark.data(it.key).type === "curse") curses.push([m, it, i]); }); });
+  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.temple + '</h3><div class="ex-line">' + T.templeLine + "</div>" +
+    '<div class="shop-h">' + T.removeH(Run.templeLeft(), C.removeMax) + "</div>" + essBtn("", ' id="temple-remove"', T.removeBtn, T.removeNote(Relic.fxOf(run.relics || []).tongs), !Run.templeLeft()) +
+    '<div class="shop-h">' + T.curseH(C.cursePrice) + "</div>" +
+    (curses.length ? curses.map(function (x) {
+      const d = Mark.data(x[1].key);
+      return essBtn("", ' data-cm="' + x[0].key + '" data-ci="' + x[2] + '"', Party.fullName(x[0]) + ' · <span class="mk-curse">' + d.name + '</span> <em class="rkind">' + TEXT.run.shop.price(C.cursePrice) + "</em>",
+        d.desc + " · " + TEXT.event.dur(x[1].left), run.gold < C.cursePrice);
+    }).join("") : '<div class="ptrait">' + T.noCurse + "</div>") +
+    '<div class="cnotice">' + (msg || "") + "</div>" + essBtn("rest-go", ' id="temple-back"', TEXT.run.back) + "</div>";
+  box.hidden = false;
+  document.getElementById("temple-remove").onclick = function () { showTempleRemove(null); };
+  box.querySelectorAll(".rchoice[data-cm]").forEach(function (b) { b.onclick = function () {
+    const m = Party.member(run.party, b.dataset.cm), name = Mark.data(Mark.list(m)[Number(b.dataset.ci)].key).name, ok = Run.cureCurse(b.dataset.cm, Number(b.dataset.ci));
+    saveRun(); showTown(); showTemple(ok ? T.cured(Party.fullName(m), name) : TEXT.event.noGold);
+  }; });
+  document.getElementById("temple-back").onclick = function () { box.hidden = true; };
+}
+// 신전 정수 제거: 장착 정수 1개를 고른다 (정수마다 가격)
+function showTempleRemove(pick) {
+  const box = document.getElementById("result"), T = TEXT.town, e = pick && Party.member(run.party, pick[0]).essences[pick[1]];
+  box.innerHTML = '<div class="popup reward">' + essRemoveView(pick, e ? T.removeOk(Run.templePrice(e.key)) : "", function (k) { return TEXT.run.shop.price(Run.templePrice(k)); }) + "</div>";
+  box.hidden = false;
+  box.querySelectorAll(".rchoice[data-rm]").forEach(function (b) { b.onclick = function () { showTempleRemove([b.dataset.rm, Number(b.dataset.i)]); }; });
+  const ok = document.getElementById("reward-ok");
+  if (ok) ok.onclick = function () {
+    const name = GAME_ESSENCES[e.key].name, gone = Run.templeRemove(pick[0], pick[1]);
+    saveRun(); showTown(); showTemple(gone ? T.removed(name) : TEXT.event.noGold);
+  };
+  document.getElementById("reward-back").onclick = function () { showTemple(); };
 }
