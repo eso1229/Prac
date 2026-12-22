@@ -73,6 +73,15 @@ Object.assign(Run, {
     if (!n.shop.gear) n.shop.gear = Run.shopGear(C.grades, n.act, C.gear); // 장비 진열 (41번, 그 전 저장에는 없다)
     return n.shop;
   },
+  // 열쇠: 들를 때마다 1개
+  buyKey: function () {
+    const sh = Run.shop();
+    if (!sh || run.town || sh.key || run.gold < SHOP_CONFIG.keyPrice) return false;
+    run.gold -= SHOP_CONFIG.keyPrice;
+    sh.key = true;
+    run.keys = (run.keys || 0) + 1;
+    return true;
+  },
   // 진열: 공용 정수 n개 / 공용 장비 n개 (서로 다르다, taken = 뺄 키). grades = 등급 %, act = 막 보정
   shopEss: function (grades, act, n, taken) {
     const w = Run.chestGrades(grades, act), keys = [], skip = (taken || []).slice();

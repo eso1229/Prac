@@ -62,3 +62,23 @@ test('떠나면 방이 끝난다 . 상인 밖에서는 사고팔 수 없다', ()
   eq(ev('[run.inNode, Run.shop(), Run.buyFood(1), Run.buyEssence(0, "inv")]'), [null, null, 0, false]);
   ok(ev('run.done >= 1'));
 });
+
+test('열쇠: 들를 때마다 1개, 60골드. 이어해도 산 것으로 남고, 다음 상인은 다시 판다', () => {
+  const ev = newRun();
+  ev('shopRoom(); run.gold = 59; run.keys = 0');
+  eq(ev('Run.buyKey()'), false, '골드 모자람');
+  ev('run.gold = 200');
+  eq(ev('[Run.buyKey(), Run.buyKey(), run.keys, run.gold]'), [true, false, 1, 140]);
+  ev('var t = Run.write(); Run.create(1); Run.read(t)');
+  eq(ev('Run.shop().key'), true);
+  eq(ev('Run.leaveShop(); Run.buyKey()'), false, '상인 밖');
+  eq(ev('shopRoom(); [Run.buyKey(), run.keys]'), [true, 2]);
+});
+
+test('방랑 상인 새로고침: 20 → 40, 산 자리는 남는다. 다음 상인은 다시 20', () => {
+  const ev = newRun();
+  ev('shopRoom(); var sh = Run.shop(); run.gold = 999; Run.buyGear(0); var g0 = sh.gear[0].key; run.gold = 65');
+  eq(ev('[Run.refreshShop(), run.gold, Run.refreshShop(), run.gold, Run.refreshShop()]'), [true, 45, true, 5, false]);
+  eq(ev('[sh.gear[0].key === g0, sh.gear[0].sold, sh.stock.length, sh.gear.length]'), [true, true, 3, 2]);
+  eq(ev('Run.leaveShop(); shopRoom(); Run.shopRefreshPrice()'), 20);
+});

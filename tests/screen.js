@@ -415,6 +415,10 @@ async function shopCheck(page, w, h) {
   await page.click('#reward-ok');
   if (await page.evaluate(() => run.party.members[0].essences.length) !== 1) bad.push('산 정수가 대원에게 장착되어야 한다');
   if (!(await page.isDisabled('.rchoice[data-buy="0"]'))) bad.push('팔린 정수는 다시 살 수 없어야 한다');
+  await page.evaluate('run.gold = 900; showShop()');
+  await page.click('#shop-key'); await page.click('#shop-refresh');
+  const got = await page.evaluate(() => [run.keys, run.gold]);
+  if (JSON.stringify(got) !== '[1,820]' || !(await page.isDisabled('#shop-key'))) bad.push('열쇠를 사고 진열을 새로고침해야 한다 ' + got);
   await page.click('#shop-leave');
   if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('떠나면 창이 닫히고 [탐색]이 보여야 한다');
   console.log(`  ${bad.length ? '실패' : '통과'}  방랑 상인 (식량·정수 사기·떠나기) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);

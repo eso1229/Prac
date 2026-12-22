@@ -15,16 +15,17 @@ Object.assign(Run, {
     if (!run.townShop) { const C = TOWN_SHOP_CONFIG; run.townShop = { stock: Run.shopEss(C.grades, run.act, C.essences), gear: Run.shopGear(C.grades, run.act, C.gear), removed: true, refresh: 0 }; }
     return run.townShop;
   },
-  shopRefreshPrice: function () { const R = TOWN_SHOP_CONFIG.refresh; return R.base + R.step * (run.townShop ? run.townShop.refresh : 0); },
+  shopRefreshPrice: function () { const sh = Run.shop(), R = (run.town ? TOWN_SHOP_CONFIG : SHOP_CONFIG).refresh; return R.base + R.step * ((sh && sh.refresh) || 0); }, // 마을 상점과 방랑 상인 (상인마다 따로)
   // 새로고침: 15 → 30 → 45… 팔리지 않은 진열을 다시 뽑는다 (산 자리는 "팔림"으로 남는다). 성공하면 true
   refreshShop: function () {
-    const sh = Run.townShop(), n = Run.shopRefreshPrice(), C = TOWN_SHOP_CONFIG;
-    if (!sh || run.gold < n) return false;
+    const sh = Run.shop(); if (!sh) return false;
+    const n = Run.shopRefreshPrice(), C = run.town ? TOWN_SHOP_CONFIG : SHOP_CONFIG, act = run.town ? run.act : Run.node(run.inNode).act;
+    if (run.gold < n) return false;
     run.gold -= n;
-    sh.refresh++;
+    sh.refresh = (sh.refresh || 0) + 1;
     const keepE = sh.stock.filter(function (x) { return x.sold; }), keepG = sh.gear.filter(function (x) { return x.sold; });
-    const newE = Run.shopEss(C.grades, run.act, C.essences - keepE.length, keepE.map(function (x) { return x.key; }));
-    const newG = Run.shopGear(C.grades, run.act, C.gear - keepG.length, keepG.map(function (x) { return x.key; }));
+    const newE = Run.shopEss(C.grades, act, C.essences - keepE.length, keepE.map(function (x) { return x.key; }));
+    const newG = Run.shopGear(C.grades, act, C.gear - keepG.length, keepG.map(function (x) { return x.key; }));
     sh.stock = sh.stock.map(function (x) { return x.sold ? x : newE.shift() || x; });
     sh.gear = sh.gear.map(function (x) { return x.sold ? x : newG.shift() || x; });
     return true;
