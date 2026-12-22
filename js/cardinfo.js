@@ -1,0 +1,57 @@
+// 카드 설명 (화면 전용): 카드 글(계산된 수치), 대상 표기, 설명 창의 줄. 전투 화면(js/battleview.js)과 정비 화면(js/partyview.js)이 함께 쓴다
+// st = 전투 상태 (전투 밖이면 null: 손패·보존 장수에 따른 값은 기본으로)
+const CardInfo = {
+  // 카드 글: 계산된 수치만 (U21). 기본 스탯일 때보다 크면 초록, 작으면 빨강 (U22)
+  // card = 그 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용). 상태의 양은 저주 손길(+턴)까지 넣어 보여 준다
+  fxText: function (owner, list, card, st) {
+    if (st && owner && owner.side === "ally") owner.handN = st.hand.length; // 넘치는 손 (손패에 있는 이 카드 포함)
+    return list.map(function (f) {
+      let v = null;
+      const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
+      const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
+      if (f.perRetain || f.perPlayed) f = Fx.adjust(st, f, null); // 무거운 책: 지금 보존 중인 손패만큼, 시간의 칼날: 이번 턴 쓴 카드만큼
+      const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
+      if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
+      else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
+      else if (f.fromShield || f.stat === "lostHp" || f.perRetain || f.perPlayed) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막, 붉은 갑주: 잃은 체력, 무거운 책: 보존 장수
+      else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
+      else if (f.n !== undefined) v = f.n;
+      if (f.op === "onKill") v = CardInfo.fxText(owner, f.fx, card, st);
+      const s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
+      // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
+      return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
+    }).filter(Boolean).join(", ");
+  },
+
+  targetLabel: function (d) {
+    const t = TEXT.target[d.target];
+    return typeof t === "function" ? t(d.n || 1) : (t || "");
+  },
+
+  // 카드 데이터 d의 글 전체 (뽑힘·버림 효과 포함)
+  text: function (d, owner, card, st) {
+    const T = TEXT.battle;
+    return CardInfo.fxText(owner, d.fx, card, st) + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
+  },
+  // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글(키워드 굵게), 키워드·상태 이상 설명. cost = 지금 비용 (없으면 원래 비용)
+  lines: function (d, owner, card, st, tag, cost) {
+    const T = TEXT.battle, text = CardInfo.text(d, owner, card, st), kws = Kw.find((tag ? tag + " " : "") + text);
+    return ['<span class="ci-head">' + T.costLabel(cost === undefined ? d.cost : cost, d.cost) + " · " + TEXT.cardType[d.type] + (CardInfo.targetLabel(d) ? " · " + CardInfo.targetLabel(d) : "") + "</span>",
+      '<span class="ci-text">' + (tag ? "[" + tag + "] " : "") + Kw.mark(text) + "</span>"].concat(kws.length ? kws.map(Kw.line) : [T.noKeyword]);
+  },
+  // 정비 화면용: 파티 대원(없으면 기본 스탯)을 전투 유닛 모양으로 (특성·장비 포함)
+  unitOf: function (p, m) {
+    const a = m ? Party.battleAllies(p).find(function (x) { return x.key === m.key; }) : { key: "x", name: "" };
+    return BattleState.makeUnit({ nextUid: 0 }, "ally", a, 1);
+  },
+  // 정수 하나의 설명 줄: 특성, 카드마다 이름·장수 + 위 lines (owner = 그 대원 유닛, 보유 칸 정수면 기본 스탯)
+  essLines: function (key, owner) {
+    const d = GAME_ESSENCES[key], T = TEXT.battle, out = [];
+    if (d.trait) out.push('<b class="kw-kw">' + T.trait + " · " + d.trait.name + "</b> " + Kw.mark(d.trait.desc));
+    (d.cards || []).forEach(function (c) {
+      const cd = GAME_CARDS[c.id];
+      out.push('<div class="ci-card t-' + cd.type + '"><b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, owner, null, null, cd.once ? T.tagOnce : cd.retain ? T.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>");
+    });
+    return out;
+  },
+};

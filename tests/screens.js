@@ -42,6 +42,9 @@ const SCREENS = [
   ['battle2-ess1unit', 'BattleView.open(DEV_SETUPS.ess1, 3); BattleView.tapUnit(BattleView.st.allies[0].uid)'],
   ['battle2-curse', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st; s.ap = 100; s.allies[1].status = { weak: 2, burn: 3, poison: 4, exhaust: 1 };' +
     ' s.hand.push({ uid: 720, id: "curseShift", owner: s.allies[2].uid }); Combat.play(s, 720, [s.allies[1].uid, s.enemies[2].uid]); BattleView.chosen = ["burn"]; BattleView.refresh()'],
+  ['party2-esscards', 'var pk = Party.create(13); Party.gain(pk, "frostMage"); Party.equip(pk, pk.members[0].key, 0); PartyView.open(pk); document.querySelector(".p2-member .p2-chip[data-ess]").click()'],
+  ['party2-invcards', 'var pj = Party.create(13); Party.gain(pj, "bloodKnight"); PartyView.open(pj); PartyView.sel = 0; PartyView.render(); document.querySelector(".p2-cards").click()'],
+  ['battle2-cardinfo', 'BattleView.open(DEV_SETUPS.relic1, 3); BattleView.tapCard(BattleView.st.hand[4].uid); document.querySelector(".b2-cinfo").click()'],
   ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
   ['battle2-boss', 'BattleView.open({ title: "1막 · 보스 · 장송의 종", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [Run.scaled("funeralBell", 1, "boss"), Run.scaled("archer", 1, "boss")] }, 3);' +
     ' var s = BattleView.st; s.enemies[0].gimmick = { toll: 2 }; s.enemies[0].turnDmg = 12; Status.apply(s, s.allies[0], "resonance", 2); Events.take(s); BattleView.render()'],

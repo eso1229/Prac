@@ -131,7 +131,7 @@ const BattleView = {
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.vowHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
-      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + "</div>" +
+      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
       '<div class="b2-bottom">' +
         '<div class="b2-piles">' + ["deck", "discard", "exile"].map(function (k) {
@@ -280,22 +280,18 @@ const BattleView = {
   // choosing = 고르기 창 안의 카드 (흐리게 하지 않고, 고른 카드는 표시)
   // 카드 글 (키워드 표시 전)
   cardText: function (c) {
-    const d = Combat.data(c), owner = BattleState.unitById(BattleView.st, c.owner), T = TEXT.battle;
-    return BattleView.fxText(owner, d.fx, c) +
-      (d.onDrawn ? "<br>" + T.onDrawn + BattleView.fxText(owner, d.onDrawn, c) : "") + (d.onDiscard ? "<br>" + T.onDiscard + BattleView.fxText(owner, d.onDiscard, c) : "");
+    return CardInfo.text(Combat.data(c), BattleState.unitById(BattleView.st, c.owner), c, BattleView.st);
   },
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
     return c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : "";
   },
-  // 카드를 길게 누르면 (U14): 카드 글 + 나오는 키워드 설명
+  // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
   showCard: function (uid) {
     const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
     if (!c) return;
-    const text = BattleView.cardText(c), tag = BattleView.cardTag(c);
-    const kws = Kw.find((tag ? tag + " " : "") + text);
-    BattleView.popup(Combat.data(c).name + " · " + BattleState.unitById(st, c.owner).name,
-      [(tag ? "[" + tag + "] " : "") + text].concat(kws.length ? kws.map(Kw.line) : [TEXT.battle.noKeyword]));
+    const owner = BattleState.unitById(st, c.owner);
+    BattleView.popup(Combat.data(c).name + " · " + owner.name, CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)));
   },
   cardHtml: function (c, i, n, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
@@ -318,32 +314,9 @@ const BattleView = {
       "</div>";
   },
 
-  // 카드 글: 계산된 수치만 (U21). 기본 스탯일 때보다 크면 초록, 작으면 빨강 (U22)
-  // card = 그 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용). 상태의 양은 저주 손길(+턴)까지 넣어 보여 준다
-  fxText: function (owner, list, card) {
-    if (BattleView.st && owner && owner.side === "ally") owner.handN = BattleView.st.hand.length; // 넘치는 손 (손패에 있는 이 카드 포함)
-    return list.map(function (f) {
-      let v = null;
-      const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
-      const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
-      if (f.perRetain || f.perPlayed) f = Fx.adjust(BattleView.st, f, null); // 무거운 책: 지금 보존 중인 손패만큼, 시간의 칼날: 이번 턴 쓴 카드만큼
-      const mark = function (x, base) { return x !== base ? '<b class="' + (x > base ? "up" : "down") + '">' + x + "</b>" : x; };
-      if (f.op === "sacrifice") v = Fx.sacrificeAmount(owner, f);
-      else if (f.op === "status") v = mark(Fx.statusAmount(owner, f), f.stat ? baseOf() : f.n);
-      else if (f.fromShield || f.stat === "lostHp" || f.perRetain || f.perPlayed) v = Fx.calc(owner, null, f, card); // 방패 돌진: 지금 방어막, 붉은 갑주: 잃은 체력, 무거운 책: 보존 장수
-      else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
-      else if (f.n !== undefined) v = f.n;
-      if (f.op === "onKill") v = BattleView.fxText(owner, f.fx, card);
-      const s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
-      // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
-      return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
-    }).filter(Boolean).join(", ");
-  },
-
-  targetLabel: function (d) {
-    const t = TEXT.target[d.target];
-    return typeof t === "function" ? t(d.n || 1) : (t || "");
-  },
+  // 카드 글·대상 표기는 js/cardinfo.js (정비 화면과 함께 쓴다)
+  fxText: function (owner, list, card) { return CardInfo.fxText(owner, list, card, BattleView.st); },
+  targetLabel: function (d) { return CardInfo.targetLabel(d); },
 
   // 행동력 원형 게이지 (U6): 이월된 양은 어두운 색, 이번 턴에 받은 양은 밝은 색. spend = 고른 카드 비용 (U20: 그만큼 깜빡임)
   apHtml: function (spend) {
@@ -393,6 +366,8 @@ const BattleView = {
       BattleView.chosen = [];
       BattleView.refresh();
     };
+    const ci = el.querySelector(".b2-cinfo");
+    if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
     el.querySelectorAll(".b2-slot[data-uid]").forEach(function (b) {

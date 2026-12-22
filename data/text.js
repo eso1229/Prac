@@ -23,6 +23,7 @@ const TEXT = {
     logReroll: function (name, fail) { return fail ? name + "의 운명은 바뀌지 않는다" : "운명 비틀기 · " + name + " 행동이 바뀐다"; },
     logAtone: function (name, t) { return name + " 대속 · " + t + " 체력 1로 버틴다"; }, logDebt: function (n) { return "빌린 시간 · 빚 " + n + " (다음 턴 탈진)"; },
     logTakeDebuffs: function (name) { return name + " 짐을 진다"; }, debtLabel: "빚",
+    cardInfo: "ⓘ 카드 설명", costLabel: function (now, base) { return "비용 " + now + (now !== base ? " (원래 " + base + ")" : ""); },
     chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
@@ -121,6 +122,7 @@ const TEXT = {
     discardTitle: function (ess) { return ess + "을(를) 버린다"; },
     discardNote: "버린 정수는 돌아오지 않는다.",
     invFull: "보유 칸이 가득 찼다 (20)",
+    seeCards: "ⓘ 카드 보기", baseStats: "기본 스탯으로 계산",
     cardList: function (cards) { return cards.map(function (c) { return GAME_CARDS[c.id].name + " ×" + c.n; }).join(", "); },
   },
   run: {

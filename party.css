@@ -53,3 +53,11 @@
 .p2-slot.g2-empty { font-size: 10px; color: #5a4c3c; text-align: center; line-height: 20px; }
 .g2-up3 { opacity: .55; }
 .g2-up3.on { opacity: 1; color: #d9b45a; }
+/* 정수 설명 창 (구현 41번 뒤): 특성과 카드 글, 키워드 설명 */
+.ci-box { max-height: 82vh; overflow-y: auto; font-size: 13px; text-align: left; }
+.ci-box h3 small { color: #a89a80; font-size: 11px; font-weight: normal; }
+.ci-card { border-left: 3px solid #777; padding: 4px 8px; margin: 8px 0; background: #1a1512; border-radius: 4px; }
+.ci-card.t-attack { border-color: #c0573f; } .ci-card.t-defense { border-color: #4f86c6; } .ci-card.t-skill { border-color: #6fae5a; }
+.ci-card > b { color: #e8dcc8; }
+.ci-box b.kw-kw { color: var(--gold); } .ci-box b.kw-buff { color: #8fdc7a; } .ci-box b.kw-debuff { color: #d79ae8; }
+.p2-cards { padding: 1px 6px; font-size: 11px; color: #e8dcc8; background: #2a221c; border: 1px solid var(--gold); border-radius: 10px; }
