@@ -2,6 +2,7 @@
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
+  bellToll: -2, ashFood: 1,                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
   upChance: 0.6, upCurse: 0.3, upCurseKey: "dryWound", upCurseDur: 2, // 무료 강화: 성공 60%, 실패의 30%는 그 대원에게 저주 "마른 상처" 2전투
 };
@@ -42,6 +43,8 @@ const MARK_DATA = {
 //   up { target: 'pick'|'random', n?, sure? } 정수 강화 (pick = 고른 정수, random = 고른 대원(없으면 파티)의 강화할 수 있는 장착 정수 n개. sure가 없으면 60%, 실패의 30%는 저주)
 //   gearUp { sure? } 고른 장비 강화 (같은 확률) / remove { all? } 고른 정수(all = 고른 대원의 장착 정수 전부)를 잃는다
 //   better { gold, legendGold } 이번 선택에서 잃은 정수 중 높은 등급보다 한 등급 높은 공용 정수 + 골드 (레전더리를 잃었으면 레전더리 + legendGold)
+//   battle의 enemies: [적 키] 이벤트가 정한 적 (없으면 pool에서) / bossIf { boss, fx, else } 이번 막 보스에 따라 / flag { key } 이번 막 표시 (three, ash, bellCut, coffinCut)
+//   reveal {} 다음 탐색 후보 방 모두 공개 / cure { who, all? } 저주 지우기 (all이 없으면 가장 오래 남는 1개). 조건 need.curse·pickNeed 'curse' = 저주가 있는 대원
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
@@ -99,6 +102,7 @@ const GAME_EVENTS = {
         hint: "고른 대원 축복 맑은 정신 막 끝까지, 다음 마을 선술집 매물 1명 영입가 -30%", text: "한 사람이 손을 모은다. \"마을에 가면 내 이름을 대라.\"" },
       { label: "쫓아낸다", fx: [{ op: "mark", who: "random", key: "hungerMark", dur: 3 }], text: "뒤에서 낮은 저주가 들린다." },
       { label: "빼앗는다", fx: [{ op: "gold", n: 30 }, { op: "mark", who: "random", key: "graveGrudge", dur: "act" }], text: "꾸러미 바닥에 동전이 있었다. 누군가 오래 노려본다." },
+      { label: "떠난다", leave: true },
     ] },
   armory: { name: "잊힌 무기고", tone: "good", pool: "common",
     text: "잠긴 무기고. 자물쇠는 녹아 있다. 선반 셋이 비어 있지 않다.",
@@ -205,6 +209,58 @@ const GAME_EVENTS = {
     choices: [
       { label: "던져 준다", cost: { food: 4 }, fx: [], hint: "개들이 물러난다", text: "고기를 던지자 개들이 물러난다." },
       { label: "쫓아낸다", fx: [{ op: "hurt", who: "all", k: 0.1 }, { op: "food", n: -1 }], hint: "전원 피해 최대 체력의 10%, 식량 -1", text: "이빨 자국을 남기고 개들이 흩어졌다." },
+    ] },
+  // ---- 1막 고유 이벤트 6 (구현 45번, content/events-act1.md) ----
+  bellRope: { name: "끊어지지 않는 종줄", tone: "zero", pool: 1,
+    text: "무너진 종탑. 종은 없고 줄만 늘어져 있다. 줄이 혼자 흔들린다.",
+    choices: [
+      { label: "줄을 끊는다", pick: "member", fx: [{ op: "bossIf", boss: "funeralBell", fx: [{ op: "flag", key: "bellCut" }], else: [{ op: "gold", n: 30 }] }, { op: "mark", who: "pick", key: "dimEyes", dur: 2 }],
+        hint: "이번 막 보스가 장송의 종이면 타종이 늦게 찬다, 아니면 골드 +30. 끊은 대원 저주 흐린 눈 2전투", text: "줄이 끊어지는 소리가 묘역 끝까지 간다." },
+      { label: "줄을 당긴다", fx: [{ op: "flag", key: "three" }, { op: "mark", who: "all", key: "keenWill", dur: "act" }], text: "종이 없는데 종소리가 울린다. 묘역 곳곳에서 흙이 들썩인다." },
+      { label: "떠난다", leave: true },
+    ] },
+  halfGrave: { name: "파다 만 무덤", tone: "zero", pool: 1,
+    text: "깊은 구덩이. 삽이 꽂혀 있다. 바닥에서 무언가 손을 뻗는다.",
+    choices: [
+      { label: "내려간다", pick: "member", roll: [
+        { w: 1, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "essGain", group: "monster" }], text: "손을 뿌리치고 바닥을 더듬었다. 식은 정수 하나." },
+        { w: 1, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "gear", n: 1 }], text: "관 조각 사이에 쓸 만한 것이 있다." },
+      ], hint: "고른 대원 피해 최대 체력의 15%. 무언가 일어난다" },
+      { label: "구덩이를 메운다", fx: [{ op: "bossIf", boss: "graveDigger", fx: [{ op: "flag", key: "coffinCut" }], else: [{ op: "mark", who: "all", key: "company", dur: 2 }] }],
+        hint: "이번 막 보스가 왕의 묘혈꾼이면 빈 관 1개가 적게, 아니면 전원 축복 동행 2전투", text: "흙을 덮자 아래에서 긁는 소리가 멎는다." },
+      { label: "떠난다", leave: true },
+    ] },
+  graveRobber: { name: "도굴꾼", tone: "zero", pool: 1,
+    text: "살아 있는 사내. 자루가 무겁다. \"반 나누자. 아니면 입 다물든가.\"",
+    choices: [
+      { label: "함께 판다", fx: [{ op: "gold", n: 80 }, { op: "gear", n: 1 }, { op: "mark", who: "all", key: "graveGrudge", dur: 3 }], text: "관 뚜껑이 열린다. 무언가 이쪽을 기억한다." },
+      { label: "입막음 값을 치른다", cost: { gold: 40 }, fx: [{ op: "reveal" }], text: "사내가 흙바닥에 길을 그린다." },
+      { label: "쫓아낸다", fx: [{ op: "battle", enemies: ["graveKeeper", "archer"], fx: [{ op: "gold", n: 60 }] }], hint: "전투 (무덤지기 해골 + 해골 궁수). 이기면 골드 +60", text: "사내가 도망치며 종을 친다. 무덤지기가 일어선다." },
+      { label: "떠난다", leave: true },
+    ] },
+  keeperHut: { name: "무덤지기의 오두막", tone: "good", pool: 1,
+    text: "낮은 오두막. 녹슨 방패가 문에 걸려 있다. 안은 비었고 화로는 따뜻하다.",
+    choices: [
+      { label: "쉬어 간다", fx: [{ op: "heal", who: "all", k: 0.25 }], text: "화로 옆에서 잠깐 눈을 붙였다." },
+      { label: "방패를 가져간다", fx: [{ op: "gearKey", key: "doorShield" }], hint: "장비 문에 걸린 방패 (상체 · 희귀: 체력 +30, 방어 +3)", text: "방패를 내리자 문이 삐걱 열린다." },
+      { label: "둘 다 한다", fx: [{ op: "heal", who: "all", k: 0.25 }, { op: "battle", enemies: ["graveKeeper", "graveKeeper"], fx: [{ op: "gearKey", key: "doorShield" }] }],
+        hint: "전원 회복 최대 체력의 25%, 그 뒤 전투 (무덤지기 해골 2). 이기면 문에 걸린 방패", text: "쉬는 동안 주인들이 돌아왔다." },
+      { label: "떠난다", leave: true },
+    ] },
+  confessional: { name: "시체 사제의 고해소", tone: "good", pool: 1,
+    text: "칸막이 너머에서 목소리. \"죄를 말하라. 덜어 주겠다.\"",
+    choices: [
+      { label: "고해한다", pick: "member", pickNeed: "curse", fx: [{ op: "cure", who: "pick" }], hint: "고른 대원의 저주 1개를 지운다 (가장 오래 남는 것)", text: "목소리가 낮게 무언가를 외운다." },
+      { label: "남의 죄까지 말한다", cost: { gold: 30 }, need: { curse: true }, fx: [{ op: "cure", who: "all", all: true }], text: "칸막이 너머가 오래 조용하다." },
+      { label: "칸막이를 연다", fx: [{ op: "battle", enemies: ["corpsePriest", "bloated"], fx: [{ op: "essGain", key: "corpsePriest" }] }], hint: "전투 (시체 사제 + 부푼 시체). 이기면 검은 경전의 정수", text: "칸막이 뒤에 시체 사제가 앉아 있다." },
+      { label: "떠난다", leave: true },
+    ] },
+  ashRain: { name: "재의 비", tone: "bad", pool: 1,
+    text: "하늘이 잿빛으로 내려앉는다. 재가 비처럼 내린다. 숨을 쉴 때마다 목이 탄다.",
+    choices: [
+      { label: "천으로 덮고 버틴다", fx: [{ op: "flag", key: "ash" }], text: "천이 회색으로 무거워진다." },
+      { label: "대신 맞는다", pick: "member", fx: [{ op: "mark", who: "pick", key: "frailty", dur: "act" }], hint: "고른 대원 저주 쇠약 막 끝까지, 나머지는 무사", text: "한 사람이 모두의 앞에 선다." },
+      { label: "재 속을 달린다", fx: [{ op: "hurt", who: "all", k: 0.15 }], text: "숨을 참고 달렸다. 목이 아직 탄다." },
     ] },
   plaguePit: { name: "역병 구덩이", tone: "bad", pool: "common",
     text: "발밑이 꺼진다. 시체 더미 위로 떨어졌다. 공기가 썩었다.",

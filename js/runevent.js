@@ -5,6 +5,10 @@ const RunEvent = {
   ev: function () { return run.ev || (run.ev = { seen: {}, last: null, town: {} }); },
   node: function () { const n = Run.node(run.inNode); return n && n.type === "event" ? n : null; },
   data: function (key) { return GAME_EVENTS[key] || null; },
+  // 이번 막에만 남는 표시 (run.ev.act = { act, 키: true }): three 일반 전투 3마리 풀, ash 방마다 식량 +1, bellCut·coffinCut 보스 약화
+  flag: function (key) { const a = run.ev && run.ev.act; return !!(a && a.act === run.act && a[key]); },
+  setFlag: function (key) { const E = RunEvent.ev(); if (!E.act || E.act.act !== run.act) E.act = { act: run.act }; E.act[key] = true; },
+  curses: function (m) { return Mark.list(m).filter(function (x) { return Mark.data(x.key).type === "curse"; }); },
 
   // ---- 뽑기 (events.md "등장 규칙") ----
   // 이벤트가 나올 수 있나: 이번 막에 맞고, 아직 나오지 않았거나(반복은 횟수 안·바로 앞과 다름), 조건이 맞는다
@@ -20,6 +24,7 @@ const RunEvent = {
     if (!need) return true;
     const p = run.party;
     if (need.inv && p.inv.length < need.inv) return false;
+    if (need.curse && !p.members.some(function (m) { return RunEvent.curses(m).length; })) return false;
     if (need.up && !RunEvent.essTargets({ ess: "equipped", up: true }).length) return false;
     if (need.gearUp && !RunEvent.gearTargets({ up: true }).length) return false;
     if (need.forge && !RunEvent.essTargets({ ess: "equipped", up: true }).length && !RunEvent.gearTargets({ up: true }).length) return false;
@@ -70,6 +75,7 @@ const RunEvent = {
   memberOk: function (c, m) {
     if (c.pickNeed === "up") return m.essences.some(function (e) { return EssUp.room(e); });
     if (c.pickNeed === "ess") return m.essences.length > 0;
+    if (c.pickNeed === "curse") return RunEvent.curses(m).length > 0;
     return true;
   },
   // 장비 3개 중 1개 같은 "고르기 장면" (offer = { kind: 'gear', keys })
@@ -119,7 +125,7 @@ const RunEvent = {
     if (c.bet) { const all = RunEvent.essTargets({ ess: c.bet }); ctx.bet = all.length ? Rng.pick(run.rng, all) : null; if (ctx.bet) out.lines.push(TEXT.event.bet(GAME_ESSENCES[ctx.bet.e.key])); } // 해골 도박사: 건 정수 (무작위)
     fx.forEach(function (f) { RunEvent.apply(f, ctx); });
     if (out.offer) { n.event.offer = out.offer; RunEvent.after(n, "~offer", out); return out; }
-    if (out.battle) { n.event.battle = { win: out.battle.win || null, fx: out.battle.fx || [] }; return out; }
+    if (out.battle) { n.event.battle = { pool: out.battle.pool, enemies: out.battle.enemies || null, win: out.battle.win || null, fx: out.battle.fx || [] }; return out; }
     RunEvent.after(n, c.go || null, out);
     return out;
   },
@@ -194,7 +200,14 @@ const RunEvent = {
       case "gearKey": L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Gear.gain(p, f.key, 0, act))); break;
       case "gear": for (let g = 0; g < (f.n || 1); g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k) L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[k].grade + '">' + GAME_EQUIPMENT[k].name + "</span>", Gear.gain(p, k, 0, act))); } break;
       case "relic": { const r = Run.relicDrop(Run.chestGrades("relic", act)); L.push(r.key ? T.relic(GAME_RELICS[r.key]) : TEXT.relic.allGold(r.gold)); break; }
-      case "battle": ctx.out.battle = { pool: f.pool || "two", win: f.win, fx: f.fx }; break;
+      case "battle": ctx.out.battle = { pool: f.pool || "two", enemies: f.enemies, win: f.win, fx: f.fx }; break;
+      case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
+      case "flag": RunEvent.setFlag(f.key); L.push(T.flag[f.key]); break;
+      case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;
+      case "cure": who().forEach(function (m) { // 저주 지우기: all = 모두, 아니면 가장 오래 남는 것 1개
+        const list = RunEvent.curses(m).sort(function (a, b) { return Mark.rank(b.left) - Mark.rank(a.left); }), gone = f.all ? list : list.slice(0, 1);
+        gone.forEach(function (it) { Mark.remove(m, m.marks.indexOf(it)); L.push(T.cured(Party.fullName(m), Mark.data(it.key))); });
+      }); break;
       case "town": { const E = RunEvent.ev(); E.town = E.town || {}; E.town[f.key] = f.n === undefined ? true : f.n; L.push(T.town(f.key)); break; }
     }
   },
@@ -235,8 +248,8 @@ const RunEvent = {
     const n = RunEvent.node(), b = n && n.event && n.event.battle;
     if (!b) return null;
     const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))];
-    if (!b.combo) b.combo = Rng.weighted(run.rng, (tab[b.pool || "two"] || tab.two).map(function (c) { return [c, c.w]; })).id; // 이어하기에도 같은 조합
-    const all = tab.first.concat(tab.two, tab.three), c = all.find(function (x) { return x.id === b.combo; });
+    if (!b.enemies && !b.combo) b.combo = Rng.weighted(run.rng, (tab[b.pool || "two"] || tab.two).map(function (c) { return [c, c.w]; })).id; // 이어하기에도 같은 조합
+    const all = tab.first.concat(tab.two, tab.three), c = b.enemies ? { enemies: b.enemies } : all.find(function (x) { return x.id === b.combo; }); // enemies = 이벤트가 정한 적
     return {
       title: TEXT.event.battleTitle(RunEvent.data(n.event.key).name), scale: Run.scale(n.act, "battle"),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(), food: run.food || 0, gold: run.gold || 0,

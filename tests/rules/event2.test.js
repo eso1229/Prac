@@ -85,16 +85,16 @@ test('화덕 장비: 고른 장비 강화 / 사슬의 투기장: 1승 뒤 그만
   ev('room("chainArena"); o = RunEvent.choose(0); var n = RunEvent.node(), w = RunEvent.battleWon(n)');
   eq(ev('[o.battle.pool, w.keep, n.event.page, sc().choices.length]'), ['two', true, 'won1', 2]);
   ev('o = RunEvent.choose(1)');
-  eq(ev('[o.battle.pool, n.event.battle.fx.length]'), ['three', 2]);
+  eq(ev('[o.battle.pool, n.event.battle.pool, n.event.battle.fx.length]'), ['three', 'three', 2]);
   ev('var inv0 = P.inv.length, g0 = run.gold; w = RunEvent.battleWon(n)');
   eq(ev('[w.keep, P.inv.length - inv0, run.gold - g0, !!GAME_ENEMIES[P.inv[P.inv.length - 1].key]]'), [false, 1, 60, true]);
 });
 
-test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울: 같은 대원에게 쇠약과 날 선 의지 / 함정형은 떠날 수 없다', () => {
+test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울: 같은 대원에게 쇠약과 날 선 의지 / 함정형만 떠날 수 없다', () => {
   const ev = newRun();
   ev('room("starvingPilgrims"); RunEvent.choose(0, M[2].key)');
   eq(ev('[RunEvent.ev().town.tavernCut, M[2].marks[0].key, M[2].marks[0].left]'), [30, 'clearMind', 'act']);
   ev('room("brokenMirror"); RunEvent.choose(1); var who = M.filter(function (m) { return Mark.list(m).some(function (x) { return x.key === "frailty"; }); })');
   eq(ev('[who.length, who[0].marks.some(function (x) { return x.key === "keenWill"; })]'), [1, true]);
-  eq(ev('["brokenMirror", "plaguePit", "starvingPilgrims"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, false]);
+  eq(ev('["brokenMirror", "plaguePit", "starvingPilgrims"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, true]);
 });

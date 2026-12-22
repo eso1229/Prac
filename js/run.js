@@ -42,7 +42,8 @@ const Run = {
       else {
         const n = Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; }));
         const scout = Mark.partySum(run.party, "scout") / 100; // 길잡이 (각인)
-        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", Run.r() < MAP_CONFIG.reveal + scout);
+        const all = RunEvent.ev().reveal; RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개
+        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", all || Run.r() < MAP_CONFIG.reveal + scout);
       }
     }
     return Run.reachable();
@@ -86,7 +87,7 @@ const Run = {
   // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
   // { ate, food, hunger, dead: [대원] }
   eat: function () {
-    const n = run.party.members.length + Mark.partySum(run.party, "hunger"), out = { ate: 0, food: run.food, hunger: 0, dead: [] }; // 허기 (각인): +1
+    const n = run.party.members.length + Mark.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0), out = { ate: 0, food: run.food, hunger: 0, dead: [] }; // 허기 (각인): +1
     if (run.food > 0) {
       const walk = Relic.fxOf(run.relics).walker || 0; // 여행자의 지팡이: -1 (최소 1)
       out.ate = Math.min(Math.max(1, n - walk), run.food);
@@ -131,12 +132,14 @@ const Run = {
     if (type === "battle") keys = Run.pickCombo(n).enemies;
     else if (type === "elite") keys = Run.pickElite(n);
     else keys = Run.bossLineup(n.act);
+    if (type === "boss" && Run.bossKey(n.act) === "graveDigger" && RunEvent.flag("coffinCut")) keys.splice(keys.indexOf("coffin"), 1); // 파다 만 무덤: 빈 관 1개 적게
+    const bell = type === "boss" && RunEvent.flag("bellCut") ? EVENT_CONFIG.bellToll : 0; // 끊어지지 않는 종줄: 타종이 낮게 시작
     return {
       title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
+      enemies: keys.map(function (k) { const e = Run.scaled(k, n.act, type); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return e; }),
     };
   },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
@@ -172,7 +175,7 @@ const Run = {
     if (run.pick && run.pick.node === n.id) return all.find(function (c) { return c.id === run.pick.combo; });
     if (!run.combos || run.combos.act !== n.act) run.combos = { act: n.act, last: null, seen: [] };
     const rec = run.combos;
-    const pool = !rec.seen.length ? tab.first : Run.r() < (Run.deep() ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two;
+    const pool = RunEvent.flag("three") ? tab.three : !rec.seen.length ? tab.first : Run.r() < (Run.deep() ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two; // 종줄을 당겼다: 모두 3마리
     let cand = pool.filter(function (c) { return c.id !== rec.last; });
     if (!cand.length) cand = pool;
     const c = Rng.weighted(run.rng, cand.map(function (x) { return [x, x.w * (rec.seen.indexOf(x.id) >= 0 ? R.seenWeight : 1)]; }));
