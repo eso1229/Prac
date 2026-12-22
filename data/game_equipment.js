@@ -121,3 +121,7 @@ Object.assign(GAME_EQUIPMENT, {
     fxText: [["세 가지 맹세", "한 아군 턴에 이 대원의 공격·방어·스킬 카드를 모두 쓰면 다음 턴 손패 +1"], ["하객의 축복", "전투 시작 때 이 대원 재생 2턴"]], desc: "끝나지 않은 혼례의 옷." },
 });
 GEAR_GROUPS.act1 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from; });
+// 이벤트 장비 (구현 45번): 이벤트에서만 얻는다 (상자·상인·보상 풀에 없다)
+Object.assign(GAME_EQUIPMENT, {
+  doorShield: { name: "문에 걸린 방패", slot: "body", grade: "rare", event: true, price: 70, stats: { hp: 30, def: 3 }, desc: "무덤지기가 문에 걸어 두었다. 주인은 돌아오지 않았다." },
+});
