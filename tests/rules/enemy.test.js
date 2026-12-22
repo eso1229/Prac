@@ -92,6 +92,7 @@ test('예고한 대상이 쓰러졌으면 다시 고른다', () => {
 
 test('같은 행동은 3번 연속 나오지 않는다 (연계는 예외)', () => {
   const ev = setup(['mostly']);
+  ev('GAME_RULES.turnLimit.start = 999'); // 60턴을 돌려 보려고 턴 제한을 끈다
   const seq = ev(`var s = []; for (var i = 0; i < 60; i++) { s.push(st.enemies[0].intent.act); Combat.endTurn(st); } s`);
   for (let i = 2; i < seq.length; i++) ok(!(seq[i] === seq[i - 1] && seq[i] === seq[i - 2]), `${i}번째에 3연속`);
   ok(seq.filter(x => x === 'same').length > 30, '가중치가 큰 행동이 대부분');

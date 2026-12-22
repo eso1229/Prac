@@ -145,6 +145,8 @@ const SCREENS = [
   ['battle2-gear2', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 3; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
   ['battle2-gear3', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[1].uid)'],
   ['battle2-gear3b', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
+  ['battle-limit', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["mud"]; startNode(r.id); BattleView.st.turn = 24; BattleView.render()'],
+  ['battle-limit-on', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id); BattleView.st.turn = 28; BattleView.render()'],
   ['battle-terrain', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["dark", "mud"]; startNode(r.id)'],
   ['battle-terrain-pop', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["stench", "graveyard"]; startNode(r.id); BattleView.showTerrain()'],
   ['map-terrain-scout', 'startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout"); run.done = 1; Run.addRoom("battle", true).terrain = ["forage"]; Run.addRoom("elite", true).terrain = []; Run.addRoom("rest", true); showMap(); document.querySelectorAll(".ex-room").forEach(function (b) { b.style.animation = "none"; })'],

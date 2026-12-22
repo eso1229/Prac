@@ -259,6 +259,9 @@ const TEXT = {
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
     self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적",
     enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적", allyAdj: "옆 칸 아군" },
+  limit: { soon: function (n, p) { return "재가 몰려온다 · " + n + "턴 뒤부터 매 턴 최대 체력 " + Math.round(p * 100) + "% 피해"; }, // 턴 제한 (잿바람)
+    now: function (s, p) { return "<b>잿바람 " + s + "단계</b> · 다음 턴 최대 체력 " + Math.round(p * 100) + "% 피해 (방어막 무시)"; },
+    log: function (s, p) { return "잿바람이 숨을 막는다. (최대 체력 " + Math.round(p * 100) + "%)"; } },
   terrain: { label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
     chestLine: "파헤쳐진 무덤 사이에 상자가 하나 있다." },
   fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
