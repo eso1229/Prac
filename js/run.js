@@ -322,9 +322,12 @@ const Run = {
     run.relics = run.relics || [];
     const key = Relic.roll(run.rng, w, run.relics);
     if (!key) { run.gold += RELIC_CONFIG.allGold; return { gold: RELIC_CONFIG.allGold }; }
-    run.relics.push(key);
-    if (GAME_RELICS[key].fx.tongs) run.tongs = true;
+    Run.gainRelic(key);
     return { key: key };
+  },
+  gainRelic: function (key) {
+    run.relics = (run.relics || []).concat(key);
+    if (GAME_RELICS[key].fx.tongs) run.tongs = true;
   },
   // 장의사의 집게: 얻을 때 장착 정수 1개 제거 (무료, 넘길 수 있다). memberKey가 없으면 넘기기. 제거한 정수 또는 null(넘김)
   tongsRemove: function (memberKey, idx) {
@@ -382,6 +385,7 @@ const Run = {
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장
     RunEvent.ev(); // 42번 전 저장
+    run.party.members.forEach(function (m) { for (let i = Mark.list(m).length - 1; i >= 0; i--) if (!Mark.data(m.marks[i].key)) Mark.remove(m, i); }); // 지워진 각인 (피의 가호, 2026-12-22)
     run.keys = run.keys || 0;
     if (run.town && !run.tavern) Run.tavernOpen(); // 48번 전 저장: 마을에 선술집 매물이 없다
     Run.buildIndex();

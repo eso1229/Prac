@@ -20,7 +20,6 @@ const EVENT_SERIES = {
 const MARK_CONFIG = { max: 4 }; // 대원당 최대 4개. 같은 각인은 더 긴 지속만 남는다
 const MARK_DATA = {
   steelSkin: { name: "강철 피부", type: "bless", fx: { dmgIn: -10 }, desc: "받는 피해 -10%" },
-  bloodWard: { name: "피의 가호", type: "bless", fx: { maxHp: 0.15 }, desc: "최대 체력 +15%" },
   company: { name: "동행", type: "bless", fx: { startShield: 1.5 }, desc: "전투 시작 때 방어막 DEF×1.5" },
   keenWill: { name: "날 선 의지", type: "bless", fx: { dmgOut: 10 }, desc: "주는 피해 +10%" },
   clearMind: { name: "맑은 정신", type: "bless", fx: { hand1: 1 }, desc: "살아 있으면 전투 첫 턴 손패 +1" },

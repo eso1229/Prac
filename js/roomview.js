@@ -104,6 +104,8 @@ function showShop() {
           return essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
             G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price);
         }).join("") +
+        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
+          TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price) : "") +
         (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' <em class="rkind">' + (sh.key ? S.sold : S.price(SHOP_CONFIG.keyPrice)) + "</em>", S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
         (town ? [1, 5, 10] : [1, 5]).map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
@@ -125,6 +127,7 @@ function showShop() {
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
     on(".rchoice[data-gbuy]", function (b) { const it = Run.shop().gear[Number(b.dataset.gbuy)]; if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
     on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
+    on("#shop-relic", function () { const k = Run.shop().relic.key; if (Run.buyRelic()) { msg = S.gotRelic(GAME_RELICS[k].name); back(); } });
     on("#shop-key", function () { if (Run.buyKey()) { msg = S.gotKey(run.keys); back(); } });
     on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
     on("#shop-sell", function () { pick = null; view = "sell"; draw(); });
