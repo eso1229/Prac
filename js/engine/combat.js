@@ -59,6 +59,7 @@ const Combat = {
     st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
     st.keepAsked = false; // 기록 (기록관)
+    st.exileAsked = false; // 판결 (판결의 정수)
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
@@ -89,6 +90,7 @@ const Combat = {
     if (st.phase !== "player") return;
     if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
     if (Relic.sealAsk(st)) return; // 봉인된 기록함: 남길 카드를 고른 뒤 다시 끝낸다
+    if (Trait.exileAsk(st)) return; // 판결: 제외할 카드를 고른 뒤 (안 골라도 된다) 다시 끝낸다
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     GearFx.turnEnd(st); // 남은 기도·고요
@@ -289,7 +291,7 @@ const Combat = {
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
-    return o ? GearFx.cost(st, o, Combat.data(c), n) : n; // 새벽·빈 방 (장비)
+    return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, n - Trait.podiumCut(st, o, Combat.data(c)))) : n; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
@@ -310,6 +312,7 @@ const Combat = {
     if (type === "byPos") {
       const owner = BattleState.unitById(st, c.owner);
       type = (d.byPos && owner && d.byPos[owner.pos]) || "none";
+      if (owner && owner.finale && d.finaleTarget) type = d.finaleTarget; // 마지막 악장: 세 칸 효과를 모두 (대상은 3·4열 효과의 것)
     }
     return { type: type, n: d.n || 1 };
   },
@@ -436,6 +439,8 @@ const Combat = {
     st.turnUids = (st.turnUids || []).concat(c.uid);
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
+    c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
+    if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
     Relic.onPlay(st, cost); // 비뚤어진 저울
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)

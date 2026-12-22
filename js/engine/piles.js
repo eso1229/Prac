@@ -16,7 +16,7 @@ const Piles = {
     const i = st.hand.indexOf(c);
     if (i < 0) return;
     st.hand.splice(i, 1);
-    if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); }
+    if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); Trait.onExile(st); }
     else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
     Piles.trigger(st, c, "onDiscard");
     Relic.onDiscard(st); // 장례 종의 추
@@ -81,6 +81,15 @@ const Piles = {
       const cards = uids.map(function (id) { return st.hand.find(function (c) { return c.uid === id; }); }), costs = cards.map(function (c) { return Combat.cost(st, c); });
       cards.forEach(function (c) { Piles.discardCard(st, c); });
       if (p.apHalf) Fx.distill(st, costs, p.apHalf); // 증류: 버린 카드 비용의 절반만큼 행동력
+    } else if (p.kind === "exile" || p.kind === "vexile") { // 죄목 기록·판결: 고른 손패를 제외
+      uids.forEach(function (id) { Piles.exileCard(st, st.hand.find(function (x) { return x.uid === id; })); });
+      if (p.kind === "vexile") { if (uids.length) st.verdictCut = (st.verdictCut || 0) + 1; Combat.endTurn(st); return true; }
+    } else if (p.kind === "unexile") { // 장부 덮기: 제외 더미에서 손패로, 이번 턴 비용 0
+      const c = st.exile.find(function (x) { return x.uid === uids[0]; });
+      st.exile.splice(st.exile.indexOf(c), 1);
+      st.hand.push(c);
+      c.cut = { turn: st.turn, n: 999 };
+      Events.emit(st, "draw", { card: c.uid, start: false, search: true });
     } else if (p.kind === "status") { // 저주 옮기기: 고른 디버프를 적에게
       Status.transfer(st, BattleState.unitById(st, p.from), BattleState.unitById(st, p.to), uids[0]);
     } else if (p.kind === "search") {
@@ -123,23 +132,33 @@ const Piles = {
   finishPlay: function (st) {
     const c = st.playing;
     st.playing = null;
-    if (c) { delete c.boost; delete c.free; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
+    if (c) { delete c.boost; delete c.free; delete c.multi; const o = BattleState.unitById(st, c.owner); if (o) o.finaleOn = false; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
     if (c) {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
       if (GAME_CARDS[c.id].once && !st.over) Trait.onOnce(st); // 봉인된 이름 (성물함의 정수)
+      if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st); // 판결 (판결의 정수)
     }
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
     if (st.endAfter) { st.endAfter = false; if (!st.over) Combat.endTurn(st); } // 명상: 아군 턴을 바로 끝낸다
   },
+  // 손패의 카드를 제외 더미로 (죄목 기록·판결)
+  exileCard: function (st, c) {
+    const i = st.hand.indexOf(c);
+    if (i < 0) return;
+    st.hand.splice(i, 1);
+    st.exile.push(c);
+    Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp });
+    Trait.onExile(st);
+  },
   // 턴 끝 손패: 보존은 남고, 임시 카드는 제외, 나머지는 버림 더미 (버림: 효과는 발동하지 않는다)
   endTurnHand: function (st) {
     const keep = [], out = { discard: 0, temp: 0, kept: 0 };
     st.hand.forEach(function (c) {
       if (c.retain || GAME_CARDS[c.id].retain) { keep.push(c); out.kept++; }
-      else if (c.temp) { st.exile.push(c); out.temp++; }
+      else if (c.temp) { st.exile.push(c); out.temp++; Trait.onExile(st); }
       else { st.discard.push(c); out.discard++; }
       if (c.retain) delete c.retain; // 이번에만 보존한 카드는 한 번 남고 끝
     });

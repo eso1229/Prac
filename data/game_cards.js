@@ -107,6 +107,30 @@ Object.assign(GAME_CARDS, {
   abRelics: { name: "유골 꺼내기", type: "skill", cost: 10, target: "none", once: true, fx: [{ op: "draw", n: 2 }] },
 });
 
+// ---- 2막 보스 정수 카드 (구현 56번, content/essences-list-6.md) ----
+// 새 효과 옵션: dmg의 perVerdictK k = 판결 1당 계수 +k   exilePick { n } 손패 n장을 골라 제외   fromExile {} 제외 더미 1장(일회용 제외)을 손패로, 이번 턴 비용 0
+//              drawIfIn { n } 고른 대상에 이 대원이 있으면 뽑기   finale {} 이번 턴 다음 지휘봉이 세 칸 효과를 모두 낸다
+//              to: 'foe12' = 적 1·2열 전원. 카드의 finaleTarget = 마지막 악장일 때의 대상 종류
+Object.assign(GAME_CARDS, {
+  // 일월의 정수
+  smSunMoon: { name: "해와 달", type: "attack", cost: 20, target: "enemyN", n: 2, fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
+  smNoon: { name: "정오", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "status", key: "burn", n: 2 }] },
+  smEclipse: { name: "월식", type: "skill", cost: 20, target: "enemyN", n: 2, fx: [{ op: "status", key: "brand", n: 1 }, { op: "shield", stat: "def", k: 1.1, to: "self" }] },
+  smShield: { name: "빛의 방패", type: "defense", cost: 20, target: "allyN", n: 2, fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+  // 판결의 정수
+  jdRecord: { name: "죄목 기록", type: "skill", cost: 0, target: "none", fx: [{ op: "exilePick", n: 1 }, { op: "draw", n: 2 }] },
+  jdInterrogate: { name: "심문", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.1, perVerdictK: 0.2 }] },
+  jdPyre: { name: "화형", type: "attack", cost: 60, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.6, perVerdictK: 0.4 }] },
+  jdClose: { name: "장부 덮기", type: "skill", cost: 10, target: "none", once: true, fx: [{ op: "fromExile" }] },
+  // 지휘의 정수
+  cdBaton: { name: "지휘봉", type: "attack", cost: 20, target: "byPos", byPos: { 1: "enemy12All", 2: "enemyAll", 3: "enemyAny", 4: "enemyAny" }, finaleTarget: "enemyAny",
+    fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 3.2, ownerPos: [1], to: "foe12" }, { op: "dmg", kind: "mag", stat: "mag", k: 1.3, ownerPos: [2], to: "foes" },
+      { op: "dmg", kind: "mag", stat: "mag", k: 1.9, ownerPos: [3, 4] }, { op: "draw", n: 1, ownerPos: [3, 4] }] },
+  cdTempo: { name: "박자 바꾸기", type: "skill", cost: 10, target: "allyN", n: 2, fx: [{ op: "swap" }, { op: "drawIfIn", n: 1 }] },
+  cdChorus: { name: "합창", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "rage", n: 1 }, { op: "shield", stat: "def", k: 0.7 }] },
+  cdFinale: { name: "마지막 악장", type: "skill", cost: 20, target: "self", once: true, fx: [{ op: "finale" }] },
+});
+
 // ---- 이단 재판장의 죄목 (구현 55번, bosses-act2.md): 주인 = 지목된 대원. 쓰면 제외(속죄). 손패에 남으면 처벌 (js/engine/boss.js judge) ----
 GAME_CARDS.sinCharge = { name: "죄목", type: "skill", cost: 10, target: "none", once: true, sin: true, fx: [{ op: "note", text: "쓰면 제외 (속죄). 손패에 남긴 채 턴을 끝내면 이 대원이 벌을 받는다" }] };
 

@@ -75,6 +75,8 @@ const BattleFx = {
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
       case "guard": return F.bubbleAt(e.unit, TEXT.battle.guard);
       case "balance": return F.bubbleAt(e.unit, TEXT.boss.balance); // 2막 보스
+      case "verdict": return F.float(e.unit, TEXT.boss.gauge.verdict + " " + e.n, "buff"); // 판결의 정수
+      case "finale": return F.bubbleAt(e.unit, GAME_CARDS.cdFinale.name);
       case "alone": return F.bossBanner(BattleState.unitById(BattleView.st, e.unit).name, TEXT.boss.alone);
       case "sin": return F.float(e.unit, TEXT.boss.sin, "debuff");
       case "sin_punish": return F.bubbleAt(e.target, TEXT.boss.sinPunish);

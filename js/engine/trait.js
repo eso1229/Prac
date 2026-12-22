@@ -52,6 +52,12 @@ const Trait = {
     if (s.perDebuff && foe) p += s.perDebuff * Status.debuffs(t).length; // 약점 추적
     if (s.duel && foe && src.duelT === t.uid) p += s.duel.per * Math.min(s.duel.max, src.duelN || 0); // 일대일
     if (foe && src.aura) p += src.aura; // 쇠약 (Trait.aura가 계산 직전에 적어 둔다)
+    const sm = Trait.get(src).sunMoon; // 균형 (일월의 정수): 적 2명 이상에게 피해를 주는 카드
+    if (sm && card && card.multi && foe) p += sm;
+    const ve = Trait.get(src).verdictEss; // 판결 (판결의 정수)
+    if (ve && foe) p += ve.per * (src.verdictN || 0);
+    const pd = Trait.get(src).podium; // 지휘대 (지휘의 정수): 1열이면 공격 카드 피해
+    if (pd && foe && src.pos === 1 && d && d.type === "attack") p += pd.front;
     const ba = t && Trait.get(t).bondAlly; // 결속 (결속의 정수): 다른 아군 1명당 받는 피해 감소
     if (ba) p -= ba.per * Math.min(ba.max, t.allyN || 0);
     if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
@@ -222,7 +228,8 @@ const Trait = {
 
   // ---- 타종 (조종의 정수): 이 대원의 카드를 쓸 때마다 +1 (장송 제외), 최대 max. u.toll ----
   onPlay: function (st, c, owner) {
-    const am = Trait.get(owner).aftermath, d = GAME_CARDS[c.id]; // 여파 (재의 마도사): 원래 비용 cost 이상 마법 공격 카드
+    const am = Trait.get(owner).aftermath, d = GAME_CARDS[c.id];
+    if (d.type === "skill") owner.skillTurn = st.turn; // 지휘대: 이번 턴 스킬을 썼다 // 여파 (재의 마도사): 원래 비용 cost 이상 마법 공격 카드
     if (am && d.type === "attack" && d.cost >= am.cost && Trait.isMag(d)) {
       st.reserve = (st.reserve || 0) + am.reserve;
       Events.emit(st, "reserve", { gain: am.reserve, total: st.reserve, unit: owner.uid, why: "aftermath" });
@@ -258,11 +265,46 @@ const Trait = {
     Events.emit(st, "ally_grave", { unit: u.uid, pos: pos });
   },
   // 칸 위에 보일 정수 수치 (타종)
-  gauges: function (u) { const t = Trait.get(u).toll; return t ? [{ key: "toll", value: u.toll || 0, max: t.max }] : []; },
+  gauges: function (u) {
+    const t = Trait.get(u).toll, v = Trait.get(u).verdictEss, out = [];
+    if (t) out.push({ key: "toll", value: u.toll || 0, max: t.max });
+    if (v) out.push({ key: "verdict", value: u.verdictN || 0, max: v.max }); // 판결 (판결의 정수)
+    return out;
+  },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {
     const n = Trait.get(src).otherSupport;
     return n && t && t !== src && t.side === src.side ? n : 0;
+  },
+  // 지휘대 (지휘의 정수): 2열이면 다른 아군에게 주는 방어막 +%
+  podiumShield: function (src, t) {
+    const pd = src && Trait.get(src).podium;
+    return pd && src.pos === 2 && t && t !== src && t.side === src.side ? pd.mid : 0;
+  },
+  // 지휘대: 3·4열이면 매 턴 처음 쓰는 스킬 비용 -n
+  podiumCut: function (st, o, d) {
+    const pd = o && Trait.get(o).podium;
+    return pd && o.pos >= 3 && d.type === "skill" && o.skillTurn !== st.turn ? pd.backCut : 0;
+  },
+  // 판결 (판결의 정수): 아군 카드가 제외될 때마다 +1 (쓰러진 대원의 카드는 이 함수를 부르지 않는다)
+  onExile: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) {
+      const v = Trait.get(u).verdictEss;
+      if (!v || (u.verdictN || 0) >= v.max) return;
+      u.verdictN = (u.verdictN || 0) + 1;
+      Events.emit(st, "verdict", { unit: u.uid, n: u.verdictN });
+    });
+  },
+  // 판결: 아군 턴을 끝낼 때 손패 1장을 골라 제외할 수 있다 (전투당 cut번, 안 골라도 된다). 물을 게 있으면 true
+  exileAsk: function (st) {
+    if (st.exileAsked) return false;
+    st.exileAsked = true;
+    const v = BattleState.living(st, "ally").map(function (u) { return Trait.get(u).verdictEss; }).find(Boolean);
+    if (!v || (st.verdictCut || 0) >= v.cut || !st.hand.length) return false;
+    st.pending = { kind: "vexile", n: 1, upTo: true, left: v.cut - (st.verdictCut || 0), options: st.hand.map(function (c) { return c.uid; }) };
+    st.phase = "choose";
+    Events.emit(st, "choose", { kind: "vexile", n: 1, options: st.pending.options });
+    return true;
   },
   // 저주 손길: 거는 상태의 지속 +n
   statusPlus: function (src, key) {
@@ -370,7 +412,7 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; u.finale = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
   },

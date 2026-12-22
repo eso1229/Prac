@@ -94,6 +94,19 @@ const GAME_ESSENCES = {
   archbishop: { name: "성물함의 정수", grade: "epic",
     trait: { name: "봉인된 이름", desc: "일회용 카드가 쓰여 제외될 때마다 (누구의 카드든) 카드 1장 뽑기 + 행동력 +5 + 이 대원 방어막 DEF×0.8", sealedName: { ap: 5, k: 0.8 } },
     cards: [{ id: "abRelic", n: 1 }, { id: "abExcom", n: 2 }, { id: "abConsecrate", n: 1 }, { id: "abRelics", n: 1 }] },
+  // ---- 2막 보스 정수 (구현 56번, essences-list-6.md) ----
+  //   sunMoon 25  카드 한 장이 적 2명 이상에게 피해를 주면 그 카드의 피해 +%
+  //   verdictEss { per, max, cut }  아군 카드가 제외될 때마다 판결 +1 (최대 max), 1당 주는 피해 +per%. 아군 턴 끝에 손패 1장을 골라 제외 (전투당 cut번)
+  //   podium { front, mid, backCut }  1열 = 공격 피해 +% / 2열 = 다른 아군에게 주는 방어막 +% / 3·4열 = 매 턴 처음 쓰는 스킬 비용 -n
+  sunStatue: { name: "일월의 정수", grade: "epic",
+    trait: { name: "균형", desc: "이 대원의 카드 한 장이 적 2명 이상에게 피해를 주면 그 카드의 모든 피해 +25%", sunMoon: 25 },
+    cards: [{ id: "smSunMoon", n: 2 }, { id: "smNoon", n: 1 }, { id: "smEclipse", n: 1 }, { id: "smShield", n: 1 }] },
+  heresyJudge: { name: "판결의 정수", grade: "legendary",
+    trait: { name: "판결", desc: "아군 턴이 끝날 때 손패 1장을 골라 제외할 수 있다 (전투당 3번). 아군 카드가 제외될 때마다 판결 +1 (최대 5), 판결 1당 이 대원이 주는 피해 +10%", verdictEss: { per: 10, max: 5, cut: 3 } },
+    cards: [{ id: "jdRecord", n: 1 }, { id: "jdInterrogate", n: 2 }, { id: "jdPyre", n: 1 }, { id: "jdClose", n: 1 }] },
+  choirMaster: { name: "지휘의 정수", grade: "epic",
+    trait: { name: "지휘대", desc: "서 있는 칸에 따라: 1열 = 공격 피해 +25% / 2열 = 다른 아군에게 주는 방어막 +25% / 3·4열 = 매 턴 처음 쓰는 스킬 비용 -15", podium: { front: 25, mid: 25, backCut: 15 } },
+    cards: [{ id: "cdBaton", n: 2 }, { id: "cdTempo", n: 1 }, { id: "cdChorus", n: 1 }, { id: "cdFinale", n: 1 }] },
   // ---- 1막 엘리트·보스 정수 (구현 24번, essences-list-2.md). 타종·묘혈·서약은 그 정수만의 표시 (전투가 끝나면 사라진다) ----
   gatekeeper: { name: "수문장의 정수", grade: "rare",
     trait: { name: "수문장의 의지", desc: "이 대원이 방어막을 가진 동안 반격 피해 2배", counterShield: 2 },
@@ -263,6 +276,7 @@ const GAME_ESSENCES = {
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act2: ["cryptKnight", "bonePile", "skelSpear", "bloodZealot", "choirWraith", "cursedXbow", "embalmer", "inquisitor"], // 구현 54번
   act2Elite: ["deathCommander", "wraithRider", "archbishop"], // 구현 56번
+  act2Boss: ["sunStatue", "heresyJudge", "choirMaster"], // 구현 56번
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
   rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],

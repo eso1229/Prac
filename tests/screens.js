@@ -36,6 +36,9 @@ const SCREENS = [
   ['battle-ess2a', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = ["kgRampart", "zlFrenzy", "zlMartyr", "emShroud", "spThrust"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 2, 2, 3, 1][i]].uid }; }); BattleView.refresh()'],
   ['battle-ess2b', 'BattleView.open(DEV_SETUPS.ess2b, 3); var s = BattleView.st; s.hand = ["cmSword", "rdTrample", "rdLance", "abRelic", "abConsecrate"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 1, 1, 2, 2][i]].uid }; }); BattleView.refresh()'],
   ['battle-ess2b-card', 'BattleView.open(DEV_SETUPS.ess2b, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "rdTrample", owner: s.allies[1].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
+  ['battle-ess2c', 'BattleView.open(DEV_SETUPS.ess2c, 3); var s = BattleView.st; s.hand = ["smSunMoon", "jdInterrogate", "jdClose", "cdBaton", "cdFinale"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 1, 1, 2, 2][i]].uid }; }); s.allies[1].verdictN = 2; BattleView.refresh()'],
+  ['battle-ess2c-card', 'BattleView.open(DEV_SETUPS.ess2c, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "cdBaton", owner: s.allies[2].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
+  ['battle-ess2c-verdict', 'BattleView.open(DEV_SETUPS.ess2c, 3); var s = BattleView.st; s.enemies.forEach(function (u) { u.intent = null; }); Combat.endTurn(s); BattleView.refresh()'],
   ['battle-ess2a-card', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "zlMartyr", owner: s.allies[2].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
   ['battle-boss2-twin', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "해와 달의 성상", allies: Party.battleAllies(run.party), enemies: ["sunStatue", "moonStatue"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
     ' Events.take(BattleView.st); BattleView.refresh()'],

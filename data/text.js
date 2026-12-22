@@ -24,7 +24,8 @@ const TEXT = {
     logAtone: function (name, t) { return name + " 대속 · " + t + " 체력 1로 버틴다"; }, logDebt: function (n) { return "빌린 시간 · 빚 " + n + " (다음 턴 탈진)"; },
     logTakeDebuffs: function (name) { return name + " 짐을 진다"; }, debtLabel: "빚",
     cardInfo: "ⓘ 카드 설명", costLabel: function (now, base) { return "비용 " + now + (now !== base ? " (원래 " + base + ")" : ""); },
-    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)", chooseBrew: "물약 조제: 만들 물약 1장을 고른다", choosePeek: "눈금: 덱 맨 위 카드. 버릴까? (고르면 버린다, 안 골라도 된다)", chooseDir: "줄자 던지기: 밀까, 당길까", dirName: { push: "밀기 1칸", pull: "당기기 1칸" }, upTitle: function (lv, max) { return "강화 " + lv + "/" + max; }, upStep: function (i, done) { return (done ? "✓ " : "· ") + "①②③④⑤"[i]; }, upNever: "몬스터 정수는 강화할 수 없다 (처음부터 강하다)",
+    chooseKeep: "기록: 다음 턴까지 남길 카드를 고른다", chooseExile: "제외할 카드를 고른다", chooseUnexile: "제외 더미에서 손패로 가져올 카드 (이번 턴 비용 0)",
+    chooseVexile: function (left) { return "판결: 제외할 카드를 1장 고를 수 있다 (이번 전투 남은 " + left + "번, 안 골라도 된다)"; }, chooseSeal: function (n) { return "봉인된 기록함: 남길 카드를 " + n + "장까지 고른다 (안 골라도 된다)"; }, chooseRetain: "보존할 카드를 고른다", chooseFree: "이번 턴 비용 0으로 할 카드를 고른다", chooseCopy: "베낄 카드를 고른다 (임시 카드 1장)", chooseBrew: "물약 조제: 만들 물약 1장을 고른다", choosePeek: "눈금: 덱 맨 위 카드. 버릴까? (고르면 버린다, 안 골라도 된다)", chooseDir: "줄자 던지기: 밀까, 당길까", dirName: { push: "밀기 1칸", pull: "당기기 1칸" }, upTitle: function (lv, max) { return "강화 " + lv + "/" + max; }, upStep: function (i, done) { return (done ? "✓ " : "· ") + "①②③④⑤"[i]; }, upNever: "몬스터 정수는 강화할 수 없다 (처음부터 강하다)",
     logQuiet: function (name, n) { return name + " 묵언 · 다음 턴 행동력 +" + n; },
     logGold: function (name, n) { return name + " 골드 " + (n < 0 ? n : "+" + n); }, logEmber: function (name, ap) { return name + " 마지막 불씨 · 행동력 +" + ap; },
     logLowAp: function (name, ap) { return name + " 고행 · 행동력 +" + ap; }, logFood: function (from, to) { return "식량 " + from + " → " + to; },
@@ -258,7 +259,7 @@ const TEXT = {
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
     self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적",
     enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적", allyAdj: "옆 칸 아군" },
-  fxTo: { self: " (자신)", behind: " (뒤 칸 아군)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
+  fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
@@ -266,7 +267,7 @@ const TEXT = {
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " +이번 턴 쓴 카드 1장당 " + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) : "") + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + (f.perAllyK ? " (다른 아군 1명당 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 자리를 옮겼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
+        (f.drainTo ? " 흡수" : "") + (f.perVerdictK ? " +판결 1당 " + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) : "") + (f.perAllyK ? " (다른 아군 1명당 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 자리를 옮겼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
         (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + f.randomHits + " (타격마다 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프 1종당 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+이번 전투 희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
@@ -317,7 +318,11 @@ const TEXT = {
     duel: function () { return "일대일 +1"; },
     duelDraw: function (v, f) { return "일대일 중이면 뽑기 " + f.n; },
     noDefense: function () { return "이번 턴 방어 카드 불가"; },
-    wheel: function () { return "맨 뒤 칸으로 (맨 뒤면 맨 앞으로)"; }, // 2막 엘리트 정수 (구현 56번)
+    wheel: function () { return "맨 뒤 칸으로 (맨 뒤면 맨 앞으로)"; },
+    exilePick: function (v, f) { return "손패 " + f.n + "장을 골라 제외"; }, // 2막 보스 정수 (구현 56번)
+    fromExile: function () { return "제외 더미의 카드 1장(일회용 제외)을 손패로, 이번 턴 비용 0"; },
+    drawIfIn: function (v, f) { return "이 대원이 포함되면 뽑기 " + f.n; },
+    finale: function () { return "이번 턴 다음에 쓰는 지휘봉은 세 칸의 효과를 모두 낸다"; }, // 2막 엘리트 정수 (구현 56번)
     relicHold: function () { return "이번 전투 쓰러질 피해를 받으면 체력 1로 남는다 (1번)"; },
     starNow: function () { return "지금 별의 주기 (행동력 +20, 다시 센다)"; },
     apFill: function () { return "행동력을 100으로"; },
