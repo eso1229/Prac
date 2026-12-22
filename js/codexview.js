@@ -86,7 +86,7 @@ const CodexView = {
     event: function (k) {
       const T = TEXT.codex, d = GAME_EVENTS[k], marks = [], foes = [];
       const scene = function (s) {
-        return '<div class="ev-text">' + s.text + "</div>" + s.choices.map(function (c) {
+        return eventText(RunEvent.fill(s.text)) + s.choices.map(function (c) {
           if (!c.roll) Codex.walk(c.fx, function (f) { if (f.op === "mark" && marks.indexOf(f.key) < 0) marks.push(f.key); if (f.op === "battle") (f.enemies || []).forEach(function (e) { foes.push(GAME_ENEMIES[e].name); }); });
           const hint = eventHint(c);
           return '<div class="cx-act"><b>' + eventLabel(c) + "</b>" + (hint ? "<div>" + hint + "</div>" : "") + "</div>";

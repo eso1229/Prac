@@ -81,6 +81,15 @@ const RunEvent = {
     if (key) { const E = RunEvent.ev(); E.seen[key] = (E.seen[key] || 0) + 1; E.last = key; }
     return n.event;
   },
+  // 글의 {앞} {고른} {걸린}을 대원 이름으로 바꾼다. 없으면(도감) "대원"
+  fill: function (text, ctx) {
+    const c = ctx || {}, who = { "앞": c.front, "고른": c.pick, "걸린": c.rand };
+    return (text || "").replace(/\{(앞|고른|걸린)(?::([가-힣]+))?\}/g, function (_, k, josa) {
+      const name = who[k] ? Party.fullName(who[k]) : TEXT.event.someone;
+      return '<b class="ev-n">' + name + "</b>" + (josa ? Josa.pick(name, josa) : "");
+    });
+  },
+  front: function () { return run.party.members[0] || null; },
   // 지금 장면 { text, choices } (빈 방이면 null)
   scene: function () {
     const n = RunEvent.node(), e = n && n.event, d = e && RunEvent.data(e.key);
@@ -156,9 +165,10 @@ const RunEvent = {
     if (c.cost && c.cost.key) { run.keys -= c.cost.key; out.lines.push(TEXT.event.paid("key", c.cost.key)); }
     let fx = c.fx || [];
     if (c.roll) { const r = Rng.weighted(run.rng, c.roll.map(function (x) { return [x, x.w]; })); fx = r.fx; out.text = r.text || out.text; }
-    const ctx = { pick: memberKey ? Party.member(run.party, memberKey) : null, picks: picks, rand: null, out: out, lost: [] };
+    const ctx = { front: RunEvent.front(), pick: memberKey ? Party.member(run.party, memberKey) : null, picks: picks, rand: null, out: out, lost: [] };
     if (c.bet) { const all = RunEvent.essTargets({ ess: c.bet }); ctx.bet = all.length ? Rng.pick(run.rng, all) : null; if (ctx.bet) out.lines.push(TEXT.event.bet(GAME_ESSENCES[ctx.bet.e.key])); } // 해골 도박사: 건 정수 (무작위)
     fx.forEach(function (f) { RunEvent.apply(f, ctx); });
+    out.text = RunEvent.fill(out.text, ctx);
     if (out.offer) { n.event.offer = out.offer; RunEvent.after(n, "~offer", out); return out; }
     if (out.battle) { n.event.battle = { pool: out.battle.pool, enemies: out.battle.enemies || null, win: out.battle.win || null, fx: out.battle.fx || [] }; return out; }
     RunEvent.after(n, c.go || null, out);
