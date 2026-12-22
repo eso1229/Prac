@@ -100,8 +100,8 @@ body {
 .relic-row small, .rgear small { display: block; color: #8a7e6a; font-size: 11px; }
 /* 이벤트방 (구현 42번): 제목 색(성격), 상황 글, 결과 줄. 각인: 축복 초록, 저주 보라 */
 .ev-title.tone-good { color: #8fdc7a; } .ev-title.tone-bad { color: #e07a6a; } .ev-title.tone-zero { color: var(--gold, #d9b45a); }
-.ev-text { font-size: 13px; line-height: 1.6; color: #d8ccb6; margin: 6px 0 10px; text-align: left; white-space: pre-line; }
-.ev-lines { font-size: 13px; text-align: left; margin: 6px 0 10px; padding: 6px 8px; background: #1a1512; border-radius: 6px; }
+.ev-text { font-size: 13px; line-height: 1.6; color: #d8ccb6; margin: 6px 0 10px; text-align: left; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.ev-lines { word-break: keep-all; font-size: 13px; text-align: left; margin: 6px 0 10px; padding: 6px 8px; background: #1a1512; border-radius: 6px; }
 .ev-lines > div { margin: 3px 0; } .ev-lines small { display: block; color: #8a7e6a; font-size: 11px; }
 .rchoice.ev-on { border-color: #d9b56a; background: #2a2218; }
 .mk-bless { color: #8fdc7a; } .mk-curse { color: #d79ae8; }
@@ -160,7 +160,7 @@ body {
 .tip-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(320px, calc(100% - 32px)); padding: 12px; font-size: 14px; line-height: 1.5; color: #e8dcc8; background: #231d18; border: 1px solid #b89b6a; border-radius: 8px; }
 .tip-box b { color: #d9b45a; } .tip-box small { display: block; margin-top: 8px; color: #a89a80; font-size: 11px; }
 .tip-skip { position: absolute; right: 6px; bottom: 4px; height: 32px; padding: 0 10px; font-size: 11px; color: #a89a80; background: none; border: 0; text-decoration: underline; }
-.ev-ln + .ev-ln { margin-top: 4px; }
+.ev-ln + .ev-ln { margin-top: 7px; } .ev-n { color: #f0dca8; font-weight: 600; }
 .ev-reveal .ev-ln, .ev-reveal .rchoice { animation: evIn 0.4s ease-out both; }
 @keyframes evIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { /* 모션 줄이기 (U73) */

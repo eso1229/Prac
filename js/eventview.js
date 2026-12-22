@@ -27,7 +27,7 @@ function eventLabel(c) {
 }
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
-  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3><div class="ev-text">' + sc.text.split("<br>").map(function (l) { return '<div class="ev-ln">' + l + "</div>"; }).join("") + "</div>" +
+  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front() })) +
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false); // 장비 고르기 장면
@@ -43,12 +43,14 @@ function eventScene() {
     };
   });
 }
+// 이벤트 글: <br>마다 문단 하나
+function eventText(t) { return '<div class="ev-text">' + t.split("<br>").map(function (l) { return '<div class="ev-ln">' + l + "</div>"; }).join("") + "</div>"; }
 // 글이 한 줄씩 나타나고 그다음 선택지가 보인다 (U64). 보이는 동안 아무 곳이나 누르면 바로 전부. 이미 본 장면(id)은 바로 보인다
 let eventShown = "";
 function eventReveal(pop, id) {
   if (BattleFx.instant || eventShown === id) return;
   eventShown = id;
-  const parts = Array.from(pop.querySelectorAll(".ev-ln")), n = parts.length, step = 700 / Settings.get("speed");
+  const parts = Array.from(pop.querySelectorAll(".ev-ln")), n = parts.length, step = 550 / Settings.get("speed");
   parts.forEach(function (x, i) { x.style.animationDelay = i * step + "ms"; });
   pop.querySelectorAll(".rchoice").forEach(function (x) { x.style.animationDelay = n * step + "ms"; });
   pop.classList.add("ev-reveal");
@@ -102,7 +104,7 @@ function eventResult(out) {
   saveRun();
   showMap();
   if (out.done && !out.text && !out.lines.length && !out.reward) { document.getElementById("result").hidden = true; return; } // 떠난다
-  const box = roomPopup((out.text ? '<div class="ev-text">' + out.text + "</div>" : "") + (out.lines.length ? '<div class="ev-lines">' + out.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
+  const box = roomPopup((out.text ? eventText(out.text) : "") + (out.lines.length ? '<div class="ev-lines">' + out.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
     '<button class="punequip" id="ev-go">' + (out.battle ? TEXT.event.toBattle : TEXT.run.go) + "</button>");
   document.getElementById("ev-go").onclick = function () {
     if (out.battle) eventBattle();
