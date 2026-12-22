@@ -179,6 +179,8 @@ const TEXT = {
     fac: { board: "게시판", tavern: "선술집", shop: "상점", smith: "대장간", temple: "신전" },
     facDesc: { board: "다음 막의 보스", tavern: "대원 영입", shop: "정수·장비·식량", smith: "장비 강화", temple: "정수 제거·저주 지우기" },
     closed: "아직 문을 열지 않았다",
+    shopLine: "좁은 가게. 선반에 먼지가 앉았다. 주인이 장부에서 눈을 들지 않는다.", shopLeave: "가게를 나선다",
+    shopRefresh: function (g) { return "진열 새로고침 (" + g + "골드)"; },
     tavernText: function (n, max) { return "난롯가에 용병들이 앉아 있다. 원정대 " + n + "/" + max + "명."; }, partyFull: "원정대가 가득 찼다 (4명)",
     stats: function (o) { return "체력 " + o.hp + " · 공격 " + o.atk + " · 방어 " + o.def + " · 마법 " + o.mag; },
     hire: function (g) { return "영입 (" + g + "골드)"; }, hired: "영입함", noOffer: "매물이 없다", brotherTitle: "용병의 동생",

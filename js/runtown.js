@@ -6,6 +6,28 @@ Object.assign(Run, {
     run.town = { act: act };
     if (TOWN_CONFIG.heal) run.party.members.forEach(function (m) { m.hp = m.maxHp; });
     Run.tavernOpen();
+    run.townShop = null; // 마을 상점: 귀환마다 새 진열 (처음 들를 때 만든다)
+  },
+
+  // ---- 마을 상점 (구현 49번): run.townShop = { stock, gear, removed: true(정수 제거는 신전), refresh: 새로고침 횟수 } ----
+  townShop: function () {
+    if (!run.town) return null;
+    if (!run.townShop) { const C = TOWN_SHOP_CONFIG; run.townShop = { stock: Run.shopEss(C.grades, run.act, C.essences), gear: Run.shopGear(C.grades, run.act, C.gear), removed: true, refresh: 0 }; }
+    return run.townShop;
+  },
+  shopRefreshPrice: function () { const R = TOWN_SHOP_CONFIG.refresh; return R.base + R.step * (run.townShop ? run.townShop.refresh : 0); },
+  // 새로고침: 15 → 30 → 45… 팔리지 않은 진열을 다시 뽑는다 (산 자리는 "팔림"으로 남는다). 성공하면 true
+  refreshShop: function () {
+    const sh = Run.townShop(), n = Run.shopRefreshPrice(), C = TOWN_SHOP_CONFIG;
+    if (!sh || run.gold < n) return false;
+    run.gold -= n;
+    sh.refresh++;
+    const keepE = sh.stock.filter(function (x) { return x.sold; }), keepG = sh.gear.filter(function (x) { return x.sold; });
+    const newE = Run.shopEss(C.grades, run.act, C.essences - keepE.length, keepE.map(function (x) { return x.key; }));
+    const newG = Run.shopGear(C.grades, run.act, C.gear - keepG.length, keepG.map(function (x) { return x.key; }));
+    sh.stock = sh.stock.map(function (x) { return x.sold ? x : newE.shift() || x; });
+    sh.gear = sh.gear.map(function (x) { return x.sold ? x : newG.shift() || x; });
+    return true;
   },
 
   // ---- 선술집 (구현 48번): run.tavern = { offers: [매물], refresh: 이번 귀환 새로고침 횟수 } ----
@@ -73,6 +95,7 @@ Object.assign(Run, {
     if (!run.town) return false;
     run.town = null;
     run.tavern = null;
+    run.townShop = null;
     return true;
   },
   // 게시판: 다음 막 보스 { key, name, note(게시판 글), hint(기믹 한 줄) }
