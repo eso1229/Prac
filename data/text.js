@@ -266,7 +266,8 @@ const TEXT = {
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " +이번 턴 쓴 카드 1장당 " + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) : "") + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + (f.randomHits ? "×" + f.randomHits + " (타격마다 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
+        (f.drainTo ? " 흡수" : "") + (f.perAllyK ? " (다른 아군 1명당 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 자리를 옮겼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
+        (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + f.randomHits + " (타격마다 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프 1종당 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+이번 전투 희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
     },
@@ -316,6 +317,8 @@ const TEXT = {
     duel: function () { return "일대일 +1"; },
     duelDraw: function (v, f) { return "일대일 중이면 뽑기 " + f.n; },
     noDefense: function () { return "이번 턴 방어 카드 불가"; },
+    wheel: function () { return "맨 뒤 칸으로 (맨 뒤면 맨 앞으로)"; }, // 2막 엘리트 정수 (구현 56번)
+    relicHold: function () { return "이번 전투 쓰러질 피해를 받으면 체력 1로 남는다 (1번)"; },
     starNow: function () { return "지금 별의 주기 (행동력 +20, 다시 센다)"; },
     apFill: function () { return "행동력을 100으로"; },
     foresee: function (v, f) { return "덱 위 " + f.n + "장 중 1장을 손패로, 나머지는 덱 맨 아래로"; },

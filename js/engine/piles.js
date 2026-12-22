@@ -127,6 +127,7 @@ const Piles = {
     if (c) {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
+      if (GAME_CARDS[c.id].once && !st.over) Trait.onOnce(st); // 봉인된 이름 (성물함의 정수)
     }
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌

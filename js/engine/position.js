@@ -7,6 +7,7 @@ const Pos = {
     if (u.pos === to) return;
     Events.emit(st, "move", { unit: u.uid, from: u.pos, to: to, why: why });
     u.pos = to;
+    if (why !== "fill") u.moved = true; // 창 돌격 (질풍의 정수): 이번 턴 자리를 옮겼나 (앞칸 채우기는 빼고)
   },
   // dir: +1 = 뒤로(밀기), -1 = 앞으로(당기기). 움직인 칸 수를 돌려준다
   shift: function (st, u, dir, n) {

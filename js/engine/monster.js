@@ -146,6 +146,9 @@ const Mon = {
   enemyTurnStart: function (st) {
     BattleState.living(st, "enemy").forEach(function (u) {
       Object.keys(u.status).forEach(function (k) { if (GAME_STATUS[k] && GAME_STATUS[k].clearAtEnemyTurn) Status.remove(st, u, k); });
+    });
+    st.allies.forEach(function (u) { u.galeUsed = false; }); // 질풍의 정수: 적 턴마다
+    BattleState.living(st, "enemy").forEach(function (u) {
       if (!u.openIn) return;
       u.openIn--;
       if (u.openIn <= 0) Mon.open(st, u);
@@ -181,24 +184,29 @@ const Mon = {
   refresh: function (st) {
     st.enemies.concat(st.allies).forEach(function (u) {
       if (Mon.passive(u).necro) u.guarded = u.hp > 0 && Mon.summonsOf(st, u).length > 0;
+      u.allyN = u.hp > 0 ? BattleState.living(st, u.side).filter(function (x) { return x !== u; }).length : 0; // 다른 자기편 수 (결속의 정수·지휘 검)
       if (Mon.passive(u).bond) u.bonded = u.hp > 0 && BattleState.living(st, u.side).some(function (x) { return x !== u; });
     });
   },
   // 성물함: 이번 피해로 쓰러질 때 자기 성물함이 있으면 체력 1로 버틴다
   reliquaryHold: function (st, t) {
+    if (t.relicHold) { t.relicHold = false; Events.emit(st, "undying", { unit: t.uid }); return true; } // 성물함 세우기 (성물함의 정수): 1번
     const k = Mon.passive(t).reliquary;
     return !!k && Mon.summonsOf(st, t).some(function (s) { return s.key === k; });
   },
   // 질풍: 이번 아군 턴에 처음 받는 단일 대상 공격이면 피해를 줄인다
   gale: function (st, t, n) {
-    const g = Mon.passive(t).gale;
+    const g = Mon.passive(t).gale || Trait.get(t).galeMul; // 질풍 (망령 기병·질풍의 정수)
     if (!g || t.galeUsed) return n;
     t.galeUsed = true;
     Events.emit(st, "gale", { unit: t.uid });
     return Math.floor(n * g);
   },
   // 아군 턴 시작: 질풍이 다시 준비된다
-  allyTurnStart: function (st) { BattleState.living(st, "enemy").forEach(function (u) { u.galeUsed = false; }); },
+  allyTurnStart: function (st) {
+    BattleState.living(st, "enemy").forEach(function (u) { u.galeUsed = false; });
+    st.allies.forEach(function (u) { u.moved = false; }); // 창 돌격: 이번 턴 자리를 옮겼나
+  },
   // 맨 뒤 칸으로 물러난다 (뒤에 있던 유닛은 1칸씩 앞으로, 선회)
   toBack: function (st, u) {
     const L = BattleState.living(st, u.side), last = L[L.length - 1];

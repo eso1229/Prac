@@ -78,9 +78,10 @@ const Fx = {
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
     const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
+    const ally = (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
     const lp = f.perLostPct && u.maxHp ? Math.min(f.perLostPct.max, Math.floor((1 - u.hp / u.maxHp) / f.perLostPct.per + 1e-9) * f.perLostPct.k) : 0; // 순교의 일격
     const sac = f.plusSac ? Math.min((u.sacTotal || 0) * f.plusSac.k, Fx.stat(u, f.stat) * f.plusSac.max) : 0; // 늦은 참회: 이번 전투 희생한 체력의 k (최대 스탯 × max)
-    return Fx.stat(u, f.stat) * (k + lp) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
+    return Fx.stat(u, f.stat) * (Math.round((k + lp + ally) * 1000) / 1000) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
   },
   stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
   // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
@@ -376,6 +377,8 @@ const Fx = {
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;
       case "toBack": Mon.toBack(st, owner); break; // 선회
+      case "wheel": { const L = BattleState.living(st, owner.side); if (L[L.length - 1] === owner) Pos.toFront(st, owner); else Mon.toBack(st, owner); break; } // 선회 (질풍의 정수)
+      case "relicHold": owner.relicHold = true; Events.emit(st, "relic_hold", { unit: owner.uid }); break; // 성물함 세우기 (성물함의 정수)
       case "markGrave": Boss.markGrave(st, owner); break;
       case "veil": Boss.addVeil(st, owner, f.n, f.max); break;
       case "extraVow": Vow.extra(st, owner); break;

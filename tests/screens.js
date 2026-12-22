@@ -34,6 +34,8 @@ const SCREENS = [
   ['battle-elite2', 'startNewRun(5); Party.recruit(run.party); var e = GAME_ENCOUNTERS[2].elite[2]; BattleView.open({ title: e.name, allies: Party.battleAllies(run.party), enemies: e.strong.map(function (k) { return Run.scaled(k, 2, "elite"); }) }, 3);' +
     ' var s = BattleView.st; Mon.summon(s, s.enemies[2], "reliquary"); Status.apply(s, s.allies[1], "challenge", 2, s.enemies[0]); BattleView.refresh()'],
   ['battle-ess2a', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = ["kgRampart", "zlFrenzy", "zlMartyr", "emShroud", "spThrust"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 2, 2, 3, 1][i]].uid }; }); BattleView.refresh()'],
+  ['battle-ess2b', 'BattleView.open(DEV_SETUPS.ess2b, 3); var s = BattleView.st; s.hand = ["cmSword", "rdTrample", "rdLance", "abRelic", "abConsecrate"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 1, 1, 2, 2][i]].uid }; }); BattleView.refresh()'],
+  ['battle-ess2b-card', 'BattleView.open(DEV_SETUPS.ess2b, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "rdTrample", owner: s.allies[1].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
   ['battle-ess2a-card', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "zlMartyr", owner: s.allies[2].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
   ['battle-boss2-twin', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "해와 달의 성상", allies: Party.battleAllies(run.party), enemies: ["sunStatue", "moonStatue"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
     ' Events.take(BattleView.st); BattleView.refresh()'],

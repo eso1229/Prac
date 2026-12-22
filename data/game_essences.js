@@ -82,6 +82,18 @@ const GAME_ESSENCES = {
   inquisitor: { name: "심문의 정수", grade: "rare",
     trait: { name: "몰수", desc: "이 대원의 공격이 버프를 가진 적에게 맞으면 그 적의 버프 1종을 빼앗는다 (남은 턴 그대로, 턴당 2번)", seizeHit: { max: 2 } },
     cards: [{ id: "iqAccuse", n: 2 }, { id: "iqConfess", n: 1 }, { id: "iqStake", n: 1 }] },
+  // ---- 2막 엘리트 정수 (구현 56번, essences-list-6.md) ----
+  //   bondAlly { per, max }  살아 있는 다른 아군 1명당 받는 피해 -per% (최대 max명)   galeMul 0.3  적 턴마다 처음 받는 단일 대상 공격(첫 타격) 피해 × k
+  //   sealedName { ap, k }  일회용 카드가 쓰여 제외될 때마다 뽑기 1 + 행동력 +ap + 이 대원 방어막 DEF×k
+  deathCommander: { name: "결속의 정수", grade: "epic",
+    trait: { name: "결속", desc: "살아 있는 다른 아군 1명당 이 대원이 받는 피해 -10% (최대 -30%)", bondAlly: { per: 10, max: 3 } },
+    cards: [{ id: "cmChallenge", n: 1 }, { id: "cmCharge", n: 1 }, { id: "cmOath", n: 1 }, { id: "cmSword", n: 2 }] },
+  wraithRider: { name: "질풍의 정수", grade: "rare",
+    trait: { name: "질풍", desc: "적 턴마다 이 대원이 처음 받는 단일 대상 공격 1번은 피해 -70% (연타는 첫 타격만)", galeMul: 0.3 },
+    cards: [{ id: "rdLance", n: 2 }, { id: "rdTrample", n: 1 }, { id: "rdWheel", n: 1 }] },
+  archbishop: { name: "성물함의 정수", grade: "epic",
+    trait: { name: "봉인된 이름", desc: "일회용 카드가 쓰여 제외될 때마다 (누구의 카드든) 카드 1장 뽑기 + 행동력 +5 + 이 대원 방어막 DEF×0.8", sealedName: { ap: 5, k: 0.8 } },
+    cards: [{ id: "abRelic", n: 1 }, { id: "abExcom", n: 2 }, { id: "abConsecrate", n: 1 }, { id: "abRelics", n: 1 }] },
   // ---- 1막 엘리트·보스 정수 (구현 24번, essences-list-2.md). 타종·묘혈·서약은 그 정수만의 표시 (전투가 끝나면 사라진다) ----
   gatekeeper: { name: "수문장의 정수", grade: "rare",
     trait: { name: "수문장의 의지", desc: "이 대원이 방어막을 가진 동안 반격 피해 2배", counterShield: 2 },
@@ -250,6 +262,7 @@ const GAME_ESSENCES = {
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
   act2: ["cryptKnight", "bonePile", "skelSpear", "bloodZealot", "choirWraith", "cursedXbow", "embalmer", "inquisitor"], // 구현 54번
+  act2Elite: ["deathCommander", "wraithRider", "archbishop"], // 구현 56번
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
   rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],
