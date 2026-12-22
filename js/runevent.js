@@ -6,8 +6,40 @@ const RunEvent = {
   node: function () { const n = Run.node(run.inNode); return n && n.type === "event" ? n : null; },
   data: function (key) { return GAME_EVENTS[key] || null; },
   // 이번 막에만 남는 표시 (run.ev.act = { act, 키: true }): three 일반 전투 3마리 풀, ash 방마다 식량 +1, bellCut·coffinCut 보스 약화
-  flag: function (key) { const a = run.ev && run.ev.act; return !!(a && a.act === run.act && a[key]); },
-  setFlag: function (key) { const E = RunEvent.ev(); if (!E.act || E.act.act !== run.act) E.act = { act: run.act }; E.act[key] = true; },
+  // 값이 있는 표시 (구현 46번): rooms 후보 방 +n, scout 탐색 +n%p, needCut 필요 탐색도 -n, brideVeil 재의 신부 시작 면사포 (0도 값이다)
+  flag: function (key) { const v = RunEvent.flagVal(key); return v !== undefined && v !== false; },
+  flagVal: function (key) { const a = run.ev && run.ev.act; return a && a.act === run.act ? a[key] : undefined; },
+  num: function (key) { return Number(RunEvent.flagVal(key)) || 0; },
+  setFlag: function (key, n, add) {
+    const E = RunEvent.ev();
+    if (!E.act || E.act.act !== run.act) E.act = { act: run.act };
+    E.act[key] = n === undefined ? true : add ? (Number(E.act[key]) || 0) + n : n;
+  },
+
+  // ---- 시리즈 (구현 46번, events.md "시리즈"): run.ev.series = { 시리즈: { route: 갈래, next: 다음 편, at: 앞 편을 한 막, done } } ----
+  series: function () { const E = RunEvent.ev(); return E.series || (E.series = {}); },
+  // 이번 탐색에 보장할 다음 편 이벤트 키 (없으면 null). 막 고유 시리즈는 막이 바뀌면 끊기고, 막을 넘는 시리즈는 한 막에 한 편
+  nextSeries: function () {
+    const S = RunEvent.series();
+    const keys = Object.keys(S);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], s = S[k], def = EVENT_SERIES[k];
+      if (s.done) continue;
+      if (def.act && run.act !== s.at) { s.done = "cut"; continue; }
+      if (def.cross && run.act === s.at) continue;
+      const ev = Object.keys(GAME_EVENTS).find(function (e) { const x = GAME_EVENTS[e].series; return x && x.key === k && x.part === s.next && (!x.route || x.route.indexOf(s.route) >= 0); });
+      if (ev && !RunEvent.ev().seen[ev]) return ev;
+    }
+    return null;
+  },
+  // 이번 막 일반 몬스터 n마리 (조합표에 나오는 적, 소환체·엘리트 빼고)
+  actMonsters: function (n) {
+    const tabs = GAME_ENCOUNTERS, tab = tabs[run.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))], pool = [];
+    tab.first.concat(tab.two, tab.three).forEach(function (c) { c.enemies.forEach(function (k) { const d = GAME_ENEMIES[k]; if (pool.indexOf(k) < 0 && !d.summon && !d.elite && !d.boss) pool.push(k); }); });
+    const out = [];
+    for (let i = 0; i < n && pool.length; i++) out.push(Rng.pick(run.rng, pool));
+    return out;
+  },
   curses: function (m) { return Mark.list(m).filter(function (x) { return Mark.data(x.key).type === "curse"; }); },
 
   // ---- 뽑기 (events.md "등장 규칙") ----
@@ -16,6 +48,7 @@ const RunEvent = {
     const d = GAME_EVENTS[key], E = RunEvent.ev(), n = E.seen[key] || 0;
     if (!d || d.dev) return false;
     if (d.pool !== "common" && d.pool !== "series" && d.pool !== act) return false;
+    if (d.series && (d.series.part > 1 || (EVENT_SERIES[d.series.key].act && EVENT_SERIES[d.series.key].act !== act) || RunEvent.series()[d.series.key])) return false; // 시리즈는 아직 시작하지 않은 1편만 (막 고유면 그 막)
     if (n >= (d.repeat || 1) || (d.repeat && E.last === key)) return false;
     return RunEvent.needOk(d.need);
   },
@@ -43,7 +76,7 @@ const RunEvent = {
     if (!n) return null;
     if (n.event) return n.event;
     const cand = Object.keys(GAME_EVENTS).filter(function (k) { return RunEvent.can(k, n.act); });
-    const key = devKey || (cand.length ? Rng.weighted(run.rng, cand.map(function (k) { return [k, RunEvent.weight(GAME_EVENTS[k])]; })) : null);
+    const key = devKey || n.series || (cand.length ? Rng.weighted(run.rng, cand.map(function (k) { return [k, RunEvent.weight(GAME_EVENTS[k])]; })) : null);
     n.event = { key: key, page: null };
     if (key) { const E = RunEvent.ev(); E.seen[key] = (E.seen[key] || 0) + 1; E.last = key; }
     return n.event;
@@ -205,9 +238,16 @@ const RunEvent = {
       case "gearKey": L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Gear.gain(p, f.key, 0, act))); break;
       case "gear": for (let g = 0; g < (f.n || 1); g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k) L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[k].grade + '">' + GAME_EQUIPMENT[k].name + "</span>", Gear.gain(p, k, 0, act))); } break;
       case "relic": { const r = Run.relicDrop(Run.chestGrades("relic", act)); L.push(r.key ? T.relic(GAME_RELICS[r.key]) : TEXT.relic.allGold(r.gold)); break; }
-      case "battle": ctx.out.battle = { pool: f.pool || "two", enemies: f.enemies, win: f.win, fx: f.fx }; break;
+      case "battle": ctx.out.battle = { pool: f.pool || "two", enemies: f.extra ? f.enemies.concat(RunEvent.actMonsters(f.extra)) : f.enemies, win: f.win, fx: f.fx }; break;
+      case "series": { // 시리즈를 시작·이어 간다 (다음 탐색에 다음 편 방이 보장된다), end = 끝
+        const S = RunEvent.series(), d = RunEvent.data(RunEvent.node().event.key);
+        S[f.key] = f.end ? { done: true, route: f.route || (S[f.key] || {}).route } : { route: f.route, next: d.series.part + 1, at: run.act };
+        if (!f.end) L.push(T.seriesGo(EVENT_SERIES[f.key].name, !!EVENT_SERIES[f.key].cross));
+        break;
+      }
+      case "payBack": if (run.gold >= f.gold) { run.gold -= f.gold; L.push(T.gold(-f.gold)); } else { const k = Math.min(run.food, f.food); run.food -= k; L.push(T.food(-k)); } break; // 등불을 돌려준다
       case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
-      case "flag": RunEvent.setFlag(f.key); L.push(T.flag[f.key]); break;
+      case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
       case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;
       case "cure": who().forEach(function (m) { // 저주 지우기: all = 모두, 아니면 가장 오래 남는 것 1개
         const list = RunEvent.curses(m).sort(function (a, b) { return Mark.rank(b.left) - Mark.rank(a.left); }), gone = f.all ? list : list.slice(0, 1);

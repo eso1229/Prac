@@ -172,7 +172,7 @@ const Boss = {
   gimmicks: {
     // 재의 신부: 아군 턴 시작에 서약 공개 (바로 앞 서약은 빼고), 아군 턴 끝에 한 번도 어기지 않았으면 면사포 -2 · 방어막 사라짐
     vow: {
-      allyTurnStart: function (st, u) { Vow.reveal(st, u, Boss.phaseData(u).vows || 0); },
+      allyTurnStart: function (st, u) { Vow.reveal(st, u, st.turn <= Boss.get(u, "vowDelay") ? 0 : Boss.phaseData(u).vows || 0); }, // 참회한 아버지: 처음 n턴 서약 없음
       allyTurnEnd: function (st, u) {
         if (!(u.vows || []).length || (u.vowTurn && u.vowTurn.broke)) return;
         Events.emit(st, "vow_kept", { unit: u.uid });
