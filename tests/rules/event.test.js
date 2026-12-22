@@ -6,7 +6,7 @@ const { load, test, eq, ok } = require('../lib');
 function newRun(seed) {
   const ev = load();
   ev(`Run.create(${seed || 4}); Party.recruit(run.party); run.gold = 500; run.food = 20; var M = run.party.members;
-      function room(key) { run.rooms = []; var nd = Run.addRoom("event", true); Run.enter(nd.id); if (key) nd.event = null; return RunEvent.start(key); }`);
+      function room(key) { if (!key) Object.keys(GAME_EVENTS).forEach(function (k) { if (!GAME_EVENTS[k].dev && k.length > 1) RunEvent.ev().seen[k] = 9; }); run.rooms = []; var nd = Run.addRoom("event", true); Run.enter(nd.id); if (key) nd.event = null; return RunEvent.start(key); }`);
   return ev;
 }
 

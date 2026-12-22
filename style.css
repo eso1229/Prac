@@ -98,5 +98,6 @@ body {
 .ev-text { font-size: 13px; line-height: 1.6; color: #d8ccb6; margin: 6px 0 10px; text-align: left; white-space: pre-line; }
 .ev-lines { font-size: 13px; text-align: left; margin: 6px 0 10px; padding: 6px 8px; background: #1a1512; border-radius: 6px; }
 .ev-lines > div { margin: 3px 0; } .ev-lines small { display: block; color: #8a7e6a; font-size: 11px; }
+.rchoice.ev-on { border-color: #d9b56a; background: #2a2218; }
 .mk-bless { color: #8fdc7a; } .mk-curse { color: #d79ae8; }
 .p2-marks { font-size: 11px; margin: 2px 0; }

@@ -25,12 +25,15 @@ function eventScene() {
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c), cost = c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : ""].filter(Boolean).join(" · ") + "] " : "";
       const need = c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "", pick = c.pick === "member" ? "[" + T.oneMember + "] " : "";
+      if (c.gearKey) return essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false); // 장비 고르기 장면
       return essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', cost + need + pick + c.label, why || eventHint(c), !!why);
     }).join(""));
   box.querySelectorAll(".rchoice[data-ev]").forEach(function (b) {
     b.onclick = function () {
       const c = sc.choices[+b.dataset.ev];
-      if (c.pick === "member") eventPickMember(+b.dataset.ev, c); else eventResult(RunEvent.choose(+b.dataset.ev));
+      if (c.pick === "member") eventPickMember(+b.dataset.ev, c);
+      else if (c.pick) eventPickThing(+b.dataset.ev, c, []);
+      else eventResult(RunEvent.choose(+b.dataset.ev));
     };
   });
 }
@@ -38,9 +41,36 @@ function eventScene() {
 function eventPickMember(i, c) {
   const T = TEXT.event;
   const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
-    run.party.members.map(function (m) { return essBtn("", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", markLine(m)); }).join("") +
+    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m); return essBtn("", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); }).join("") +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
   box.querySelectorAll(".rchoice[data-m]").forEach(function (b) { b.onclick = function () { eventResult(RunEvent.choose(i, b.dataset.m)); }; });
+  document.getElementById("ev-back").onclick = eventScene;
+}
+// 정수·장비 고르기 (화덕·거래상·메아리 등): 대상 버튼을 눌러 고르고, n개가 되면 [확인]. sel = 지금 고른 ref 목록
+function eventPickThing(i, c, sel) {
+  const T = TEXT.event, need = c.pick.n || 1, list = RunEvent.targets(c.pick);
+  const label = function (x) {
+    if (x.it) return '<span class="g-' + GAME_EQUIPMENT[x.it.key].grade + '">' + GAME_EQUIPMENT[x.it.key].name + (x.it.lv ? "+" + x.it.lv : "") + "</span>";
+    const d = GAME_ESSENCES[x.e.key];
+    return '<span class="g-' + d.grade + '">' + d.name + (x.e.lv ? "+" + x.e.lv : "") + "</span>";
+  };
+  const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + (c.pick.gear ? T.pickGear : T.pickEss(need)) + "</div>" +
+    list.map(function (x) {
+      const on = sel.indexOf(x.ref) >= 0, sub = (x.m ? Party.fullName(x.m) : T.invLabel) + (x.e && c.pick.up ? " · " + EssUp.next(x.e) : "");
+      return essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
+    }).join("") +
+    (need > 1 ? '<button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + T.pickOk(sel.length, need) + "</button>" : "") +
+    essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
+  box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) {
+    b.onclick = function () {
+      const r = b.dataset.ref;
+      if (need === 1) { eventResult(RunEvent.choose(i, [r])); return; }
+      const next = sel.indexOf(r) >= 0 ? sel.filter(function (x) { return x !== r; }) : sel.length < need ? sel.concat([r]) : sel;
+      eventPickThing(i, c, next);
+    };
+  });
+  const ok = document.getElementById("ev-pick-ok");
+  if (ok) ok.onclick = function () { eventResult(RunEvent.choose(i, sel)); };
   document.getElementById("ev-back").onclick = eventScene;
 }
 // 결과: 글 + 바뀐 것들 + [계속]

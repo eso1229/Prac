@@ -97,7 +97,10 @@ const TEXT = {
   },
   event: {
     emptyLine: "아무도 없다.", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
-    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noNeed: "조건이 맞지 않는다", unknown: "무언가 일어난다",
+    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
+    pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
+    offerText: "선반 위의 장비들. 하나만 들고 갈 수 있다.", offerNone: "아무것도 챙기지 않는다",
+    upOk: function (name, lv) { return name + " 강화 성공 (+" + lv + ")"; }, upFail: function (name) { return name + " 강화 실패"; }, upNone: "강화할 정수가 없었다",
     costGold: function (n) { return "골드 " + n; }, costFood: function (n) { return "식량 " + n; }, needMembers: function (n) { return "대원 " + n + "명 이상"; }, oneMember: "대원 1명",
     pickMember: "누가 하는가", toBattle: "싸운다", essTitle: "정수를 하나 고르거나 넘긴다",
     battleTitle: function (name) { return "이벤트 전투 · " + name; },
@@ -112,7 +115,7 @@ const TEXT = {
     essGain: function (d, ok) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span> " + (ok ? "— 보유 칸으로" : "— 보유 칸이 가득 차 두고 왔다"); },
     loseEss: function (d, who) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span>을(를) 잃었다" + (who ? " (" + who + ")" : ""); },
     relic: function (d) { return '유물 <span class="g-' + d.grade + '">' + d.name + "</span><small>" + d.desc + "</small>"; },
-    town: function (key) { return "다음 마을에서 무언가 기다린다"; },
+    town: function (key) { return ({ tavernCut: "다음 마을 선술집: 매물 1명 영입가 할인", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
     // 선택지 미리보기 (확실한 거래)
     hint: {
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
@@ -123,6 +126,8 @@ const TEXT = {
       mark: function (f) { const d = MARK_DATA[f.key]; return TEXT.event.whoText(f.who) + " " + (d.type === "bless" ? "축복" : "저주") + " " + d.name + " " + TEXT.event.dur(f.dur); },
       essPick: function (f) { return "정수 " + f.n + "개 중 1개"; }, essGain: function () { return "정수 1개"; }, loseEss: function () { return "무작위 정수 1개를 잃는다"; },
       gear: function (f) { return "장비 " + (f.n || 1) + "개"; }, relic: function () { return "유물 1개"; }, battle: function () { return "전투"; }, town: function () { return "다음 마을에 남는다"; },
+      up: function (f) { return "정수 강화" + (f.sure ? " 확정" : " (실패할 수 있다)"); }, gearUp: function (f) { return "장비 강화" + (f.sure ? " 확정" : " (실패할 수 있다)"); },
+      remove: function () { return "고른 정수를 잃는다"; }, better: function () { return "한 등급 높은 공용 정수"; }, offer: function (f) { return "장비 " + f.n + "개 중 1개"; },
     },
     whoText: function (w) { return w === "pick" ? "고른 대원" : w === "random" ? "무작위 대원" : "전원"; },
   },

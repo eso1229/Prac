@@ -4,8 +4,8 @@
 const { load, test, eq, ok } = require('../lib');
 
 const AUTO = `
-function autoBattle(id) {
-  var s = Run.battleSetup(id);
+function autoBattle(id, setup) {
+  var s = setup || Run.battleSetup(id);
   var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, food: s.food });
   for (var turn = 0; turn < 80 && !st.over; turn++) {
     for (var guard = 0; guard < 40 && !st.over; guard++) {
@@ -31,9 +31,25 @@ function takeFirst() {
   var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
   if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
 }
+// 이벤트 자동 진행: 고를 수 있는 선택지 중 (step 번째로) 하나, 대원·정수·장비는 앞에서부터. 이벤트 전투는 autoBattle
+function autoEvent(step, events) {
+  if (!RunEvent.start().key) { Run.passEvent(); return null; }
+  events[RunEvent.node().event.key] = (events[RunEvent.node().event.key] || 0) + 1;
+  for (var g = 0; g < 10 && run.inNode && !run.over; g++) {
+    var sc = RunEvent.scene(), ok = sc.choices.map(function (c, i) { return i; }).filter(function (i) { return !RunEvent.why(sc.choices[i]); });
+    var i = ok[(step + g) % ok.length], c = sc.choices[i], sel;
+    if (c.pick === 'member') sel = run.party.members.find(function (m) { return RunEvent.memberOk(c, m); }).key;
+    else if (c.pick) sel = RunEvent.targets(c.pick).slice(0, c.pick.n || 1).map(function (x) { return x.ref; });
+    var out = RunEvent.choose(i, sel);
+    if (!out) throw new Error('이벤트 선택 실패 ' + RunEvent.node().event.key + ' ' + i);
+    if (out.battle) { var r = autoBattle(null, RunEvent.battleSetup()); if (r.result === 'lose') return 'lose'; }
+    takeFirst();
+  }
+  return null;
+}
 // 1막 한 판: { end: 'act2' | 'lose', rooms, types, boss, actClear, saved }
-function playAct1(seed) {
-  Run.create(seed);
+function playAct1(seed, events) {
+  Run.create(seed); events = events || {};
   var types = {}, boss = false, actClear = 0, saved = true;
   for (var step = 0; step < 60 && !run.over && run.act === 1; step++) {
     var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
@@ -52,7 +68,7 @@ function playAct1(seed) {
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
     else if (n.type === 'treasure') { Run.openChest(); takeFirst(); }
     else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
-    else if (n.type === 'event') Run.passEvent();
+    else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
     if (run.inNode) throw new Error(n.type + ' 방이 끝나지 않음');
   }
   return { end: run.over || (run.act === 2 ? 'act2' : 'stuck'), rooms: Run.log().rooms, types: types, boss: boss, actClear: actClear, saved: saved };
@@ -61,7 +77,8 @@ function playAct1(seed) {
 test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실패"로 끝난다', () => {
   const ev = load();
   ev(AUTO);
-  const res = ev(`var out = []; for (var s = 1; s <= 30; s++) out.push(playAct1(s * 101)); out`);
+  const res = ev(`var EVS = {}, out = []; for (var s = 1; s <= 30; s++) out.push(playAct1(s * 101, EVS)); out`);
+  ok(ev('Object.keys(EVS).length') >= 6, '여러 이벤트가 실제로 나온다 ' + ev('JSON.stringify(EVS)'));
   const ends = {};
   res.forEach(r => { ends[r.end] = (ends[r.end] || 0) + 1; });
   ok(res.every(r => r.end === 'act2' || r.end === 'lose'), JSON.stringify(ends));
@@ -96,7 +113,7 @@ test('굶주림으로 전멸하면 실패 원인은 굶주림, 잃은 대원이 
 
 test('이벤트방: 나올 이벤트가 없으면 빈 방. 지나가면 방이 끝나고 탐색도가 오른다', () => {
   const ev = load();
-  ev(`Run.create(9); run.done = 1; var e = Run.addRoom('event', true); Run.enter(e.id)`);
+  ev(`Run.create(9); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var e = Run.addRoom('event', true); Run.enter(e.id)`);
   eq(ev('Run.passEvent()'), true);
   ok(ev('run.inNode === null && run.progress >= MAP_CONFIG.gain[0] && run.done === 2'));
   eq(ev('Run.passEvent()'), false, '방 밖에서는 안 된다');

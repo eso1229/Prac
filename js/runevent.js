@@ -15,10 +15,14 @@ const RunEvent = {
     if (n >= (d.repeat || 1) || (d.repeat && E.last === key)) return false;
     return RunEvent.needOk(d.need);
   },
-  // 조건 { members, gold, food, ess: 'any'|'inv'|'equipped' }
+  // 조건 { members, gold, food, ess: 'any'|'inv'|'equipped', inv: 보유 정수 n개 이상, up: 강화할 수 있는 장착 정수, gearUp: 강화할 수 있는 장비, forge: 둘 중 하나 }
   needOk: function (need) {
     if (!need) return true;
     const p = run.party;
+    if (need.inv && p.inv.length < need.inv) return false;
+    if (need.up && !RunEvent.essTargets({ ess: "equipped", up: true }).length) return false;
+    if (need.gearUp && !RunEvent.gearTargets({ up: true }).length) return false;
+    if (need.forge && !RunEvent.essTargets({ ess: "equipped", up: true }).length && !RunEvent.gearTargets({ up: true }).length) return false;
     if (need.members && p.members.length < need.members) return false;
     if (need.gold && run.gold < need.gold) return false;
     if (need.food && run.food < need.food) return false;
@@ -43,7 +47,34 @@ const RunEvent = {
   scene: function () {
     const n = RunEvent.node(), e = n && n.event, d = e && RunEvent.data(e.key);
     if (!d) return null;
+    if (e.page === "~offer") return RunEvent.offerScene(e.offer);
     return e.page ? d.pages[e.page] : d;
+  },
+  // 고를 대상 (선택지의 pick). ref = 화면이 돌려주는 이름 ("m:대원:번호" 장착 정수, "inv:번호" 보유 칸, 장비는 "m:대원:칸" / "inv:번호")
+  // 정수 { ess: 'equipped'|'inv'|'any', up: 강화할 수 있는 것만, n: 고를 개수 }
+  essTargets: function (spec) {
+    const p = run.party, out = [];
+    if (spec.ess !== "inv") p.members.forEach(function (m) { m.essences.forEach(function (e, i) { if (!spec.up || EssUp.room(e)) out.push({ ref: "m:" + m.key + ":" + i, e: e, m: m }); }); });
+    if (spec.ess === "inv" || spec.ess === "any") p.inv.forEach(function (e, i) { if (!spec.up || EssUp.room(e)) out.push({ ref: "inv:" + i, e: e, m: null }); });
+    return out;
+  },
+  // 장비 { gear: true, up: 강화할 수 있는 것만 }
+  gearTargets: function (spec) {
+    const p = run.party, out = [], ok = function (it) { return !spec.up || (it.lv || 0) < GEAR_CONFIG.upMax; };
+    p.members.forEach(function (m) { GEAR_CONFIG.slots.forEach(function (s) { const it = Gear.slotOf(m, s); if (it && ok(it)) out.push({ ref: "m:" + m.key + ":" + s, it: it, m: m }); }); });
+    Gear.fix(p).gear.forEach(function (it, i) { if (ok(it)) out.push({ ref: "inv:" + i, it: it, m: null }); });
+    return out;
+  },
+  targets: function (pick) { return pick && pick.gear ? RunEvent.gearTargets(pick) : pick && pick.ess ? RunEvent.essTargets(pick) : []; },
+  // 대원 고르기의 조건 (pickNeed): up = 강화할 수 있는 장착 정수가 있는 대원, ess = 장착 정수가 있는 대원
+  memberOk: function (c, m) {
+    if (c.pickNeed === "up") return m.essences.some(function (e) { return EssUp.room(e); });
+    if (c.pickNeed === "ess") return m.essences.length > 0;
+    return true;
+  },
+  // 장비 3개 중 1개 같은 "고르기 장면" (offer = { kind: 'gear', keys })
+  offerScene: function (o) {
+    return { text: TEXT.event.offerText, choices: o.keys.map(function (k) { return { label: GAME_EQUIPMENT[k].name, gearKey: k, fx: [{ op: "gearKey", key: k }] }; }).concat([{ label: TEXT.event.offerNone, leave: true }]) };
   },
   // 선택지를 고를 수 있나: 값(골드·식량)과 조건. 고를 수 없으면 이유 글, 되면 null
   why: function (c) {
@@ -51,6 +82,7 @@ const RunEvent = {
     if (c.cost && c.cost.gold && run.gold < c.cost.gold) return T.noGold;
     if (c.cost && c.cost.food && run.food < c.cost.food) return T.noFood;
     if (!RunEvent.needOk(c.need)) return T.noNeed;
+    if ((c.pick && (c.pick.ess || c.pick.gear) && RunEvent.targets(c.pick).length < (c.pick.n || 1)) || (c.pick === "member" && c.pickNeed && !run.party.members.some(function (m) { return RunEvent.memberOk(c, m); }))) return T.noTarget;
     return null;
   },
   // 빈 방을 지나간다: 식량 +1, 방이 끝난다
@@ -64,20 +96,28 @@ const RunEvent = {
   },
 
   // ---- 고르기 ----
-  // i번 선택지를 고른다. memberKey = 대원 1명을 고르는 선택지의 대원. 결과 { lines: [결과 글], text, battle?, reward?, next?, done }
-  // done = 방이 끝났다. battle = 이벤트 전투를 열어야 한다 (화면이 Run.eventBattleSetup으로). next = 다음 장면이 있다
-  choose: function (i, memberKey) {
+  // i번 선택지를 고른다. sel = 대원 1명을 고르는 선택지면 대원 키, 정수·장비를 고르는 선택지면 ref 목록. 결과 { lines: [결과 글], text, battle?, reward?, next?, done }
+  // done = 방이 끝났다. battle = 이벤트 전투를 열어야 한다 (화면이 RunEvent.battleSetup으로). next = 다음 장면이 있다
+  choose: function (i, sel) {
     const n = RunEvent.node(), sc = RunEvent.scene(), c = sc && sc.choices[i];
     if (!c || RunEvent.why(c)) return null;
-    if (c.pick === "member" && !Party.member(run.party, memberKey)) return null;
+    let memberKey = typeof sel === "string" ? sel : null, picks = [];
+    if (c.pick === "member" && (!Party.member(run.party, memberKey) || !RunEvent.memberOk(c, Party.member(run.party, memberKey)))) return null;
+    if (c.pick && (c.pick.ess || c.pick.gear)) { // 고른 정수·장비: 이름이 맞고, 서로 다르고, 개수가 맞아야 한다
+      const all = RunEvent.targets(c.pick), refs = (sel || []).filter(function (r, j, l) { return l.indexOf(r) === j; });
+      picks = refs.map(function (r) { return all.find(function (x) { return x.ref === r; }); });
+      if (picks.length !== (c.pick.n || 1) || picks.some(function (x) { return !x; })) return null;
+      if (picks[0].m) memberKey = picks[0].m.key; // 고른 장착 정수의 대원 = "그 대원"
+    }
     const out = { lines: [], text: c.text || "" };
     if (c.leave) { Run.resolve(); out.done = true; return out; }
     if (c.cost && c.cost.gold) { run.gold -= c.cost.gold; out.lines.push(TEXT.event.paid("gold", c.cost.gold)); }
     if (c.cost && c.cost.food) { run.food -= c.cost.food; out.lines.push(TEXT.event.paid("food", c.cost.food)); }
     let fx = c.fx || [];
     if (c.roll) { const r = Rng.weighted(run.rng, c.roll.map(function (x) { return [x, x.w]; })); fx = r.fx; out.text = r.text || out.text; }
-    const ctx = { pick: memberKey ? Party.member(run.party, memberKey) : null, rand: null, out: out };
+    const ctx = { pick: memberKey ? Party.member(run.party, memberKey) : null, picks: picks, rand: null, out: out, lost: [] };
     fx.forEach(function (f) { RunEvent.apply(f, ctx); });
+    if (out.offer) { n.event.offer = out.offer; RunEvent.after(n, "~offer", out); return out; }
     if (out.battle) { n.event.battle = { win: out.battle.win || null, fx: out.battle.fx || [] }; return out; }
     RunEvent.after(n, c.go || null, out);
     return out;
@@ -106,12 +146,52 @@ const RunEvent = {
       case "mark": who().forEach(function (m) { const ok = Mark.add(m, f.key, f.dur); L.push(T.mark(Party.fullName(m), MARK_DATA[f.key], f.dur, ok)); }); break;
       case "essPick": { const ch = RunEvent.essChoices(f, act); if (ch.length) { ctx.out.reward = ch; L.push(T.essPick(ch.length)); } break; }
       case "essGain": { const k = f.key || RunEvent.essChoices(Object.assign({ n: 1 }, f), act)[0]; if (k) { const ok = Party.gain(p, k); L.push(T.essGain(GAME_ESSENCES[k], ok)); } break; }
-      case "loseEss": { const lost = RunEvent.loseRandom(f.from || "any"); ctx.lost = lost; if (lost) L.push(T.loseEss(GAME_ESSENCES[lost.key], lost.who)); break; }
+      case "loseEss": { const lost = RunEvent.loseRandom(f.from || "any"); if (lost) { ctx.lost.push(lost); L.push(T.loseEss(GAME_ESSENCES[lost.key], lost.who)); } break; }
+      case "remove": { // 고른 정수(또는 all: 고른 대원의 장착 정수 전부)를 잃는다. 장착 정수면 신전 제거와 같다
+        const list = f.all ? (ctx.pick ? ctx.pick.essences.map(function (e) { return { e: e, m: ctx.pick }; }) : []) : ctx.picks;
+        list.forEach(function (x) {
+          if (x.m) Party.removeEssence(p, x.m.key, x.m.essences.indexOf(x.e)); else p.inv.splice(p.inv.indexOf(x.e), 1);
+          ctx.lost.push({ key: x.e.key, grade: GAME_ESSENCES[x.e.key].grade, lv: EssUp.lv(x.e) });
+          L.push(T.loseEss(GAME_ESSENCES[x.e.key], x.m ? Party.fullName(x.m) : null));
+        });
+        break;
+      }
+      case "better": { // 잃은 정수 중 높은 등급보다 한 등급 높은 공용 정수 + 골드 (레전더리를 잃었으면 레전더리 + legendGold)
+        if (!ctx.lost.length) break;
+        const G = REWARD_CONFIG.gradeOrder, top = Math.max.apply(null, ctx.lost.map(function (x) { return G.indexOf(x.grade); })), gi = Math.min(G.length - 1, top + 1);
+        const k = Run.commonPick(G.map(function (g, j) { return j === gi ? 1 : 0; }), []);
+        if (k) L.push(T.essGain(GAME_ESSENCES[k], Party.gain(p, k)));
+        const g = top === G.length - 1 ? f.legendGold || 0 : f.gold || 0;
+        if (g) { run.gold += g; L.push(T.gold(g)); }
+        break;
+      }
+      case "up": { // 정수 강화: target pick = 고른 정수, random = 고른 대원(없으면 파티)의 강화할 수 있는 장착 정수 n개. sure = 확정, 아니면 60% (실패의 30%는 그 대원 저주)
+        let list = ctx.picks;
+        if (f.target === "random") {
+          const pool = (ctx.pick ? [ctx.pick] : p.members).reduce(function (a, m) { return a.concat(m.essences.filter(function (e) { return EssUp.room(e); }).map(function (e) { return { e: e, m: m }; })); }, []);
+          list = [];
+          while (list.length < (f.n || 1) && pool.length) list.push(pool.splice(Math.floor(Rng.next(run.rng) * pool.length), 1)[0]);
+        }
+        list.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return EssUp.upgrade(y.e, y.m); }, GAME_ESSENCES[x.e.key].name); });
+        if (!list.length) L.push(T.upNone);
+        break;
+      }
+      case "gearUp": ctx.picks.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return Gear.upgrade(y.it, y.m); }, GAME_EQUIPMENT[x.it.key].name); }); break;
+      case "offer": { const keys = []; for (let g = 0; g < 20 && keys.length < f.n; g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k && keys.indexOf(k) < 0) keys.push(k); } if (keys.length) ctx.out.offer = { kind: "gear", keys: keys }; break; }
+      case "gearKey": L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Gear.gain(p, f.key, 0, act))); break;
       case "gear": for (let g = 0; g < (f.n || 1); g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k) L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[k].grade + '">' + GAME_EQUIPMENT[k].name + "</span>", Gear.gain(p, k, 0, act))); } break;
       case "relic": { const r = Run.relicDrop(Run.chestGrades("relic", act)); L.push(r.key ? T.relic(GAME_RELICS[r.key]) : TEXT.relic.allGold(r.gold)); break; }
       case "battle": ctx.out.battle = { pool: f.pool || "two", win: f.win, fx: f.fx }; break;
       case "town": { const E = RunEvent.ev(); E.town = E.town || {}; E.town[f.key] = f.n === undefined ? true : f.n; L.push(T.town(f.key)); break; }
     }
+  },
+  // 강화 시도 하나: sure면 확정, 아니면 성공 60%. 실패하면 30%로 그 대원에게 저주 "마른 상처" 2전투 (EVENT_CONFIG)
+  tryUp: function (x, sure, L, doUp, name) {
+    const T = TEXT.event, C = EVENT_CONFIG;
+    if (sure || Rng.next(run.rng) < C.upChance) { doUp(x); L.push(T.upOk(name, x.e ? x.e.lv : x.it.lv)); return true; }
+    L.push(T.upFail(name));
+    if (x.m && Rng.next(run.rng) < C.upCurse) { const ok = Mark.add(x.m, C.upCurseKey, C.upCurseDur); L.push(T.mark(Party.fullName(x.m), MARK_DATA[C.upCurseKey], C.upCurseDur, ok)); }
+    return false;
   },
   // 정수 후보 n개 (서로 다름): group common = 공용(grades 등급 확률, 없으면 상자 정수 등급), monster = 이번 막 몬스터 고유 정수
   essChoices: function (f, act) {
