@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold, relics: setup.relics });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.chosen = [];
@@ -54,6 +54,7 @@ const BattleView = {
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
+      else if (e.type === "terrain") BattleView.logs.push(GAME_TERRAIN[e.key].line); // 지형 (구현 59번)
       else if (e.type === "balance") BattleView.logs.push(TEXT.boss.logBalance(u.name, e.amount)); // 2막 보스 (구현 55번)
       else if (e.type === "alone") BattleView.logs.push(u.name + " · " + TEXT.boss.alone);
       else if (e.type === "sin") BattleView.logs.push(TEXT.boss.logSin(u.name, BattleState.unitById(st, e.owner).name, e.where === "hand"));
@@ -126,7 +127,7 @@ const BattleView = {
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
     const aimed = {};
     BattleState.living(st, "enemy").forEach(function (u) {
-      [u.intent, u.intent2].forEach(function (it) { if (it && it.target) aimed[it.target] = (aimed[it.target] || 0) + 1; });
+      if (!Terrain.dark(st)) [u.intent, u.intent2].forEach(function (it) { if (it && it.target) aimed[it.target] = (aimed[it.target] || 0) + 1; }); // 어두움: 노리는 대원도 가린다
     });
     const g = Boss.grave(st), gi = g && g.boss.intent;
     const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed,
@@ -136,7 +137,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.vowHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -210,6 +211,14 @@ const BattleView = {
   },
 
   // 서약 띠 (적 줄과 아군 줄 사이): 재의 신부의 서약, 서약의 정수를 가진 대원의 서약. 이번 턴에 어겼으면 붉게
+  // 지형 (구현 59번): 이 전투의 환경 효과 이름. 누르면 설명
+  terrainHtml: function (st) {
+    return st.terrain && st.terrain.length ? '<button class="b2-terrain">' + TEXT.terrain.label + " · " + st.terrain.map(function (k) { return "<b>" + GAME_TERRAIN[k].name + "</b>"; }).join(" · ") + "</button>" : "";
+  },
+  showTerrain: function () {
+    const st = BattleView.st;
+    BattleView.popup(TEXT.terrain.title, st.terrain.map(function (k) { const d = GAME_TERRAIN[k]; return '<b class="kw">' + d.name + "</b> · " + d.desc; }));
+  },
   vowHtml: function (st) {
     return Vow.holders(st).map(function (h) {
       const V = Vow.kinds(h), broke = h.vowTurn && h.vowTurn.broke, mine = h.side === "ally";
@@ -239,6 +248,7 @@ const BattleView = {
   // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!". 다중 행동은 둘 다
   intentHtml: function (u) {
     if (Status.has(u, "stun")) return '<span class="b2-int k-stun">' + TEXT.battle.stunned + "</span>";
+    if (Terrain.dark(BattleView.st)) return u.intent ? '<span class="b2-int k-dark">' + TEXT.terrain.hidden + "</span>" : ""; // 어두움 (지형)
     return [u.intent, u.intent2].map(function (it) { return it ? BattleView.intentOne(u, it) : ""; }).join("");
   },
   intentOne: function (u, it) {
@@ -397,6 +407,8 @@ const BattleView = {
     el.querySelectorAll(".b2-pile").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.showPile(b.dataset.pile); };
     });
+    const tr = el.querySelector(".b2-terrain");
+    if (tr) tr.onclick = function (ev) { ev.stopPropagation(); BattleView.showTerrain(); };
     el.querySelector(".b2-log").onclick = function (ev) { ev.stopPropagation(); BattleView.showLog(); };
     el.querySelector(".b2-speed").onclick = function (ev) { ev.stopPropagation(); BattleFx.toggleSpeed(); ev.target.textContent = BattleFx.speed + "×"; };
     const again = el.querySelector(".b2-again"), close = el.querySelector(".b2-close");

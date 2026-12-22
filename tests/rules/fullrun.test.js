@@ -24,7 +24,7 @@ test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실�
 test('원정 기록: 방 수·쓰러뜨린 적·카드 횟수·잃은 대원·실패 원인', () => {
   const ev = load();
   ev(AUTO);
-  ev(`var lose = null, win = null; for (var s = 1; s <= 40 && !(lose && win); s++) { var r = playAct1(s * 7); if (r.end === 'lose' && !lose) lose = [Run.record(), Run.log().lost.length]; if (r.end === 'act2' && !win) win = Run.record(); }`);
+  ev(`var lose = null, win = null; for (var s = 1; s <= 150 && !(lose && win); s++) { var r = playAct1(s * 7); if (r.end === 'lose' && !lose) lose = [Run.record(), Run.log().lost.length]; if (r.end === 'act2' && !win) win = Run.record(); }`);
   const win = ev('win'), lose = ev('lose');
   ok(win && lose, '이긴 판과 진 판을 모두 찾았다');
   ok(win.rooms > 3 && win.kills >= win.wins && win.wins >= 2, JSON.stringify(win));

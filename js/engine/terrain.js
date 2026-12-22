@@ -1,0 +1,50 @@
+// 지형 환경 효과 (구현 59번, content/terrain.md). 화면을 모른다. 데이터는 data/terrain.js
+// 방에 붙는 효과 추첨(Terrain.roll), 전투 안 효과(st.terrain = 효과 키 목록). 방을 끝낼 때의 효과(식량·탐색도·상자·추가 전투)는 js/run.js가 부른다
+const Terrain = {
+  MOVE_OPS: ["swap", "swapOwner", "push", "pull", "stepBack", "toFront", "toBack", "wheel"], // 자리를 옮기는 효과 (진흙)
+  data: function (k) { return GAME_TERRAIN[k]; },
+  has: function (st, k) { return !!(st && st.terrain && st.terrain.indexOf(k) >= 0); },
+  // 방 하나의 효과 추첨: 개수 → (테마 / 공용 → 그 안에서 균등). 같은 효과 두 번 없음, 함께 붙지 않는 짝은 피한다. rng = 방마다 따로 (런 난수를 바꾸지 않는다)
+  roll: function (rng, act, type) {
+    const C = TERRAIN_CONFIG;
+    if (C.rooms.indexOf(type) < 0) return [];
+    const theme = C.theme[act] || C.theme[Math.max.apply(null, Object.keys(C.theme).map(Number))];
+    const n = Rng.weighted(rng, C.count.map(function (x) { return [x[0], x[1]]; })), out = [];
+    for (let g = 0; out.length < n && g < 30; g++) {
+      const grp = Rng.next(rng) * 100 < C.themePct ? theme : "common";
+      const pool = Object.keys(GAME_TERRAIN).filter(function (k) {
+        return GAME_TERRAIN[k].group === grp && out.indexOf(k) < 0 && !C.apart.some(function (p) { return p.indexOf(k) >= 0 && p.some(function (o) { return out.indexOf(o) >= 0; }); });
+      });
+      if (pool.length) out.push(Rng.pick(rng, pool));
+    }
+    return out;
+  },
+  // 전투 시작 (Combat.begin): 효과마다 글
+  begin: function (st, list) {
+    st.terrain = (list || []).filter(function (k) { return GAME_TERRAIN[k]; });
+    st.terrain.forEach(function (k) { Events.emit(st, "terrain", { key: k }); });
+  },
+  // 진흙: 자리를 옮기는 카드 비용 +n
+  costPlus: function (st, d) {
+    if (!Terrain.has(st, "mud")) return 0;
+    return (d.fx || []).some(function (f) { return Terrain.MOVE_OPS.indexOf(f.op) >= 0; }) ? GAME_TERRAIN.mud.costPlus : 0;
+  },
+  // 귀곡성: 첫 턴 받는 행동력 ±n
+  apGain: function (st) { return st.turn === 1 && Terrain.has(st, "wail") ? GAME_TERRAIN.wail.ap : 0; },
+  // 시취: 아군 턴 시작 (지속 피해 뒤) 아군 전원 최대 체력 × pct 피해, 방어막 무시
+  turnStart: function (st) {
+    if (!Terrain.has(st, "stench")) return;
+    BattleState.living(st, "ally").forEach(function (u) {
+      const n = Math.floor(u.maxHp * GAME_TERRAIN.stench.pct);
+      if (n > 0) Combat.damage(st, null, u, n, "stench", true);
+    });
+  },
+  // 어두움: 적의 행동 표시를 가린다 (화면이 묻는다)
+  dark: function (st) { return Terrain.has(st, "dark"); },
+  // 돌연변이: 전투 재료의 적 스탯 × (1 + stat). e = Run.scaled의 결과
+  mutate: function (e) {
+    const d = GAME_ENEMIES[e.key], k = 1 + GAME_TERRAIN.mutation.stat;
+    if (!d || d.summon) return e;
+    return Object.assign({}, e, { hp: Math.floor((e.hp || d.hp) * k), atk: Math.round((e.atk !== undefined ? e.atk : d.atk || 0) * k), mag: Math.round((e.mag !== undefined ? e.mag : d.mag || 0) * k), def: Math.round((d.def || 0) * k) });
+  },
+};

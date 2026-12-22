@@ -63,6 +63,7 @@ function playAct1(seed, events) {
       if (r.result === 'lose') break;
       if (r.actClear) actClear = r.actClear;
       takeFirst();
+      if (autoRest(id) === 'lose') break;
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
     else if (n.type === 'treasure') { Run.openChest(); takeFirst(); }
     else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
@@ -70,6 +71,15 @@ function playAct1(seed, events) {
     if (run.inNode) throw new Error(n.type + ' 방이 끝나지 않음');
   }
   return { end: run.over || (run.act === 2 ? 'act2' : 'stuck'), rooms: Run.log().rooms, types: types, boss: boss, actClear: actClear, saved: saved };
+}
+// 지형이 남긴 방의 나머지: 공동묘지의 두 번째 전투, 도굴 가능의 상자 (구현 59번)
+function autoRest(id) {
+  for (var g = 0; g < 4 && run.inNode === id && !run.over; g++) {
+    var n = Run.node(id);
+    if (n.chest) { Run.openChest(); takeFirst(); }
+    else if (n.grave === 1) { var r = autoBattle(id); if (r.result === 'lose') return 'lose'; takeFirst(); }
+  }
+  return null;
 }
 // 보유 칸의 장비를 빈 칸에 입힌다 (앞 대원부터)
 function autoWear() {
@@ -116,6 +126,7 @@ function playRun(seed, events, strong) {
       var r = autoBattle(id);
       if (r.result === 'lose') break;
       takeFirst(); autoWear();
+      if (autoRest(id) === 'lose') break;
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
     else if (n.type === 'treasure') { Run.openChest(); takeFirst(); autoWear(); }
     else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }

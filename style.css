@@ -28,6 +28,7 @@ body {
   align-items: center; justify-content: center; gap: 6px; padding: 0; animation: exflip 0.4s ease-out both; box-shadow: 0 0 8px rgba(217,180,90,0.35); }
 .ex-ic { font-size: 28px; line-height: 1; }
 .ex-room small { font-size: 11px; color: #a89a80; }
+.ex-terrain { display: block; font-size: 10px; font-style: normal; color: #9ac08a; line-height: 13px; margin-top: 2px; }
 .ex-room.elite { border-color: #a63a32; } .ex-room.rest { border-color: #4f7fa3; } .ex-room.treasure { border-color: #b8913a; } .ex-room.shop { border-color: #4f8a5a; }
 .ex-room.event { border-color: #8a6fb0; } .ex-room.unknown { border-style: dashed; color: #8a7a60; }
 .ex-room.boss { flex-basis: 120px; height: 130px; border-color: #d9b45a; box-shadow: 0 0 12px rgba(217,180,90,0.6); }

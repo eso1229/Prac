@@ -42,6 +42,7 @@ const Combat = {
     GearFx.begin(st); // 날 세우기, 고립
     Boss.intro(st); // 보스 등장 문구
     Mark.beforeDraw(st); // 맑은 정신·흐린 눈 (각인): 첫 턴 손패
+    Terrain.begin(st, opt.terrain); // 지형 환경 효과
     Combat.startTurn(st);
     Mark.begin(st); // 동행·역병 (각인)
     Trait.battleStart(st); // 앞선 발 (훔친 지도의 정수)
@@ -69,9 +70,10 @@ const Combat = {
     Status.clearTurnStart(st); // 연막
     Mon.allyTurnStart(st); // 질풍
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
+    Terrain.turnStart(st); // 시취 (지형)
     if (Combat.result(st)) return;
     Relic.turnStart(st); // 약초 주머니
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
@@ -291,7 +293,8 @@ const Combat = {
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
-    return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, n - Trait.podiumCut(st, o, Combat.data(c)))) : n; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
+    const m = n + Terrain.costPlus(st, Combat.data(c)); // 진흙 (지형)
+    return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)

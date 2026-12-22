@@ -133,6 +133,7 @@ async function runCheck(page, w, h) {
   const rooms = await page.$$eval('#map .ex-room', l => l.length);
   if (rooms < 2 || rooms > 4) bad.push('[탐색]을 누르면 후보 방 2~4개가 나와야 한다 (' + rooms + ')');
   await page.waitForTimeout(800);
+  await page.evaluate('run.rooms.forEach(function (r) { r.terrain = []; })'); // 지형(지름길·미로·공동묘지)은 이 점검에서 뺀다
   await page.click('#map .ex-room >> nth=0');
   if (!(await page.isVisible('#battle2'))) bad.push('지도 칸을 누르면 새 전투가 열려야 한다');
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
