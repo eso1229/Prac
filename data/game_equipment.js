@@ -121,6 +121,25 @@ Object.assign(GAME_EQUIPMENT, {
     fxText: [["세 가지 맹세", "한 아군 턴에 이 대원의 공격·방어·스킬 카드를 모두 쓰면 다음 턴 손패 +1"], ["하객의 축복", "전투 시작 때 이 대원 재생 2턴"]], desc: "끝나지 않은 혼례의 옷." },
 });
 GEAR_GROUPS.act1 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from; });
+// 2막 고유 장비 (구현 57번, content/equipment-act2.md). 1막 기준의 ×1.25. 효과 규칙은 js/engine/gearfx2.js
+Object.assign(GAME_EQUIPMENT, {
+  // 망자 기사단장
+  cmHelm: { name: "기사단장의 투구", slot: "head", grade: "rare", from: "deathCommander", price: 100, stats: { def: 4, hp: 20 }, fx: { duelGuard: 15 },
+    fxText: [["결투의 예법", "이 대원에게 결투나 도발이 걸린 적에게서 받는 피해 -15%"]], desc: "결투를 받아 준 적은 없다. 신청한 적은 많다." },
+  bondShield: { name: "결속의 방패", slot: "weapon", grade: "epic", from: "deathCommander", price: 175, stats: { def: 6, hp: 30 }, fx: { allShield: 15, standTogether: { min: 3, k: 0.5 } },
+    fxText: [["결속", "이 대원의 아군 전원 방어 카드 방어막 +15%"], ["함께 선다", "아군이 3명 이상 살아 있으면 아군 턴 시작에 이 대원 방어막 DEF×0.5"]], desc: "기사들의 이름이 방패에 새겨져 있다." },
+  // 망령 기병
+  riderLance: { name: "기병의 창", slot: "weapon", grade: "epic", from: "wraithRider", price: 180, stats: { atk: 7, hp: 20 }, fx: { charge: 30, pierce: 0.2 },
+    fxText: [["돌격", "이번 턴 이 대원이 이동했으면 다음 공격 카드 피해 +30% (턴당 1번)"], ["꿰뚫기", "이 대원의 단일 대상 공격에 관통 20% (관통이 이미 있으면 +20%p)"]], desc: "달리는 동안만 무겁지 않다." },
+  hoofBoots: { name: "말발굽 장화", slot: "legs", grade: "rare", from: "wraithRider", price: 95, stats: { hp: 40, atk: 2 }, fx: { hoof: { k: 0.6, perTurn: 2 } },
+    fxText: [["발굽 소리", "이 대원이 이동할 때마다 방어막 DEF×0.6 (턴당 2번)"]], desc: "발굽 소리가 먼저 도착한다." },
+  // 납골당 대주교
+  bishopStaff: { name: "대주교의 홀", slot: "weapon", grade: "epic", from: "archbishop", price: 175, stats: { mag: 7, hp: 20 }, fx: { anointHeal: { n: 1, perTurn: 2 }, onceCut: 10 },
+    fxText: [["축성", "이 대원이 아군을 회복하면 그 아군에게 성유 1턴 (턴당 2번)"], ["봉헌", "이 대원의 일회용 카드 비용 -10"]], desc: "기름 냄새가 배어 있다." },
+  sealedRobe: { name: "봉인된 제의", slot: "body", grade: "rare", from: "archbishop", price: 95, stats: { hp: 50, mag: 1 }, fx: { sealShield: { k: 0.8, perTurn: 2 } },
+    fxText: [["봉인", "이 대원의 카드가 제외될 때마다(일회용·임시 카드 포함) 방어막 DEF×0.8 (턴당 2번)"]], desc: "봉인을 뜯을 때마다 옷깃이 단단해진다." },
+});
+GEAR_GROUPS.act2 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from && GEAR_GROUPS.act1.indexOf(k) < 0; });
 // 이벤트 장비 (구현 45번): 이벤트에서만 얻는다 (상자·상인·보상 풀에 없다)
 Object.assign(GAME_EQUIPMENT, {
   surveyorTape: { name: "측량사의 쇠줄자", slot: "legs", grade: "epic", event: true, price: 140, stats: { hp: 40, atk: 3 }, fx: { scout: 15, pullPlus: 1 },

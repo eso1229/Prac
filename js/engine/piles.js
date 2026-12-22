@@ -16,7 +16,7 @@ const Piles = {
     const i = st.hand.indexOf(c);
     if (i < 0) return;
     st.hand.splice(i, 1);
-    if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); Trait.onExile(st); }
+    if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); Trait.onExile(st, c); }
     else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
     Piles.trigger(st, c, "onDiscard");
     Relic.onDiscard(st); // 장례 종의 추
@@ -137,7 +137,7 @@ const Piles = {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
       if (GAME_CARDS[c.id].once && !st.over) Trait.onOnce(st); // 봉인된 이름 (성물함의 정수)
-      if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st); // 판결 (판결의 정수)
+      if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
     }
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
@@ -151,14 +151,14 @@ const Piles = {
     st.hand.splice(i, 1);
     st.exile.push(c);
     Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp });
-    Trait.onExile(st);
+    Trait.onExile(st, c);
   },
   // 턴 끝 손패: 보존은 남고, 임시 카드는 제외, 나머지는 버림 더미 (버림: 효과는 발동하지 않는다)
   endTurnHand: function (st) {
     const keep = [], out = { discard: 0, temp: 0, kept: 0 };
     st.hand.forEach(function (c) {
       if (c.retain || GAME_CARDS[c.id].retain) { keep.push(c); out.kept++; }
-      else if (c.temp) { st.exile.push(c); out.temp++; Trait.onExile(st); }
+      else if (c.temp) { st.exile.push(c); out.temp++; Trait.onExile(st, c); }
       else { st.discard.push(c); out.discard++; }
       if (c.retain) delete c.retain; // 이번에만 보존한 카드는 한 번 남고 끝
     });
