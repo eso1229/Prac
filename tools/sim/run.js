@@ -133,8 +133,8 @@ function battle(S, kind, forced) {
   else if (S.act === 1 && kind !== 'elite' && kind !== 'boss' && (S.solo || 0) < R.soloFights) { S.solo = (S.solo || 0) + 1; keys = pickCombo(S, COMBOS.solo); if (S.solo === R.soloFights) S.needFirst = true; }
   else if (kind === 'battle' && S.needFirst) { S.needFirst = false; keys = pickCombo(S, COMBOS.first); } // 1마리 전투 다음은 쉬운 2마리
   else if (kind === 'first') keys = pickCombo(S, COMBOS['first' + sx]);
-  else if (kind === 'battle') keys = pickCombo(S, !S.allThree && S.rng() < (S.explore >= R.deep ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
-  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); eliteKey = ks[ri(S.rng, 0, ks.length - 1)]; keys = el[eliteKey][S.explore >= R.deep ? 1 : 0]; }
+  else if (kind === 'battle') keys = pickCombo(S, !S.allThree && S.rng() < (S.pieces >= R.piece.deep ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
+  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); eliteKey = ks[ri(S.rng, 0, ks.length - 1)]; keys = el[eliteKey][S.pieces >= R.piece.deep ? 1 : 0]; }
   else { keys = COMBOS[a2 ? 'boss2' : 'boss'][S.boss]; if (S.bossOpt && S.bossOpt.coffin && S.boss === 'digger') keys = ['coffin', 'digger']; }
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   S.log.trig = S.log.trig || {};
@@ -227,26 +227,39 @@ function playAct(S) {
   const rng = S.rng;
   // 첫 방
   if (!(enter(S), battle(S, 'first'))) return end(S, false, 'first');
-  S.explore += ri(rng, R.gainMin, R.gainMax);
-  while (S.explore < (S.need || R.need[S.act])) {
+  const P = R.piece, C = R.pieceCost; Object.assign(S, { pieces: 0, since: 1, pieceOpen: false, pieceLast: null, skipped: 0 });
+  while (S.pieces < P.need) {
     const n = Math.min(4, pickW(rng, R.candN) + (S.mapPlus ? 1 : 0));
-    const w = R.rooms.filter(([t]) => !(t === 'elite' && S.act === 1 && (S.solo || 0) < R.soloFights)).map(([t, x]) => [t, t === 'camp' && S.explore >= R.need[S.act] * 0.85 ? x * 2 : x]);
+    const w = R.rooms.filter(([t]) => !(t === 'elite' && S.act === 1 && (S.solo || 0) < R.soloFights)).map(([t, x]) => [t, t === 'camp' && S.pieces >= P.need - 1 ? x * 2 : x]);
     const guide = S.party.some(m => m.alive && m.marks.some(x => x.k === 'guide')) ? 0.1 : 0;
     const gear = S.party.some(m => m.alive && m.fx.has('tape')) ? 0.15 : 0;
     const cands = []; for (let i = 0; i < n; i++) { const t = pickW(rng, w); cands.push([t, S.revealAll || S.revealNext || rng() < R.revealP + guide + gear + (S.revealBonus ? 0.2 : 0)]); }
     S.revealNext = false;
     if (S.series && S.series.wait <= 0) cands[cands.length - 1] = ['series', true];
     const sc = cands.map(([t, rev]) => [t, rev ? score(S, t) : score(S, '?')]);
+    let pk = null; // 조각 방: 첫 후보를 바꾼다
+    if (S.pieceOpen || rng() < P.chance[Math.min(S.since, P.chance.length - 1)]) {
+      pk = pickW(rng, P.kinds.filter(([k]) => k !== S.pieceLast && !(k === 'guard' && S.act === 1 && (S.solo || 0) < R.soloFights))); S.pieceOpen = true; S.pieceLast = pk;
+      const h = avgHp(S); sc[0] = ['piece', S.skipped >= 4 ? 999 : pk === 'guard' ? (h > 0.75 ? 60 : h > 0.6 ? 20 : -20) : (h > 0.55 || (pk === 'lock' && S.keys) || S.gold >= 90 ? 60 : -10)];
+    }
     sc.sort((a, b) => b[1] - a[1]);
     if (S.series) S.series.wait--;
-    if (!room(S, sc[0][0])) return end(S, false, sc[0][0]);
-    S.explore += ri(rng, R.gainMin, R.gainMax);
+    const go = sc[0][0];
+    if (go === 'piece') {
+      S.log.types['piece_' + pk] = (S.log.types['piece_' + pk] || 0) + 1; S.skipped = 0;
+      if (pk === 'guard') { if (!room(S, 'elite')) return end(S, false, 'guard'); if (rng() < P.key.elite) S.keys = (S.keys || 0) + 1; }
+      else { enter(S); if (!S.party.some(m => m.alive)) return end(S, false, 'starve');
+        const hurt = k => { for (const m of S.party) if (m.alive) m.hp = Math.max(1, m.hp - Math.floor(m.maxhp * k)); };
+        if (pk === 'lock') { if (S.keys) S.keys--; else if (S.gold >= C.door + 40) S.gold -= C.door; else hurt(C.lock); }
+        else { const e = Math.floor(rng() * 3); if (e === 1 && S.gold >= C.gold + 20) S.gold -= C.gold; else if (e === 1 && S.food >= C.food + 10) S.food -= C.food; else if (e === 2) { const m = S.party.filter(x => x.alive).sort((a, b) => b.hp - a.hp)[0]; m.hp = Math.max(1, m.hp - Math.floor(m.maxhp * C.one)); } else hurt(e === 1 ? C.gate : C.all); } }
+      S.pieces++; S.since = 0; S.pieceOpen = false; S.food += R.pieceFood;
+    } else { if (S.pieceOpen) S.skipped++; if (!room(S, go)) return end(S, false, go); S.since++; if (rng() < (P.key[go] || 0)) S.keys = (S.keys || 0) + 1; }
   }
   if (S.series && S.series.actOnly) S.series = null; // 막 고유 시리즈는 보스를 잡으면 끊긴다
   // 보스 전 상점이 없으므로 그대로 보스
   enter(S); if (!S.party.some(m => m.alive)) return end(S, false, 'starve');
   const ok = battle(S, 'boss');
-  tickMarks(S, 'act'); S.ashRain = false; S.allThree = false; S.revealAll = false; S.mapPlus = false; S.need = 0; S.bossOpt = null;
+  tickMarks(S, 'act'); S.ashRain = false; S.allThree = false; S.revealAll = false; S.mapPlus = false; S.bossOpt = null;
   return end(S, ok, ok ? null : 'boss');
 }
 function end(S, win, where) {

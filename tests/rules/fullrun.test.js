@@ -42,17 +42,17 @@ test('굶주림으로 전멸하면 실패 원인은 굶주림, 잃은 대원이 
   eq(ev('[run.over, Run.record().cause, Run.record().lost.length, Run.record().rooms]'), ['lose', 'hunger', 2, 1]);
 });
 
-test('이벤트방: 나올 이벤트가 없으면 빈 방. 지나가면 방이 끝나고 탐색도가 오른다', () => {
+test('이벤트방: 나올 이벤트가 없으면 빈 방. 지나가면 방이 끝나고 끝낸 방 수가 오른다', () => {
   const ev = load();
   ev(`Run.create(9); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var e = Run.addRoom('event', true); Run.enter(e.id)`);
   eq(ev('Run.passEvent()'), true);
-  ok(ev('run.inNode === null && run.progress >= MAP_CONFIG.gain[0] && run.done === 2'));
+  ok(ev('run.inNode === null && run.done === 2'));
   eq(ev('Run.passEvent()'), false, '방 밖에서는 안 된다');
 });
 
 test('보스를 쓰러뜨리면 남은 적은 사라지고, 사라진 적은 쓰러뜨린 적 수에 넣지 않는다', () => {
   const ev = load();
-  ev(`Run.create(3); run.progress = Run.need(1); var id = Run.explore()[0]; Run.enter(id);
+  ev(`Run.create(3); run.pieces = Run.need(); var id = Run.explore()[0]; Run.enter(id);
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
       var others = st.enemies.filter(function (e) { return !Boss.is(e); }).length;
       st.enemies.filter(Boss.is).forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);

@@ -56,9 +56,9 @@ test('정수 제거: 들를 때마다 1번, 값은 제거할 정수 등급 (일�
   eq(ev('shopRoom(); Run.shop().removed'), false, '다음 상인에서는 다시 된다');
 });
 
-test('떠나면 방이 끝난다 (탐색도). 상인 밖에서는 사고팔 수 없다', () => {
+test('떠나면 방이 끝난다 . 상인 밖에서는 사고팔 수 없다', () => {
   const ev = newRun();
   ev('shopRoom(); run.gold = 999; Run.leaveShop()');
   eq(ev('[run.inNode, Run.shop(), Run.buyFood(1), Run.buyEssence(0, "inv")]'), [null, null, 0, false]);
-  ok(ev('run.progress >= 12'));
+  ok(ev('run.done >= 1'));
 });

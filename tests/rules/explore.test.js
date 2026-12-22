@@ -9,11 +9,6 @@ function newRun(seed) {
   return ev;
 }
 
-test('필요 탐색도: 1막 240 / 2막 260 / 3막 280 / 4막 300 / 5막 320', () => {
-  const ev = newRun();
-  eq(ev('[1, 2, 3, 4, 5].map(Run.need)'), [240, 260, 280, 300, 320]);
-});
-
 test('[탐색]: 후보 방 2개 35% / 3개 45% / 4개 20%, 다시 눌러도 같은 후보, 방마다 60%로 종류가 보인다', () => {
   const ev = newRun();
   const r = ev(`var c = { 2: 0, 3: 0, 4: 0 }, known = 0, all = 0, N = 3000;
@@ -35,56 +30,61 @@ test('막의 첫 방은 전투만, 그 뒤는 6종(전투·엘리트·이벤트�
   eq(r[6], 6, '보스방은 후보에 섞이지 않는다');
 });
 
-test('보스 앞(필요치의 85% 이상)에서는 야영지 비율이 2배', () => {
+test('마지막 지도 조각만 남으면 야영지 비율이 2배', () => {
   const ev = newRun();
-  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; run.progress = Math.ceil(Run.need(1) * 0.85); var rest = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; n++; }); } rest / n`);
+  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; run.pieces = 3; var rest = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; n++; }); } rest / n`);
   ok(Math.abs(r - 24 / 112) < 0.02, '24/112 ' + r);
 });
 
-test('방에 들어가면 다른 후보는 사라지고 "？" 방도 종류가 드러난다. 끝내면 탐색도 +12~22', () => {
+test('방에 들어가면 다른 후보는 사라지고 "？" 방도 종류가 드러난다. 끝내면 조각 방에 한 걸음 가까워진다', () => {
   const ev = newRun();
   ev('Run.explore(); var x = run.rooms[run.rooms.length - 1]; x.known = false; Run.enter(x.id)');
   eq(ev('[run.rooms.length, x.known, Run.reachable().length, Run.explore().length]'), [0, true, 0, 0]);
-  const g = ev('Run.resolve()');
-  ok(g >= 12 && g <= 22, 'g ' + g);
-  eq(ev('[run.progress, run.done, run.inNode]'), [g, 1, null]);
+  ev('x.terrain = []; Run.resolve()');
+  eq(ev('[run.pieces, run.since, run.done, run.inNode]'), [0, 1, 1, null]);
 });
 
-test('탐색도가 필요치에 닿으면 후보는 보스방 1개 (이름 공개), 보스를 이기면 2막 탐색도 0, 마지막 막 보스는 원정 완료', () => {
+test('지도 조각을 다 모으면 후보는 보스방 1개 (이름 공개), 보스를 이기면 2막 조각 0 (열쇠는 남는다), 마지막 막 보스는 원정 완료', () => {
   const ev = newRun();
-  const r = ev(`var n = 0; while (run.progress < Run.need(1) && n++ < 30) finish(Run.explore()[0]); n`);
-  ok(r >= 11 && r <= 20, '1막 방 수 ' + r);
+  ev('run.done = 5; run.pieces = 4; run.keys = 2');
   const ids = ev('Run.explore()');
   eq(ids.length, 1);
   eq(ev(`[Run.node('${ids[0]}').type, Run.node('${ids[0]}').known]`), ['boss', true]);
   ev(`finish('${ids[0]}')`);
-  eq(ev('[run.act, run.progress, run.done, run.over]'), [2, 0, 0, null]);
+  eq(ev('[run.act, run.pieces, run.keys, run.done, run.over]'), [2, 0, 2, 0, null]);
   ok(ev(`Run.explore().every(function (id) { return Run.node(id).type === 'battle'; })`), '2막 첫 방은 전투');
-  ev('run.rooms = []; run.progress = Run.need(2); finish(Run.explore()[0])');
+  ev('run.rooms = []; run.pieces = Run.need(); finish(Run.explore()[0])');
   eq(ev('run.over'), 'clear');
 });
 
-test('탐색도 60 이상이면 깊은 곳 (엘리트 강화·3마리 확률)', () => {
+test('지도 조각 2개부터 깊은 곳 (엘리트 강화·3마리 확률)', () => {
   const ev = newRun();
-  eq(ev('run.progress = 119; Run.deep()'), false);
-  eq(ev('run.progress = 120; Run.deep()'), true);
+  eq(ev('run.pieces = 1; Run.deep()'), false);
+  eq(ev('run.pieces = 2; Run.deep()'), true);
 });
 
-test('저장 v3: 후보 방·탐색도·막이 저장되고, 이어하면 후보 방을 다시 찾는다', () => {
+test('저장: 후보 방·지도 조각·막이 저장되고, 이어하면 후보 방을 다시 찾는다', () => {
   const ev = newRun();
-  ev('Run.explore(); run.progress = 33; var ids = Run.reachable(); var t = Run.write(); Run.create(1); Run.read(t)');
-  eq(ev('[run.progress, JSON.stringify(Run.reachable()) === JSON.stringify(ids), !!Run.node(ids[0])]'), [33, true, true]);
+  ev('Run.explore(); run.pieces = 3; run.since = 2; var ids = Run.reachable(); var t = Run.write(); Run.create(1); Run.read(t)');
+  eq(ev('[run.pieces + run.since, JSON.stringify(Run.reachable()) === JSON.stringify(ids), !!Run.node(ids[0])]'), [5, true, true]);
   ev('Run.enter(ids[0]); t = Run.write(); Run.create(1); Run.read(t)');
   eq(ev('[run.inNode === ids[0], !!Run.node(ids[0])]'), [true, true], '들어간 방도 다시 찾는다 (이어하기 전투)');
 });
 
-test('저장 v2(갈래 지도)를 읽으면 그 막에서 탐색도 0으로 이어진다 (파티·골드·보스는 그대로)', () => {
+test('저장 v2(갈래 지도)를 읽으면 그 막에서 지도 조각 0으로 이어진다 (파티·골드·보스는 그대로)', () => {
   const ev = newRun();
   ev(`var old = { v: 2, run: { seed: 1, rng: run.rng, party: run.party, gold: 90, food: 7, wins: 3, inNode: null, pendingReward: null, over: null,
         current: 'a2f1n0', visited: ['a1boss', 'a2f1n0'], map: { acts: [{ boss: { key: 'graveDigger' } }, { boss: { key: 'tempBoss' } }] } } };
       var okk = Run.read(JSON.stringify(old))`);
-  eq(ev('[okk, run.act, run.progress, run.gold, run.food, run.bosses[0], run.rooms.length, run.map === undefined]'), [true, 2, 0, 90, 7, 'graveDigger', 0, true]);
+  eq(ev('[okk, run.act, run.pieces, run.gold, run.food, run.bosses[0], run.rooms.length, run.map === undefined]'), [true, 2, 0, 90, 7, 'graveDigger', 0, true]);
   ok(ev('Run.explore().length >= 2'));
   ev(`old.run.current = 'a1boss'; Run.read(JSON.stringify(old))`);
   eq(ev('run.act'), 2, '1막 보스를 막 이겼으면 2막');
+});
+
+test('저장 v3(탐색도)를 읽으면 지나온 만큼 지도 조각으로 바뀐다', () => {
+  const ev = newRun();
+  ev(`var o = JSON.parse(Run.write()); o.v = 3; o.run.progress = 130; delete o.run.pieces; delete o.run.keys; var okk = Run.read(JSON.stringify(o))`);
+  eq(ev('[okk, run.pieces, run.since, run.keys, run.progress === undefined]'), [true, 2, 0, 0, true]);
+  ev('o.run.progress = 999; Run.read(JSON.stringify(o))'); eq(ev('run.pieces'), 4);
 });

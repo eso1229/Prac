@@ -38,7 +38,7 @@ test('승리: 체력이 이어지고, 칸을 지나고, 정수 3개 중 하나�
   const r = ev(`var st = battle('${id}'); st.allies[0].hp = 40; Run.afterBattle(win(st))`);
   eq(r.result, 'win');
   eq(ev('[run.party.members[0].hp, run.done, run.inNode, run.rooms.length]'), [40, 1, null, 0]);
-  ok(ev('run.progress >= 12 && run.progress <= 22'), '탐색도가 오른다');
+  eq(ev('run.done'), 1, '방이 끝난다');
   eq(ev('run.pendingReward.choices.length'), 3);
   ev('Run.takeReward(run.pendingReward.choices[0], "inv")');
   eq(ev('[run.party.inv.length, run.pendingReward]'), [1, null]);

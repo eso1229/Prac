@@ -31,6 +31,8 @@ body {
 .ex-terrain { display: block; font-size: 10px; font-style: normal; color: #9ac08a; line-height: 13px; margin-top: 2px; }
 .ex-room.elite { border-color: #a63a32; } .ex-room.rest { border-color: #4f7fa3; } .ex-room.treasure { border-color: #b8913a; } .ex-room.shop { border-color: #4f8a5a; }
 .ex-room.event { border-color: #8a6fb0; } .ex-room.unknown { border-style: dashed; color: #8a7a60; }
+.ex-room.piece { border-color: #d9b45a; background: #2e2618; } .ex-room.piece .ex-ic { color: #f0cf70; }
+.ex-gauge i { position: absolute; height: 4px; bottom: 0; width: 1px; background: #6b5a42; }
 .ex-room.boss { flex-basis: 120px; height: 130px; border-color: #d9b45a; box-shadow: 0 0 12px rgba(217,180,90,0.6); }
 .ex-room.boss small { color: #d9b45a; font-weight: bold; }
 @keyframes exflip { from { transform: perspective(400px) rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }

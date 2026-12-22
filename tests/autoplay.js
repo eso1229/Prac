@@ -24,6 +24,11 @@ function autoBattle(id, setup) {
   if (!st.over) throw new Error('전투가 80턴 안에 끝나지 않음: ' + id);
   return Run.afterBattle(st);
 }
+// 후보 방 고르기: 지도 조각 방이 있으면 간다 (파수꾼은 두 번에 한 번만), 아니면 돌아가며
+function pickRoom(ids, step) {
+  var p = ids.find(function (id) { var n = Run.node(id); return n.piece && (n.piece !== 'guard' || step % 2); });
+  return p || ids[step % ids.length];
+}
 function takeFirst() {
   var R = run.pendingReward; if (!R) return;
   var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
@@ -35,7 +40,7 @@ function autoEvent(step, events) {
   events[RunEvent.node().event.key] = (events[RunEvent.node().event.key] || 0) + 1;
   for (var g = 0; g < 10 && run.inNode && !run.over; g++) {
     var sc = RunEvent.scene(), ok = sc.choices.map(function (c, i) { return i; }).filter(function (i) { return !RunEvent.why(sc.choices[i]); });
-    var i = ok[(step + g) % ok.length], c = sc.choices[i], sel;
+    var i = Run.node(run.inNode).piece ? ok[0] : ok[(step + g) % ok.length], c = sc.choices[i], sel;
     if (c.pick === 'member') sel = run.party.members.find(function (m) { return RunEvent.memberOk(c, m); }).key;
     else if (c.pick) sel = RunEvent.targets(c.pick).slice(0, c.pick.n || 1).map(function (x) { return x.ref; });
     var out = RunEvent.choose(i, sel);
@@ -51,7 +56,7 @@ function playAct1(seed, events) {
   var types = {}, boss = false, actClear = 0, saved = true;
   for (var step = 0; step < 60 && !run.over && run.act === 1; step++) {
     var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
-    var id = ids[step % ids.length], n = Run.node(id);
+    var id = pickRoom(ids, step), n = Run.node(id);
     Run.enter(id);
     // 방마다 저장 → 다시 읽기 (이어하기)가 깨지지 않는지
     var txt = Run.write(); if (!Run.read(txt)) saved = false;
@@ -116,7 +121,7 @@ function playRun(seed, events, strong) {
   for (var step = 0; step < 160 && !run.over; step++) {
     if (Run.inTown()) { town = autoTown(); continue; }
     var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
-    var id = ids[step % ids.length];
+    var id = pickRoom(ids, step);
     Run.enter(id);
     var txt = Run.write(); if (!Run.read(txt)) saved = false;
     if (run.over) break;

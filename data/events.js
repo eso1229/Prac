@@ -55,7 +55,8 @@ const MARK_DATA = {
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   (구현 46번) series { key, route?, end? } 시리즈를 시작·이어 간다 (route = 갈래, end = 끝) / flag의 n: 값이 있는 표시, add: true면 더한다
-//     (rooms 후보 방 +n, scout 탐색 +n%p, needCut 필요 탐색도 -n, revealAct 남은 탐색 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
+//     (rooms 후보 방 +n, scout 탐색 +n%p, revealAct 남은 탐색 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
+//   piece {} 지도 조각 1개 / pieceSoon {} 다음 탐색에 조각 방이 꼭 나온다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
 const GAME_EVENTS = {
@@ -336,14 +337,14 @@ const GAME_EVENTS = {
   survey2a: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["mate"] },
     text: "그녀가 막 입구에서 기다렸다. 기침에 피가 섞였다. \"깊을수록 숨이 짧아진다. 재는 건 멈출 수 없다.\"",
     choices: [
-      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "flag", key: "needCut", n: 15, add: true }, { op: "flag", key: "scout", n: 15, add: true }, { op: "series", key: "surveyor", route: "mate" }],
-        hint: "고른 대원 저주 마른 상처 3전투. 이번 막 필요 탐색도 -15, 탐색 성공 확률 +15%p", text: "쇠줄이 생각보다 무겁다." },
+      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "pieceSoon" }, { op: "flag", key: "scout", n: 15, add: true }, { op: "series", key: "surveyor", route: "mate" }],
+        hint: "고른 대원 저주 마른 상처 3전투. 다음 탐색에 지도 조각 방 보장, 이번 막 탐색 성공 확률 +15%p", text: "쇠줄이 생각보다 무겁다." },
       { label: "쉬게 하고 먼저 간다", fx: [{ op: "food", n: 2 }, { op: "series", key: "surveyor", route: "mate" }], text: "그녀가 식량을 건넨다. \"나중에 따라가겠다.\"" },
     ] },
   survey2b: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["trade"] },
     text: "그녀가 지도 두 장을 펼친다. \"이번 층이다. 값은 올랐다.\"",
     choices: [
-      { label: "산다", cost: { gold: 80 }, fx: [{ op: "flag", key: "needCut", n: 20, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막 필요 탐색도 -20", text: "지도 위에 지름길이 붉게 그어져 있다." },
+      { label: "산다", cost: { gold: 80 }, fx: [{ op: "piece" }, { op: "series", key: "surveyor", route: "trade" }], hint: "지도 조각 +1", text: "지도 위에 지름길이 붉게 그어져 있다." },
       { label: "사지 않는다", fx: [{ op: "series", key: "surveyor", route: "trade" }], text: "그녀가 지도를 접는다. \"다음에.\"" },
     ] },
   survey2c: { name: "줄자의 끝", tone: "bad", pool: "series", series: { key: "surveyor", part: 2, route: ["thief"] },

@@ -17,9 +17,13 @@ const R = {
   removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
   kindMul: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 } }, // 개편 5단계: 일반·엘리트만 더 어렵게 (보스 전투는 그대로)
-  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.6, 2: 1.75 }, // 막별 적 보정 (체력, 공격·마법)
+  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.4, 2: 1.55 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
-  need: { 1: 240, 2: 260 }, deep: 120, gainMin: 12, gainMax: 22, revealP: 0.60, // 막 길이 2배 (2026-12-22)
+  // 지도 조각 (data/pieces.js와 같다): 막마다 need개, 마지막 조각 뒤 방 수에 따른 확률, 종류 가중치, 열쇠 확률
+  piece: { need: 4, deep: 2, chance: [0, 0.2, 0.4, 0.7, 1], kinds: [['toll', 40], ['lock', 30], ['guard', 30]], key: { battle: 0.2, elite: 0.4, event: 0.25 } },
+  pieceCost: { all: 0.15, gate: 0.18, one: 0.35, lock: 0.2, gold: 70, food: 6, door: 110 }, // 조각 방의 대가
+  pieceFood: 3, // 조각을 얻으면 식량
+  revealP: 0.60,
   soloFights: 3, // 원정의 첫 일반 전투 n번은 적 1마리 (COMBOS.solo)
   ash: { start: 25, startBoss: 30, step: 3, k: 0.1 }, // 턴 제한: 이 턴이 지나면 아군 턴 시작마다 최대 체력 10%, 3턴마다 +10%p
   foodWin: 3, // 전투에서 이기면 식량 (막이 길어진 만큼)

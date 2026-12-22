@@ -32,6 +32,7 @@ test('등장 규칙: 한 번 나오면 다시 안 나온다, 반복 이벤트는
 
 test('선택지: 값(골드·식량)이 모자라거나 조건이 안 되면 고를 수 없다. 대원 고르기, 최대 체력·각인, 떠난다', () => {
   const ev = newRun();
+  ev('PIECE_CONFIG.keys.event = 0'); // 열쇠 줄은 빼고 본다
   ev('room("devShrine"); run.gold = 50');
   eq(ev('RunEvent.why(RunEvent.scene().choices[1])'), '골드가 모자라다');
   eq(ev('RunEvent.choose(1, M[0].key)'), null);
@@ -54,6 +55,7 @@ test('도박은 결과 중 하나 (숨김). 피해로는 죽지 않는다 (체�
 
 test('이벤트 전투: 이번 막 2마리 풀, 이기면 일반 전투 보상 + 더하는 결과, 다음 장면으로 이어진다 → 정수 고르기·장비·방 끝', () => {
   const ev = newRun();
+  ev('PIECE_CONFIG.keys.battle = 0'); // 열쇠 줄은 빼고 본다
   ev('room("devArena"); var o = RunEvent.choose(0); var s = RunEvent.battleSetup()');
   eq(ev('[!!o.battle, run.inNode !== null, s.enemies.length]'), [true, true, 2]);
   ok(ev('GAME_ENCOUNTERS[1].two.some(function (c) { return c.enemies.join() === s.enemies.map(function (e) { return e.key; }).join(); })'));

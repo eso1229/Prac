@@ -6,7 +6,7 @@ const RunEvent = {
   node: function () { const n = Run.node(run.inNode); return n && n.type === "event" ? n : null; },
   data: function (key) { return GAME_EVENTS[key] || null; },
   // 이번 막에만 남는 표시 (run.ev.act = { act, 키: true }): three 일반 전투 3마리 풀, ash 방마다 식량 +1, bellCut·coffinCut 보스 약화
-  // 값이 있는 표시 (구현 46번): rooms 후보 방 +n, scout 탐색 +n%p, needCut 필요 탐색도 -n, brideVeil 재의 신부 시작 면사포 (0도 값이다)
+  // 값이 있는 표시 (구현 46번): rooms 후보 방 +n, scout 탐색 +n%p, brideVeil 재의 신부 시작 면사포 (0도 값이다)
   flag: function (key) { const v = RunEvent.flagVal(key); return v !== undefined && v !== false; },
   flagVal: function (key) { const a = run.ev && run.ev.act; return a && a.act === run.act ? a[key] : undefined; },
   num: function (key) { return Number(RunEvent.flagVal(key)) || 0; },
@@ -76,7 +76,7 @@ const RunEvent = {
     if (!n) return null;
     if (n.event) return n.event;
     const cand = Object.keys(GAME_EVENTS).filter(function (k) { return RunEvent.can(k, n.act); });
-    const key = devKey || n.series || (cand.length ? Rng.weighted(run.rng, cand.map(function (k) { return [k, RunEvent.weight(GAME_EVENTS[k])]; })) : null);
+    const key = devKey || n.series || n.pieceEv || (cand.length ? Rng.weighted(run.rng, cand.map(function (k) { return [k, RunEvent.weight(GAME_EVENTS[k])]; })) : null);
     n.event = { key: key, page: null };
     if (key) { const E = RunEvent.ev(); E.seen[key] = (E.seen[key] || 0) + 1; E.last = key; }
     return n.event;
@@ -120,6 +120,7 @@ const RunEvent = {
     const T = TEXT.event;
     if (c.cost && c.cost.gold && run.gold < c.cost.gold) return T.noGold;
     if (c.cost && c.cost.food && run.food < c.cost.food) return T.noFood;
+    if (c.cost && c.cost.key && (run.keys || 0) < c.cost.key) return T.noKey;
     if (!RunEvent.needOk(c.need)) return T.noNeed;
     if ((c.pick && (c.pick.ess || c.pick.gear) && RunEvent.targets(c.pick).length < (c.pick.n || 1)) || (c.pick === "member" && c.pickNeed && !run.party.members.some(function (m) { return RunEvent.memberOk(c, m); }))) return T.noTarget;
     return null;
@@ -152,6 +153,7 @@ const RunEvent = {
     if (c.leave) { Run.resolve(); out.done = true; return out; }
     if (c.cost && c.cost.gold) { run.gold -= c.cost.gold; out.lines.push(TEXT.event.paid("gold", c.cost.gold)); }
     if (c.cost && c.cost.food) { run.food -= c.cost.food; out.lines.push(TEXT.event.paid("food", c.cost.food)); }
+    if (c.cost && c.cost.key) { run.keys -= c.cost.key; out.lines.push(TEXT.event.paid("key", c.cost.key)); }
     let fx = c.fx || [];
     if (c.roll) { const r = Rng.weighted(run.rng, c.roll.map(function (x) { return [x, x.w]; })); fx = r.fx; out.text = r.text || out.text; }
     const ctx = { pick: memberKey ? Party.member(run.party, memberKey) : null, picks: picks, rand: null, out: out, lost: [] };
@@ -165,7 +167,11 @@ const RunEvent = {
   // 결과 뒤: 다음 장면이 있으면 그 장면, 없으면 방이 끝난다
   after: function (n, go, out) {
     if (go) { n.event.page = go; out.next = true; }
-    else if (run.party.members.length) { Run.resolve(); out.done = true; }
+    else if (run.party.members.length) {
+      const key = n.piece ? null : Run.rollKey("event"); // 이벤트를 치르면 가끔 열쇠 (지나치면 없다)
+      if (key) out.lines.push(key);
+      Run.resolve(); out.done = true;
+    }
     if (out.reward) run.pendingReward = { gold: 0, loot: 0, choices: out.reward, remove: false, src: "event" };
   },
   // 결과 하나를 적용하고 결과 글을 out.lines에 더한다
@@ -248,6 +254,8 @@ const RunEvent = {
       case "payBack": if (run.gold >= f.gold) { run.gold -= f.gold; L.push(T.gold(-f.gold)); } else { const k = Math.min(run.food, f.food); run.food -= k; L.push(T.food(-k)); } break; // 등불을 돌려준다
       case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
+      case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
+      case "pieceSoon": run.pieceOpen = true; L.push(TEXT.piece.soon); break; // 다음 탐색에 조각 방이 꼭 나온다
       case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;
       case "cure": who().forEach(function (m) { // 저주 지우기: all = 모두, 아니면 가장 오래 남는 것 1개
         const list = RunEvent.curses(m).sort(function (a, b) { return Mark.rank(b.left) - Mark.rank(a.left); }), gone = f.all ? list : list.slice(0, 1);
