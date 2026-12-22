@@ -38,7 +38,7 @@ const PartyView = {
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
       '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + ' <button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button> · <b>" + T.pickMember + "</b>" : "") + "</div>" +
       '<div class="p2-bottom">' +
-        (selEss ? '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
+        (selEss ? (Party.mergeTargets(p, PartyView.sel).length ? '<button class="p2-merge">' + T.merge + "</button>" : "") + '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
       '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>';
   },
@@ -54,7 +54,8 @@ const PartyView = {
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
-      '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp + "</span></div>" +
+      '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp +
+        (PartyView.sel === null && p.members.length > 1 ? ' <button class="p2-release">' + TEXT.party.release + "</button>" : "") + "</span></div>" + // 대원 방출 (구현 51번)
         (Mark.list(m).length ? '<div class="p2-marks">' + markLine(m) + "</div>" : "") + // 각인 (축복·저주, 구현 42번)
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
         '<div class="p2-slots">' + slots.join("") + "</div></div>" +
@@ -78,6 +79,9 @@ const PartyView = {
     if (battle) battle.onclick = function () { PartyView.testBattle(); };
     const cards = el.querySelector(".p2-cards");
     if (cards) cards.onclick = function (ev) { ev.stopPropagation(); PartyView.showEss(p.inv[PartyView.sel], null); };
+    const merge = el.querySelector(".p2-merge");
+    if (merge) merge.onclick = function () { PartyView.askMerge(PartyView.sel); };
+    el.querySelectorAll(".p2-release").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); PartyView.askRelease(b.closest(".p2-member").dataset.key); }; });
     const disc = el.querySelector(".p2-discard");
     if (disc) disc.onclick = function () { PartyView.askDiscard(PartyView.sel); };
     el.querySelectorAll(".p2-chip[data-inv]").forEach(function (c) {
@@ -114,6 +118,30 @@ const PartyView = {
       Party.equip(p, memberKey, invIdx);
       PartyView.sel = null;
       PartyView.render();
+    });
+  },
+  // 합치기 (구현 51번): 합칠 곳(장착한 대원·보유 칸)을 고르고 확인
+  askMerge: function (invIdx) {
+    const p = PartyView.party, T = TEXT.party, src = p.inv[invIdx], d = GAME_ESSENCES[src.key], pop = document.querySelector("#party2 .p2-pop");
+    pop.innerHTML = '<div class="p2-pbox"><h3>' + T.mergeTitle(d.name) + "</h3><p>" + T.mergeNote + "</p>" +
+      Party.mergeTargets(p, invIdx).map(function (t, j) {
+        return '<button class="p2-mt" data-j="' + j + '">' + T.mergeTo(t.m ? Party.fullName(t.m) : T.invSlot, EssUp.lv(t.e)) + "<small>" + EssUp.next(t.e) + "</small></button>";
+      }).join("") + '<div class="p2-pbtns"><button class="p2-no">' + T.cancel + "</button></div></div>";
+    pop.hidden = false;
+    pop.querySelectorAll(".p2-mt").forEach(function (b) { b.onclick = function () {
+      const e = Party.merge(p, invIdx, Number(b.dataset.j));
+      pop.hidden = true; PartyView.sel = null; PartyView.render();
+      if (e) PartyView.toast(T.merged(d.name, e.lv));
+    }; });
+    pop.querySelector(".p2-no").onclick = function () { pop.hidden = true; };
+  },
+  // 대원 방출 (구현 51번): 정수는 사라지고 장비는 보유 칸으로
+  askRelease: function (memberKey) {
+    const p = PartyView.party, T = TEXT.party, m = Party.member(p, memberKey);
+    PartyView.confirm(T.releaseTitle(Party.fullName(m)), [T.releaseNote(m.essences.length, Gear.worn(m).length)], T.release, function () {
+      Party.release(p, memberKey);
+      PartyView.render();
+      PartyView.toast(T.released(Party.fullName(m)));
     });
   },
   askDiscard: function (invIdx) {
