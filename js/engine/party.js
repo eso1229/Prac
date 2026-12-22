@@ -103,6 +103,28 @@ const Party = {
     const a = Combat.basicCount(m.essences.length), b = Combat.basicCount(m.essences.length + 1);
     return { attack: a.attack - b.attack, defense: a.defense - b.defense, cards: d ? d.cards.reduce(function (s, c) { return s + c.n; }, 0) : 0 };
   },
+  // ---- 합치기 (구현 51번, essences.md "합쳐서 강화"): 보유 칸의 정수를 같은 정수에 합치면 그쪽이 +1, 합친 정수는 사라진다 ----
+  // 몬스터 정수·최대 단계는 안 된다. 대상 = [{ m: 대원(장착) 또는 null(보유 칸), e: 정수, i: 보유 칸 번호 }] (장착 중인 쪽이 먼저)
+  mergeTargets: function (p, invIdx) {
+    const src = p.inv[invIdx], out = [];
+    if (!src || !EssUp.can(src.key)) return out;
+    p.members.forEach(function (m) { m.essences.forEach(function (e) { if (e.key === src.key && EssUp.room(e)) out.push({ m: m, e: e }); }); });
+    p.inv.forEach(function (e, i) { if (i !== invIdx && e.key === src.key && EssUp.room(e)) out.push({ m: null, e: e, i: i }); });
+    return out;
+  },
+  // invIdx 정수를 j번 대상에 합친다. 강화된 정수 또는 null
+  merge: function (p, invIdx, j) {
+    const t = Party.mergeTargets(p, invIdx)[j], src = p.inv[invIdx];
+    if (!t) return null;
+    EssUp.upgrade(t.e, t.m);
+    p.inv.splice(p.inv.indexOf(src), 1);
+    return t.e;
+  },
+  // ---- 방출 (구현 51번, town.md "대원 방출"): 무료. 장착한 정수는 함께 사라지고 장비는 보유 칸으로. 마지막 1명은 안 된다 ----
+  release: function (p, key) {
+    if (p.members.length <= 1) return null;
+    return Party.kill(p, key);
+  },
   // 보유 정수 버리기 (장착한 정수는 버릴 수 없다)
   discard: function (p, invIdx) {
     if (!p.inv[invIdx]) return false;

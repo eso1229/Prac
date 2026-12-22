@@ -58,6 +58,8 @@ const SCREENS = [
   ['battle2-eventess', 'BattleView.open(DEV_SETUPS.event1, 3)'],
   ['battle2-eventess2', 'BattleView.open(DEV_SETUPS.event1, 3); var s = BattleView.st; if (s.pending) Piles.choose(s, []); s.ap = 100; s.hand.push({ uid: 740, id: "tapeThrow", owner: s.allies[3].uid }); Combat.play(s, 740, [s.enemies[1].uid]); BattleView.refresh()'],
   ['party2-eventess', 'var pv = Party.create(13); Party.equipNew(pv, pv.members[0].key, "bridalHost"); PartyView.open(pv); document.querySelector(".p2-member .p2-chip[data-ess]").click()'],
+  ['party2-merge', 'var pm = Party.create(13); Party.equipNew(pm, pm.members[0].key, "porter"); Party.gain(pm, "porter"); Party.gain(pm, "porter"); PartyView.open(pm); PartyView.sel = 0; PartyView.render(); PartyView.askMerge(0)'],
+  ['party2-release', 'var pr = Party.create(14); Party.recruit(pr); Party.equipNew(pr, pr.members[1].key, "herald"); PartyView.open(pr, "", function () {}); PartyView.askRelease(pr.members[1].key)'],
   ['party2-invcards', 'var pj = Party.create(13); Party.gain(pj, "bloodKnight"); PartyView.open(pj); PartyView.sel = 0; PartyView.render(); document.querySelector(".p2-cards").click()'],
   ['battle2-cardinfo', 'BattleView.open(DEV_SETUPS.relic1, 3); BattleView.tapCard(BattleView.st.hand[4].uid); document.querySelector(".b2-cinfo").click()'],
   ['party2-ess', 'var pe = Party.create(13); ESSENCE_GROUPS.act1.forEach(function (k) { Party.gain(pe, k); }); Party.equip(pe, pe.members[0].key, 1); PartyView.open(pe); PartyView.sel = 0; PartyView.render()'],
