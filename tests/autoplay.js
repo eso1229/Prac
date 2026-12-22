@@ -1,0 +1,127 @@
+// 자동 플레이 (완주 점검용, 구현 31번·58번): 테스트가 load()한 게임 안에서 돌릴 코드 글.
+// autoBattle(전투) · takeFirst(보상 첫 번째) · autoEvent(이벤트) · playAct1(1막 한 판) · autoTown(마을) · playRun(원정 끝까지)
+'use strict';
+const AUTO = `
+function autoBattle(id, setup) {
+  var s = setup || Run.battleSetup(id);
+  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, food: s.food });
+  for (var turn = 0; turn < 80 && !st.over; turn++) {
+    for (var guard = 0; guard < 40 && !st.over; guard++) {
+      var ok = st.hand.filter(function (x) { return !Combat.cannotPlay(st, x); });
+      var c = ok.find(function (x) { return Combat.data(x).type === 'attack'; }) || ok[0]; // 공격 카드 먼저
+      if (!c) break;
+      var picks, t = Combat.spec(st, c).type;
+      if (t === 'allyThenEnemy') { var a = Combat.targets(st, c, [])[0]; picks = [a, Combat.targets(st, c, [a])[0]]; }
+      else if (Combat.needsTarget(st, c)) { var L = Combat.targets(st, c), k = Combat.pickCount(st, c), o = L.length > k ? turn % (L.length - k + 1) : 0; picks = L.slice(o, o + k); } // 턴마다 대상을 돌아가며 (성물함 같은 적도 노린다)
+      if (!Combat.play(st, c.uid, picks)) { st.hand.splice(st.hand.indexOf(c), 1); st.discard.push(c); continue; }
+      while (st.pending) Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st)));
+      Combat.result(st);
+      Events.take(st);
+    }
+    if (!st.over) { Combat.endTurn(st); while (st.pending) Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st))); Combat.result(st); } // 기록(기록관): 턴 끝에 보존할 카드를 고른다
+    Events.take(st);
+  }
+  if (!st.over) throw new Error('전투가 80턴 안에 끝나지 않음: ' + id);
+  return Run.afterBattle(st);
+}
+function takeFirst() {
+  var R = run.pendingReward; if (!R) return;
+  var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
+  if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
+}
+// 이벤트 자동 진행: 고를 수 있는 선택지 중 (step 번째로) 하나, 대원·정수·장비는 앞에서부터. 이벤트 전투는 autoBattle
+function autoEvent(step, events) {
+  if (!RunEvent.start().key) { Run.passEvent(); return null; }
+  events[RunEvent.node().event.key] = (events[RunEvent.node().event.key] || 0) + 1;
+  for (var g = 0; g < 10 && run.inNode && !run.over; g++) {
+    var sc = RunEvent.scene(), ok = sc.choices.map(function (c, i) { return i; }).filter(function (i) { return !RunEvent.why(sc.choices[i]); });
+    var i = ok[(step + g) % ok.length], c = sc.choices[i], sel;
+    if (c.pick === 'member') sel = run.party.members.find(function (m) { return RunEvent.memberOk(c, m); }).key;
+    else if (c.pick) sel = RunEvent.targets(c.pick).slice(0, c.pick.n || 1).map(function (x) { return x.ref; });
+    var out = RunEvent.choose(i, sel);
+    if (!out) throw new Error('이벤트 선택 실패 ' + RunEvent.node().event.key + ' ' + i);
+    if (out.battle) { var r = autoBattle(null, RunEvent.battleSetup()); if (r.result === 'lose') return 'lose'; }
+    takeFirst();
+  }
+  return null;
+}
+// 1막 한 판: { end: 'act2' | 'lose', rooms, types, boss, actClear, saved }
+function playAct1(seed, events) {
+  Run.create(seed); events = events || {};
+  var types = {}, boss = false, actClear = 0, saved = true;
+  for (var step = 0; step < 60 && !run.over && run.act === 1; step++) {
+    var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
+    var id = ids[step % ids.length], n = Run.node(id);
+    Run.enter(id);
+    // 방마다 저장 → 다시 읽기 (이어하기)가 깨지지 않는지
+    var txt = Run.write(); if (!Run.read(txt)) saved = false;
+    if (run.over) break;
+    n = Run.node(id); types[n.type] = (types[n.type] || 0) + 1;
+    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
+      if (n.type === 'boss') boss = true;
+      var r = autoBattle(id);
+      if (r.result === 'lose') break;
+      if (r.actClear) actClear = r.actClear;
+      takeFirst();
+    } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
+    else if (n.type === 'treasure') { Run.openChest(); takeFirst(); }
+    else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
+    else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
+    if (run.inNode) throw new Error(n.type + ' 방이 끝나지 않음');
+  }
+  return { end: run.over || (run.act === 2 ? 'act2' : 'stuck'), rooms: Run.log().rooms, types: types, boss: boss, actClear: actClear, saved: saved };
+}
+// 보유 칸의 장비를 빈 칸에 입힌다 (앞 대원부터)
+function autoWear() {
+  for (var g = 0; g < 40; g++) {
+    var done = false;
+    for (var i = 0; i < run.party.gear.length && !done; i++) {
+      var slot = Gear.data(run.party.gear[i].key).slot, m = run.party.members.find(function (x) { return !Gear.slotOf(x, slot); });
+      if (m && Gear.equip(run.party, m.key, i)) done = true;
+    }
+    if (!done) return;
+  }
+}
+// 마을 자동 진행: 선술집 영입(살 수 있으면 1명), 상점 정수 1개, 대장간 강화, 신전 저주 치료, 게시판 보기, 떠나기. 쓴 시설 목록
+function autoTown() {
+  var used = [];
+  if (Run.board().name) used.push('board');
+  if (run.tavern && run.tavern.offers.some(function (o, i) { return !Run.hireWhy(i) && Run.hire(i); })) used.push('tavern');
+  var sh = Run.townShop();
+  if (sh && sh.stock.some(function (x, i) { var m = run.party.members.find(function (mm) { return !Party.blockFor(mm, x.key); }); return Run.buyEssence(i, m ? m.key : 'inv'); })) used.push('shop');
+  if (sh && sh.gear.some(function (x, i) { return Run.buyGear(i); })) used.push('shopGear');
+  autoWear();
+  var t = Run.smithTargets()[0];
+  if (t && !Run.smithWhy(t.ref) && Run.smithUp(t.ref)) used.push('smith');
+  run.party.members.forEach(function (m) { (m.curses || []).forEach(function (c, i) { if (Run.cureCurse(m.key, i)) used.push('temple'); }); });
+  if (!Run.leaveTown()) throw new Error('마을을 떠나지 못함');
+  return used;
+}
+// 원정 끝까지 한 판 (strong = 세게): { end: 'clear' | 'lose' | 'stuck', act, town: [쓴 시설], bosses, rooms, saved }
+// strong = 대원을 세게 (2막 내용을 끝까지 지나가 보려고: 체력 ×4, 스탯 ×3)
+function playRun(seed, events, strong) {
+  Run.create(seed); events = events || {};
+  if (strong) run.party.members.forEach(function (m) { m.maxHp *= 4; m.hp = m.maxHp; m.atk *= 3; m.def *= 3; m.mag *= 3; });
+  var town = null, bosses = [], saved = true, types = {};
+  for (var step = 0; step < 160 && !run.over; step++) {
+    if (Run.inTown()) { town = autoTown(); continue; }
+    var ids = Run.explore(); if (!ids.length) throw new Error('후보 방이 없음');
+    var id = ids[step % ids.length];
+    Run.enter(id);
+    var txt = Run.write(); if (!Run.read(txt)) saved = false;
+    if (run.over) break;
+    var n = Run.node(id); types[run.act + n.type] = (types[run.act + n.type] || 0) + 1;
+    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
+      if (n.type === 'boss') bosses.push(Run.bossKey(n.act));
+      var r = autoBattle(id);
+      if (r.result === 'lose') break;
+      takeFirst(); autoWear();
+    } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
+    else if (n.type === 'treasure') { Run.openChest(); takeFirst(); autoWear(); }
+    else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
+    else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
+    if (run.inNode && !run.over) throw new Error(n.type + ' 방이 끝나지 않음');
+  }
+  return { end: run.over || 'stuck', act: run.act, town: town, bosses: bosses, saved: saved, types: types, record: Run.record() };
+}`;
+module.exports = { AUTO };
