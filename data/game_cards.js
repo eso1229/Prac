@@ -49,6 +49,44 @@ Object.assign(GAME_CARDS, {
   curseShift: { name: "저주 옮기기", type: "skill", cost: 10, target: "allyThenEnemy", n: 2, fx: [{ op: "transferDebuff" }] },
 });
 
+// ---- 2막 몬스터 정수 카드 (구현 54번, content/essences-list-5.md). 몬스터 정수라 계수는 표의 최종값 ----
+// 새 효과 옵션: dmg의 randomHits n = 타격 n번, 타격마다 무작위 적 / perLostPct { per, k, max } = 쓰는 대원이 잃은 체력 per마다 계수 +k (최대 +max)
+//              shield의 ifDebuffK k = 대상에게 디버프가 있으면 계수 +k
+Object.assign(GAME_CARDS, {
+  // 호위 기사의 정수
+  kgRampart: { name: "성벽 세우기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.9 }, { op: "shield", stat: "def", k: 1.5, to: "behind" }] },
+  kgCleave: { name: "내리베기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }] },
+  kgMarch: { name: "진군", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "rage", n: 1, to: "self" }, { op: "shield", stat: "def", k: 0.9, to: "self" }] },
+  // 뼈 무더기의 정수
+  bpArmor: { name: "뼈 갑옷", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 2.4 }] },
+  bpShards: { name: "뼈 파편", type: "attack", cost: 20, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }] },
+  bpRestack: { name: "다시 쌓기", type: "skill", cost: 20, target: "self", fx: [{ op: "heal", stat: "maxHp", k: 0.1 }, { op: "status", key: "restacked", n: 1 }] },
+  // 창병의 정수
+  spThrust: { name: "찌르기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
+  spJavelin: { name: "창 던지기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
+  spTrip: { name: "걸어 넘기기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "push", n: 1 }] },
+  // 광신의 정수
+  zlFrenzy: { name: "채찍 광란", type: "attack", cost: 20, target: "none", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1, randomHits: 3 }] },
+  zlLash: { name: "자기 채찍", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.08 }, { op: "draw", n: 1 }] },
+  zlMartyr: { name: "순교의 일격", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.1, perLostPct: { per: 0.1, k: 0.2, max: 1.1 } }] },
+  // 진혼곡의 정수
+  rqRequiem: { name: "진혼가", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
+  rqLyric: { name: "잊힌 가사", type: "skill", cost: 20, target: "enemyAll", fx: [{ op: "status", key: "weak", n: 1 }] },
+  rqHigh: { name: "높은 음", type: "attack", cost: 15, target: "enemyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.0 }] },
+  // 석궁의 정수
+  xbBolt: { name: "볼트", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
+  xbApBolt: { name: "철갑 볼트", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
+  xbMark: { name: "표식", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 1 }, { op: "reserve", n: 5 }] },
+  // 방부의 정수
+  emEmbalm: { name: "방부 처리", type: "skill", cost: 20, target: "ally", fx: [{ op: "cure", key: "longest" }, { op: "heal", stat: "mag", k: 1.5 }] },
+  emShroud: { name: "수의 감기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.8, ifDebuffK: 0.7 }] },
+  emOil: { name: "성유 바르기", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "anoint", n: 2 }] },
+  // 심문의 정수
+  iqAccuse: { name: "고발", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3 }, { op: "status", key: "brand", n: 1 }] },
+  iqConfess: { name: "자백 강요", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "weak", n: 2 }] },
+  iqStake: { name: "화형대", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 3.9, perDebuffK: 0.6 }] },
+});
+
 // ---- 1막 엘리트·보스 정수 카드 (구현 24번, content/essences-list-2.md) ----
 // 새 효과 옵션: perToll 0.3 = 쓰는 대원의 타종 1당 계수 +0.3 / perStatus { key, k } = 대상의 그 상태 1스택당 계수 +k / ifStatus { key, dmgOut } = 쓰는 대원에게 그 상태가 있으면 피해 +%
 //   noToll = 타종 특성이 세지 않는 카드 (장송)   효과의 text = 카드 글을 이 글로 바꾼다 (빈 글이면 숨김)
