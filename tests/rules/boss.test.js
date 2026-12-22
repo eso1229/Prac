@@ -50,7 +50,7 @@ test('큰 보스가 있으면 칸이 2개로 센다: 소환은 남은 빈 칸만
 // ---------- 페이즈 ----------
 test('페이즈: 체력 50% 이하가 되면 바로 2페이즈. 전환 효과(뼈 소환·타종 +1)와 새 행동표, 이미 공개한 행동은 그대로 찾는다', () => {
   const ev = setup();
-  ev(`bell.intent = { act: 'strike', target: null }; Combat.damage(st, A, bell, 110, 'phys', true)`);
+  ev(`bell.intent = { act: 'strike', target: null }; Combat.damage(st, A, bell, 115, 'phys', true)`);
   eq(ev('[bell.phase, Boss.get(bell, "toll"), E.filter(function (e) { return e.summon && e.hp > 0; }).length]'), [1, 1, 1], '칸이 1개뿐이라 뼈 1마리');
   eq(ev('Combat.acts(bell).map(function (a) { return a.id; })'), ['strike2', 'ring2', 'pull2', 'call']);
   eq(ev('Combat.act(bell, "strike").name'), '종 내려치기');
@@ -59,7 +59,7 @@ test('페이즈: 체력 50% 이하가 되면 바로 2페이즈. 전환 효과(�
 
 test('페이즈: 적 턴 중에 넘으면 지금 행동이 끝난 뒤 전환한다', () => {
   const ev = setup();
-  ev(`st.phase = 'enemy'; Combat.damage(st, A, bell, 110, 'phys', true)`);
+  ev(`st.phase = 'enemy'; Combat.damage(st, A, bell, 115, 'phys', true)`);
   eq(ev('[bell.phase || 0, bell.phaseDue]'), [0, true]);
   ev('Boss.flush(st)');
   eq(ev('bell.phase'), 1);
@@ -103,8 +103,8 @@ test('보스가 쓰러지면 승리하고, 남은 동반 적·소환체는 함�
 test('공명: 스택당 받는 마법 피해 +6% (물리는 그대로), 최대 5스택, 대상의 턴 끝에 1씩 준다', () => {
   const ev = setup();
   ev(`Status.apply(st, A, 'resonance', 3)`);
-  eq(ev(`Fx.calc(bell, A, { op: 'dmg', kind: 'mag', stat: 'mag', k: 1 })`), 16, '14 × 1.18');
-  eq(ev(`Fx.calc(bell, A, { op: 'dmg', kind: 'phys', stat: 'atk', k: 1 })`), 14);
+  eq(ev(`Fx.calc(bell, A, { op: 'dmg', kind: 'mag', stat: 'mag', k: 1 })`), 17, '15 × 1.18');
+  eq(ev(`Fx.calc(bell, A, { op: 'dmg', kind: 'phys', stat: 'atk', k: 1 })`), 16);
   ev(`Status.apply(st, A, 'resonance', 9)`);
   eq(ev('A.status.resonance'), 5);
   ev(`A.fresh = {}; bell.intent = null; E[1].intent = null; Combat.endTurn(st)`); // 적이 건 것처럼 (자기 턴에 걸린 것은 그 턴 끝에 줄지 않는다)
@@ -123,7 +123,7 @@ test('타종: 적 턴이 끝날 때마다 +1, 4가 되면 다음 행동이 장�
 test('장송: 아군 전원 마법 피해 MAG×1.3 + 공명 스택 × 3, 그 뒤 공명과 타종이 0', () => {
   const ev = setup();
   ev(`bell.gimmick = { toll: 4 }; A.status.resonance = 2; bell.intent = { act: 'knell' }; Combat.enemyActOne(st, bell)`);
-  eq(ev('[A.maxHp - A.hp, B.maxHp - B.hp]'), [26, 18], '14×1.3 = 18, 공명 2: 18.2×1.12 = 20 + 6');
+  eq(ev('[A.maxHp - A.hp, B.maxHp - B.hp]'), [27, 19], '15×1.3 = 19, 공명 2: 19.5×1.12 = 21 + 6');
   eq(ev('[A.status.resonance, Boss.get(bell, "toll")]'), [undefined, 0]);
 });
 
@@ -145,7 +145,7 @@ test('종 멈추기: 장송 예고 중이면 장송이 취소되고 종은 비�
 
 test('2페이즈: 장송 문턱 3·멈추기 문턱 25, 종소리 부르기는 빈 칸이 없으면 울림', () => {
   const ev = setup();
-  ev(`Combat.damage(st, A, bell, 110, 'phys', true)`);
+  ev(`Combat.damage(st, A, bell, 115, 'phys', true)`);
   eq(ev('Boss.gauges(bell).map(function (g) { return g.max; })'), [3, 25]);
   eq(ev('Mon.resolve(st, bell, Combat.act(bell, "call")).id'), 'ring2', '보스 2 + 궁수 + 뼈 = 4칸');
 });
@@ -158,7 +158,7 @@ test('보스 고르기: 막마다 후보 중 1종을 정해 저장하고, 보스
   const keys = ev('var k = {}; for (var i = 1; i <= 40; i++) k[Run.create(i).bosses[0]] = 1; Object.keys(k).sort()');
   eq(keys, BOSSES_ACT1, '시드가 다르면 다른 보스도 나온다');
   eq(ev('s.enemies.map(function (e) { return e.key; })'), ['funeralBell', 'archer']);
-  eq(ev('[s.enemies[0].hp, s.enemies[0].atk, s.enemies[0].mag]'), [235, 20, 20], '210×1.12, 14×1.4');
+  eq(ev('[s.enemies[0].hp, s.enemies[0].atk, s.enemies[0].mag]'), [252, 22, 21], '225×1.12, 16×1.4, 15×1.4');
   ok(ev('s.title.indexOf("장송의 종") >= 0'), '제목에 보스 이름');
   ev('run = Run.create(9); run.bosses[0] = "funeralBell"; var saved = JSON.parse(JSON.stringify(run))');
   eq(ev('saved.bosses[0]'), 'funeralBell', '저장에 들어간다');

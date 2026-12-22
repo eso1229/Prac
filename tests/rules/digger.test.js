@@ -45,11 +45,11 @@ test('묘혈 파기: 아군 칸 하나에 묘혈, 다음 행동은 매장. 묘�
   eq(ev('Mon.resolve(st, D, Combat.act(D, "dig")).id'), 'swing');
 });
 
-test('매장: 대원이 아니라 칸을 친다. 자리를 바꾸면 다른 대원이 맞는다. 피해 27 + 묻힘 1턴, 묘혈은 사라진다', () => {
+test('매장: 대원이 아니라 칸을 친다. 자리를 바꾸면 다른 대원이 맞는다. 피해 32 + 묻힘 1턴, 묘혈은 사라진다', () => {
   const ev = setup();
   ev(`D.gimmick = { grave: 1 }; Pos.swap(st, A, B)`);
   ev("act('bury')");
-  eq(ev('[A.hp, B.hp, B.status.buried, Boss.get(D, "grave")]'), [100, 73, 1, 0]);
+  eq(ev('[A.hp, B.hp, B.status.buried, Boss.get(D, "grave")]'), [100, 68, 1, 0]);
 });
 
 test('매장: 칸이 비었으면 헛친다', () => {
@@ -95,19 +95,19 @@ test('끌어내기: 묘혈이 없거나, 행동력이 모자라거나, 묻힌 �
 
 test('2페이즈 (50%): 남은 관이 모두 열리고, 묘혈꾼이 1열로 끼어들고, 격앙 3턴', () => {
   const ev = setup();
-  ev(`Combat.damage(st, A, D, 110, 'phys', true)`);
+  ev(`Combat.damage(st, A, D, 125, 'phys', true)`);
   eq(ev('BattleState.living(st, "enemy").map(function (e) { return e.key + e.pos; })'), ['graveDigger1', 'ghoul2', 'ghoul3']);
   eq(ev('[D.phase, D.status.rage]'), [1, 3]);
 });
 
-test('2페이즈 매장은 옆 칸 대원에게도 피해 12 (묻힘 없음), 삽 내리찍기는 맨 앞 대원 24 + 밀기', () => {
+test('2페이즈 매장은 옆 칸 대원에게도 피해 14 (묻힘 없음), 삽 내리찍기는 맨 앞 대원 28 + 밀기', () => {
   const ev = setup(3);
   ev(`D.gimmick = { grave: 2 }`);
   ev("act('bury2')");
-  eq(ev('[A.hp, B.hp, C.hp, B.status.buried, A.status.buried]'), [88, 73, 88, 1, undefined]);
+  eq(ev('[A.hp, B.hp, C.hp, B.status.buried, A.status.buried]'), [86, 68, 86, 1, undefined]);
   ev(`A.hp = 100; delete B.status.buried`); // 묻힌 대원과는 자리를 바꾸지 않으므로 풀어 둔다
   ev("act('smash')");
-  eq(ev('[A.hp, A.pos]'), [76, 2]);
+  eq(ev('[A.hp, A.pos]'), [72, 2]);
 });
 
 test('묘혈꾼이 쓰러지면 승리, 관과 구울은 함께 사라진다', () => {

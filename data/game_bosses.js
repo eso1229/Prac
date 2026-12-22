@@ -2,7 +2,7 @@
 // 보스도 GAME_ENEMIES에 들어간다. 행동 형식은 data/game_enemies.js와 같고, 페이즈마다 행동표가 따로 있다 (행동 id는 보스 안에서 겹치지 않게).
 const GAME_BOSSES = {
   // 장송의 종 — 순간 화력 (큰 보스 1·2열). 기믹: 타종 카운트다운 → 장송, 종 멈추기
-  funeralBell: { name: "장송의 종", boss: true, size: 2, hp: 210, atk: 14, def: 10, mag: 14, gimmick: "bell",
+  funeralBell: { name: "장송의 종", boss: true, size: 2, hp: 225, atk: 16, def: 10, mag: 15, gimmick: "bell",
     intro: "종이 울린다. 묘역의 모든 것이 고개를 든다.", companions: ["archer"],
     boardNote: "누군가 못으로 박아 둔 종이. '종소리가 그치지 않는다.'", boardHint: "타종이 적 턴마다 쌓인다. 한 턴에 종을 크게 깎으면 줄어든다.",
     passiveName: "타종", passiveDesc: "적 턴이 끝날 때마다 타종 +1. 문턱이 되면 장송을 예고한다. 한 아군 턴에 종의 체력을 문턱 이상 깎으면 타종 -1, 장송 예고 중이면 장송이 취소된다",
@@ -29,7 +29,7 @@ const GAME_BOSSES = {
     ] },
   // 왕의 묘혈꾼 — 위치와 역할. 시작: 빈 관(1·2열) 뒤 3열. 기믹: 묘혈(아군 칸 표시) → 매장, 빈 관(세 번째 적 턴 시작에 구울로)
   //   lineup = 전투 시작 배치 (앞부터). pullOut = 이 전투에만 생기는 "구덩이에서 끌어내기" (행동력, 턴당 1번)
-  graveDigger: { name: "왕의 묘혈꾼", boss: true, hp: 210, atk: 15, def: 8, mag: 0, gimmick: "grave", pullOut: { cost: 10 },
+  graveDigger: { name: "왕의 묘혈꾼", boss: true, hp: 240, atk: 18, def: 8, mag: 0, gimmick: "grave", pullOut: { cost: 10 },
     intro: "삽이 흙을 긁는다. 구덩이가 하나, 아니 둘.", lineup: ["coffin", "coffin", "graveDigger"],
     boardNote: "젖은 흙이 묻은 종이. '구덩이 옆에 서지 마라.'", boardHint: "묘혈을 판 칸의 대원이 다음 턴에 매장당한다. 끌어내기로 자리를 바꿀 수 있다.",
     passiveName: "묘혈", passiveDesc: "아군 칸 하나에 묘혈을 판다. 다음 적 턴의 매장은 그 칸에 선 대원을 친다. 끌어내기(행동력 10, 턴당 1번)로 묘혈 칸 대원과 옆 칸 대원의 자리를 바꿀 수 있다",
@@ -77,16 +77,16 @@ const GAME_VOWS = {
   temper: { name: "절제", short: "비용 합 40까지", desc: "이번 턴 쓴 카드 비용 합이 40을 넘지 않는다", costMax: 40 },
 };
 function brideAct(id, w, extra) { return Object.assign({}, BRIDE_ACTS[id], { w: w }, extra || {}); }
-GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 180, atk: 6, def: 5, mag: 14, gimmick: "vow",
+GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 155, atk: 6, def: 5, mag: 10, gimmick: "vow",
   boardNote: "재가 묻은 청첩장. '맹세를 지키는 자만 살아 나간다.'", boardHint: "턴마다 공개되는 서약을 어기면 다친다. 지키면 면사포가 벗겨진다.",
-  intro: "면사포 아래에서 재가 흩날린다. '맹세하세요.'", lineup: ["graveKeeper", "ashBride", "corpsePriest"], startStatus: { veil: 3 },
+  intro: "면사포 아래에서 재가 흩날린다. '맹세하세요.'", lineup: ["graveKeeper", "ashBride", "corpsePriest"], startStatus: { veil: 2 },
   passiveName: "서약", passiveDesc: "아군 턴마다 서약을 공개한다. 어기면 그 카드의 대원이 마법 피해를 입고 면사포 +1. 한 턴 동안 지키면 면사포 -2, 신부의 방어막이 사라진다",
   vows: GAME_VOWS,
   vow: { dmg: { op: "dmg", kind: "mag", stat: "mag", k: 0.8 }, breakVeil: 1, keepVeil: 2 },
   phases: [
     { below: 1, vows: 1, acts: [brideAct("kiss", 35), brideAct("bouquet", 25), brideAct("veil", 20),
       { id: "guest", name: "하객 부르기", w: 20, target: "none", kind: "summon", once: true, need: { dead: true }, alt: "kiss", fx: [{ op: "revive", k: 0.3 }] }] },
-    { below: 0.5, line: "종소리 없는 혼례가 시작된다.", vows: 2, enter: [{ op: "reviveAll", k: 0.3 }, { op: "veil", n: 1 }],
+    { below: 0.5, line: "종소리 없는 혼례가 시작된다.", vows: 2, enter: [{ op: "reviveAll", k: 0.2 }, { op: "veil", n: 1 }],
       acts: [brideAct("kiss", 30), brideAct("punish", 25), brideAct("bouquet", 20), brideAct("veil", 25)] },
     { below: 0.2, line: "면사포가 타 버린다.", vows: 0, actions: 2, enter: [{ op: "endVows" }],
       acts: [brideAct("kiss", 40), brideAct("bouquet", 30), brideAct("punish", 30)] },
@@ -97,7 +97,7 @@ const TWIN_LINE = "석상에 금이 간다. 금 사이로 빛이 샌다.";
 const TWIN_COMMON = { boss: true, gimmick: "twin", balance: 0.2, title: "해와 달의 성상", passive: { onDeath: [{ op: "alone" }] },
   boardNote: "관 양쪽에 놓인 두 석상의 그림. '하나만 깨면 다른 하나가 메운다.'", boardHint: "두 성상의 체력 차이가 벌어지면 낮은 쪽이 회복한다. 한쪽이 쓰러지면 남은 쪽이 사나워진다.",
   passiveName: "균형", passiveDesc: "아군 턴이 끝날 때 두 성상의 체력 비율 차이가 20%p를 넘으면 낮은 쪽이 회복해 20%p로 줄인다. 한쪽이 쓰러지면 남은 성상은 격앙 2턴, 이후 한 턴에 행동 2개" };
-GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", hp: 140, atk: 17, def: 12, mag: 0, twin: "moonStatue",
+GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", hp: 165, atk: 20, def: 12, mag: 0, twin: "moonStatue",
   intro: "두 석상이 동시에 눈을 뜬다.", lineup: ["sunStatue", "moonStatue"],
   phases: [
     { below: 1, acts: [
@@ -111,7 +111,7 @@ GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", 
       { id: "lightShield2", name: "빛의 방패", w: 25, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
     ] },
   ] });
-GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상", hp: 140, atk: 0, def: 8, mag: 17, twin: "sunStatue", intro: null,
+GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상", hp: 165, atk: 0, def: 8, mag: 20, twin: "sunStatue", intro: null,
   phases: [
     { below: 1, acts: [
       { id: "moonlight", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
@@ -128,7 +128,7 @@ GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상",
 const JUDGE_INTERROGATE = { id: "interrogate", name: "심문", w: 30, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "sins", n: 1, where: "hand" }] };
 const JUDGE_INDICT = { id: "indict", name: "고발장", w: 35, target: "none", kind: "debuff", fx: [{ op: "sins", n: 2, where: "deck" }] };
 const JUDGE_SENTENCE = { id: "sentence", name: "화형 선고", w: 20, target: "none", kind: "charge", next: "pyre", fx: [] };
-GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 160, atk: 6, def: 6, mag: 15, gimmick: "judge", sinCard: "sinCharge", verdict: { per: 10, max: 5 },
+GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 265, atk: 8, def: 6, mag: 25, gimmick: "judge", sinCard: "sinCharge", verdict: { per: 10, max: 5 },
   intro: "장부가 펼쳐진다. '피고들은 앞으로.'", lineup: ["cryptKnight", "heresyJudge", "inquisitor"],
   boardNote: "불에 그을린 장부 한 장. '죄목이 적힌 종이를 손에 쥔 채로 두지 마라.'", boardHint: "덱에 죄목 카드를 넣는다. 손패에 남긴 채 턴을 끝내면 벌을 받고 판결이 쌓인다.",
   passiveName: "판결", passiveDesc: "덱에 죄목 카드를 넣는다. 죄목이 손패에 남은 채 아군 턴이 끝나면 지목된 대원이 마법 피해(방어막 무시)를 입고 판결 +1. 판결 1마다 재판장이 주는 피해 +10% (최대 5)",
@@ -146,7 +146,7 @@ GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 160, atk: 
 // 성가대장 — 적 진형 (구현 56번). 지휘대: 행동을 고를 때 서 있는 칸의 표(posActs, 3 = 3·4열). 1열이면 받는 피해 +20%.
 // 성가대 부르기는 동시에 2마리(자기가 부른 것), 전투당 3번. 2페이즈(50%)부터 한 턴에 행동 2개 (서 있는 칸의 표에서 서로 다른 2개)
 const CHOIR_STEP = { id: "stepBack", name: "물러서기", w: 25, target: "self", kind: "defense", fx: [{ op: "stepBack" }, { op: "shield", stat: "mag", k: 0.8 }] };
-GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 200, atk: 0, def: 6, mag: 18, gimmick: "conductor",
+GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 300, atk: 0, def: 6, mag: 26, gimmick: "conductor",
   intro: "지휘봉이 올라간다. 노래가 시작된다.", lineup: ["cryptKnight", "choirWraith", "choirMaster"],
   boardNote: "악보 한 장. 마지막 줄만 붉게 칠해져 있다. '지휘자가 앞으로 나오면 노래가 끝난다.'", boardHint: "서 있는 칸에 따라 행동이 바뀐다. 뒤에서는 망각과 성가대, 앞에서는 직접 친다. 1열에서는 더 아프게 맞는다.",
   passive: { stageFront: 20 }, passiveName: "지휘대", passiveDesc: "서 있는 칸에 따라 다른 행동을 한다 (3·4열 자장가 / 2열 진혼곡 / 1열 행진곡). 1열에 있으면 받는 피해 20% 증가",

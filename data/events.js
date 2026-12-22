@@ -306,7 +306,7 @@ const GAME_EVENTS = {
     text: "묘역 문 앞. 하웰이 가마를 내려놓는다. \"여기까지면 됐다. 그 애는 집을 안다.\"<br>그는 가마에 기대 앉는다. 등불이 꺼진다. 아침까지 일어나지 않는다.",
     choices: [
       { label: "배웅한다", fx: [{ op: "essGain", key: "bridalHost" }, { op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "brideVeil", n: 1 }] }, { op: "series", key: "bridal", end: true }],
-        hint: "혼주의 정수. 이번 막 보스가 재의 신부면 시작 면사포 3 → 1", text: "꺼진 등불을 가마에 걸어 두었다." },
+        hint: "혼주의 정수. 이번 막 보스가 재의 신부면 시작 면사포 2 → 1", text: "꺼진 등불을 가마에 걸어 두었다." },
     ] },
   bridal3b: { name: "문 앞에서", tone: "good", pool: "series", series: { key: "bridal", part: 3, route: ["forgive"] },
     text: "묘역 문 앞. 하웰이 가마를 내려놓는다. 등불을 돌려받은 뒤로 그는 마지막까지 말이 없다.<br>그는 가마에 기대 앉는다. 등불이 꺼진다. 아침까지 일어나지 않는다.",
@@ -322,8 +322,8 @@ const GAME_EVENTS = {
   bridal3d: { name: "바퀴 하나 없는 가마", tone: "bad", pool: "series", series: { key: "bridal", part: 3, route: ["dead"] },
     text: "가마가 길을 막는다. 그 위에 하웰이 앉아 있다. 이제 사람이 아니다.<br>\"혼례에... 하객이 모자라다.\"",
     choices: [
-      { label: "싸운다", fx: [{ op: "series", key: "bridal", end: true }, { op: "battle", enemies: ["risenBone", "lostHost", "risenBone"], fx: [{ op: "essGain", key: "lantern" }, { op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "brideVeil", n: 4 }] }] }],
-        hint: "전투 (등불 잃은 혼주 + 되살아난 뼈 2). 이기면 꺼진 등불의 정수. 이번 막 보스가 재의 신부면 시작 면사포 +1 (4)" },
+      { label: "싸운다", fx: [{ op: "series", key: "bridal", end: true }, { op: "battle", enemies: ["risenBone", "lostHost", "risenBone"], fx: [{ op: "essGain", key: "lantern" }, { op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "brideVeil", n: 3 }] }] }],
+        hint: "전투 (등불 잃은 혼주 + 되살아난 뼈 2). 이기면 꺼진 등불의 정수. 이번 막 보스가 재의 신부면 시작 면사포 +1 (3)" },
     ] },
   // ---- 시리즈: 측량사의 줄자 (막을 넘는다, 한 막에 한 편, 구현 46번) ----
   survey1: { name: "길 잃은 측량사", tone: "zero", pool: "series", series: { key: "surveyor", part: 1 },
