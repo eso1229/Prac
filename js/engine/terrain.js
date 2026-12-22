@@ -1,5 +1,5 @@
 // 지형 환경 효과 (구현 59번, content/terrain.md). 화면을 모른다. 데이터는 data/terrain.js
-// 방에 붙는 효과 추첨(Terrain.roll), 전투 안 효과(st.terrain = 효과 키 목록). 방을 끝낼 때의 효과(식량·탐색도·상자·추가 전투)는 js/run.js가 부른다
+// 방에 붙는 효과 추첨(Terrain.roll), 전투 안 효과(st.terrain = 효과 키 목록). 방을 끝낼 때의 효과(식량·조각 방 순서·상자·추가 전투)는 js/run.js가 부른다
 const Terrain = {
   MOVE_OPS: ["swap", "swapOwner", "push", "pull", "stepBack", "toFront", "toBack", "wheel"], // 자리를 옮기는 효과 (진흙)
   data: function (k) { return GAME_TERRAIN[k]; },

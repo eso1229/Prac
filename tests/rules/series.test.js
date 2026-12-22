@@ -48,7 +48,7 @@ test('[동행→참회]: 전투 뒤 결말. 재의 신부면 면사포 0·처음
   eq(ev('[o.battle.enemies.join(","), RunEvent.series().bridal.route]'), ['graveKeeper,graveKeeper,corpsePriest', 'penance']);
   ev('RunEvent.battleWon(RunEvent.node()); Run.resolve(); run.pendingReward = null; enterSeries(); RunEvent.choose(0)');
   eq(ev('[RunEvent.flag("penance"), RunEvent.flagVal("brideVeil"), P.inv.some(function (e) { return e.key === "lateLetter"; })]'), [true, 0, false]);
-  ev(`run.progress = Run.need(1); run.rooms = []; var id = Run.explore()[0]; Run.enter(id); var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
+  ev(`run.pieces = Run.need(); run.rooms = []; var id = Run.explore()[0]; Run.enter(id); var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
       var B = st.enemies.find(function (u) { return u.key === "ashBride"; })`);
   eq(ev('[B.status.veil || 0, (B.vows || []).length]'), [0, 0], '첫 턴 서약 없음');
   ev('Combat.endTurn(st); var v2 = (B.vows || []).length; Combat.endTurn(st)');
@@ -79,13 +79,13 @@ test('혼주의 행렬은 막이 바뀌면 끊긴다', () => {
   eq(ev('[seriesRoom(), RunEvent.series().bridal.done]'), [undefined, 'cut']);
 });
 
-test('측량사의 줄자: 한 막에 한 편. 지도(후보 방 +1)·빼앗기(탐색 +20%p)·필요 탐색도 -15/-20', () => {
+test('측량사의 줄자: 한 막에 한 편. 지도(후보 방 +1)·빼앗기(탐색 +20%p)·지도 조각 +1', () => {
   const ev = newRun();
   ev('room("survey1"); RunEvent.choose(1)');
   eq(ev('[RunEvent.num("rooms"), run.gold]'), [1, 450]);
   ok(ev('[0,1,2,3,4,5,6,7].every(function () { var l = explore().length; return l >= 3 && l <= 4; })'), '후보 방 3~4개');
-  ev('run.act = 2; run.progress = 0; var k2 = enterSeries(); var need0 = Run.need(2); RunEvent.choose(0)');
-  eq(ev('[k2, need0 - Run.need(2), RunEvent.series().surveyor.next, seriesRoom()]'), ['survey2b', 20, 3, undefined]);
+  ev('run.act = 2; run.pieces = 0; var k2 = enterSeries(); RunEvent.choose(0)');
+  eq(ev('[k2, run.pieces, RunEvent.series().surveyor.next, seriesRoom()]'), ['survey2b', 1, 3, undefined]);
   ev('run.act = 3; var k3 = enterSeries(); RunEvent.choose(0)');
   eq(ev('[k3, Gear.fix(P).gear.some(function (g) { return g.key === "surveyorTape"; }), RunEvent.series().surveyor.done]'), ['survey3b', true, true]);
   const ev2 = newRun(8);

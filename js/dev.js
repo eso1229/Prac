@@ -150,8 +150,8 @@ DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; sav
 DEV.add("런", "보스 앞으로", function () {
   devEnsureRun();
   if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";
-  run.progress = Run.need(run.act); run.rooms = []; saveRun(); if (!document.getElementById("map").hidden) showMap();
-  return "탐색도 가득 · [탐색]하면 보스방";
+  run.pieces = Run.need(); run.rooms = []; saveRun(); if (!document.getElementById("map").hidden) showMap();
+  return "지도 완성 · [탐색]하면 보스방";
 });
 // 이벤트 (구현 42번~): 그 이벤트의 방으로 바로 들어간다 (지금 후보의 첫 방을 이벤트방으로)
 function devEvent(key) {

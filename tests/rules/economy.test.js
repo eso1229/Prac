@@ -76,6 +76,7 @@ test('한 막을 돌면: 식량이 줄어들고 바닥나면 굶주림이 난다
       if (Run.node(id).type === 'rest') { Run.camp(run.food >= 3); continue; }
       if (Run.node(id).type === 'treasure') { Run.passChest(); continue; }
       if (Run.node(id).type === 'shop') { Run.leaveShop(); continue; }
+      if (Run.node(id).type === 'event') { Run.resolve(); continue; }
       var st = Combat.begin(Object.assign({ seed: guard }, Run.battleSetup(id))); Run.afterBattle(win(st)); Run.takeReward(null);
     } log`);
   ok(r.some(x => x[1] === 10), '굶주림이 한 번은 난다 ' + JSON.stringify(r));

@@ -80,14 +80,14 @@ function run(seed, noTown, opt) {
   const S = r1.S;
   Object.assign(S, { act: 2, explore: 0, rooms: 0, firstFight: true, seen: new Set(), lastCombo: '', boss: ['twin', 'judge', 'cond'][seed % 3] });
   S.log.fights1 = S.log.fights; S.log.fights = {}; S.log.combos = {};
-  const food1 = S.food, starve1 = S.log.starve;
+  const rooms1 = r1.rooms, food1 = S.food, starve1 = S.log.starve;
   const size1 = S.party.filter(m => m.alive).length; const gear1 = S.party.filter(m => m.alive).reduce((n, m) => n + Object.keys(m.gear).length, 0); const relicAtTown = [...(S.relics || [])];
   if (!noTown) town(S, L0); else { for (const m of S.party) if (m.alive) m.hp = m.maxhp; S.party = S.party.filter(m => m.alive); }
   require('./events').newAct(S);
   const size2 = S.party.length;
   const r2 = playAct(S);
   const gear = S.party.flatMap(m => Object.values(m.gear));
-  return { a1: true, food1, starve1, food2: S.food, starve2: S.log.starve - starve1, a2: r2.win, where: r2.where, L: L0, size1, size2, gold2: r2.gold, alive2: r2.alive, boss: S.boss, ...base, relics: S.relics ? S.relics.size : 0,
+  return { a1: true, rooms1, rooms2: r2.rooms, food1, starve1, food2: S.food, starve2: S.log.starve - starve1, a2: r2.win, where: r2.where, L: L0, size1, size2, gold2: r2.gold, alive2: r2.alive, boss: S.boss, ...base, relics: S.relics ? S.relics.size : 0,
     uniq: gear.filter(g => X.GEAR[g.key]).length, gearN: gear.length, gear1, relicList: relicAtTown, gearList: gear.map(g => g.key), essList: S.party.flatMap(m => m.ess.map(e => e.key)) };
 }
 
@@ -96,6 +96,7 @@ function report(N, seed, noTown, opt) {
   const A = res.filter(r => r.a1); const avg = (f, l = A) => l.length ? l.reduce((s, r) => s + f(r), 0) / l.length : 0; const pct = x => (100 * x).toFixed(1) + '%';
   const out = [];
   out.push(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(avg(r => r.a2 ? 1 : 0))} · 전체 ${pct(A.filter(r => r.a2).length / N)}`);
+  out.push(`방 수(보스 포함): 1막 ${avg(r => r.rooms1).toFixed(1)} · 2막 ${avg(r => r.rooms2, A.filter(r => r.a2)).toFixed(1)}`);
   out.push(`마을 도착 인원 ${avg(r => r.size1).toFixed(2)} → 출발 ${avg(r => r.size2).toFixed(2)} · 도착 골드 ${avg(r => r.L.goldIn).toFixed(0)} · 남은 골드 ${avg(r => r.L.goldLeft).toFixed(0)}`);
   out.push(`영입 ${avg(r => r.L.hire).toFixed(2)}명(평균 ${(avg(r => r.L.hireGold) / Math.max(0.01, avg(r => r.L.hire))).toFixed(0)}골드) · 식량 ${avg(r => r.L.food).toFixed(1)} · 강화 ${avg(r => r.L.upg).toFixed(2)}회(장비 있는 판 중 ${pct(avg(r => r.L.upg) / Math.max(0.01, avg(r => r.L.hasEq)))})`);
   out.push(`정수(1막 클리어 판): 얻음 ${avg(r => r.log.ess || 0).toFixed(1)} · 합침 ${avg(r => r.log.merge || 0).toFixed(2)} · 넘김 ${avg(r => r.log.skip || 0).toFixed(2)} · 보유 칸으로 ${avg(r => r.log.full || 0).toFixed(2)} · 제거 ${avg(r => r.log.removed || 0).toFixed(2)}(보상에서 ${avg(r => r.log.rwRemove || 0).toFixed(2)}) · 이벤트 강화 ${avg(r => r.log.evUp || 0).toFixed(2)} · 2막 끝 장착 ${avg(r => r.essList ? r.essList.length : 0, A.filter(r => r.a2)).toFixed(1)}`);

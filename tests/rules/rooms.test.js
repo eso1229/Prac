@@ -9,11 +9,11 @@ function newRun(seed) {
   return ev;
 }
 
-test('야영지: 쉬면 식량 -3, 살아 있는 대원이 최대 체력의 30% 회복, 방이 끝나 탐색도가 오른다', () => {
+test('야영지: 쉬면 식량 -3, 살아 있는 대원이 최대 체력의 30% 회복, 방이 끝난다', () => {
   const ev = newRun();
   ev('room("rest"); M[0].hp = 20; M[1].hp = 90; var f = run.food, r = Run.camp(true)');
   eq(ev('[run.food, f - run.food, M[0].hp, M[1].hp, r.healed, r.used, run.inNode]'), [13, 3, 50, 100, 40, 3, null]);
-  ok(ev('run.progress >= 12'), '탐색도');
+  ok(ev('run.done >= 1'), '방이 끝난다');
 });
 
 test('야영지: 요리사가 있으면 45%. 그냥 지나가면 식량·체력 그대로', () => {

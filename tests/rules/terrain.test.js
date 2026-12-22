@@ -58,17 +58,17 @@ test('어두움: 지형에 실려 화면이 적 행동을 가린다. 돌연변�
 
 function win(ev) { ev('var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(r.id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); var out = Run.afterBattle(st); Run.takeReward(null)'); }
 
-test('채집 장소 식량 +6, 지름길 탐색도 +10, 미로 -10 (0 아래로는 안 내려간다): 방을 끝낼 때', () => {
+test('채집 장소 식량 +6. 지름길은 다음 조각 방이 한 방 빨리, 미로는 한 방 늦게 (0 아래로는 안 내려간다): 방을 끝낼 때', () => {
   const ev = load();
-  ev('Run.create(4); run.done = 1; run.food = 10; var r = Run.addRoom("battle", true); r.terrain = ["forage", "maze"]; run.progress = 3; Run.enter(r.id); var f0 = run.food');
+  ev('Run.create(4); run.done = 1; run.food = 10; var r = Run.addRoom("battle", true); r.terrain = ["forage", "maze"]; run.since = 1; Run.enter(r.id); var f0 = run.food');
   win(ev);
-  eq(ev('[run.food - f0, run.progress >= 3 + MAP_CONFIG.gain[0] - 10, run.inNode]'), [6 + ev('REWARD_CONFIG.food'), true, null]);
-  ev('run.progress = 0; r = Run.addRoom("battle", true); r.terrain = ["maze"]; Run.enter(r.id); MAP_CONFIG.gain = [5, 5]');
+  eq(ev('[run.food - f0, run.since, run.inNode]'), [6 + ev('REWARD_CONFIG.food'), 1, null]);
+  ev('run.since = 0; r = Run.addRoom("battle", true); r.terrain = ["maze"]; Run.enter(r.id)');
   win(ev);
-  eq(ev('run.progress'), 0);
+  eq(ev('run.since'), 0);
   ev('r = Run.addRoom("battle", true); r.terrain = ["shortcut"]; Run.enter(r.id)');
   win(ev);
-  eq(ev('run.progress'), 15);
+  eq(ev('run.since'), 2);
 });
 
 test('공동묘지: 이긴 뒤 같은 방에서 일반 전투 한 번 더 (전투마다 보상, 엘리트 방이어도 두 번째는 일반)', () => {

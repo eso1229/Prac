@@ -187,8 +187,8 @@ const SERIES = {
   surveyor: { act: 0, crossAct: true, steps: [
     S => { if (S.food >= foodNeed(S) + 3) { S.food -= 3; addMark(pick(S, alive(S)), 'guide', 'act'); return 'friend'; } if (S.gold >= 90) { S.gold -= 50; S.mapPlus = true; return 'trade'; } S.revealBonus = true; return 'thief'; },
     (S, p) => {
-      if (p === 'friend') { const m = alive(S).sort((a, b) => b.hp - a.hp)[0]; if (m.hp > m.maxhp * 0.6) { addMark(m, 'dryWound', 3); S.need = R.need[S.act] - 15; } else S.food += 2; return 'friend'; }
-      if (p === 'trade') { if (S.gold >= 140) { S.gold -= 80; S.need = R.need[S.act] - 20; } return 'trade'; }
+      if (p === 'friend') { const m = alive(S).sort((a, b) => b.hp - a.hp)[0]; if (m.hp > m.maxhp * 0.6) { addMark(m, 'dryWound', 3); S.pieceOpen = true; } else S.food += 2; return 'friend'; }
+      if (p === 'trade') { if (S.gold >= 140) { S.gold -= 80; S.pieces++; S.since = 0; } return 'trade'; }
       return 'thief';
     },
     (S, p) => { // 3편은 3막에서 나온다 (시뮬레이터는 2막까지)

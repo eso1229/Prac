@@ -129,7 +129,7 @@ async function runCheck(page, w, h) {
   await page.evaluate('clearSave(); showTitle()');
   await page.click('#title button >> text=새 원정');
   if (!(await page.isVisible('#map'))) bad.push('새 원정을 누르면 지도가 떠야 한다');
-  if (!(await page.textContent('#map .ex-gauge')).includes('탐색도 0 / 240')) bad.push('탐색도 게이지 0 / 240이 보여야 한다');
+  if (!(await page.textContent('#map .ex-gauge')).includes('지도 조각 0 / 4')) bad.push('지도 조각 0 / 4가 보여야 한다');
   await page.click('#ex-go');
   const rooms = await page.$$eval('#map .ex-room', l => l.length);
   if (rooms < 2 || rooms > 4) bad.push('[탐색]을 누르면 후보 방 2~4개가 나와야 한다 (' + rooms + ')');
@@ -150,8 +150,7 @@ async function runCheck(page, w, h) {
   await page.click('#reward-ok');
   if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 탐색 화면으로 돌아와야 한다');
   if (!(await page.isVisible('#ex-go'))) bad.push('방을 끝내면 다시 [탐색] 버튼이 보여야 한다');
-  const pr = await page.evaluate(() => run.progress);
-  if (pr < 12 || pr > 22) bad.push('방을 끝내면 탐색도가 12~22 올라야 한다 (' + pr + ')');
+  if (await page.evaluate(() => run.since) !== 1) bad.push('방을 끝내면 끝낸 방 수가 올라야 한다');
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
   if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
   if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
@@ -401,7 +400,7 @@ async function epic1Check(page, w, h) {
 // 2막 끝 (구현 58번): 2막 보스방 → 2막 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 2막) → 새 원정은 1막
 async function act2Check(page, w, h) {
   const bad = [];
-  await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; run.progress = Run.need(2); run.rooms = []; showMap()');
+  await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; run.pieces = Run.need(); run.rooms = []; showMap()');
   await page.click('#ex-go');
   await page.waitForTimeout(800);
   if (!(await page.textContent('#map')).includes('이단 재판장')) bad.push('2막 보스방에 보스 이름이 보여야 한다');
@@ -429,7 +428,7 @@ async function actCheck(page, w, h) {
   await page.evaluate('startNewRun(7); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var r = Run.addRoom("event", true); startNode(r.id)');
   await page.click('#event-pass');
   if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('이벤트방을 지나가면 창이 닫히고 [탐색]이 보여야 한다');
-  await page.evaluate('run.progress = Run.need(1); run.rooms = []; showMap()');
+  await page.evaluate('run.pieces = Run.need(); run.rooms = []; showMap()');
   await page.click('#ex-go');
   await page.waitForTimeout(800);
   await page.click('#map .ex-room >> nth=0');
@@ -448,7 +447,7 @@ async function actCheck(page, w, h) {
     await page.click('#town-go');
     await page.click('#depart-ok').catch(() => bad.push('[출발]을 누르면 확인 창'));
   }
-  if (!(await page.textContent('#map .ex-gauge')).includes('0 / 260')) bad.push('2막 탐색도 0 / 260이 보여야 한다');
+  if (!(await page.textContent('#map .ex-gauge')).includes('0 / 4')) bad.push('2막 지도 조각 0 / 4가 보여야 한다');
   await page.evaluate('var id = Run.explore()[0]; startNode(id)');
   if (!(await page.isVisible('#battle2'))) bad.push('2막 첫 방은 전투');
   await page.evaluate('var s = BattleView.st; s.allies.forEach(function (a) { a.hp = 0; }); Combat.result(s); BattleView.render()');

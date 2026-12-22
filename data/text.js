@@ -105,11 +105,11 @@ const TEXT = {
   },
   event: {
     emptyLine: "아무도 없다.", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
-    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
+    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
     offerText: "선반 위의 장비들. 하나만 들고 갈 수 있다.", offerNone: "아무것도 챙기지 않는다",
     flag: { three: "이번 막 남은 일반 전투는 모두 3마리 무리로 나온다", ash: "이번 막 남은 방마다 식량 1개를 더 쓴다", bellCut: "이번 막 장송의 종: 타종이 낮게 시작한다", coffinCut: "이번 막 왕의 묘혈꾼: 빈 관 1개가 적게 시작한다",
-      rooms: function (n) { return "이번 막 탐색 후보 방 +" + n + " (최대 4)"; }, scout: function (n) { return "이번 막 탐색 성공 확률 +" + n + "%p"; }, needCut: function (n) { return "이번 막 필요 탐색도 -" + n; },
+      rooms: function (n) { return "이번 막 탐색 후보 방 +" + n + " (최대 4)"; }, scout: function (n) { return "이번 막 탐색 성공 확률 +" + n + "%p"; },
       revealAct: "이번 막 남은 탐색에서 후보 방이 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡는다 (처음 2턴 서약 없음, 이기면 늦은 혼서의 정수)",
       brideVeil: function (n) { return "이번 막 재의 신부: 시작 면사포 " + n; } },
     penanceWin: "하웰이 재가 되었다. 그 자리에 혼서 한 장이 남았다.",
@@ -118,12 +118,12 @@ const TEXT = {
     cured: function (name, d) { return name + " 저주 " + d.name + " 지움"; },
     bet: function (d) { return '건 정수: <span class="g-' + d.grade + '">' + d.name + "</span>"; },
     upOk: function (name, lv) { return name + " 강화 성공 (+" + lv + ")"; }, upFail: function (name) { return name + " 강화 실패"; }, upNone: "강화할 정수가 없었다",
-    costGold: function (n) { return "골드 " + n; }, costFood: function (n) { return "식량 " + n; }, needMembers: function (n) { return "대원 " + n + "명 이상"; }, oneMember: "대원 1명",
+    costGold: function (n) { return "골드 " + n; }, costFood: function (n) { return "식량 " + n; }, costKey: function (n) { return "열쇠 " + n; }, needMembers: function (n) { return "대원 " + n + "명 이상"; }, oneMember: "대원 1명",
     pickMember: "누가 하는가", toBattle: "싸운다", essTitle: "정수를 하나 고르거나 넘긴다",
     battleTitle: function (name) { return "이벤트 전투 · " + name; },
     markKind: { bless: "축복", curse: "저주" },
     dur: function (d) { return d === "perm" ? "영구" : d === "act" ? "막 끝까지" : d + "전투"; },
-    paid: function (k, n) { return (k === "gold" ? "골드 -" : "식량 -") + n; },
+    paid: function (k, n) { return ({ gold: "골드 -", food: "식량 -", key: "열쇠 -" }[k]) + n; },
     gold: function (n) { return "골드 " + (n < 0 ? n : "+" + n); }, food: function (n) { return "식량 " + (n < 0 ? n : "+" + n); },
     hurt: function (name, n) { return name + " 피해 " + n; }, heal: function (name, n) { return name + " 회복 +" + n; },
     maxHp: function (name, n) { return name + " 최대 체력 " + (n < 0 ? n : "+" + n); },
@@ -136,6 +136,7 @@ const TEXT = {
     town: function (key) { return ({ tavernCut: "다음 마을 선술집: 매물 1명 영입가 할인", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
     // 선택지 미리보기 (확실한 거래)
     hint: {
+      piece: function () { return "지도 조각 +1"; },
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
       foodPct: function (f) { return "식량 -" + Math.round(f.k * 100) + "%"; },
       hurt: function (f) { return TEXT.event.whoText(f.who) + " 피해 최대 체력의 " + Math.round(f.k * 100) + "%"; },
@@ -217,8 +218,8 @@ const TEXT = {
     act: function (a, n) { return "막 " + a + " / " + n; },
     battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스" }[type] || ""); },
     toParty: "정비 (원정대·정수)", toMap: "탐색으로",
-    explore: "탐색", progress: function (v, need) { return "탐색도 " + Math.min(v, need) + " / " + need; },
-    exploreLine: "횃불을 들고 더 깊이 들어간다.", forkLine: "어둠 속에서 길이 갈린다. 안쪽은 보이지 않는다.", bossNear: "더 갈 곳이 없다. 무언가가 기다린다.",
+    explore: "탐색", 
+    exploreLine: "횃불을 들고 더 깊이 들어간다.", forkLine: "어둠 속에서 길이 갈린다. 안쪽은 보이지 않는다.", bossNear: "지도가 완성됐다. 길 끝에서 무언가가 기다린다.",
     room: { battle: "전투", elite: "엘리트", event: "이벤트", rest: "야영지", treasure: "보물방", shop: "방랑 상인", boss: "보스", unknown: "알 수 없음" },
     invNotice: function (n) { return "장착하지 않은 정수 " + n + "개 · 정비에서 장착"; },
     restTitle: "야영지", campLine: "꺼진 모닥불 자리가 있다. 식량을 풀면 쉴 수 있다.", pass: "그냥 지나간다",
@@ -263,6 +264,11 @@ const TEXT = {
   limit: { soon: function (n, p) { return "재가 몰려온다 · " + n + "턴 뒤부터 매 턴 최대 체력 " + Math.round(p * 100) + "% 피해"; }, // 턴 제한 (잿바람)
     now: function (s, p) { return "<b>잿바람 " + s + "단계</b> · 다음 턴 최대 체력 " + Math.round(p * 100) + "% 피해 (방어막 무시)"; },
     log: function (s, p) { return "잿바람이 숨을 막는다. (최대 체력 " + Math.round(p * 100) + "%)"; } },
+  piece: { // 지도 조각 (막의 진행, data/pieces.js)
+    gauge: function (v, need, keys) { return "지도 조각 " + Math.min(v, need) + " / " + need + (keys ? " · 열쇠 " + keys : ""); },
+    room: "지도 조각", kind: { toll: "대가", lock: "잠겨 있다", guard: "파수꾼" }, line: "어둠 속에서 지도 조각의 기척이 난다.",
+    got: function (v, need, f) { return "<b>지도 조각 +1</b> (" + v + " / " + need + ")" + (f ? " · 식량 +" + f : ""); }, key: function (n) { return "<b>열쇠 +1</b> (가진 열쇠 " + n + ")"; },
+    soon: "다음 탐색에서 지도 조각 방이 꼭 나온다" },
   terrain: { label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
     chestLine: "파헤쳐진 무덤 사이에 상자가 하나 있다." },
   fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
