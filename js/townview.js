@@ -1,13 +1,11 @@
-// 마을 화면 (content/town.md "마을 화면 구현 방식" ①: 글자 버튼 목록). 규칙은 js/runtown.js
+// 마을 화면 (content/town.md "마을 화면 구현 방식" ②: SVG 실루엣 풍경). 그림은 js/townart.js, 규칙은 js/runtown.js
 function showTown() {
   showScreen("town");
   const root = document.getElementById("town"), T = TEXT.town, a = run.town.act;
   root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + "</h2>" +
     '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
     '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
-    '<div class="tw-list">' + TOWN_CONFIG.facilities.map(function (f) {
-      return '<button class="tw-fac ' + f.key + '" data-f="' + f.key + '"' + (f.open ? "" : " disabled") + "><b>" + T.fac[f.key] + "</b><small>" + (f.open ? T.facDesc[f.key] : T.closed) + "</small></button>";
-    }).join("") + "</div>" +
+    townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.open ? T.facDesc[f.key] : T.closed }; })) +
     '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + m.name + "<br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
     '<button class="end-turn cstart" id="town-party">' + TEXT.run.toParty + "</button>" +
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";

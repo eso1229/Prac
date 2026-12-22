@@ -109,11 +109,23 @@ body {
 #town { gap: 10px; }
 .tw-head { text-align: center; font-size: 13px; color: #c9b48a; }
 .tw-mood { text-align: center; }
-.tw-list { display: flex; flex-direction: column; gap: 6px; }
-.tw-fac { display: flex; justify-content: space-between; align-items: center; background: #1b1612; border: 1px solid #5a4630; border-radius: 8px; padding: 12px; color: #e0d2b4; font-size: 14px; text-align: left; }
-.tw-fac small { color: #8a7a60; font-size: 11px; }
-.tw-fac:disabled { opacity: 0.45; border-color: #3a2f25; }
-.tw-fac.board { border-color: #8a6a3a; }
+/* 마을 풍경 (구현 61번): 뒤 그림 위에 건물 단추를 얹는다. 낮은 화면에서는 풍경이 줄어 [출발]까지 한 화면에 들어온다 */
+.tw-scene { position: relative; align-self: center; width: min(100%, max(280px, calc((100vh - 316px) * 1.274))); aspect-ratio: 344 / 270; border: 1px solid #3a2f25; border-radius: 8px; overflow: hidden; }
+.tw-back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tw-fac { position: absolute; padding: 0; background: none; border: 0; color: #e0d2b4; }
+.tw-fac > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tw-fac .w { fill: #100c0a; stroke: #4a3a2a; } .tw-fac .r { fill: #1a1310; stroke: #5a4630; stroke-linejoin: round; }
+.tw-fac .o { fill: #060403; stroke: #3a2f25; } .tw-fac .paper { fill: #a8987a; }
+.tw-fac .lit { fill: #e0a040; animation: twFlicker 4s ease-in-out infinite; } .tw-fac .l2 { animation-delay: -1.7s; } .tw-fac .dim { fill: #a85a24; animation: twFlicker 3s ease-in-out infinite; }
+.tw-fac .smoke { fill: none; stroke: #6a6058; stroke-width: 3; stroke-linecap: round; opacity: 0.3; animation: twSmoke 5s ease-in-out infinite; }
+.tw-sign { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; background: #231a12; border: 1px solid #6a5236; border-radius: 3px; padding: 1px 6px 2px; white-space: nowrap; }
+.tw-sign b { font-size: 13px; line-height: 1.25; } .tw-sign small { font-size: 10px; line-height: 1.25; color: #b3a27f; }
+.tw-fac:active .tw-sign { background: #4a2f1a; } .tw-fac:active .r { stroke: #d9b45a; }
+.tw-fac.tavern .tw-sign { border-color: #a8783a; }
+.tw-fac:disabled { opacity: 0.5; }
+@keyframes twFlicker { 0%, 100% { opacity: 1; } 45% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.75; } }
+@keyframes twSmoke { 0%, 100% { opacity: 0.15; transform: translateX(0); } 50% { opacity: 0.4; transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .tw-fac svg * { animation: none; } }
 .tw-go { background: #4a2f1a; }
 .tw-note { background: #d8c9a3; color: #2a2016; padding: 10px; border-radius: 4px; font-size: 13px; transform: rotate(-1deg); margin: 6px 0; }
 /* 선술집 (구현 48번) */
