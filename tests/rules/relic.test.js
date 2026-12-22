@@ -149,3 +149,19 @@ test('유물이 없으면 아무 효과도 없다 (전투·런)', () => {
   ev('A.hp = 95; Fx.heal(st, A, 30); play("bloodPrice"); A.shield = 0; play("shove")');
   eq(ev('[A.shield, E[0].status.weak]'), [0, undefined]);
 });
+
+test('장비 상자: 보유 칸이 가득 차면 두고 온다. 방랑 상인: 공용 장비 2개(서로 다름, 등급 가격), 사면 보유 칸으로, 2막이면 2막 장비, 옛 저장 진열에도 생긴다', () => {
+  const ev = load();
+  ev('run = Run.create(8); TREASURE_CONFIG.chests = { equip: 1 }; function room(t) { run.rooms = []; var nd = Run.addRoom(t, true); run.inNode = nd.id; return nd; }');
+  ev('room("treasure"); var o = Run.openChest()');
+  eq(ev('[o.kind, o.gear.got, run.party.gear.length, run.party.gear[0].key === o.gear.key]'), ['equip', true, 1, true]);
+  ev('while (!Gear.invFull(run.party)) Gear.gain(run.party, "rustySword"); room("treasure"); var o2 = Run.openChest()');
+  eq(ev('[o2.gear.got, run.party.gear.length]'), [false, 30]);
+  ev('run.party.gear = []; run.gold = 1000; var nd = room("shop"); nd.act = 2; var sh = Run.shop()');
+  eq(ev('sh.gear.length'), 2);
+  ok(ev('sh.gear[0].key !== sh.gear[1].key && sh.gear.every(function (g) { return GEAR_GROUPS.common.indexOf(g.key) >= 0 && g.price === GEAR_CONFIG.price[GAME_EQUIPMENT[g.key].grade]; })'));
+  ok(ev('Run.buyGear(0)')); ok(ev('!Run.buyGear(0)'), '한 번만');
+  eq(ev('[run.gold, run.party.gear[0].key === sh.gear[0].key, run.party.gear[0].act, sh.gear[0].sold]'), [ev('1000 - sh.gear[0].price'), true, 2, true]);
+  ev('run.gold = 0'); ok(ev('!Run.buyGear(1)'), '골드가 모자라다');
+  ev('delete nd.shop.gear; Run.write(); var sh2 = Run.shop()'); eq(ev('sh2.gear.length'), 2);
+});

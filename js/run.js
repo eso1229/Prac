@@ -356,7 +356,7 @@ const Run = {
     const sh = act > 1 ? T.actShift[Math.min(act, top)] : [0, 0, 0, 0];
     return base.map(function (v, i) { return Math.max(0, v + sh[i]); });
   },
-  // 상자를 연다 (방을 끝낸다). { kind, grade, gold } (장비: 임시 골드, 41번) / { kind: 'relic', relic: { key } 또는 { gold } } / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
+  // 상자를 연다 (방을 끝낸다). { kind: 'equip', grade, gear: { key, got } } / { kind: 'relic', grade, relic: { key } 또는 { gold } } / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
   openChest: function () {
     const n = runIndex[run.inNode], T = TREASURE_CONFIG;
     if (!n || n.type !== "treasure") return null;
@@ -371,17 +371,17 @@ const Run = {
     } else if (kind === "relic") { // 유물 상자 (39번)
       out.relic = Run.relicDrop(Run.chestGrades("relic", n.act));
       if (out.relic.key) out.grade = GAME_RELICS[out.relic.key].grade;
-    } else {
-      out.grade = REWARD_CONFIG.gradeOrder[Run.rollGrade(Run.chestGrades(kind, n.act))];
-      out.gold = T.tempGold[kind][REWARD_CONFIG.gradeOrder.indexOf(out.grade)];
-      run.gold += out.gold;
+    } else { // 장비 상자 (41번): 공용 장비 1개, 보유 칸이 가득 차면 두고 온다
+      const key = Gear.rollCommon(run.rng, Run.chestGrades("equip", n.act));
+      out.gear = { key: key, got: Gear.gain(run.party, key, 0, n.act) };
+      out.grade = GAME_EQUIPMENT[key].grade;
     }
     Run.resolve();
     if (out.choices) run.pendingReward = { gold: 0, loot: 0, choices: out.choices, remove: false, src: "chest" };
     return out;
   },
   // ---- 방랑 상인 (수치는 data/economy.js SHOP_CONFIG). 진열은 방에 저장해 이어하기에도 같다 ----
-  // { stock: [{ key, price, sold }], removed } 또는 null (상인 방 밖)
+  // { stock: [{ key, price, sold }](정수), gear: [{ key, price, sold }](장비), removed } 또는 null (상인 방 밖)
   shop: function () {
     const n = runIndex[run.inNode], C = SHOP_CONFIG;
     if (!n || n.type !== "shop") return null;
@@ -390,6 +390,11 @@ const Run = {
       for (let g = 0; keys.length < C.essences && g < 50; g++) { const k = Run.commonPick(w, keys); if (k) keys.push(k); }
       n.shop = { stock: keys.map(function (k) { return { key: k, price: C.essPrice[GAME_ESSENCES[k].grade], sold: false }; }), removed: false };
     }
+    if (!n.shop.gear) { // 장비 진열 (41번, 그 전 저장에는 없다): 공용 장비, 서로 다르다
+      const w = Run.chestGrades(C.grades, n.act), keys = [];
+      for (let g = 0; keys.length < C.gear && g < 50; g++) { const k = Gear.rollCommon(run.rng, w); if (k && keys.indexOf(k) < 0) keys.push(k); }
+      n.shop.gear = keys.map(function (k) { return { key: k, price: Gear.price(k), sold: false }; });
+    }
     return n.shop;
   },
   // 정수 사기: i번 진열품을 memberKey 대원에게 바로 장착("inv"면 보유 칸). 성공하면 true
@@ -397,6 +402,15 @@ const Run = {
     const sh = Run.shop(), it = sh && sh.stock[i];
     if (!it || it.sold || run.gold < it.price) return false;
     if (memberKey && memberKey !== "inv" ? !Party.equipNew(run.party, memberKey, it.key) : !Party.gain(run.party, it.key)) return false;
+    run.gold -= it.price;
+    it.sold = true;
+    return true;
+  },
+  // 장비 사기: i번 진열 장비를 보유 칸으로 (그 막의 장비). 성공하면 true (골드가 모자라거나 보유 칸이 가득 차면 false)
+  buyGear: function (i) {
+    const sh = Run.shop(), it = sh && sh.gear[i], n = runIndex[run.inNode];
+    if (!it || it.sold || run.gold < it.price || Gear.invFull(run.party)) return false;
+    Gear.gain(run.party, it.key, 0, n.act);
     run.gold -= it.price;
     it.sold = true;
     return true;
