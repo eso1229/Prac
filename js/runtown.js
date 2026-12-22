@@ -5,12 +5,74 @@ Object.assign(Run, {
   arriveTown: function (act) {
     run.town = { act: act };
     if (TOWN_CONFIG.heal) run.party.members.forEach(function (m) { m.hp = m.maxHp; });
+    Run.tavernOpen();
+  },
+
+  // ---- 선술집 (구현 48번): run.tavern = { offers: [매물], refresh: 이번 귀환 새로고침 횟수 } ----
+  // 매물 = { name, title, hp, atk, def, mag, essences: [정수 키], price, cut?: 할인 %, brother?: true, hired?: true }
+  tavernOpen: function () {
+    const E = RunEvent.ev(), T = E.town || {}, offers = [];
+    if (T.brother) offers.push(Run.makeOffer({ brother: true }));
+    if (T.tavernCut) offers.push(Run.makeOffer({ cut: T.tavernCut }));
+    while (offers.length < TAVERN_CONFIG.offers) offers.push(Run.makeOffer({}));
+    delete T.brother; delete T.tavernCut; // 다음 마을 한 번만
+    run.tavern = { offers: offers, refresh: 0 };
+  },
+  // 매물 1명. o.brother = 용병의 동생 (정수 2개, 1개 에픽, 할인), o.cut = 할인 %
+  makeOffer: function (o) {
+    const C = TAVERN_CONFIG, act = run.town ? run.town.act : run.act, w = C.grades[Math.min(3, act)] || C.grades[3], B = C.brother;
+    const n = o.brother ? B.ess : Rng.weighted(run.rng, C.essCount.map(function (x) { return [x[0], x[1]]; }));
+    const keys = [];
+    if (o.brother) for (let i = 0; i < B.epic; i++) { const k = Run.commonPick(REWARD_CONFIG.gradeOrder.map(function (g) { return g === "epic" ? 1 : 0; }), keys); if (k) keys.push(k); }
+    for (let g = 0; keys.length < n && g < 50; g++) { const k = Run.commonPick(w, keys); if (k) keys.push(k); }
+    const nm = Party.makeName(run.party);
+    const off = { name: nm.name, title: o.brother ? TEXT.town.brotherTitle : nm.title, hp: Run.int(C.hp[0], C.hp[1]),
+      atk: Run.int(C.stat[0], C.stat[1]), def: Run.int(C.stat[0], C.stat[1]), mag: Run.int(C.stat[0], C.stat[1]), essences: keys };
+    if (o.brother) { off.brother = true; off.cut = B.cut; } else if (o.cut) off.cut = o.cut;
+    off.price = Run.offerPrice(off);
+    return off;
+  },
+  // 능력 점수 = (HP-100)/10 + (ATK+DEF+MAG-30)
+  offerScore: function (o) { return (o.hp - 100) / 10 + (o.atk + o.def + o.mag - 30); },
+  // 영입가 = 40 + 정수 가격 합 × 50% + 능력 점수 × 5, 할인이 있으면 깎는다 (최소 1)
+  offerPrice: function (o) {
+    const P = TAVERN_CONFIG.price, ess = o.essences.reduce(function (s, k) { return s + SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]; }, 0);
+    const base = Math.round(P.base + ess * P.essPct / 100 + Run.offerScore(o) * P.perScore);
+    return Math.max(1, Math.round(base * (100 - (o.cut || 0)) / 100));
+  },
+  // 영입할 수 없는 이유 (되면 null)
+  hireWhy: function (i) {
+    const o = run.tavern && run.tavern.offers[i], T = TEXT.town;
+    if (!o) return T.noOffer;
+    if (o.hired) return T.hired;
+    if (run.party.members.length >= GAME_RULES.partyMax) return T.partyFull;
+    if (run.gold < o.price) return TEXT.event.noGold;
+    return null;
+  },
+  // 영입: 풀 체력, 장비 없음, 정수는 장착된 채 맨 뒤 칸으로. 새 대원 또는 null
+  hire: function (i) {
+    if (!run.town || Run.hireWhy(i)) return null;
+    const o = run.tavern.offers[i];
+    run.gold -= o.price;
+    o.hired = true;
+    return Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences });
+  },
+  // 새로고침: 15 → 30 → 45… 남은 일반 매물을 다시 뽑는다 (영입한 자리·용병의 동생·할인 매물은 그대로)
+  refreshPrice: function () { const R = TAVERN_CONFIG.refresh; return R.base + R.step * (run.tavern ? run.tavern.refresh : 0); },
+  refreshTavern: function () {
+    const n = Run.refreshPrice();
+    if (!run.town || run.gold < n) return false;
+    run.gold -= n;
+    run.tavern.refresh++;
+    run.tavern.offers = run.tavern.offers.map(function (o) { return o.hired || o.brother || o.cut ? o : Run.makeOffer({}); });
+    return true;
   },
   inTown: function () { return !!run.town; },
   // [출발]: 마을을 떠나 다음 막 탐색으로
   leaveTown: function () {
     if (!run.town) return false;
     run.town = null;
+    run.tavern = null;
     return true;
   },
   // 게시판: 다음 막 보스 { key, name, note(게시판 글), hint(기믹 한 줄) }

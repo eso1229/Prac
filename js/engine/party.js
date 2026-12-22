@@ -23,7 +23,7 @@ const Party = {
   recruit: function (p, opt) {
     const R = GAME_RULES;
     if (p.members.length >= R.partyMax) return null;
-    const n = Party.makeName(p), o = opt || {};
+    const o = opt || {}, n = o.name ? { name: o.name, title: o.title } : Party.makeName(p); // 선술집 매물은 이름이 정해져 있다
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
       essences: [], gear: {} };

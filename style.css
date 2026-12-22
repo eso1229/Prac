@@ -113,3 +113,15 @@ body {
 .tw-fac.board { border-color: #8a6a3a; }
 .tw-go { background: #4a2f1a; }
 .tw-note { background: #d8c9a3; color: #2a2016; padding: 10px; border-radius: 4px; font-size: 13px; transform: rotate(-1deg); margin: 6px 0; }
+/* 선술집 (구현 48번) */
+.tw-tavern .resbar { position: static; margin: -4px 0 4px; }
+.tw-offer { background: #1b1612; border: 1px solid #3a2f25; border-radius: 8px; padding: 8px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.tw-offer.brother { border-color: #8a6a3a; }
+.tw-offer.hired { opacity: 0.5; }
+.tw-oname { font-size: 13px; color: #e0d2b4; }
+.tw-cut { color: #d8a040; font-style: normal; font-size: 11px; }
+.tw-ostat { font-size: 11px; color: #a8987a; }
+.tw-oess { display: flex; flex-wrap: wrap; gap: 4px; }
+.tw-ess { background: #231d18; border: 1px solid #4a3c2c; border-radius: 4px; padding: 3px 6px; font-size: 11px; color: #e0d2b4; }
+.tw-hire { margin-top: 2px; }
+.tw-ess span[class^="g-"], .tw-tavern span[class^="g-"], .ci-box h3 span[class^="g-"] { color: var(--g); font-weight: bold; }
