@@ -6,5 +6,7 @@ function showScreen(name) {
     document.getElementById(id).hidden = id !== name;
   });
   document.getElementById("result").hidden = true;
+  const rp = document.getElementById("relic-pop"); // 유물 목록 창은 화면이 바뀌면 닫는다
+  if (rp) rp.remove();
 }
 showTitle();

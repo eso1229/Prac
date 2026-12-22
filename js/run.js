@@ -1,7 +1,7 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
 // run = { seed, rng, party, act, progress(탐색도), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
-//         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), gold, food, wins, log(원정 기록) }
+//         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
 let runIndex = {}; // 방 id → 방 (저장하지 않고 다시 만든다)
@@ -11,7 +11,7 @@ const Run = {
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
     run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, progress: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
-      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
+      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
     for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
@@ -87,7 +87,8 @@ const Run = {
   eat: function () {
     const n = run.party.members.length, out = { ate: 0, food: run.food, hunger: 0, dead: [] };
     if (run.food > 0) {
-      out.ate = Math.min(n, run.food);
+      const walk = Relic.fxOf(run.relics).walker || 0; // 여행자의 지팡이: -1 (최소 1)
+      out.ate = Math.min(Math.max(1, n - walk), run.food);
       run.food -= out.ate;
     } else {
       out.hunger = ECONOMY.hunger;
@@ -132,7 +133,7 @@ const Run = {
     return {
       title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
       scale: Run.scale(n.act, type),
-      allies: Party.battleAllies(run.party),
+      allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
       enemies: keys.map(function (k) { return Run.scaled(k, n.act, type); }),
     };
@@ -196,6 +197,7 @@ const Run = {
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
+    if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type]); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1;
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },
@@ -266,6 +268,22 @@ const Run = {
     const key = Rng.weighted(run.rng, own(mon.key).map(function (k) { return [k, cfg.w[GAME_EQUIPMENT[k].grade] || 1]; }));
     return { key: key, got: Gear.gain(run.party, key) };
   },
+  // ---- 유물 (relics.md): 엘리트·보스 확정, 유물 상자 ----
+  // 등급 확률표 w로 유물 1개를 얻는다. { key } 또는 모두 가졌으면 { gold }. 장의사의 집게면 제거 대기
+  relicDrop: function (w) {
+    run.relics = run.relics || [];
+    const key = Relic.roll(run.rng, w, run.relics);
+    if (!key) { run.gold += RELIC_CONFIG.allGold; return { gold: RELIC_CONFIG.allGold }; }
+    run.relics.push(key);
+    if (GAME_RELICS[key].fx.tongs) run.tongs = true;
+    return { key: key };
+  },
+  // 장의사의 집게: 얻을 때 장착 정수 1개 제거 (무료, 넘길 수 있다). memberKey가 없으면 넘기기. 제거한 정수 또는 null(넘김)
+  tongsRemove: function (memberKey, idx) {
+    if (!run.tongs) return null;
+    run.tongs = false;
+    return memberKey ? Party.removeEssence(run.party, memberKey, idx) : null;
+  },
   // 등급 확률표 w(일반/희귀/에픽/레전더리 %)로 등급 번호 하나
   rollGrade: function (w) {
     let r = Rng.next(run.rng) * w.reduce(function (a, b) { return a + b; }, 0), gi = 0;
@@ -322,6 +340,14 @@ const Run = {
     Run.resolve();
     return { healed: total, used: rest ? MAP_CONFIG.campFood : 0 };
   },
+  // 재 묻은 향로: 야영지에서 회복 대신 장착 정수 1개 제거 (식량을 쓰지 않는다). 방을 끝낸다. 제거한 정수 또는 null
+  campRemove: function (memberKey, idx) {
+    const n = runIndex[run.inNode];
+    if (!n || n.type !== "rest" || !Relic.has(run.relics, "censer")) return null;
+    const e = Party.removeEssence(run.party, memberKey, idx);
+    if (e) Run.resolve();
+    return e;
+  },
 
   // ---- 보물방 (rooms.md "보물방과 상자", 수치는 data/map.js TREASURE_CONFIG) ----
   // 막 보정을 더한 등급 확률표 (kind = 상자 종류, 또는 등급표 배열)
@@ -330,7 +356,7 @@ const Run = {
     const sh = act > 1 ? T.actShift[Math.min(act, top)] : [0, 0, 0, 0];
     return base.map(function (v, i) { return Math.max(0, v + sh[i]); });
   },
-  // 상자를 연다 (방을 끝낸다). { kind, grade, gold } (장비·유물: 임시 골드) / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
+  // 상자를 연다 (방을 끝낸다). { kind, grade, gold } (장비: 임시 골드, 41번) / { kind: 'relic', relic: { key } 또는 { gold } } / { kind: 'essence', choices } (보상 창) / { kind: 'trap', dmg }
   openChest: function () {
     const n = runIndex[run.inNode], T = TREASURE_CONFIG;
     if (!n || n.type !== "treasure") return null;
@@ -342,6 +368,9 @@ const Run = {
       const w = Run.chestGrades("essence", n.act), ch = [];
       for (let g = 0; ch.length < T.essenceChoices && g < 50; g++) { const k = Run.commonPick(w, ch); if (k) ch.push(k); }
       out.choices = ch;
+    } else if (kind === "relic") { // 유물 상자 (39번)
+      out.relic = Run.relicDrop(Run.chestGrades("relic", n.act));
+      if (out.relic.key) out.grade = GAME_RELICS[out.relic.key].grade;
     } else {
       out.grade = REWARD_CONFIG.gradeOrder[Run.rollGrade(Run.chestGrades(kind, n.act))];
       out.gold = T.tempGold[kind][REWARD_CONFIG.gradeOrder.indexOf(out.grade)];
@@ -426,6 +455,7 @@ const Run = {
     run.gold = run.gold || 0; run.wins = run.wins || 0;
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
+    run.relics = run.relics || []; // 39번 전 저장
     Run.buildIndex();
     return true;
   },

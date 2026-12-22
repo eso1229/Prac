@@ -28,7 +28,7 @@ function essMemberView(key, pick, okLabel) {
     essBtn("rest-go", ' id="reward-back"', T.back);
 }
 // 제거할 장착 정수 고르기: pick = [대원 키, 정수 번호]. price(정수 키) = 버튼에 붙일 글 (없으면 카드 목록)
-function essRemoveView(pick, okLabel, price) {
+function essRemoveView(pick, okLabel, price, backLabel) {
   const T = TEXT.run, list = [];
   run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { list.push([m, e, i]); }); });
   return "<h3>" + T.removeTitle + '</h3><div class="ptrait">' + T.removeText + "</div>" +
@@ -37,7 +37,7 @@ function essRemoveView(pick, okLabel, price) {
       return essBtn(on ? "sel" : "", ' data-rm="' + x[0].key + '" data-i="' + x[2] + '"', Party.fullName(x[0]) + " · " + essName(x[1].key) + (price ? ' <em class="rkind">' + price(x[1].key) + "</em>" : ""),
         TEXT.party.cardList(GAME_ESSENCES[x[1].key].cards));
     }).join("") : '<div class="cempty">' + T.noEquipped + "</div>") +
-    (pick ? '<button class="punequip" id="reward-ok">' + okLabel + "</button>" : "") + essBtn("rest-go", ' id="reward-back"', T.back);
+    (pick ? '<button class="punequip" id="reward-ok">' + okLabel + "</button>" : "") + essBtn("rest-go", ' id="reward-back"', backLabel || T.back);
 }
 
 // 보상 창 (U61·U62): 후보 3개 → 받을 대원 고르기(미리보기) → 장착. 엘리트·보스는 후보 대신 정수 제거
@@ -50,6 +50,7 @@ function showReward(note) {
     if (view === "list") {
       h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
         (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + "</div>" : "") +
+        RelicView.gotHtml(R.relic) +
         (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {
           const d = GAME_ESSENCES[k];

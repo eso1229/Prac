@@ -19,6 +19,7 @@ const Piles = {
     if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); }
     else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
     Piles.trigger(st, c, "onDiscard");
+    Relic.onDiscard(st); // 장례 종의 추
   },
   // 뽑힘·버림 효과: 카드 주인(살아 있으면)이 자신을 대상으로 실행한다. 고르는 효과는 넣지 않는다
   trigger: function (st, c, key) {

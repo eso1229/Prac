@@ -38,6 +38,7 @@ const Combat = {
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.enemies.forEach(Mon.prepare);
     BattleState.start(st);
+    Relic.begin(st, opt.relics); // 유물 (낡은 성의)
     GearFx.begin(st); // 날 세우기, 고립
     Boss.intro(st); // 보스 등장 문구
     Combat.startTurn(st);
@@ -57,12 +58,13 @@ const Combat = {
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     BattleState.living(st, "ally").forEach(function (u) {
-      const left = Trait.shieldLeft(u); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다
+      const left = Trait.shieldLeft(u, Relic.keepShield(st)); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다, 빗장 걸린 문짝 30%
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
     Status.clearTurnStart(st); // 연막
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
+    Relic.turnStart(st); // 약초 주머니
     const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
@@ -412,6 +414,7 @@ const Combat = {
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     Status.onCardPlayed(st, owner); // 골절
+    Relic.onPlay(st, cost); // 비뚤어진 저울
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
     Trait.onPlay(st, c, owner); // 타종 +1 (조종의 정수)
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,

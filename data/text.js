@@ -94,6 +94,14 @@ const TEXT = {
     fxUp3: "3강", fxDetail: "장비",
     sellOk: function (g) { return "판다 (+" + g + "골드)"; }, sold: function (name, g) { return name + " 팔았다 (+" + g + "골드)"; }, sellNone: "팔 장비가 없다",
   },
+  relic: {
+    title: "유물", none: "가진 유물이 없다.",
+    got: function (name, desc) { return "유물 " + name + "<small>" + desc + "</small>"; },
+    allGold: function (g) { return "유물을 모두 가졌다. 대신 골드 +" + g; },
+    log: function (name) { return "유물 · " + name; },
+    tongsTitle: "장의사의 집게 — 장착 정수 1개를 뺄 수 있다", tongsOk: "이 정수를 뺀다", skip: "빼지 않는다",
+    censerBtn: "향로에 태우기", censerNote: "회복 대신 장착 정수 1개 제거 (식량을 쓰지 않는다)", censerTitle: "재 묻은 향로 — 태울 정수를 고른다", censerOk: "이 정수를 태운다",
+  },
   party: {
     title: "원정대",
     count: function (n, max) { return n + " / " + max + "명"; },
@@ -137,7 +145,7 @@ const TEXT = {
     chestLine: "상자가 하나 놓여 있다. 자물쇠는 이미 녹슬었다.", chestOpen: "연다", chestEssTitle: "정수 상자",
     chest: {
       equip: { title: "장비 상자", text: function (g) { return "아직 쓸 수 있는 장비가 없다. 대신 골드 +" + g; } },
-      relic: { title: "유물 상자", text: function (g) { return "유물은 빛을 잃었다. 대신 골드 +" + g; } },
+      relic: { title: "유물 상자" },
       trap: { title: "함정 상자", text: function (n) { return "녹슨 바늘이 튀어나온다. (각자 피해 " + n + ", 체력 1은 남는다)"; } },
     }, restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },

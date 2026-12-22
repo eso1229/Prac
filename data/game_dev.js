@@ -210,6 +210,13 @@ DEV_SETUPS.gear2 = {
     { key: "a4", name: "미라", essences: ["necromancer"], gear: ["diggerSpade", "ashVeil", "weddingGown"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 유물 시험 (구현 39번): 일반·희귀 14개를 모두 가진 파티 (희생·밀기·버리기·회복·빙결 정수)
+DEV_SETUPS.relic1 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["jailer", "bloodKnight"] }, { key: "a2", name: "리아", essences: ["herald", "frostMage"] },
+    { key: "a3", name: "토비", essences: ["drummer", "alchemist"] }, { key: "a4", name: "미라", hp: 70, essences: ["herbalist", "wanderPriest"] }],
+  enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
+  relics: Object.keys(GAME_RELICS),
+};
 // 시험 장비 (구현 36번): 칸마다 1개, 등급마다 1개. 진짜 장비는 37번부터
 Object.assign(GAME_EQUIPMENT, {
   devSword: { name: "시험용 검", slot: "weapon", grade: "common", stats: { atk: 2 }, desc: "날이 무디다." },

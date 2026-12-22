@@ -27,7 +27,7 @@ const Trait = {
   get: function (u) { return (u && u.traits) || {}; },
 
   // 녹슨 방패: 아군 턴 시작에 남는 방어막
-  shieldLeft: function (u) { const k = Trait.get(u).keepShield; return k ? Math.floor(u.shield * k) : 0; },
+  shieldLeft: function (u, extra) { const k = Math.min(1, (Trait.get(u).keepShield || 0) + (extra || 0)); return k ? Math.floor(u.shield * k) : 0; }, // extra = 빗장 걸린 문짝 (합연산, 최대 100%)
   // 피해 % (Fx.pct): 실체 없음(받는 물리 피해), 힘 모으기(비용 40 이상 공격 카드)
   dmgPct: function (src, t, f, card) {
     let p = 0;
