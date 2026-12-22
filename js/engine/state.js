@@ -68,6 +68,7 @@ const BattleState = {
         st.deck = Rng.shuffle(st.rng, st.discard);
         st.discard = [];
         Events.emit(st, 'shuffle', { count: st.deck.length });
+        Relic.onShuffle(st); // 닳은 기도서
       }
       const c = st.deck.pop();
       st.hand.push(c);

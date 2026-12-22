@@ -13,7 +13,7 @@ const Status = {
     if (d.playerOnly && u.side !== "ally") return false;
     if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
     n -= GearFx.shakeOff(u, key); // 흙을 털고 (장비)
-    n += Relic.statusPlus(st, u, key); // 약사의 붕대 (유물)
+    n += Relic.statusPlus(st, u, key, src); // 약사의 붕대·검은 성배 (유물)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;
@@ -43,6 +43,7 @@ const Status = {
       u.status.stun = Math.max(cur, d.full.stun); // 넘친 스택이 거는 기절 (수호와 무관하게 이미 걸린 빙결·감전의 결과)
       if (Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh.stun = true; }
       Events.emit(st, "status", { unit: u.uid, key: "stun", from: cur, value: u.status.stun });
+      if (u.status.stun > cur) Relic.onStun(st, u); // 멈춘 시계 (유물)
     }
   },
   // 파티 공용 효과 (탈진·좌절): 살아 있는 대원 중 한 명이라도 걸려 있으면

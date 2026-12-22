@@ -36,6 +36,24 @@ const GAME_RELICS = {
     desc: "아군에게 재생이 걸릴 때 지속 +1턴", line: "감은 자리는 오래 아문다." },
   ashCenser: { name: "재 묻은 향로", grade: "rare", fx: { censer: 1 },
     desc: "야영지에서 회복 대신 장착 정수 1개를 제거할 수 있다 (식량을 쓰지 않는다)", line: "향이 타는 동안, 하나를 놓아준다." },
+  // 에픽 (구현 40번)
+  bellHourglass: { name: "종지기의 모래시계", grade: "epic", fx: { apMax: 30 },
+    desc: "행동력 최대 100 → 130", line: "모래는 아래로만 쌓인다." },
+  blackChalice: { name: "검은 성배", grade: "epic", fx: { chalice: { n: 1, poisonK: 0.1 } },
+    desc: "아군이 적에게 거는 디버프 지속 +1턴 (스택형은 +1스택, 중독은 피해 +MAG×0.1)", line: "마신 자는 오래 앓는다." },
+  gallowsRope: { name: "처형대의 밧줄", grade: "epic", fx: { rope: { ap: 10, draw: 1, perTurn: 2 } },
+    desc: "아군이 적을 처치하면 행동력 +10, 카드 1장 뽑기 (턴당 2번)", line: "하나가 떨어지면 다음 차례가 온다." },
+  stoppedClock: { name: "멈춘 시계", grade: "epic", fx: { clock: { ap: 10, draw: 1, perTurn: 2 } },
+    desc: "적이 기절할 때마다 행동력 +10, 카드 1장 뽑기 (턴당 2번)", line: "바늘이 멈춘 동안은 우리 차례다." },
+  shieldOath: { name: "방패꾼의 맹세", grade: "epic", fx: { shieldOath: { n: 1, perTurn: 2 } },
+    desc: "아군이 도발 중에 공격받거나 다른 아군 대신 피해를 받으면(대속), 공격한 적에게 약화 1턴 (턴당 2번)", line: "대신 맞은 상처는 갚는다." },
+  lockedRings: { name: "맞물린 반지", grade: "epic", fx: { rings: 15 },
+    desc: "한 아군 턴에 같은 적을 서로 다른 대원이 공격하면, 두 번째 대원부터 그 적에게 주는 피해 +15%", line: "혼자 끼면 헐겁다." },
+  // 레전더리
+  sealedCase: { name: "봉인된 기록함", grade: "legend", fx: { seal: 3 },
+    desc: "아군 턴이 끝날 때 손패를 3장까지 골라 남긴다 (임시 카드 제외). 다음 턴에는 남긴 카드와 상관없이 5장을 뽑는다 (손패 최대 10장)", line: "버린 날은 없다. 미뤄 둔 날만 있다." },
+  wornPrayer: { name: "닳은 기도서", grade: "legend", fx: { prayer: { ap: 20, heal: 0.05 } },
+    desc: "뽑을 더미가 비어 버림 더미를 섞을 때마다 행동력 +20, 아군 전원 최대 체력의 5% 회복", line: "끝까지 넘기면 처음부터 다시 읽는다." },
 };
-// 무리: 등급별로 뽑는다 (에픽·레전더리는 40번)
+// 무리: 등급별로 뽑는다
 const RELIC_GROUPS = { all: Object.keys(GAME_RELICS) };

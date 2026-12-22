@@ -61,7 +61,7 @@ const Piles = {
     const p = st.pending;
     if (!p) return false;
     uids = (uids || []).filter(function (id, i, l) { return l.indexOf(id) === i; });
-    if (uids.length !== Piles.chooseCount(st) || uids.some(function (id) { return p.options.indexOf(id) < 0; })) return false;
+    if ((p.upTo ? uids.length > Piles.chooseCount(st) : uids.length !== Piles.chooseCount(st)) || uids.some(function (id) { return p.options.indexOf(id) < 0; })) return false;
     st.pending = null;
     st.phase = "player";
     Events.emit(st, "chosen", { kind: p.kind, cards: uids });
@@ -87,13 +87,16 @@ const Piles = {
       });
     } else if (p.kind === "back") { // 되감기·모래 뒤집기: 버림 더미에서 손패로
       uids.forEach(function (id) { Piles.toHand(st, st.discard, id); });
+    } else if (p.kind === "seal") { // 봉인된 기록함: 고른 카드를 이번에만 남긴다 (0장도 된다)
+      uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; });
+      if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
     } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
       const c = st.hand.find(function (x) { return x.uid === uids[0]; });
       if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }
       else if (p.kind === "copy") { const ctx = Fx.unpack(st, p.ctx); Piles.makeTemp(st, BattleState.unitById(st, c.owner), c.id, 1, ctx.owner); }
       else { uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; }); Events.emit(st, "retain", { count: uids.length, pick: true }); }
     }
-    if (p.kind === "keep") { Combat.endTurn(st); return true; } // 기록: 고른 뒤 턴을 마저 끝낸다
+    if (p.kind === "keep" || p.kind === "seal") { Combat.endTurn(st); return true; } // 기록·봉인된 기록함: 고른 뒤 턴을 마저 끝낸다
     if (Fx.resume(st, Fx.unpack(st, p.ctx))) Piles.finishPlay(st);
     return true;
   },

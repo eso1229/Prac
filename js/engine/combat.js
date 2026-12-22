@@ -70,7 +70,7 @@ const Combat = {
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - st.hand.length), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
     st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
     GearFx.afterDraw(st); // 빈손 (도박꾼의 바지)
     Combat.chooseIntents(st);
@@ -82,6 +82,7 @@ const Combat = {
   endTurn: function (st) {
     if (st.phase !== "player") return;
     if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
+    if (Relic.sealAsk(st)) return; // 봉인된 기록함: 남길 카드를 고른 뒤 다시 끝낸다
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     GearFx.turnEnd(st); // 남은 기도·고요
@@ -435,6 +436,7 @@ const Combat = {
     if (hold || saint) hpLoss = t.hp - 1;
     t.hp -= hpLoss;
     if (saint) Trait.atone(st, saint, t);
+    if (src && (n > 0 || saint)) Relic.onGuard(st, src, t, saint); // 방패꾼의 맹세 (유물)
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
     GearFx.onDamage(st, src, t, blocked, hpLoss); // 끊어진 고리·버틴 만큼
     if (t.hp <= 0) {

@@ -6,6 +6,8 @@ const { load, test, eq, ok } = require('../lib');
 function setup(relics, enemies) {
   const ev = load();
   ev(`GAME_ENEMIES.bag = { name: '자루', hp: 1000, acts: [{ id: 'idle', name: '가만히', w: 1, target: 'self', fx: [] }] };
+      GAME_ENEMIES.twig = { name: '잔가지', hp: 5, acts: [{ id: 'idle', name: '가만히', w: 1, target: 'self', fx: [] }] };
+      GAME_ENEMIES.brute = { name: '장정', hp: 1000, atk: 25, acts: [{ id: 'idle', name: '가만히', w: 1, target: 'self', fx: [] }] };
       GAME_CARDS.zero = { name: '빈 손', type: 'skill', cost: 0, target: 'none', fx: [] };
       GAME_CARDS.cheer = { name: '응원', type: 'skill', cost: 0, target: 'ally', fx: [{ op: 'status', key: 'rage', n: 1 }] };
       GAME_CARDS.shove = { name: '밀치기', type: 'skill', cost: 0, target: 'enemy1', fx: [{ op: 'push', n: 1 }] };
@@ -19,20 +21,20 @@ function setup(relics, enemies) {
   return ev;
 }
 
-test('유물 14개 (일반 7 · 희귀 7): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
+test('유물 22개 (일반 7 · 희귀 7 · 에픽 6 · 레전더리 2): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
   const ev = load();
-  eq(ev('RELIC_GROUPS.all.length'), 14);
-  eq(ev('["common", "rare"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [7, 7]);
+  eq(ev('RELIC_GROUPS.all.length'), 22);
+  eq(ev('["common", "rare", "epic", "legend"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [7, 7, 6, 2]);
   ok(ev('RELIC_GROUPS.all.every(function (k) { var d = GAME_RELICS[k]; return d.name && d.desc && d.line && Object.keys(d.fx).length === 1; })'));
   eq(ev('[RELIC_CONFIG.grades.elite, RELIC_CONFIG.grades.boss]'), [[55, 35, 10, 0], [0, 40, 45, 15]]);
 });
 
 test('얻기: 가진 유물은 다시 나오지 않고, 등급이 떨어지면 아래 등급(그다음 위), 모두 가지면 골드 100', () => {
   const ev = load();
-  ev('run = Run.create(4); var seen = []; for (var i = 0; i < 14; i++) seen.push(Run.relicDrop([0, 0, 100, 0]).key)');
-  eq(ev('new Set(seen).size'), 14, '에픽이 없어 희귀부터, 그다음 일반');
-  eq(ev('GAME_RELICS[seen[0]].grade'), 'rare');
-  eq(ev('run.relics.length'), 14);
+  ev('run = Run.create(4); var seen = []; for (var i = 0; i < 22; i++) seen.push(Run.relicDrop([0, 0, 100, 0]).key)');
+  eq(ev('new Set(seen).size'), 22);
+  eq(ev('seen.map(function (k) { return GAME_RELICS[k].grade; }).join(",")'), 'epic,epic,epic,epic,epic,epic,rare,rare,rare,rare,rare,rare,rare,common,common,common,common,common,common,common,legend,legend', '에픽 → 아래 등급(희귀·일반) → 위 등급(레전더리)');
+  eq(ev('run.relics.length'), 22);
   ev('var g0 = run.gold, last = Run.relicDrop([55, 35, 10, 0])');
   eq(ev('[last.gold, run.gold - g0]'), [100, 100]);
 });
@@ -103,6 +105,43 @@ test('희귀 유물 전투 효과: 피 묻은 그릇(희생 50% 방어막), 비�
   eq(ev('[A.status.exhaust, B.status.fracture > 0, st.ap]'), [undefined, true, 40], '탈진을 먼저 지워 행동력 40');
   ev = setup(['apothecaryBandage']);
   ev('Status.apply(st, A, "regen", 2, A); Status.apply(st, E[0], "regen", 2, E[0])'); eq(ev('[A.status.regen, E[0].status.regen]'), [3, 2]);
+});
+
+test('에픽: 모래시계(최대 130), 검은 성배(디버프 +1, 중독은 MAG×0.1), 처형대의 밧줄·멈춘 시계(행동력 +10·뽑기, 턴당 2번)', () => {
+  let ev = setup(['bellHourglass']);
+  eq(ev('[st.apMax, (st.ap = 120, Fx.addAp(st, 30), st.ap)]'), [130, 130]);
+  ev = setup(['blackChalice']);
+  ev('A.mag = 20; Status.apply(st, E[0], "weak", 1, A); Status.apply(st, E[0], "freeze", 1, A); Status.apply(st, E[0], "poison", 3, A); Status.apply(st, A, "weak", 1, E[0]); Status.apply(st, E[1], "weak", 1)');
+  eq(ev('[E[0].status.weak, E[0].status.freeze, E[0].status.poison, A.status.weak, E[1].status.weak]'), [2, 2, 5, 1, 1], '적이 아군에게, 건 쪽 없음은 그대로');
+  ev = setup(['gallowsRope'], ['twig', 'twig', 'twig', 'bag']);
+  ev('st.ap = 0; filler(10); E.slice(0, 3).forEach(function (e) { e.hp = 1; }); for (var i = 0; i < 3; i++) Fx.run(st, { owner: A, targets: [E[i]], kills: 0, noWait: true }, [{ op: "dmg", kind: "phys", stat: "atk", k: 1 }])');
+  eq(ev('[st.ap, st.hand.length]'), [20, 2], '턴당 2번');
+  ev = setup(['stoppedClock']);
+  ev('st.ap = 0; filler(10); Status.apply(st, E[0], "stun", 1, A); Status.apply(st, E[1], "shock", 5, A); Status.apply(st, E[2], "stun", 1, A)');
+  eq(ev('[st.ap, st.hand.length, E[1].status.stun]'), [20, 2, 2], '감전 가득 기절도 센다, 턴당 2번');
+});
+
+test('에픽: 방패꾼의 맹세(도발 중 공격받으면 약화, 턴당 2번), 맞물린 반지(같은 적을 두 번째 대원부터 +15%)', () => {
+  let ev = setup(['shieldOath'], ['brute', 'brute', 'brute']);
+  ev('Status.apply(st, A, "taunt", 2); Combat.damage(st, E[0], B, 5); Combat.damage(st, E[0], A, 5); Combat.damage(st, E[1], A, 5); Combat.damage(st, E[2], A, 5)');
+  eq(ev('E.map(function (e) { return e.status.weak || 0; })'), [1, 1, 0]);
+  ev = setup(['lockedRings']);
+  ev('var hit = function (who, t) { var h = t.hp; Fx.run(st, { owner: who, targets: [t], kills: 0, noWait: true }, [{ op: "dmg", kind: "phys", stat: "atk", k: 2 }]); return h - t.hp; }');
+  eq(ev('[hit(A, E[0]), hit(A, E[0]), hit(B, E[0]), hit(A, E[0]), hit(B, E[1])]'), [20, 20, 23, 20, 20]);
+  ev('filler(10); Combat.endTurn(st)'); eq(ev('hit(B, E[0])'), 20, '다음 턴에는 다시 센다');
+});
+
+test('레전더리: 봉인된 기록함(턴 끝 3장까지 남김·임시 제외, 다음 턴 5장 뽑기), 닳은 기도서(섞을 때 행동력 +20·회복 5%)', () => {
+  let ev = setup(['sealedCase']);
+  ev('filler(20); for (var i = 0; i < 4; i++) give("zero"); var tmp = give("zero"); tmp.temp = true; Combat.endTurn(st)');
+  eq(ev('[st.phase, st.pending.kind, st.pending.options.length, st.pending.options.indexOf(tmp.uid)]'), ['choose', 'seal', 4, -1]);
+  ok(ev('Piles.choose(st, st.pending.options.slice(0, 3))'));
+  eq(ev('[st.phase, st.hand.length, st.hand.filter(function (c) { return c.id === "zero"; }).length]'), ['player', 8, 3]);
+  ev('Combat.endTurn(st)'); ok(ev('!Piles.choose(st, st.pending.options.slice(0, 4))'), '4장은 안 된다');
+  ok(ev('Piles.choose(st, [])'), '안 골라도 된다'); eq(ev('st.hand.length'), 5);
+  ev = setup(['wornPrayer']);
+  ev('A.hp = 50; st.ap = 0; st.discard.push({ uid: st.nextUid++, id: "zero", owner: A.uid }); Piles.draw(st, 1)');
+  eq(ev('[st.ap, A.hp, B.hp]'), [20, 55, 100]);
 });
 
 test('유물이 없으면 아무 효과도 없다 (전투·런)', () => {
