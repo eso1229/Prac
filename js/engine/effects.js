@@ -269,6 +269,14 @@ const Fx = {
       }
       case "takeDebuffs": tl.forEach(function (t) { if (t !== owner) Status.moveAll(st, t, owner); }); break; // 짐을 지다
       case "makeTempRandom": Piles.makeTemp(st, owner, Rng.pick(st.rng, f.ids), 1); break; // 물약 조제
+      case "makeTempPick": { // 물약 조제 (강화 ①): n장을 만들어 보여 주고 1장만 남긴다
+        const before = st.hand.length, ids = Rng.shuffle(st.rng, f.ids.slice()).slice(0, f.n || 2);
+        ids.forEach(function (id) { Piles.makeTemp(st, owner, id, 1); });
+        const made = st.hand.slice(before);
+        if (made.length < 2 || ctx.noWait) { made.slice(1).forEach(function (c) { st.hand.splice(st.hand.indexOf(c), 1); }); break; }
+        st.pending = { kind: "brew", n: 1, options: made.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
       case "nextBuff": tl.forEach(function (t) { Trait.nextBuff(st, owner, t, f.type, f.pct); }); break; // 날 갈기·갑옷 손질
       case "endTurn": st.endAfter = true; break; // 명상: 카드가 끝나면 아군 턴을 끝낸다 (Piles.finishPlay)
       case "gold": st.gold = (st.gold || 0) + f.n; Events.emit(st, "gold", { unit: owner.uid, gain: f.n, total: st.gold }); break; // 금화 뿌리기·동전 주머니

@@ -50,7 +50,7 @@ const Piles = {
   // 찾기 조건: { type, id } (없으면 아무 카드)
   match: function (c, filter) {
     const d = GAME_CARDS[c.id];
-    return !filter || ((!filter.type || d.type === filter.type) && (!filter.id || c.id === filter.id));
+    return !filter || ((!filter.type || d.type === filter.type) && (!filter.id || EssUp.baseId(c.id) === filter.id));
   },
 
   // ---- 고르기 ----
@@ -90,6 +90,8 @@ const Piles = {
     } else if (p.kind === "seal") { // 봉인된 기록함: 고른 카드를 이번에만 남긴다 (0장도 된다)
       uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; });
       if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
+ } else if (p.kind === "brew") { // 물약 조제 (강화): 고르지 않은 물약은 사라진다
+      p.options.filter(function (id) { return uids.indexOf(id) < 0; }).forEach(function (id) { const c = st.hand.find(function (x) { return x.uid === id; }); if (c) st.hand.splice(st.hand.indexOf(c), 1); });
     } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
       const c = st.hand.find(function (x) { return x.uid === uids[0]; });
       if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }

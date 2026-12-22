@@ -11,8 +11,7 @@ const Combat = {
       for (let i = 0; i < b.attack; i++) deck.push({ id: "basicAttack", owner: a.key });
       for (let i = 0; i < b.defense; i++) deck.push({ id: "basicDefense", owner: a.key });
       ess.forEach(function (e) {
-        const d = GAME_ESSENCES[typeof e === "string" ? e : e.key];
-        if (d) d.cards.forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); });
+        EssUp.cards(e).forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); }); // 강화 반영 (essup.js)
       });
       (a.gear || []).forEach(function (g) { // 장비 카드: 기본 카드를 줄이지 않는다
         const d = GAME_EQUIPMENT[typeof g === "string" ? g : g.key];
@@ -265,7 +264,7 @@ const Combat = {
   // 카드의 실제 비용: 흔들기(costCut)처럼 이번 턴 그 대원의 그 카드 비용이 줄었으면 뺀다 (0 아래로는 안 간다)
   // 기회 포착(st.nextCut)은 원래 비용이 0이 아닌 카드에, 명령(c.free)은 그 카드만 0
   cost: function (st, c) {
-    const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[c.id] || 0 : 0, base = Combat.data(c).cost;
+    const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0));
@@ -411,7 +410,7 @@ const Combat = {
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
     st.hand.splice(st.hand.indexOf(c), 1);
-    st.played = st.played || {}; st.played[c.id] = (st.played[c.id] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
+    st.played = st.played || {}; st.played[EssUp.baseId(c.id)] = (st.played[EssUp.baseId(c.id)] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
     st.turnUids = (st.turnUids || []).concat(c.uid);
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다

@@ -45,10 +45,15 @@ const CardInfo = {
     return BattleState.makeUnit({ nextUid: 0 }, "ally", a, 1);
   },
   // 정수 하나의 설명 줄: 특성, 카드마다 이름·장수 + 위 lines (owner = 그 대원 유닛, 보유 칸 정수면 기본 스탯)
-  essLines: function (key, owner) {
-    const d = GAME_ESSENCES[key], T = TEXT.battle, out = [];
+  // e = 정수 키 또는 { key, lv } (강화 반영: 카드는 강화된 수치, 끝에 강화 ①②③ 목록)
+  essLines: function (e, owner) {
+    const key = EssUp.keyOf(e), lv = EssUp.lv(e), d = GAME_ESSENCES[key], T = TEXT.battle, out = [];
     if (d.trait) out.push('<b class="kw-kw">' + T.trait + " · " + d.trait.name + "</b> " + Kw.mark(d.trait.desc));
-    (d.cards || []).forEach(function (c) {
+    if (EssUp.can(key)) out.push('<div class="ci-up"><b>' + T.upTitle(lv, EssUp.max(key)) + "</b>" + ESSENCE_UP[key].slice(0, EssUp.max(key)).map(function (s, i) {
+      return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + s.d + "</div>";
+    }).join("") + "</div>");
+    else out.push('<div class="ci-up">' + T.upNever + "</div>");
+    EssUp.cards(e).forEach(function (c) {
       const cd = GAME_CARDS[c.id];
       out.push('<div class="ci-card t-' + cd.type + '"><b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, owner, null, null, cd.once ? T.tagOnce : cd.retain ? T.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>");
     });

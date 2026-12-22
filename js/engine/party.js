@@ -73,10 +73,15 @@ const Party = {
   removeEssence: function (p, memberKey, idx) {
     const m = Party.member(p, memberKey);
     if (!m || !m.essences[idx]) return null;
-    const e = m.essences.splice(idx, 1)[0], t = GAME_ESSENCES[e.key] && GAME_ESSENCES[e.key].trait;
-    const lose = (t && t.maxHp ? t.maxHp : 0) + (e.hpAdd || 0); // 부푼 몸·큰 몸집을 빼면 늘었던 최대 체력도 빠진다
-    if (lose) { m.maxHp -= lose; m.hp = Math.max(1, Math.min(m.hp, m.maxHp)); }
+    const e = m.essences.splice(idx, 1)[0];
+    Party.dropTrait(m, e);
     return e;
+  },
+  // addTrait를 되돌린다 (부푼 몸·큰 몸집을 빼면 늘었던 최대 체력도 빠진다). 정수 제거·강화(다시 계산)에서 쓴다
+  dropTrait: function (m, e) {
+    const t = EssUp.trait(e), lose = (t && t.maxHp ? t.maxHp : 0) + (e.hpAdd || 0);
+    e.hpAdd = 0;
+    if (lose) { m.maxHp -= lose; m.hp = Math.max(1, Math.min(m.hp, m.maxHp)); }
   },
   // 장착: 보유 칸에서 대원에게로 (되돌릴 수 없다). 성공하면 true
   equip: function (p, memberKey, invIdx) {
@@ -88,7 +93,7 @@ const Party = {
   },
   // 장착할 때 대원에게 바로 더하는 특성 (부푼 몸: 최대 체력 +N, 큰 몸집: 최대 체력 +% — 늘어난 양은 e.hpAdd에 적어 두고 뺄 때 쓴다). 체력도 같이 는다
   addTrait: function (m, e) {
-    const t = GAME_ESSENCES[e.key] && GAME_ESSENCES[e.key].trait;
+    const t = EssUp.trait(e);
     if (t && t.maxHp) { m.maxHp += t.maxHp; m.hp += t.maxHp; }
     if (t && t.maxHpPct) { e.hpAdd = Math.floor(m.maxHp * t.maxHpPct); m.maxHp += e.hpAdd; m.hp += e.hpAdd; }
   },
