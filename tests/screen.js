@@ -399,7 +399,7 @@ async function epic1Check(page, w, h) {
 // 1막 끝 (구현 31번): 이벤트방 지나가기, 보스를 이기면 막 돌파 창 → 보스 보상 → 2막 탐색, 전멸하면 기록 창 → 새 원정
 async function actCheck(page, w, h) {
   const bad = [];
-  await page.evaluate('startNewRun(7); run.done = 1; var r = Run.addRoom("event", true); startNode(r.id)');
+  await page.evaluate('startNewRun(7); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var r = Run.addRoom("event", true); startNode(r.id)');
   await page.click('#event-pass');
   if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('이벤트방을 지나가면 창이 닫히고 [탐색]이 보여야 한다');
   await page.evaluate('run.progress = Run.need(1); run.rooms = []; showMap()');
