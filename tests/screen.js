@@ -7,7 +7,8 @@ const fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(__dirname, 'out');
-const SIZES = [[360, 640], [360, 600]];
+const SIZES = process.argv[3] ? [process.argv[3].split('x').map(Number)] : [[360, 640], [360, 600]]; // 크기 하나만: node tests/screen.js 폴더 360x640 
+const PART = process.argv[4]; // shots(사진만) | flows(누르는 흐름만) | 없으면 둘 다. 크기 2개 × 2부분을 동시에 돌리면 빠르다
 
 const { SCREENS } = require('./screens'); // 사진을 찍을 화면 목록
 
@@ -489,7 +490,7 @@ async function cardNameCheck(page, w, h) {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('file://' + path.join(ROOT, 'index.html'));
     await page.evaluate('BattleFx.instant = true');
-    for (const [name, code] of SCREENS) {
+    for (const [name, code] of PART === 'flows' ? [] : SCREENS) {
       errors.length = 0;
       await page.evaluate(code);
       await page.waitForTimeout(150);
@@ -502,6 +503,7 @@ async function cardNameCheck(page, w, h) {
       if (bad.length) fail++;
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
+    if (PART === 'shots') { await page.close(); continue; }
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);

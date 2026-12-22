@@ -15,4 +15,7 @@ const GAME_RULES = {
   actRepeatMax: 2,
   // 보스 (content/bosses.md): 기절에서 풀리면 이 턴 수만큼 기절 내성
   bossStunGuard: 2,
+  // 턴 제한 (잿바람): start턴(보스전은 boss턴)이 지나면 아군 턴 시작마다 최대 체력 × pct 피해, step턴마다 pct씩 커진다. warn = 몇 턴 전부터 알리나
+  // 근거: 시뮬레이션 6000판에서 이긴 전투의 99%가 일반 25턴·엘리트 29턴·보스 31턴 안에 끝난다
+  turnLimit: { start: 25, boss: 30, step: 3, pct: 0.1, warn: 3 },
 };

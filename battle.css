@@ -158,6 +158,8 @@
 .b2-gravemark.bury { color: #fff; background: #a3271c; border-color: #ff6a5a; font-weight: bold; }
 .b2-pull { position: absolute; left: 3px; right: 3px; top: -11px; z-index: 4; height: 20px; font-size: 11px; border-radius: 4px; border: 1px solid #8a6a3a; background: #2e2316; color: #f0dcb8; }
 .b2-pull.off { opacity: 0.45; }
+.b2-limit { margin: 3px 0 1px; padding: 3px 6px; font-size: 11px; line-height: 15px; text-align: center; color: #e0d0c0; background: #2a2420; border: 1px solid #7a6a5a; border-radius: 4px; }
+.b2-limit.on { color: #ffd0c0; background: #3a1a16; border-color: #ff6a5a; }
 .b2-terrain { display: block; width: 100%; margin: 3px 0 1px; padding: 3px 6px; font-size: 11px; line-height: 15px; text-align: center; color: #cfd8c8; background: #1c2420; border: 1px solid #4f6a58; border-radius: 4px; }
 .b2-terrain b { color: #b8e0a8; }
 .b2-int.k-dark { color: #9a9aa8; }

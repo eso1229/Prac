@@ -71,6 +71,7 @@ const Combat = {
     Mon.allyTurnStart(st); // 질풍
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     Terrain.turnStart(st); // 시취 (지형)
+    Limit.turnStart(st); // 잿바람 (턴 제한)
     if (Combat.result(st)) return;
     Relic.turnStart(st); // 약초 주머니
     const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다

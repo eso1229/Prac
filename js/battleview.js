@@ -54,6 +54,7 @@ const BattleView = {
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
+      else if (e.type === "limit") BattleView.logs.push(TEXT.limit.log(e.stage, e.pct)); // 잿바람 (턴 제한)
       else if (e.type === "terrain") BattleView.logs.push(GAME_TERRAIN[e.key].line); // 지형 (구현 59번)
       else if (e.type === "balance") BattleView.logs.push(TEXT.boss.logBalance(u.name, e.amount)); // 2막 보스 (구현 55번)
       else if (e.type === "alone") BattleView.logs.push(u.name + " · " + TEXT.boss.alone);
@@ -137,7 +138,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -211,6 +212,11 @@ const BattleView = {
   },
 
   // 서약 띠 (적 줄과 아군 줄 사이): 재의 신부의 서약, 서약의 정수를 가진 대원의 서약. 이번 턴에 어겼으면 붉게
+  // 잿바람 (턴 제한): 시작 3턴 전부터 알린다
+  limitHtml: function (st) {
+    const L = Limit.info(st);
+    return L ? '<div class="b2-limit' + (L.left ? "" : " on") + '">' + (L.left ? TEXT.limit.soon(L.left, L.pct) : TEXT.limit.now(L.stage, L.pct)) + "</div>" : "";
+  },
   // 지형 (구현 59번): 이 전투의 환경 효과 이름. 누르면 설명
   terrainHtml: function (st) {
     return st.terrain && st.terrain.length ? '<button class="b2-terrain">' + TEXT.terrain.label + " · " + st.terrain.map(function (k) { return "<b>" + GAME_TERRAIN[k].name + "</b>"; }).join(" · ") + "</button>" : "";
