@@ -37,7 +37,7 @@ const CardInfo = {
   lines: function (d, owner, card, st, tag, cost) {
     const T = TEXT.battle, text = CardInfo.text(d, owner, card, st), kws = Kw.find((tag ? tag + " " : "") + text);
     return ['<span class="ci-head">' + T.costLabel(cost === undefined ? d.cost : cost, d.cost) + " · " + TEXT.cardType[d.type] + (CardInfo.targetLabel(d) ? " · " + CardInfo.targetLabel(d) : "") + "</span>",
-      '<span class="ci-text">' + (tag ? "[" + tag + "] " : "") + Kw.mark(text) + "</span>"].concat(kws.length ? kws.map(Kw.line) : [T.noKeyword]);
+      '<span class="ci-text">' + (tag ? "[" + tag + "] " : "") + Kw.mark(text) + "</span>"].concat(kws.map(Kw.line)); // 설명할 키워드가 없으면 줄을 넣지 않는다
   },
   // 정비 화면용: 파티 대원(없으면 기본 스탯)을 전투 유닛 모양으로 (특성·장비 포함)
   unitOf: function (p, m) {
