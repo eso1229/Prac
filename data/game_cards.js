@@ -131,6 +131,10 @@ Object.assign(GAME_CARDS, {
   cdFinale: { name: "마지막 악장", type: "skill", cost: 20, target: "self", once: true, fx: [{ op: "finale" }] },
 });
 
+// ---- 재판장의 장부(장비)가 만드는 임시 카드 '판결문' (구현 57번). 2 = 3강 ----
+GAME_CARDS.ledgerWrit = { name: "판결문", type: "skill", cost: 0, target: "none", fx: [{ op: "exilePick", n: 1 }, { op: "draw", n: 1 }] };
+GAME_CARDS.ledgerWrit2 = { name: "판결문", type: "skill", cost: 0, target: "none", fx: [{ op: "exilePick", n: 1 }, { op: "draw", n: 2 }] };
+
 // ---- 이단 재판장의 죄목 (구현 55번, bosses-act2.md): 주인 = 지목된 대원. 쓰면 제외(속죄). 손패에 남으면 처벌 (js/engine/boss.js judge) ----
 GAME_CARDS.sinCharge = { name: "죄목", type: "skill", cost: 10, target: "none", once: true, sin: true, fx: [{ op: "note", text: "쓰면 제외 (속죄). 손패에 남긴 채 턴을 끝내면 이 대원이 벌을 받는다" }] };
 

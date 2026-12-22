@@ -59,7 +59,8 @@ test('성물함 세우기: 이번 전투 쓰러질 피해를 받으면 체력 1 
 test('2막 보스 정수 3종: 카드가 모두 있고 강화할 수 없다 (일월 에픽·판결 레전더리·지휘 에픽). 보스를 이기면 1번 자리', () => {
   const ev = load();
   ok(ev('ESSENCE_GROUPS.act2Boss.every(function (k) { return GAME_ESSENCES[k].cards.every(function (c) { return !!GAME_CARDS[c.id]; }) && !EssUp.can(k); })'));
-  eq(ev('ESSENCE_GROUPS.act2Boss.map(function (k) { return GAME_ESSENCES[k].grade; }).join()'), 'epic,legendary,epic');
+  eq(ev('ESSENCE_GROUPS.act2Boss.map(function (k) { return GAME_ESSENCES[k].grade; }).join()'), 'epic,legend,epic');
+  ok(ev('Object.keys(GAME_ESSENCES).every(function (k) { return !!TEXT.grade[GAME_ESSENCES[k].grade]; })'), '모든 정수 등급에 이름이 있다');
   ev('Run.create(3)');
   const r = ev('Run.rewardChoices({ enemies: [{ key: "sunStatue" }, { key: "moonStatue" }] }, "boss", 2)');
   eq(r[0], 'sunStatue');

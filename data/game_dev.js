@@ -219,11 +219,12 @@ DEV_SETUPS.gear1 = {
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
 // 1막 고유 장비 시험 (구현 38번): 엘리트·보스 장비를 4명에게 (장비 스탯은 더하지 않는다)
-// 2막 고유 장비 시험 (구현 57번): 엘리트 장비 6
+// 2막 고유 장비 시험 (구현 57번): 엘리트 6 + 보스 일부 (나머지 보스 장비는 "2막 고유 모두"로 정비에서)
 DEV_SETUPS.gear3 = {
-  allies: [{ key: "a1", name: "가렌", essences: ["deathCommander"], gear: ["bondShield", "cmHelm"] },
-    { key: "a2", name: "리아", essences: ["wraithRider"], gear: ["riderLance", "hoofBoots"] },
-    { key: "a3", name: "토비", essences: ["archbishop"], gear: ["bishopStaff", "sealedRobe"] }],
+  allies: [{ key: "a1", name: "가렌", essences: ["deathCommander"], gear: ["bondShield", "cmHelm", "eclipsePlate"] },
+    { key: "a2", name: "리아", essences: ["wraithRider"], gear: ["riderLance", "hoofBoots", "judgeHood"] },
+    { key: "a3", name: "토비", essences: ["archbishop"], gear: ["bishopStaff", "sealedRobe", "moonShard"] },
+    { key: "a4", name: "미라", essences: ["heresyJudge"], gear: ["judgeLedger", "choirBoots", "inqRobe"] }],
   enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
 };
 DEV_SETUPS.gear2 = {

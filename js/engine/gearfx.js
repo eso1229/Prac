@@ -82,6 +82,7 @@ const GearFx = {
       });
     });
     GearFx.refreshAlone(st);
+    GearFx2.refresh(st); // 화음
   },
   // 고립 (순교자의 흉갑): 살아 있는 아군이 1명이면 그 대원에게 표시 (아군이 쓰러질 때마다 다시 센다)
   refreshAlone: function (st) {
@@ -117,6 +118,7 @@ const GearFx = {
       const e = GearFx.get(u).emptyHand;
       if (e && st.hand.length <= e.max) { Events.emit(st, "gear_fx", { unit: u.uid, fx: "emptyHand" }); Piles.draw(st, e.n); }
     });
+    GearFx2.afterDraw(st); // 판결문 (재판장의 장부)
   },
   // 아군 턴 끝 (손패를 버리기 전): 남은 기도(방어막), 고요(남은 행동력)
   turnEnd: function (st) {
@@ -136,6 +138,7 @@ const GearFx = {
         Events.emit(st, "reserve", { gain: g.bellReserve.n, total: st.reserve, unit: u.uid });
       }
     });
+    GearFx2.turnEnd(st); // 차오름·묵비권
   },
   // 적 턴 시작: 버틴 만큼을 새로 센다
   enemyTurnStart: function (st) { st.allies.forEach(function (u) { u.lostEnemy = 0; }); },
@@ -203,6 +206,7 @@ const GearFx = {
   afterTarget: function (st, owner, t, card, pre) {
     const s = GearFx.get(owner), d = card && GAME_CARDS[card.id];
     if (owner.side === t.side || t.hp <= 0) return;
+    GearFx2.afterTarget(st, owner, t, card); // 2막 고유 장비
     if (s.crush && d && d.type === "attack" && d.cost >= s.crush.cost) Status.apply(st, t, "rot", s.crush.n, owner);
     if (s.frostBloom && pre.freeze) Status.apply(st, t, "freeze", s.frostBloom, owner);
   },
@@ -224,7 +228,7 @@ const GearFx = {
   },
   // 유닛이 쓰러질 때 (앞칸 채우기 전): 불씨 (화상 걸린 적 → 옆 칸 적에게 화상), 고립 다시 세기
   onDeath: function (st, t) {
-    if (t.side === "ally") { GearFx.refreshAlone(st); return; }
+    if (t.side === "ally") { GearFx.refreshAlone(st); GearFx2.onAllyDeath(st, t); return; }
     GearFx.allies(st).forEach(function (u) { const k = GearFx.get(u).deathHeal; if (k) Fx.heal(st, u, Math.floor(u.maxHp * k)); }); // 강령술사의 수의
     if (!Status.has(t, "burn")) return;
     GearFx.allies(st).forEach(function (u) {

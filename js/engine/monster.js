@@ -187,6 +187,7 @@ const Mon = {
       u.allyN = u.hp > 0 ? BattleState.living(st, u.side).filter(function (x) { return x !== u; }).length : 0; // 다른 자기편 수 (결속의 정수·지휘 검)
       if (Mon.passive(u).bond) u.bonded = u.hp > 0 && BattleState.living(st, u.side).some(function (x) { return x !== u; });
     });
+    GearFx2.refresh(st); // 화음 (성가대의 제의)
   },
   // 성물함: 이번 피해로 쓰러질 때 자기 성물함이 있으면 체력 1로 버틴다
   reliquaryHold: function (st, t) {
