@@ -141,10 +141,11 @@ const TEXT = {
       foodH: function (p) { return "식량 (1개 " + p + "골드)"; }, buyFood: function (n, g) { return "식량 +" + n + " (" + g + "골드)"; }, gotFood: function (n) { return "식량 +" + n; },
       removeH: "정수 제거", removeBtn: "장착한 정수 제거 (들를 때마다 1번)", removeNote: "그 카드도 사라지고 기본 카드가 돌아온다", removed: "이번에는 더 제거할 수 없다",
       removeOk: function (g) { return "제거 (" + g + "골드)"; }, buyOk: function (g) { return "사서 장착 (" + g + "골드)"; }, buyInv: function (g) { return "사서 보유 칸으로 (" + g + "골드)"; }, noGold: "골드가 모자라다", leave: "떠난다",
+      gearH: "장비 (보유 칸으로)", gotGear: function (name) { return name + " — 보유 칸으로 (정비 → 장비)"; },
     },
     chestLine: "상자가 하나 놓여 있다. 자물쇠는 이미 녹슬었다.", chestOpen: "연다", chestEssTitle: "정수 상자",
     chest: {
-      equip: { title: "장비 상자", text: function (g) { return "아직 쓸 수 있는 장비가 없다. 대신 골드 +" + g; } },
+      equip: { title: "장비 상자" },
       relic: { title: "유물 상자" },
       trap: { title: "함정 상자", text: function (n) { return "녹슨 바늘이 튀어나온다. (각자 피해 " + n + ", 체력 1은 남는다)"; } },
     }, restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },

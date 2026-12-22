@@ -58,13 +58,17 @@ function showTreasure() {
     if (r.kind === "essence") { showReward(); return; }
     const C = T.chest[r.kind];
     const b2 = roomPopup("<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
-      (r.kind === "relic" ? RelicView.gotHtml(r.relic) : '<div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' + (r.kind === "trap" ? C.text(r.dmg) : C.text(r.gold)) + "</div>") +
+      (r.kind === "relic" ? RelicView.gotHtml(r.relic) : r.kind === "equip" ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + r.grade + '">' + Gear.data(r.gear.key).name + "</span>", r.gear.got) +
+        "<small>" + G2line(r.gear.key) + "</small></div>" : '<div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' + C.text(r.dmg) + "</div>") +
       '<button class="punequip" id="chest-ok">' + T.go + "</button>");
     document.getElementById("chest-ok").onclick = function () { b2.hidden = true; showMap(); };
   };
 }
 
-// 방랑 상인: 공용 정수 3개(사면 받을 대원 고르기), 식량, 정수 제거(1번), [떠난다]
+// 장비 한 줄 설명: 등급 · 칸 · 스탯 (상자·상인)
+function G2line(key) { const d = Gear.data(key), G = TEXT.gear; return TEXT.grade[d.grade] + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats({ key: key, lv: 0 })); }
+
+// 방랑 상인: 공용 정수 3개(사면 받을 대원 고르기), 공용 장비 2개(보유 칸으로), 식량, 정수 제거(1번), 장비 팔기, [떠난다]
 // 장비 팔기 목록 (구현 36번): 보유 장비 버튼 + 판다(#reward-ok) + 뒤로(#reward-back). pick = 고른 보유 칸 번호
 function gearSellView(pick) {
   const G = TEXT.gear, list = run.party.gear;
@@ -92,6 +96,12 @@ function showShop() {
           return essBtn("g-" + d.grade, ' data-buy="' + i + '"', essName(it.key) + ' <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
             TEXT.grade[d.grade] + " · " + d.trait.name + " · " + TEXT.party.cardList(d.cards), it.sold || run.gold < it.price);
         }).join("") +
+        '<div class="shop-h">' + S.gearH + "</div>" +
+        sh.gear.map(function (it, i) {
+          const d = Gear.data(it.key);
+          return essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+            G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price);
+        }).join("") +
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
         [1, 5].map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
         '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed) +
@@ -108,6 +118,7 @@ function showShop() {
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
+    on(".rchoice[data-gbuy]", function (b) { const it = Run.shop().gear[Number(b.dataset.gbuy)]; if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
     on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
     on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
     on("#shop-sell", function () { pick = null; view = "sell"; draw(); });
