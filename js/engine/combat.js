@@ -452,6 +452,7 @@ const Combat = {
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
     const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
+    if (src) hpLoss = Trait.boneCap(t, hpLoss); // 흩어지는 뼈 (뼈 무더기의 정수): 상태 이상 피해(src 없음)는 제외
     if (hold || saint || (hpLoss >= t.hp && hpLoss > 0 && Mon.reliquaryHold(st, t))) hpLoss = t.hp - 1; // 성물함: 체력 1 아래로 내려가지 않는다
     t.hp -= hpLoss;
     if (saint) Trait.atone(st, saint, t);

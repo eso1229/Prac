@@ -76,13 +76,15 @@ const Fx = {
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
     const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
+    const lp = f.perLostPct && u.maxHp ? Math.min(f.perLostPct.max, Math.floor((1 - u.hp / u.maxHp) / f.perLostPct.per + 1e-9) * f.perLostPct.k) : 0; // 순교의 일격
     const sac = f.plusSac ? Math.min((u.sacTotal || 0) * f.plusSac.k, Fx.stat(u, f.stat) * f.plusSac.max) : 0; // 늦은 참회: 이번 전투 희생한 체력의 k (최대 스탯 × max)
-    return Fx.stat(u, f.stat) * k + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
+    return Fx.stat(u, f.stat) * (k + lp) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
   },
   stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
   // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
   adjust: function (st, f, t) {
     if (f.byPos && t) return Object.assign({}, f, { k: f.byPos[Math.min(t.pos, f.byPos.length) - 1] }); // 짓밟기: 대상의 칸마다 계수
+    if (f.ifDebuffK) return t && Status.debuffs(t).length ? Object.assign({}, f, { k: f.k + f.ifDebuffK, ifDebuffK: 0 }) : f; // 수의 감기: 대상에게 디버프가 있으면
     if (!f.perRetain && !f.perDebuffK && !f.perPlayed) return f;
     const keep = f.perRetain && st ? st.hand.filter(function (c) { return c.retain || GAME_CARDS[c.id].retain; }).length : 0;
     const played = f.perPlayed && st ? Math.max(0, (st.turnPlays || 0) - (st.playing ? 1 : 0)) : 0; // 시간의 칼날
@@ -150,6 +152,10 @@ const Fx = {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
     switch (f.op) {
       case "dmg":
+        if (f.randomHits) { // 채찍 광란: 타격마다 무작위 적
+          for (let i = 0; i < f.randomHits; i++) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe" }));
+          break;
+        }
         ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
         Trait.aura(st, owner); // 쇠약 (저주 직조사)
         GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
@@ -164,10 +170,11 @@ const Fx = {
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
             const g = ctx.single && !f.to && t.side !== owner.side && n > 0 ? Mon.guardOf(st, t) : null; // 호위 (납골당 기사): 피해 일부를 대신 받는다
-            if (g) { const part = Math.floor(n * Mon.passive(g).guard); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
-            const back = f.behind ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
+            if (g) { const part = Math.floor(n * Mon.guardRate(g)); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
+            const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? Trait.get(owner).pierce || 0 : 0); // 관통 (창병·창병의 정수)
+            const back = bk ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield) : 0; // 철갑 볼트: 방어막 무시
-            if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * f.behind), f.kind);
+            if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
@@ -199,7 +206,7 @@ const Fx = {
       case "shield":
         tl.forEach(function (t) {
           if (t.hp <= 0) return;
-          const n = Fx.calc(owner, t, f, ctx.card), share = Trait.get(owner).shareShield; // 나눠 막기 (방패 기사): 다른 아군에게 주면 자신도 절반
+          const n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card), share = Trait.get(owner).shareShield; // 나눠 막기 (방패 기사): 다른 아군에게 주면 자신도 절반
           Combat.gainShield(st, t, n);
           if (share && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
         });
@@ -334,8 +341,8 @@ const Fx = {
         Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
         break;
       case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f), owner); }); break;
-      case "cleanse": tl.forEach(function (t) { Status.cleanse(st, t); }); break;
-      case "cure": tl.forEach(function (t) { Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); }); break;
+      case "cleanse": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cleanse(st, t); Trait.embalm(st, owner, t, b); }); break; // 방부: 해제하면 수호
+      case "cure": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); Trait.embalm(st, owner, t, b); }); break;
       case "killDraw":
         if (owner.killsTurn > 0) Piles.draw(st, f.n);
         else owner.killDraw = (owner.killDraw || 0) + f.n;
@@ -351,7 +358,7 @@ const Fx = {
       }
       case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
-      case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
+      case "reduce": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.reduce(st, t, f.key, f.n); Trait.embalm(st, owner, t, b); }); break;
       case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) { Fx.pushHit(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 발 묶기 (장비), 녹슨 족쇄 (유물)
       case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, (f.n || 1) + (t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0))) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비), 줄 감기 (측량사의 쇠줄자): +1칸
       case "swap": Pos.swap(st, tl[0], tl[1]); break;

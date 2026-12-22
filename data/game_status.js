@@ -45,7 +45,7 @@ const GAME_STATUS = {
     desc: "상대 1명을 노릴 때 결투를 건 유닛을 고를 수 있으면 그 유닛만 고른다. 결투를 건 유닛에게서 받는 피해 25% 증가" },
   anoint: { name: "성유", type: "buff", stack: "longer", mark: "성", dmgIn: -20, desc: "받는 피해 20% 감소" },
   restacked: { name: "다시 쌓은 뼈", type: "buff", stack: "longer", mark: "쌓", hitCap: 8, clearAtEnemyTurn: true,
-    desc: "다음 적 턴 시작까지 한 번에 받는 피해 최대 8" },
+    desc: "흩어지는 뼈의 상한이 낮아진다 (몬스터: 다음 적 턴 시작까지 한 번에 최대 8 / 정수: 최대 체력의 10%)" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
 GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다 (보스가 기절에서 풀린 뒤 2턴, 피해는 들어간다)" };

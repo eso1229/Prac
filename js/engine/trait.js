@@ -52,6 +52,7 @@ const Trait = {
     if (s.perDebuff && foe) p += s.perDebuff * Status.debuffs(t).length; // 약점 추적
     if (s.duel && foe && src.duelT === t.uid) p += s.duel.per * Math.min(s.duel.max, src.duelN || 0); // 일대일
     if (foe && src.aura) p += src.aura; // 쇠약 (Trait.aura가 계산 직전에 적어 둔다)
+    if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
@@ -143,6 +144,7 @@ const Trait = {
   // 희생한 뒤 (카드 희생·대속): 이번 전투 희생한 양을 적어 두고(늦은 참회), 대가(늦은 혼서)면 체력 비율이 가장 낮은 다른 아군을 회복
   afterSacrifice: function (st, u, n) {
     if (!(n > 0)) return;
+    if (Trait.get(u).lashRage) Status.apply(st, u, "rage", Trait.get(u).lashRage, u); // 채찍의 기도 (광신의 정수)
     u.sacTotal = (u.sacTotal || 0) + n;
     const k = Trait.get(u).sacShare, o = k ? Mon.lowest(BattleState.living(st, u.side).filter(function (x) { return x !== u; })) : null;
     if (o) Fx.heal(st, o, Fx.healIn(o, Math.floor(n * k)));
@@ -223,6 +225,8 @@ const Trait = {
       st.reserve = (st.reserve || 0) + am.reserve;
       Events.emit(st, "reserve", { gain: am.reserve, total: st.reserve, unit: owner.uid, why: "aftermath" });
     }
+    const rq = Trait.get(owner).requiem; // 진혼곡: 적 전원 카드 → 뽑기 (턴당 max번)
+    if (rq && d.target === "enemyAll" && (owner.requiemN || 0) < rq.max) { owner.requiemN = (owner.requiemN || 0) + 1; Piles.draw(st, 1); }
     if (Trait.get(owner).toll && !GAME_CARDS[c.id].noToll) Trait.setToll(st, owner, (owner.toll || 0) + 1);
   },
   setToll: function (st, u, v) {
@@ -308,6 +312,26 @@ const Trait = {
     if (!t || t.hp <= 0 || t.side === owner.side) return;
     if (s.magShock && f.kind === "mag") Status.apply(st, t, "shock", s.magShock, owner);
     if (s.conduct && had && (owner.conductN || 0) < s.conduct.perTurn) { owner.conductN = (owner.conductN || 0) + 1; Status.apply(st, t, "shock", s.conduct.n, owner); }
+    if (s.seizeHit && (owner.seizeN || 0) < s.seizeHit.max) { // 몰수 (심문의 정수): 가장 오래 남은 버프 1종
+      const b = Status.list(t).filter(function (x) { return x.data.type === "buff" && x.key !== "stunGuard"; }).sort(function (a, b2) { return b2.value - a.value; })[0];
+      if (b) {
+        owner.seizeN = (owner.seizeN || 0) + 1;
+        Status.remove(st, t, b.key);
+        Events.emit(st, "seize", { unit: owner.uid, from: t.uid, key: b.key, value: b.value });
+        Status.apply(st, owner, b.key, b.value);
+      }
+    }
+  },
+  // 흩어지는 뼈 (뼈 무더기의 정수): 한 번에 잃는 체력 상한
+  boneCap: function (t, hpLoss) {
+    const b = Trait.get(t).boneCap;
+    return b ? Math.min(hpLoss, Math.floor(t.maxHp * (Status.has(t, "restacked") ? b.low : b.pct))) : hpLoss;
+  },
+  // 방부 (방부의 정수): 해제 전 디버프 합(before)보다 줄었으면 그 아군에게 수호
+  debuffSum: function (t) { return Status.debuffs(t).reduce(function (s, k) { return s + (t.status[k] || 0); }, 0); },
+  embalm: function (st, owner, t, before) {
+    const n = Trait.get(owner).embalm;
+    if (n && t.side === owner.side && t.hp > 0 && Trait.debuffSum(t) < before) Status.apply(st, t, "ward", n, owner);
   },
   // 상태를 건 뒤 (Status.apply): 불붙은 화살촉이면 대상의 화상에 추가 피해를 적어 둔다 (더 큰 값만)
   onApply: function (src, u, key) {
@@ -333,7 +357,7 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
   },

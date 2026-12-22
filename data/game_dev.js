@@ -156,6 +156,12 @@ DEV_SETUPS.ess1 = {
     { key: "a3", name: "토비", essences: ["archer", "graveWitch"] }, { key: "a4", name: "미라", essences: ["weeper", "corpsePriest"] }],
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
+// 2막 몬스터 정수 시험 (구현 54번): 대원마다 정수 2개, 적은 2막 일반 적
+DEV_SETUPS.ess2a = {
+  allies: [{ key: "a1", name: "가렌", essences: ["cryptKnight", "bonePile"] }, { key: "a2", name: "리아", essences: ["skelSpear", "cursedXbow"] },
+    { key: "a3", name: "토비", essences: ["bloodZealot", "inquisitor"] }, { key: "a4", name: "미라", essences: ["choirWraith", "embalmer"] }],
+  enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
+};
 // 1막 엘리트·보스 정수 시험 (구현 24번): 3명이 2개씩 (수문장+조종, 처형인+묘혈, 강령+서약)
 DEV_SETUPS.ess2 = {
   allies: [{ key: "a1", name: "가렌", essences: ["gatekeeper", "funeralBell"] }, { key: "a2", name: "리아", essences: ["executioner", "graveDigger"] },

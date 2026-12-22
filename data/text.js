@@ -254,6 +254,7 @@ const TEXT = {
     enemy12All: "적 1·2열 둘 다", enemyAll: "적 전원", enemyBack: "적 맨 뒤", enemyRandom: "무작위 적",
     self: "자신", ally: "아군 1명", allyOther: "다른 아군", allyN: function (n) { return "아군 " + n + "명"; }, allyAll: "아군 전원", none: "", byPos: "칸에 따라", allyThenEnemy: "아군 → 적",
     enemySlot: "적 칸 1개", graveEnemy: "묘혈 칸의 적", allyAdj: "옆 칸 아군" },
+  fxTo: { self: " (자신)", behind: " (뒤 칸 아군)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
@@ -261,11 +262,12 @@ const TEXT = {
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(" +", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " +이번 턴 쓴 카드 1장당 " + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) : "") + (f.perDebuffK ? " +디버프 1종당 " + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) : "") + (f.plusShield ? "+방어막 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? "+" + GAME_STATUS[f.plusStatus].name + " X" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
+        (f.drainTo ? " 흡수" : "") + (f.randomHits ? "×" + f.randomHits + " (타격마다 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + "면 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (대상 " + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프 1종당 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+이번 전투 희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
     },
-    shield: function (v, f, o) { return (f.perKills && f.k === 0 ? "방어막 (이번 전투 처치 1명당 " + Math.floor((o ? o[f.stat] : 10) * f.perKills) + ") " : "방어막 ") + v + (f.stat === "lostHp" ? " (잃은 체력 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o); },
+    shield: function (v, f, o) { return (f.perKills && f.k === 0 ? "방어막 (이번 전투 처치 1명당 " + Math.floor((o ? o[f.stat] : 10) * f.perKills) + ") " : "방어막 ") + v + (f.stat === "lostHp" ? " (잃은 체력 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o) +
+      (f.ifDebuffK ? " (대상에게 디버프가 있으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifDebuffK) + ")" : ""); }, // 수의 감기
     toll: function (v, f) { return f.set !== undefined ? "타종 " + f.set : "타종 +" + f.add; },
     moveGrave: function () { return "묘혈 옮기기"; },
     breakBone: function () { return "하수인 부숨"; },

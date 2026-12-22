@@ -132,10 +132,12 @@ const Mon = {
   hasBuff: function (u) { return Status.list(u).some(function (s) { return s.data.type === "buff"; }); },
   // 호위하는 유닛: t 바로 앞 칸에 선 같은 편 유닛 중 호위 패시브가 있는 유닛
   guardOf: function (st, t) {
-    return BattleState.living(st, t.side).find(function (g) { return g !== t && Mon.passive(g).guard && g.pos + (g.size || 1) === t.pos; }) || null;
+    return BattleState.living(st, t.side).find(function (g) { return g !== t && Mon.guardRate(g) && g.pos + (g.size || 1) === t.pos; }) || null;
   },
+  guardRate: function (g) { return Mon.passive(g).guard || Trait.get(g).guardBehind || 0; }, // 몬스터 패시브 또는 호위 기사의 정수
   // 한 번에 받는 피해 상한 (흩어지는 뼈, 다시 쌓은 뼈)
   capHit: function (t, n) {
+    if (t.side !== "enemy") return n; // 대원은 정수 특성 (Trait.boneCap, 잃는 체력 기준)
     const caps = [Mon.passive(t).hitCap, Status.has(t, "restacked") ? GAME_STATUS.restacked.hitCap : 0].filter(Boolean);
     return caps.length ? Math.min(n, Math.min.apply(null, caps)) : n;
   },

@@ -54,6 +54,34 @@ const GAME_ESSENCES = {
   graveWitch: { name: "저주받은 흙의 정수", grade: "common",
     trait: { name: "저주 손길", desc: "이 대원이 거는 약화·부패의 지속 +2턴", statusPlus: { weak: 2, rot: 2 } },
     cards: [{ id: "witherTouch", n: 1 }, { id: "rotCurse", n: 1 }, { id: "curseShift", n: 1 }] },
+  // ---- 2막 일반 몬스터 정수 (구현 54번, essences-list-5.md) ----
+  //   guardBehind 0.45  바로 뒤 칸 아군이 받는 단일 대상 피해의 k를 대신 받는다   boneCap { pct, low }  한 번의 타격으로 잃는 체력 최대 최대 체력 × pct (다시 쌓은 뼈면 low)
+  //   pierce 0.5  단일 대상 공격이 바로 뒤 칸 적에게도 k   lashRage 2  희생할 때마다 격앙 n턴   requiem { max }  적 전원 카드를 쓰면 뽑기 1 (턴당 max번)
+  //   gapHit 35  방어막이 없는 적에게 피해 +%   embalm 2  아군의 디버프를 해제하면 그 아군에게 수호 n턴   seizeHit { max }  버프를 가진 적을 공격하면 버프 1종을 빼앗는다 (턴당 max번)
+  cryptKnight: { name: "호위 기사의 정수", grade: "rare",
+    trait: { name: "호위", desc: "바로 뒤 칸 아군이 받는 단일 대상 피해의 45%를 이 대원이 대신 받는다 (이 대원의 방어막이 먼저 막는다)", guardBehind: 0.45 },
+    cards: [{ id: "kgRampart", n: 2 }, { id: "kgCleave", n: 1 }, { id: "kgMarch", n: 1 }] },
+  bonePile: { name: "뼈 무더기의 정수", grade: "common",
+    trait: { name: "흩어지는 뼈", desc: "한 번의 타격으로 잃는 체력은 최대 체력의 15%까지 (상태 이상 피해·희생은 제외)", boneCap: { pct: 0.15, low: 0.1 } },
+    cards: [{ id: "bpArmor", n: 1 }, { id: "bpShards", n: 1 }, { id: "bpRestack", n: 1 }] },
+  skelSpear: { name: "창병의 정수", grade: "common",
+    trait: { name: "관통", desc: "이 대원의 단일 대상 공격은 대상 바로 뒤 칸 적에게도 50% 피해", pierce: 0.5 },
+    cards: [{ id: "spThrust", n: 2 }, { id: "spJavelin", n: 1 }, { id: "spTrip", n: 1 }] },
+  bloodZealot: { name: "광신의 정수", grade: "rare",
+    trait: { name: "채찍의 기도", desc: "이 대원이 희생할 때마다 격앙 2턴", lashRage: 2 },
+    cards: [{ id: "zlFrenzy", n: 2 }, { id: "zlLash", n: 1 }, { id: "zlMartyr", n: 1 }] },
+  choirWraith: { name: "진혼곡의 정수", grade: "rare",
+    trait: { name: "진혼곡", desc: "이 대원이 적 전원을 노리는 카드를 쓰면 카드 1장 뽑기 (턴당 2번)", requiem: { max: 2 } },
+    cards: [{ id: "rqRequiem", n: 2 }, { id: "rqLyric", n: 1 }, { id: "rqHigh", n: 1 }] },
+  cursedXbow: { name: "석궁의 정수", grade: "common",
+    trait: { name: "빈틈 노리기", desc: "이 대원의 공격은 방어막이 없는 적에게 피해 +35%", gapHit: 35 },
+    cards: [{ id: "xbBolt", n: 2 }, { id: "xbApBolt", n: 1 }, { id: "xbMark", n: 1 }] },
+  embalmer: { name: "방부의 정수", grade: "rare",
+    trait: { name: "방부", desc: "이 대원이 아군의 디버프를 해제(정화·해독·감소)하면 그 아군에게 수호 2턴", embalm: 2 },
+    cards: [{ id: "emEmbalm", n: 1 }, { id: "emShroud", n: 2 }, { id: "emOil", n: 1 }] },
+  inquisitor: { name: "심문의 정수", grade: "rare",
+    trait: { name: "몰수", desc: "이 대원의 공격이 버프를 가진 적에게 맞으면 그 적의 버프 1종을 빼앗는다 (남은 턴 그대로, 턴당 2번)", seizeHit: { max: 2 } },
+    cards: [{ id: "iqAccuse", n: 2 }, { id: "iqConfess", n: 1 }, { id: "iqStake", n: 1 }] },
   // ---- 1막 엘리트·보스 정수 (구현 24번, essences-list-2.md). 타종·묘혈·서약은 그 정수만의 표시 (전투가 끝나면 사라진다) ----
   gatekeeper: { name: "수문장의 정수", grade: "rare",
     trait: { name: "수문장의 의지", desc: "이 대원이 방어막을 가진 동안 반격 피해 2배", counterShield: 2 },
@@ -221,6 +249,7 @@ const GAME_ESSENCES = {
 };
 // 묶음 (보상·개발자 메뉴용)
 const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "archer", "weeper", "corpsePriest", "graveWitch"],
+  act2: ["cryptKnight", "bonePile", "skelSpear", "bloodZealot", "choirWraith", "cursedXbow", "embalmer", "inquisitor"], // 구현 54번
   act1Elite: ["gatekeeper", "executioner", "necromancer"], act1Boss: ["funeralBell", "graveDigger", "ashBride"],
   common1: ["wanderSoldier", "hunter", "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel", "wanderPriest", "thief", "porter", "torchbearer", "cook"],
   rare1: ["viperTamer", "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight"],

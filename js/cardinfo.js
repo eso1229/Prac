@@ -17,7 +17,8 @@ const CardInfo = {
       else if (f.stat) v = mark(Fx.calc(owner, null, f, card), baseOf());
       else if (f.n !== undefined) v = f.n;
       if (f.op === "onKill") v = CardInfo.fxText(owner, f.fx, card, st);
-      const s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
+      let s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
+      if (s && f.text === undefined && TEXT.fxTo[f.to]) s += TEXT.fxTo[f.to]; // (자신)·(뒤 칸 아군)
       // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
       return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
     }).filter(Boolean).join(", ");
