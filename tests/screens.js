@@ -39,6 +39,8 @@ const SCREENS = [
     ' Events.take(BattleView.st); BattleView.refresh()'],
   ['battle-boss2-judge', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "이단 재판장", allies: Party.battleAllies(run.party), enemies: ["cryptKnight", "heresyJudge", "inquisitor"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
     ' var s = BattleView.st, J = s.enemies[1]; Events.take(s); s.hand.pop(); Boss.sins(s, J, 1, "hand"); Boss.set(s, J, "verdict", 2); Events.take(s); BattleView.refresh()'],
+  ['battle-boss2-choir', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "성가대장", allies: Party.battleAllies(run.party), enemies: ["cryptKnight", "choirWraith", "choirMaster"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
+    ' var s = BattleView.st; Events.take(s); BattleView.showUnit(s.enemies[2].uid)'],
   ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
   ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
     ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],

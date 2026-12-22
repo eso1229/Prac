@@ -2,7 +2,7 @@
 // 보스 데이터 (GAME_ENEMIES에 함께 들어간다):
 //   boss: true, size: 2(큰 보스: 연속 2칸), intro: 등장 문구, companions: [함께 나오는 적 키...] (보스 뒤 칸부터)
 //   phases: [{ below: 체력 비율(이하가 되면 이 페이즈), line: 전환 문구, enter: [전환 효과], actions: 한 턴 행동 수(없으면 1), acts: [...], 기믹 수치 }]
-//   extraActs: [확률표에 없는 행동 (기믹이 고정하는 행동)]   gimmick: 기믹 종류 ('bell' = 장송의 종, 'grave' = 왕의 묘혈꾼, 'vow' = 재의 신부, 'twin' = 해와 달의 성상, 'judge' = 이단 재판장)
+//   extraActs: [확률표에 없는 행동 (기믹이 고정하는 행동)]   gimmick: 기믹 종류 ('bell' = 장송의 종, 'grave' = 왕의 묘혈꾼, 'vow' = 재의 신부, 'twin' = 해와 달의 성상, 'judge' = 이단 재판장, 'conductor' = 성가대장)
 //   title: 보스방·게시판에 보일 이름 (둘이 한 보스인 해와 달의 성상), twin: 짝 보스 키, balance: 체력 비율 차이 문턱, verdict { per, max }: 판결 1당 주는 피해 %·최대 스택
 // 유닛: u.phase(0부터), u.gimmick = { 기믹 값 }, u.turnDmg(이번 아군 턴에 깎인 체력), u.phaseDue(적 턴 중이라 미뤄 둔 페이즈 전환)
 const Boss = {

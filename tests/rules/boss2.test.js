@@ -11,9 +11,9 @@ function setup(enemies, deck) {
   return ev;
 }
 
-test('2막 보스 후보: 해와 달의 성상·이단 재판장. 성상은 둘이 한 보스 (이름 "해와 달의 성상", 시작 배치 해·달)', () => {
+test('2막 보스 후보: 해와 달의 성상·이단 재판장·성가대장. 성상은 둘이 한 보스 (이름 "해와 달의 성상", 시작 배치 해·달)', () => {
   const ev = load();
-  eq(ev('BOSS_POOL[2]'), ['sunStatue', 'heresyJudge']);
+  eq(ev('BOSS_POOL[2]'), ['sunStatue', 'heresyJudge', 'choirMaster']);
   ev('Run.create(3); run.bosses = ["funeralBell", "sunStatue"]');
   eq(ev('[Run.bossName(2), Run.bossLineup(2)]'), ['해와 달의 성상', ['sunStatue', 'moonStatue']]);
   eq(ev('Run.bossLineup(2) && (run.bosses[1] = "heresyJudge", Run.bossLineup(2))'), ['cryptKnight', 'heresyJudge', 'inquisitor']);
@@ -72,4 +72,29 @@ test('죄목을 쓰면 제외된다 (속죄). 판결은 스택마다 재판장 �
   eq(ev('Boss.get(J, "verdict")'), 5);
   ev('J.hp = 70; Boss.advance(st, J)');
   eq(ev('[J.phase, Boss.phaseData(J).sinK]'), [1, 1.0]);
+});
+
+test('성가대장 지휘대: 서 있는 칸의 행동표를 쓴다 (3·4열 자장가 / 2열 진혼곡 / 1열 행진곡). 1열이면 받는 피해 +20%', () => {
+  const ev = setup(['cryptKnight', 'choirWraith', 'choirMaster']);
+  ev('var M = E[2]');
+  eq(ev('Combat.acts(M).map(function (a) { return a.id; })'), ['callChoir', 'lullaby', 'cmHighNote']);
+  eq(ev('Mon.dmgPct(A, M, {})'), 0);
+  ev('Combat.damage(st, null, E[0], 999, "phys", true)');
+  eq(ev('[M.pos, Combat.acts(M)[0].id]'), [2, 'cmRequiem']);
+  ev('act(M, "stepBack")');
+  eq(ev('[M.pos, M.shield]'), [2, 14], '뒤 칸이 없으면 방어막만');
+  ev('Combat.damage(st, null, E[1], 999, "phys", true)');
+  eq(ev('[M.pos, Combat.acts(M)[0].id, Mon.dmgPct(A, M, {})]'), [1, 'baton', 20]);
+  ev('act(M, "cmMarch")');
+  eq(ev('300 - A.hp - B.hp - C.hp'), 18, '마법 피해 9 × 2회');
+});
+
+test('성가대 부르기: 자기가 부른 성가대는 동시에 2마리, 전투당 3번 (넘으면 자장가). 2페이즈: 성가대 1마리(횟수에 포함) + 행동 2개', () => {
+  const ev = setup(['choirMaster']);
+  ev('var M = E[0]; act(M, "callChoir"); act(M, "callChoir"); act(M, "callChoir")');
+  eq(ev('[Mon.summonsOf(st, M).length, A.status.oblivion || 0]'), [2, 1]);
+  ev('Combat.damage(st, null, E[1], 999, "phys", true); M.hp = 100; Boss.advance(st, M)');
+  eq(ev('[M.phase, Mon.summonsOf(st, M).length, M.used.callChoir, Boss.actionCount(M)]'), [1, 2, 3, 2]);
+  ev('Combat.damage(st, null, E[2], 999, "phys", true); act(M, "callChoir")');
+  eq(ev('Mon.summonsOf(st, M).length'), 1, '3번 다 써서 자장가');
 });

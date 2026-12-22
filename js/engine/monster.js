@@ -15,6 +15,7 @@
 //   aim 'lowShield' 방어막이 가장 적은 아군 (빈틈 노리기) / 'buffed' 버프를 가진 아군 먼저 (몰수). 같으면 피격 편향
 //   bond { dmgIn }   결속: 다른 자기편이 하나라도 살아 있으면 받는 피해 dmgIn% (망자 기사단장, 2막 엘리트)
 //   gale 0.5         질풍: 아군 턴마다 처음 받는 단일 대상 공격 1번(연타는 첫 타격)의 피해 × 0.5 (망령 기병)
+//   stageFront 20    무대 앞: 1열에 있으면 받는 피해 +% (성가대장). 데이터의 posActs { 칸: [행동] } = 서 있는 칸마다 다른 행동표 (지휘대)
 //   reliquary 'key'  성물함: 자기 소환체 key가 있으면 체력이 1 아래로 내려가지 않는다 (납골당 대주교)
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
@@ -221,6 +222,7 @@ const Mon = {
     if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
     if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
     if (t && tp.bond && t.bonded) p += tp.bond.dmgIn; // 결속
+    if (t && tp.stageFront && t.pos === 1) p += tp.stageFront; // 무대 앞 (성가대장): 1열이면 받는 피해 +%
     const vd = Mon.data(src).verdict; // 판결 (이단 재판장): 스택마다 주는 피해 +per%
     if (vd) p += vd.per * Math.min(vd.max, Boss.get(src, "verdict"));
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
