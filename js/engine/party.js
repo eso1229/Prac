@@ -109,7 +109,7 @@ const Party = {
   battleAllies: function (p) {
     return p.members.map(function (m) {
       const g = Gear.total(m);
-      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m) };
+      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m), marks: m.marks || [] };
     });
   },
   // 전투가 끝나면 체력을 그대로 가져온다 (자동 회복 없음). 쓰러진 대원은 사망. 돌려주는 값: 죽은 대원 목록

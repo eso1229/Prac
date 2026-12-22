@@ -55,6 +55,7 @@ const PartyView = {
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
       '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp + "</span></div>" +
+        (Mark.list(m).length ? '<div class="p2-marks">' + markLine(m) + "</div>" : "") + // 각인 (축복·저주, 구현 42번)
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
         '<div class="p2-slots">' + slots.join("") + "</div></div>" +
       "</div>";

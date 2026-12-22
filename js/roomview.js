@@ -1,4 +1,4 @@
-// 전투가 아닌 방의 창 (그리기와 입력): 야영지, 보물방, 방랑 상인, 이벤트방(지금은 빈 방). 규칙은 js/run.js (Run.camp, Run.openChest, Run.shop)
+// 전투가 아닌 방의 창 (그리기와 입력): 야영지, 보물방, 방랑 상인 (이벤트방은 js/eventview.js). 규칙은 js/run.js (Run.camp, Run.openChest, Run.shop)
 // 방 창은 방을 끝내기 전까지 다시 열린다 (끄고 이어하면 같은 창)
 
 function roomPopup(html) {
@@ -143,10 +143,4 @@ function showShop() {
   box.hidden = false;
 }
 
-// 이벤트방: 42번(이벤트 엔진) 전까지는 빈 방. [지나간다]로 방을 끝낸다
-function showEvent() {
-  const T = TEXT.run;
-  const box = roomPopup("<h3>" + T.room.event + '</h3><div class="ex-line">' + T.eventLine + '</div><div class="ptrait">' + T.eventNote + "</div>" +
-    '<button class="punequip" id="event-pass">' + T.pass + "</button>");
-  document.getElementById("event-pass").onclick = function () { Run.passEvent(); roomDone(box); };
-}
+// 이벤트방은 js/eventview.js (구현 42번)

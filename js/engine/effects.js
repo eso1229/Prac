@@ -343,7 +343,7 @@ const Fx = {
     return keys.filter(function (k) { return Status.has(t, k); }).sort(function (a, b) { return t.status[b] - t.status[a]; })[0] || null;
   },
   // 받는 회복 % (피의 갈망: 체력이 낮으면 +%)
-  healIn: function (u, n) { const p = Trait.healIn(u) + GearFx.healIn(u); return p ? Math.floor(n * Math.max(0, 1 + p / 100)) : n; },
+  healIn: function (u, n) { const p = Trait.healIn(u) + GearFx.healIn(u) + ((u.mods && u.mods.healIn) || 0); return p ? Math.floor(n * Math.max(0, 1 + p / 100)) : n; }, // 마른 상처 (각인)
   // 회복: 최대 체력까지. 쓰러진 유닛은 회복하지 않는다. scaled = 받는 회복 %를 이미 넣은 양
   heal: function (st, u, n, scaled) {
     if (!u || u.hp <= 0 || n <= 0) return 0;
