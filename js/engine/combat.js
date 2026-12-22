@@ -36,6 +36,7 @@ const Combat = {
     st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은(쓴) 골드(도둑·환전상) — 전투 뒤 런에 돌려준다
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.enemies.forEach(Mon.prepare);
+    Mon.refresh(st); // 결속·강령
     BattleState.start(st);
     Relic.begin(st, opt.relics); // 유물 (낡은 성의)
     GearFx.begin(st); // 날 세우기, 고립
@@ -65,6 +66,7 @@ const Combat = {
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
     Status.clearTurnStart(st); // 연막
+    Mon.allyTurnStart(st); // 질풍
     Status.tick(st, "ally"); // ② 화상 → 중독 → 재생
     if (Combat.result(st)) return;
     Relic.turnStart(st); // 약초 주머니
@@ -229,6 +231,8 @@ const Combat = {
     switch (a.target) {
       case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
       case "allyFront": return A.length ? [A[0]] : [];
+      case "allyFront2": return A.slice(0, 2); // 돌격: 아군 1·2열 둘 다
+      case "allyHighHp": { const t = A.slice().sort(function (a, b) { return b.hp - a.hp || a.pos - b.pos; })[0]; return t ? [t] : []; } // 결투 신청: 체력이 가장 높은 아군
       case "allyBack": return A.length ? [A[A.length - 1]] : [];
       case "allyAll": return A;
       case "self": return [u];
@@ -258,7 +262,7 @@ const Combat = {
   enemyActOne: function (st, u) {
     const a = u.intent ? Mon.resolve(st, u, Combat.act(u, u.intent.act)) : null;
     if (!a) return;
-    if (a.once) { u.used = u.used || {}; u.used[a.id] = true; }
+    if (a.once || a.limit) { u.used = u.used || {}; u.used[a.id] = (u.used[a.id] || 0) + 1; }
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
@@ -448,7 +452,7 @@ const Combat = {
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
     const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
-    if (hold || saint) hpLoss = t.hp - 1;
+    if (hold || saint || (hpLoss >= t.hp && hpLoss > 0 && Mon.reliquaryHold(st, t))) hpLoss = t.hp - 1; // 성물함: 체력 1 아래로 내려가지 않는다
     t.hp -= hpLoss;
     if (saint) Trait.atone(st, saint, t);
     if (src && (n > 0 || saint)) Relic.onGuard(st, src, t, saint); // 방패꾼의 맹세 (유물)

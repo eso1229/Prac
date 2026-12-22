@@ -44,6 +44,7 @@
 //   dmg의 perPlayed k = 이번 턴에 이미 쓴 카드 1장당 계수 +k (지금 쓰는 카드는 빼고)
 //   stat에는 atk·def·mag·maxHp, lostHp(잃은 체력)를 쓸 수 있다
 //   (2막 적, 구현 52번) dmg의 behind k = 대상 바로 뒤 칸에도 k만큼(관통), ignoreShield = 방어막 무시(철갑 볼트)   to: 'behind' = 쓰는 유닛 바로 뒤 칸
+//   (2막 엘리트, 구현 53번) dmg의 byPos [k...] = 대상의 칸마다 계수(짓밟기)   tpos [칸...] = 대상 중 그 칸에 있는 유닛만   toBack {} 쓰는 유닛이 맨 뒤로
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
@@ -81,6 +82,7 @@ const Fx = {
   stat: function (u, s) { return s === "lostHp" ? Math.max(0, u.maxHp - u.hp) : u[s] || 0; }, // 붉은 갑주: 잃은 체력
   // 그때그때 계수가 바뀌는 피해: 보존 중인 손패 1장당(무거운 책), 대상의 디버프 1종당(저주 터뜨리기). t가 없으면 대상 몫은 뺀다
   adjust: function (st, f, t) {
+    if (f.byPos && t) return Object.assign({}, f, { k: f.byPos[Math.min(t.pos, f.byPos.length) - 1] }); // 짓밟기: 대상의 칸마다 계수
     if (!f.perRetain && !f.perDebuffK && !f.perPlayed) return f;
     const keep = f.perRetain && st ? st.hand.filter(function (c) { return c.retain || GAME_CARDS[c.id].retain; }).length : 0;
     const played = f.perPlayed && st ? Math.max(0, (st.turnPlays || 0) - (st.playing ? 1 : 0)) : 0; // 시간의 칼날
@@ -104,6 +106,7 @@ const Fx = {
   // 효과가 맞힐 유닛
   targetsOf: function (st, ctx, f) {
     const side = ctx.owner.side, other = side === "ally" ? "enemy" : "ally";
+    if (f.tpos) return Fx.targetsOf(st, ctx, Object.assign({}, f, { tpos: null })).filter(function (u) { return f.tpos.indexOf(u.pos) >= 0; }); // 대상 칸 조건 (돌격: 1열만 밀기)
     if (f.to === "self") return [ctx.owner];
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
@@ -158,6 +161,7 @@ const Fx = {
             const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
+            if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
             const g = ctx.single && !f.to && t.side !== owner.side && n > 0 ? Mon.guardOf(st, t) : null; // 호위 (납골당 기사): 피해 일부를 대신 받는다
             if (g) { const part = Math.floor(n * Mon.passive(g).guard); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
@@ -358,6 +362,7 @@ const Fx = {
       case "insert": Mon.insert(st, owner, f.key, f.at); break;
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;
+      case "toBack": Mon.toBack(st, owner); break; // 선회
       case "markGrave": Boss.markGrave(st, owner); break;
       case "veil": Boss.addVeil(st, owner, f.n, f.max); break;
       case "extraVow": Vow.extra(st, owner); break;

@@ -73,7 +73,8 @@ const BattleFx = {
       case "revive": return F.float(e.unit, TEXT.battle.revived, "buff");
       case "summon": return F.float(e.by, TEXT.battle.summoned, "buff");
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
-      case "guard": return F.bubbleAt(e.unit, TEXT.battle.guard); // 2막: 호위·몰수·수의 감기
+      case "guard": return F.bubbleAt(e.unit, TEXT.battle.guard);
+      case "gale": return F.bubbleAt(e.unit, TEXT.battle.gale); // 2막: 호위·몰수·수의 감기
       case "seize": return F.float(e.from, TEXT.battle.seize + " · " + GAME_STATUS[e.key].name, "debuff");
       case "max_hp": return F.float(e.unit, TEXT.battle.maxHpUp(e.amount), "buff");
       case "boss_intro": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);

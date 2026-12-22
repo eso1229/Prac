@@ -31,7 +31,7 @@ const GAME_ENCOUNTERS = {
       { id: "necromancer", name: "뼈를 엮는 강령술사", base: ["graveKeeper", "necromancer"], strong: ["ghoul", "necromancer", "corpsePriest"] },
     ],
   },
-  // 2막 (구현 52번, content/enemies-act2-combos.md). 엘리트는 53번에서 넣는다 (그 전에는 1막 엘리트를 2막 보정으로)
+  // 2막 (구현 52번, content/enemies-act2-combos.md). 엘리트는 53번
   2: {
     first: [
       { id: "guardSpear", name: "호위받는 창", w: 40, enemies: ["cryptKnight", "skelSpear"] },
@@ -54,9 +54,13 @@ const GAME_ENCOUNTERS = {
       { id: "madPilgrim", name: "광란의 순례", w: 13, enemies: ["bloodZealot", "skelSpear", "embalmer"] },
       { id: "seizeTarget", name: "몰수와 표적", w: 13, enemies: ["skelSpear", "inquisitor", "cursedXbow"] },
     ],
+    elite: [
+      { id: "deathCommander", name: "망자 기사단장", base: ["deathCommander", "cursedXbow"], strong: ["deathCommander", "choirWraith", "cursedXbow"] },
+      { id: "wraithRider", name: "망령 기병", base: ["wraithRider", "bloodZealot"], strong: ["wraithRider", "skelSpear", "inquisitor"] },
+      { id: "archbishop", name: "납골당 대주교", base: ["bonePile", "archbishop"], strong: ["cryptKnight", "cursedXbow", "archbishop"] },
+    ],
   },
 };
-GAME_ENCOUNTERS[2].elite = GAME_ENCOUNTERS[1].elite; // 임시: 2막 엘리트(53번) 전까지
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep (엘리트는 강화 조합)
 const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5 };

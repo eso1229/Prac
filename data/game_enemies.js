@@ -157,6 +157,34 @@ Object.assign(GAME_ENEMIES, {
     ] },
 });
 
+// ---- 2막 엘리트 3종 + 성물함 (구현 53번, content/enemies-act2-elite.md) ----
+Object.assign(GAME_ENEMIES, {
+  deathCommander: { name: "망자 기사단장", elite: true, hp: 135, atk: 17, def: 14, mag: 0,
+    passive: { bond: { dmgIn: -30 } }, passiveName: "결속", passiveDesc: "다른 적이 하나라도 살아 있으면 받는 피해 30% 감소",
+    acts: [
+      { id: "charge", name: "돌격", w: 35, target: "allyFront2", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "push", n: 1, tpos: [1] }] },
+      { id: "oath", name: "결속의 맹세", w: 30, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 0.8 }, { op: "status", key: "rage", n: 1 }] },
+      { id: "challenge", name: "결투 신청", w: 35, target: "allyHighHp", kind: "debuff", fx: [{ op: "status", key: "challenge", n: 2 }] },
+    ] },
+  wraithRider: { name: "망령 기병", elite: true, hp: 85, atk: 15, def: 5, mag: 0,
+    passive: { gale: 0.5 }, passiveName: "질풍", passiveDesc: "아군 턴마다 처음 받는 단일 대상 공격 1번은 피해 절반 (연타는 첫 타격만)",
+    acts: [
+      { id: "lance", name: "창 돌격", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
+      { id: "trample", name: "짓밟기", w: 30, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 1.0, byPos: [1.0, 0.8, 0.6, 0.4] }] },
+      { id: "wheel", name: "선회", w: 20, target: "self", kind: "buff", need: { notBack: true }, alt: "rush", fx: [{ op: "toBack" }, { op: "status", key: "rage", n: 2 }] },
+      { id: "rush", name: "돌진", w: 0, target: "ally", fx: [{ op: "toFront" }, { op: "dmg", stat: "atk", k: 1.0 }] }, // 선회: 이미 맨 뒤면 1열로 돌진하며 창 돌격
+    ] },
+  archbishop: { name: "납골당 대주교", elite: true, hp: 70, atk: 4, def: 5, mag: 14,
+    passive: { reliquary: "reliquary", onDeath: [{ op: "killSummons" }] },
+    passiveName: "성물함", passiveDesc: "성물함이 있으면 체력이 1 아래로 내려가지 않는다. 대주교가 쓰러지면 성물함도 사라진다",
+    acts: [
+      { id: "raiseRelic", name: "성물함 세우기", w: 30, target: "none", kind: "summon", limit: 2, need: { slot: true, maxSummons: 1 }, alt: "excommunicate", fx: [{ op: "summon", key: "reliquary" }] },
+      { id: "excommunicate", name: "파문", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8 }, { op: "status", key: "oblivion", n: 1, to: "foes" }] },
+      { id: "consecrate", name: "봉헌", w: 35, target: "enemyAll", kind: "buff", fx: [{ op: "heal", stat: "maxHp", k: 0.1 }, { op: "status", key: "anoint", n: 1 }] },
+    ] },
+  reliquary: { name: "성물함", summon: true, hp: 20, atk: 0, def: 0, mag: 0, acts: [] },
+});
+
 // ---- 시리즈 이벤트 적 (구현 46번, content/events-series.md). 조합표·정수에 없다 (이벤트 전투에서만) ----
 Object.assign(GAME_ENEMIES, {
   lostHost: { name: "등불 잃은 혼주", hp: 80, atk: 8, def: 0, mag: 10,
