@@ -54,8 +54,9 @@ const Run = {
   },
   // 방 종류 뽑기 (막의 첫 방 뒤). 만든 방(ready)만, 보스 앞(필요치의 85%)에서는 야영지 2배
   rollType: function () {
+    const solo = Run.soloLeft();
     const C = MAP_CONFIG, near = run.progress >= Run.need(run.act) * C.restNearBoss.at;
-    return Rng.weighted(run.rng, C.ready.map(function (k) { return [k, C.typeWeights[k] * (k === "rest" && near ? C.restNearBoss.mul : 1)]; }));
+    return Rng.weighted(run.rng, C.ready.filter(function (k) { return !(solo && k === "elite"); }).map(function (k) { return [k, C.typeWeights[k] * (k === "rest" && near ? C.restNearBoss.mul : 1)]; }));
   },
   addRoom: function (type, known) {
     const room = { id: "a" + run.act + "r" + run.roomNo++, act: run.act, type: type, known: !!known };
@@ -190,19 +191,25 @@ const Run = {
     if (!e) { e = Rng.pick(run.rng, tab.elite); run.pick = { node: n.id, combo: e.id }; }
     return Run.deep() ? e.strong : e.base;
   },
-  // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 막의 첫 전투는 첫 방 풀, 그 뒤 2마리·3마리 풀.
+  // 이번 막에 치른 일반 전투 수 (옛 저장에는 n이 없어 나온 조합 수로 센다)
+  fights: function () { const c = run.combos; return c && c.act === run.act ? (c.n === undefined ? c.seen.length : c.n) : 0; },
+  // 원정 처음의 1마리 전투가 아직 남았나 (그동안 엘리트 방은 나오지 않는다)
+  soloLeft: function () { const t = GAME_ENCOUNTERS[run.act]; return !!(t && t.solo) && Run.fights() < ENCOUNTER_RULES.soloFights; },
+  // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 1막 처음 3번은 1마리(solo), 그다음(다른 막은 첫 전투)은 첫 방 풀, 그 뒤 2마리·3마리 풀.
   // 바로 앞 조합은 안 나오고, 이번 막에 나온 조합은 가중치 절반. run.combos = { act, last, seen }, run.pick = 이 칸의 조합
   pickCombo: function (n) {
     const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))], R = ENCOUNTER_RULES;
-    const all = tab.first.concat(tab.two, tab.three);
+    const all = (tab.solo || []).concat(tab.first, tab.two, tab.three);
     if (run.pick && run.pick.node === n.id) return all.find(function (c) { return c.id === run.pick.combo; });
     if (!run.combos || run.combos.act !== n.act) run.combos = { act: n.act, last: null, seen: [] };
     const rec = run.combos;
-    const pool = RunEvent.flag("three") ? tab.three : !rec.seen.length ? tab.first : Run.r() < (Run.deep() ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two; // 종줄을 당겼다: 모두 3마리
+    const nth = Run.fights(), solo = tab.solo ? R.soloFights : 0; // 이번 막의 몇 번째 일반 전투인가 (0부터)
+    const pool = RunEvent.flag("three") ? tab.three : nth < solo ? tab.solo.filter(function (c) { return rec.seen.indexOf(c.id) < 0; }) : nth === solo ? tab.first : Run.r() < (Run.deep() ? R.threeChanceDeep : R.threeChance) ? tab.three : tab.two; // 종줄을 당겼다: 모두 3마리
     let cand = pool.filter(function (c) { return c.id !== rec.last; });
     if (!cand.length) cand = pool;
     const c = Rng.weighted(run.rng, cand.map(function (x) { return [x, x.w * (rec.seen.indexOf(x.id) >= 0 ? R.seenWeight : 1)]; }));
     rec.last = c.id;
+    rec.n = nth + 1;
     if (rec.seen.indexOf(c.id) < 0) rec.seen.push(c.id);
     run.pick = { node: n.id, combo: c.id };
     return c;

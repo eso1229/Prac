@@ -23,13 +23,13 @@ test('같은 시드면 같은 보스·같은 후보 방', () => {
   eq(ev('JSON.stringify([run.bosses, run.rooms])'), a);
 });
 
-test('전투 준비: 파티 대원 + 첫 방 풀의 적 2마리', () => {
+test('전투 준비: 파티 대원 + 적 1마리 (원정의 처음 3번 전투)', () => {
   const ev = newRun();
   const id = ev('Run.explore()[0]');
   const s = ev(`Run.battleSetup('${id}')`);
   eq(s.allies.length, 2);
-  eq(s.enemies.length, 2);
-  ok(ev(`GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === run.pick.combo; })`), '첫 전투는 첫 방 풀');
+  eq(s.enemies.length, 1);
+  ok(ev(`GAME_ENCOUNTERS[1].solo.some(function (c) { return c.id === run.pick.combo; })`), '첫 전투는 1마리 풀');
 });
 
 test('승리: 체력이 이어지고, 칸을 지나고, 정수 3개 중 하나를 고른다', () => {

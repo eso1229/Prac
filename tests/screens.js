@@ -145,6 +145,7 @@ const SCREENS = [
   ['battle2-gear2', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 3; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
   ['battle2-gear3', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[1].uid)'],
   ['battle2-gear3b', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
+  ['battle-solo', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id)'],
   ['battle-limit', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["mud"]; startNode(r.id); BattleView.st.turn = 24; BattleView.render()'],
   ['battle-limit-on', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id); BattleView.st.turn = 28; BattleView.render()'],
   ['battle-terrain', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["dark", "mud"]; startNode(r.id)'],
