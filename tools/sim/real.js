@@ -3,13 +3,14 @@
 // 보스만: DOORS=파일 node tools/sim/real.js 300 1 (보스방 앞 파티를 파일에 저장) → node tools/sim/real.js boss 파일 '실험 1' '실험 2' … (같은 파티로 보스마다 승률)
 // 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력)
 // 전투: 쓸 수 있는 카드·대상마다 상태를 복사해 "쓰고 턴을 끝내 본" 결과를 견줘 가장 좋은 것을 쓴다. 난수는 따로 뽑아 앞일을 훔쳐보지 않는다.
+//   싼 스킬(뽑기·강화·행동력)은 이어 쓸 카드 1장까지 내다본다. 예전 방식은 REAL_SET='SETUP = false'
 // 방·보상·이벤트·마을: 런 전체의 가치 점수(RV)가 가장 큰 쪽을 고른다.
 'use strict';
 const { load } = require('../../tests/lib');
 
 const AI = `
-var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8 }; // 전투 판단의 무게
-var aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
+var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, opp: 0.3 }; // 전투 판단의 무게
+var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
 function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
 var aiSeed = Rng.make(1);
 function autoPending(st) { for (var g = 0; g < 20 && st.pending; g++) if (!Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st)))) throw new Error('고르기 실패 ' + st.pending.kind); }
@@ -42,7 +43,27 @@ function bestPlay(st) {
     var key = c.id + '|' + c.owner + '|' + Combat.cost(st, c); if (seen[key] || Combat.cannotPlay(st, c)) return; seen[key] = 1;
     pickSets(st, c).forEach(function (p) { var v = val(function (x) { return Combat.play(x, c.uid, p); }); if (v > best.v) best = { v: v, c: c, p: p }; });
   });
+  if (SETUP) { // 준비 카드(싼 스킬: 뽑기·강화·행동력): 쓴 다음에 이어 쓸 카드 1장까지 내다본다. 비용만큼은 다른 카드를 못 쓰므로 뺀다
+    var done = {}, sd = seeds[0], base = null;
+    st.hand.forEach(function (c) {
+      var cost = Combat.cost(st, c), key = c.id + '|' + c.owner + '|' + cost; if (done[key] || GAME_CARDS[c.id].type !== 'skill' || cost > 20 || Combat.cannotPlay(st, c)) return; done[key] = 1;
+      if (base === null) { base = nextBest(copyOf(st), sd); }
+      pickSets(st, c).slice(0, 3).forEach(function (p) {
+        var x = copyOf(st); if (!Combat.play(x, c.uid, p)) return; autoPending(x); Combat.result(x); if (x.over) return;
+        var gain = nextBest(x, sd) - base - cost * W.opp; if (gain > 0.5 && best.v < 900 && gain > (best.setup || 0)) best = { v: best.v, c: c, p: p, setup: gain };
+      });
+    });
+  }
   return best;
+}
+// 이 상태에서 카드 1장을 더 쓰고(또는 안 쓰고) 턴을 끝냈을 때 가장 좋은 값
+function nextBest(x, sd) {
+  var v = lookEnd(copyOf(x), sd), seen = {};
+  x.hand.forEach(function (c) {
+    var key = c.id + '|' + c.owner; if (seen[key] || Combat.cannotPlay(x, c)) return; seen[key] = 1;
+    pickSets(x, c).forEach(function (p) { var y = copyOf(x); if (Combat.play(y, c.uid, p)) v = Math.max(v, lookEnd(y, sd)); });
+  });
+  return v;
 }
 function choosePending(st) {
   for (var g = 0; g < 20 && st.pending; g++) {
