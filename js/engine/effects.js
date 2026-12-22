@@ -71,6 +71,7 @@ const Fx = {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
+      if (kind === "shield") p += Trait.podiumShield(src, t); // 지휘대 (2열)
       if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
     }
     return p;
@@ -78,7 +79,8 @@ const Fx = {
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
     const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
-    const ally = (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
+    const vd = f.perVerdictK ? f.perVerdictK * (u.verdictN || 0) : 0; // 심문·화형 (판결의 정수): 판결 1당
+    const ally = vd + (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
     const lp = f.perLostPct && u.maxHp ? Math.min(f.perLostPct.max, Math.floor((1 - u.hp / u.maxHp) / f.perLostPct.per + 1e-9) * f.perLostPct.k) : 0; // 순교의 일격
     const sac = f.plusSac ? Math.min((u.sacTotal || 0) * f.plusSac.k, Fx.stat(u, f.stat) * f.plusSac.max) : 0; // 늦은 참회: 이번 전투 희생한 체력의 k (최대 스탯 × max)
     return Fx.stat(u, f.stat) * (Math.round((k + lp + ally) * 1000) / 1000) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
@@ -115,6 +117,7 @@ const Fx = {
     if (f.to === "self") return [ctx.owner];
     if (f.to === "allies") return BattleState.living(st, side);
     if (f.to === "foes") return BattleState.living(st, other);
+    if (f.to === "foe12") return BattleState.living(st, other).filter(function (u) { return u.pos <= 2; }); // 지휘봉 (1열): 적 1·2열
     if (f.to === "others") return BattleState.living(st, side).filter(function (u) { return u !== ctx.owner; }); // 재가 되다: 다른 아군 전원
     if (f.to === "randomFoe") { const l = other === "ally" ? Combat.aimable(st) : BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; } // 적이 고르면 묻힘은 빠진다
     if (f.to === "twin") { const p = Boss.partner(st, ctx.owner); return [p && p.hp > 0 ? p : ctx.owner]; } // 월식: 짝 성상 (홀로 남으면 자신)
@@ -377,6 +380,19 @@ const Fx = {
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;
       case "toBack": Mon.toBack(st, owner); break; // 선회
+      case "drawIfIn": if (tl.indexOf(owner) >= 0) Piles.draw(st, f.n); break; // 박자 바꾸기
+      case "finale": owner.finale = true; Events.emit(st, "finale", { unit: owner.uid }); break; // 마지막 악장
+      case "exilePick": { // 죄목 기록: 손패 n장을 골라 제외
+        if (!st.hand.length || ctx.noWait) break;
+        st.pending = { kind: "exile", n: f.n, options: st.hand.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
+      case "fromExile": { // 장부 덮기: 제외 더미의 카드 1장(일회용 제외)을 손패로, 이번 턴 비용 0
+        const opts = st.exile.filter(function (c) { return !GAME_CARDS[c.id].once && BattleState.unitById(st, c.owner) && BattleState.unitById(st, c.owner).hp > 0; });
+        if (!opts.length || ctx.noWait || st.hand.length >= GAME_RULES.handMax) break;
+        st.pending = { kind: "unexile", n: 1, options: opts.map(function (c) { return c.uid; }) };
+        return "wait";
+      }
       case "wheel": { const L = BattleState.living(st, owner.side); if (L[L.length - 1] === owner) Pos.toFront(st, owner); else Mon.toBack(st, owner); break; } // 선회 (질풍의 정수)
       case "relicHold": owner.relicHold = true; Events.emit(st, "relic_hold", { unit: owner.uid }); break; // 성물함 세우기 (성물함의 정수)
       case "markGrave": Boss.markGrave(st, owner); break;

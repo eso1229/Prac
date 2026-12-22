@@ -167,6 +167,11 @@ DEV_SETUPS.ess2b = {
   allies: [{ key: "a1", name: "가렌", essences: ["deathCommander"] }, { key: "a2", name: "리아", essences: ["wraithRider"] }, { key: "a3", name: "토비", essences: ["archbishop"] }],
   enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
 };
+// 2막 보스 정수 3 (구현 56번): 일월·판결·지휘 (지휘는 3열에서 시작)
+DEV_SETUPS.ess2c = {
+  allies: [{ key: "a1", name: "가렌", essences: ["sunStatue"] }, { key: "a2", name: "리아", essences: ["heresyJudge"] }, { key: "a3", name: "토비", essences: ["choirMaster"] }],
+  enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
+};
 // 1막 엘리트·보스 정수 시험 (구현 24번): 3명이 2개씩 (수문장+조종, 처형인+묘혈, 강령+서약)
 DEV_SETUPS.ess2 = {
   allies: [{ key: "a1", name: "가렌", essences: ["gatekeeper", "funeralBell"] }, { key: "a2", name: "리아", essences: ["executioner", "graveDigger"] },

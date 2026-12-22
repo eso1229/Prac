@@ -54,3 +54,69 @@ test('성물함 세우기: 이번 전투 쓰러질 피해를 받으면 체력 1 
   ev('play("abRelics", B)');
   eq(ev('st.hand.length'), 1 + 2, '봉인된 대원이 쓰러지면 더는 뽑지 않는다');
 });
+
+// ---- 2막 보스 정수 3 (일월·판결·지휘) ----
+test('2막 보스 정수 3종: 카드가 모두 있고 강화할 수 없다 (일월 에픽·판결 레전더리·지휘 에픽). 보스를 이기면 1번 자리', () => {
+  const ev = load();
+  ok(ev('ESSENCE_GROUPS.act2Boss.every(function (k) { return GAME_ESSENCES[k].cards.every(function (c) { return !!GAME_CARDS[c.id]; }) && !EssUp.can(k); })'));
+  eq(ev('ESSENCE_GROUPS.act2Boss.map(function (k) { return GAME_ESSENCES[k].grade; }).join()'), 'epic,legendary,epic');
+  ev('Run.create(3)');
+  const r = ev('Run.rewardChoices({ enemies: [{ key: "sunStatue" }, { key: "moonStatue" }] }, "boss", 2)');
+  eq(r[0], 'sunStatue');
+  ok(ev('ESSENCE_GROUPS.act2Elite').indexOf(r[1]) >= 0, '2번은 2막 엘리트 정수');
+});
+
+test('균형(일월): 카드 한 장이 적 2명 이상에게 피해를 주면 +25%. 1명이면 그대로', () => {
+  const ev = setup([['sunStatue']], ['choirWraith', 'embalmer', 'cursedXbow']);
+  ev('var h0 = E[0].hp, h1 = E[1].hp; play("smSunMoon", A, [E[0], E[1]])');
+  eq(ev('[h0 - E[0].hp, h1 - E[1].hp]'), [Math.floor(15 * 1.25), Math.floor(15 * 1.25)]);
+  ev('E[1].hp = 0; E[2].hp = 0; Combat.damage(st, null, E[1], 1, "phys", true); Combat.damage(st, null, E[2], 1, "phys", true); h0 = E[0].hp; play("smNoon", A)');
+  eq(ev('h0 - E[0].hp'), 18, '남은 적 1명');
+  ev('play("smShield", A, [B, C])');
+  eq(ev('[B.shield, C.shield]'), [15, 15]);
+});
+
+test('판결(판결의 정수): 아군 카드가 제외될 때마다 판결 +1 (최대 5), 1당 피해 +10%. 죄목 기록은 골라 제외하고 2장 뽑기', () => {
+  const ev = setup([['heresyJudge']]);
+  ev('st.deck = [1, 2, 3, 4].map(function (i) { return { uid: "d" + i, id: "basicAttack", owner: B.uid }; }); st.hand = [{ uid: "h1", id: "basicAttack", owner: B.uid }]; play("jdRecord", A)');
+  eq(ev('st.phase'), 'choose');
+  ev('Piles.choose(st, ["h1"])');
+  eq(ev('[A.verdictN, st.hand.length, st.exile.length]'), [1, 2, 1]);
+  eq(ev('Trait.dmgPct(A, E[0], {}, null)'), 10);
+  ev('var h = E[0].hp; play("jdInterrogate", A, [E[0]])');
+  eq(ev('h - E[0].hp'), Math.floor((21 + 2) * 1.1));
+  ev('for (var i = 0; i < 6; i++) Piles.exileCard(st, st.hand[0] || (st.hand.push({ uid: "x" + i, id: "basicAttack", owner: B.uid }), st.hand[0]))');
+  eq(ev('A.verdictN'), 5);
+});
+
+test('판결: 아군 턴을 끝낼 때 손패 1장을 골라 제외할 수 있다 (안 골라도 된다, 전투당 3번). 장부 덮기는 제외 더미에서 1장을 비용 0으로', () => {
+  const ev = setup([['heresyJudge']]);
+  ev('st.hand = [{ uid: "h1", id: "basicAttack", owner: B.uid }, { uid: "h2", id: "basicAttack", owner: B.uid }]; E.forEach(function (u) { u.intent = null; }); Combat.endTurn(st)');
+  eq(ev('[st.phase, st.pending.kind]'), ['choose', 'vexile']);
+  ev('Piles.choose(st, ["h1"])');
+  eq(ev('[st.verdictCut, A.verdictN, st.exile.map(function (c) { return c.uid; })]'), [1, 1, ['h1']]);
+  ok(ev('st.phase === "player" && st.turn === 2'), '턴이 마저 끝났다');
+  ev('st.ap = 100; st.hand = []; play("jdClose", A)');
+  ev('Piles.choose(st, ["h1"])');
+  eq(ev('[st.hand.map(function (c) { return c.uid; }).join(), Combat.cost(st, st.hand[0]), A.verdictN]'), ['h1', 0, 2]);
+});
+
+test('지휘대: 1열 공격 +25% / 2열 다른 아군 방어막 +25% / 3·4열 매 턴 첫 스킬 -15. 지휘봉은 칸마다 다른 효과', () => {
+  const ev = setup([[], [], ['choirMaster']]);
+  ev('var D = C; var h = E.map(function (u) { return u.hp; }); play("cdBaton", D, [E[2]])');
+  eq(ev('E.map(function (u, i) { return h[i] - u.hp; })'), [0, 0, 19]);
+  eq(ev('Combat.cost(st, { id: "cdChorus", owner: D.uid })'), 15);
+  ev('play("cdTempo", D, [D, B])');
+  eq(ev('[D.pos, Combat.cost(st, { id: "cdChorus", owner: D.uid })]'), [2, 30]);
+  ev('play("cdChorus", D)');
+  eq(ev('[A.shield, D.shield]'), [Math.floor(7 * 1.25), 7]);
+  ev('h = E.map(function (u) { return u.hp; }); play("cdBaton", D)');
+  eq(ev('E.map(function (u, i) { return h[i] - u.hp; })'), [16, 16, 16].map(n => Math.floor(13 * 1.25)));
+});
+
+test('마지막 악장: 이번 턴 다음 지휘봉이 세 칸의 효과를 모두 낸다 (일회용)', () => {
+  const ev = setup([[], [], ['choirMaster']]);
+  ev('st.deck = [{ uid: "d1", id: "basicAttack", owner: A.uid }]; play("cdFinale", C); var h = E.map(function (u) { return u.hp; }); play("cdBaton", C, [E[2]])');
+  eq(ev('E.map(function (u, i) { return h[i] - u.hp; })'), [32 + 13, 32 + 13, 13 + 19]);
+  eq(ev('[C.finale, st.hand.length]'), [false, 1]);
+});

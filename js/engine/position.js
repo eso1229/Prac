@@ -47,5 +47,5 @@ const Pos = {
     BattleState.living(st, side).forEach(function (u) { Pos.setPos(st, u, p, "fill"); p += u.size || 1; });
   },
   // 칸 조건: 효과의 ownerPos [칸...]가 있으면 쓰는 유닛이 그 칸에 있을 때만 들어간다
-  ok: function (u, f) { return !f.ownerPos || f.ownerPos.indexOf(u.pos) >= 0; },
+  ok: function (u, f) { return !f.ownerPos || !!u.finaleOn || f.ownerPos.indexOf(u.pos) >= 0; }, // finaleOn: 마지막 악장 (모든 칸 효과)
 };
