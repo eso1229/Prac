@@ -143,6 +143,34 @@ GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 160, atk: 
     ] },
   ],
   extraActs: [{ id: "pyre", name: "화형", w: 0, target: "allyAll", telegraph: true, kind: "attack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8, plusGimmick: { key: "verdict", mul: 2 } }] }] };
+// 성가대장 — 적 진형 (구현 56번). 지휘대: 행동을 고를 때 서 있는 칸의 표(posActs, 3 = 3·4열). 1열이면 받는 피해 +20%.
+// 성가대 부르기는 동시에 2마리(자기가 부른 것), 전투당 3번. 2페이즈(50%)부터 한 턴에 행동 2개 (서 있는 칸의 표에서 서로 다른 2개)
+const CHOIR_STEP = { id: "stepBack", name: "물러서기", w: 25, target: "self", kind: "defense", fx: [{ op: "stepBack" }, { op: "shield", stat: "mag", k: 0.8 }] };
+GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 200, atk: 0, def: 6, mag: 18, gimmick: "conductor",
+  intro: "지휘봉이 올라간다. 노래가 시작된다.", lineup: ["cryptKnight", "choirWraith", "choirMaster"],
+  boardNote: "악보 한 장. 마지막 줄만 붉게 칠해져 있다. '지휘자가 앞으로 나오면 노래가 끝난다.'", boardHint: "서 있는 칸에 따라 행동이 바뀐다. 뒤에서는 망각과 성가대, 앞에서는 직접 친다. 1열에서는 더 아프게 맞는다.",
+  passive: { stageFront: 20 }, passiveName: "지휘대", passiveDesc: "서 있는 칸에 따라 다른 행동을 한다 (3·4열 자장가 / 2열 진혼곡 / 1열 행진곡). 1열에 있으면 받는 피해 20% 증가",
+  posActs: {
+    3: [
+      { id: "callChoir", name: "성가대 부르기", w: 30, target: "none", kind: "summon", limit: 3, need: { slot: true, maxSummons: 2 }, alt: "lullaby", fx: [{ op: "summon", key: "choirWraith" }] },
+      { id: "lullaby", name: "자장가", w: 35, target: "none", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1, to: "foes" }, { op: "heal", stat: "mag", k: 0.5, to: "allies" }] },
+      { id: "cmHighNote", name: "높은 음", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
+    ],
+    2: [
+      { id: "cmRequiem", name: "진혼곡", w: 45, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }] },
+      { id: "discord", name: "불협화음", w: 30, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "status", key: "weak", n: 1, to: "randomFoe" }] },
+      CHOIR_STEP,
+    ],
+    1: [
+      { id: "baton", name: "지휘봉", w: 40, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
+      { id: "cmMarch", name: "행진", w: 35, target: "none", kind: "attack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5, randomHits: 2 }] },
+      Object.assign({}, CHOIR_STEP, { id: "stepBack1" }),
+    ],
+  },
+  phases: [
+    { below: 1 },
+    { below: 0.5, line: "성가대장이 두 팔을 든다. 노래가 빨라진다.", actions: 2, enter: [{ op: "summon", key: "choirWraith", countAs: "callChoir" }] },
+  ] };
 Object.assign(GAME_ENEMIES, GAME_BOSSES);
-// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다). 2막 성가대장은 56번에서 넣는다
-const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["sunStatue", "heresyJudge"] };
+// 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다)
+const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["sunStatue", "heresyJudge", "choirMaster"] };

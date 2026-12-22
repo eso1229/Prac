@@ -46,7 +46,7 @@
 //   (2막 적, 구현 52번) dmg의 behind k = 대상 바로 뒤 칸에도 k만큼(관통), ignoreShield = 방어막 무시(철갑 볼트)   to: 'behind' = 쓰는 유닛 바로 뒤 칸
 //   (2막 엘리트, 구현 53번) dmg의 byPos [k...] = 대상의 칸마다 계수(짓밟기)   tpos [칸...] = 대상 중 그 칸에 있는 유닛만   toBack {} 쓰는 유닛이 맨 뒤로
 //   (2막 보스, 구현 55번) sins { n, where: deck|hand } 죄목 카드   alone {} 짝 성상이 홀로 남는다   gimmick의 max = 최대값   dmg의 plusGimmick { key, mul } = 기믹 값 × mul을 더한다
-//   to: 'twin' = 짝 성상 (없으면 자신)
+//   to: 'twin' = 짝 성상 (없으면 자신)   stepBack {} 쓰는 유닛이 뒤 칸과 자리를 바꾼다   summon의 countAs = 그 행동 id의 사용 횟수에 넣는다
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
@@ -370,7 +370,8 @@ const Fx = {
       case "sins": Boss.sins(st, owner, f.n, f.where); break; // 죄목 (이단 재판장)
       case "alone": Boss.alone(st, owner); break; // 홀로 남음 (해와 달의 성상)
       case "transferCurse": Mon.transferCurse(st, owner, tl[0]); break;
-      case "summon": Mon.summon(st, owner, f.key); break;
+      case "summon": if (Mon.summon(st, owner, f.key) && f.countAs) { owner.used = owner.used || {}; owner.used[f.countAs] = (owner.used[f.countAs] || 0) + 1; } break; // countAs: 그 행동의 횟수에 넣는다 (마지막 악장의 성가대)
+      case "stepBack": Pos.shift(st, owner, 1, 1); break; // 물러서기: 뒤 칸과 자리 교환
       case "insert": Mon.insert(st, owner, f.key, f.at); break;
       case "openCoffins": Mon.openAll(st, owner); break;
       case "toFront": Pos.toFront(st, owner); break;

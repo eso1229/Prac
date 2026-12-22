@@ -139,13 +139,15 @@ const Combat = {
   acts: function (u) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return [];
+    if (d.posActs) return d.posActs[Math.min(u.pos, Math.max.apply(null, Object.keys(d.posActs).map(Number)))] || []; // 지휘대 (성가대장): 서 있는 칸의 행동표 (마지막 표는 그 뒤 칸 모두)
     return d.phases ? d.phases[u.phase || 0].acts : (d.acts || []);
   },
   // id로 행동 찾기 (보스는 모든 페이즈와 기믹 행동에서. 이미 공개한 행동은 페이즈가 바뀌어도 그대로 한다)
   act: function (u, id) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return null;
-    const all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts); }, []).concat(d.extraActs || []) : (d.acts || []);
+    let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []).concat(d.extraActs || []) : (d.acts || []);
+    if (d.posActs) Object.keys(d.posActs).forEach(function (k) { all = all.concat(d.posActs[k]); });
     return all.find(function (a) { return a.id === id; }) || null;
   },
   // 예고 아이콘 종류: 적어 둔 kind, 없으면 효과로 (피해 = 공격, 방어막 = 방어)
