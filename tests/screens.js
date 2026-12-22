@@ -106,6 +106,13 @@ const SCREENS = [
   ['battle2-gear2', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 3; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
   ['battle2-gear2b', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 2; BattleView.render()'],
   ['run-reward-unique', 'startNewRun(5); run.pendingReward = { gold: 100, loot: 0, choices: ["gatekeeper", "hunter", "thief"], remove: true, gear: { key: "gatePlate", got: true } }; showMap(); showReward()'],
+  ['battle2-relic1', 'BattleView.open(DEV_SETUPS.relic1, 3)'],
+  ['battle2-relic-list', 'BattleView.open(DEV_SETUPS.relic1, 3); document.querySelector(".rb-relics").click()'],
+  ['run-reward-relic', 'startNewRun(5); run.relics = ["walkerStaff", "barredDoor"]; run.pendingReward = { gold: 100, loot: 0, choices: ["gatekeeper", "hunter", "thief"], remove: true, gear: { key: "gatePlate", got: true }, relic: { key: "oldVestment" } }; showMap(); showReward()'],
+  ['run-chest-relic', 'startNewRun(5); var r = Run.addRoom("treasure", true); startNode(r.id); TREASURE_CONFIG.chests = { relic: 1 }; document.getElementById("chest-open").click(); TREASURE_CONFIG.chests = { equip: 45, essence: 30, relic: 15, trap: 10 }'],
+  ['run-camp-censer', 'startNewRun(5); run.relics = ["ashCenser"]; var r = Run.addRoom("rest", true); startNode(r.id)'],
+  ['run-censer-pick', 'startNewRun(5); run.relics = ["ashCenser"]; Party.equipNew(run.party, run.party.members[0].key, "hunter"); var r = Run.addRoom("rest", true); startNode(r.id); document.getElementById("camp-censer").click(); document.querySelector("#result .rchoice[data-rm]").click()'],
+  ['run-tongs', 'startNewRun(5); Party.equipNew(run.party, run.party.members[0].key, "hunter"); run.relics = ["undertakerTongs", "rustyDrum", "frostBell"]; run.tongs = true; showMap()'],
   ['run-reward-legend', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["oldCommander", "timeThief", "bloodKnight"], remove: true }; showMap(); showReward()'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],

@@ -38,13 +38,14 @@ test('보물방 상자 확률: 장비 45 / 정수 30 / 유물 15 / 함정 10', (
   ok(Math.abs(r[0] - 0.45) < 0.03 && Math.abs(r[1] - 0.3) < 0.03 && Math.abs(r[2] - 0.15) < 0.025 && Math.abs(r[3] - 0.1) < 0.02, JSON.stringify(r));
 });
 
-test('장비·유물 상자 (임시): 등급에 맞는 골드. 1막 장비 등급 55/30/12/3, 2막은 -10/+4/+4/+2', () => {
+test('장비 상자 (임시): 등급에 맞는 골드. 1막 장비 등급 55/30/12/3, 2막은 -10/+4/+4/+2. 유물 상자는 진짜 유물 (39번)', () => {
   const ev = newRun();
   eq(ev('[Run.chestGrades("equip", 1), Run.chestGrades("equip", 2), Run.chestGrades("relic", 3), Run.chestGrades("essence", 5)]'),
     [[55, 30, 12, 3], [45, 34, 16, 5], [20, 42, 27, 11], [30, 38, 23, 9]]);
   const r = ev(`var bad = 0, gold = 0; for (var i = 0; i < 300; i++) { room("treasure"); var g0 = run.gold, o = Run.openChest(); run.pendingReward = null;
-      if (o.kind === 'equip' || o.kind === 'relic') { gold++; if (run.gold - g0 !== TREASURE_CONFIG.tempGold[o.kind][REWARD_CONFIG.gradeOrder.indexOf(o.grade)]) bad++; } } [bad, gold]`);
-  eq(r[0], 0); ok(r[1] > 100);
+      if (o.kind === 'equip') { gold++; if (run.gold - g0 !== TREASURE_CONFIG.tempGold[o.kind][REWARD_CONFIG.gradeOrder.indexOf(o.grade)]) bad++; }
+      if (o.kind === 'relic' && !(o.relic.gold || run.relics.indexOf(o.relic.key) >= 0)) bad++; } [bad, gold]`);
+  eq(r[0], 0); ok(r[1] > 80);
 });
 
 test('정수 상자: 공용 정수 3개(서로 다름) 보상 창, 고르거나 넘길 수 있다. 방은 끝났다', () => {

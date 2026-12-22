@@ -13,6 +13,7 @@ const Status = {
     if (d.playerOnly && u.side !== "ally") return false;
     if ((key === "exhaust" || key === "despair") && u.side === "ally") n -= Trait.fatigueCut(st); // 든든한 등
     n -= GearFx.shakeOff(u, key); // 흙을 털고 (장비)
+    n += Relic.statusPlus(st, u, key); // 약사의 붕대 (유물)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
     const cur = u.status[key] || 0;
@@ -26,6 +27,7 @@ const Status = {
     if (key === "burn") Status.burnSet(u, src ? Math.floor((src.mag || 0) * d.magK) : 0); // 화상 피해 = 건 쪽 MAG × k (더 큰 값)
     if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
     if (src) GearFx.onApply(st, src, key); // 성벽
+    Relic.onApply(st, src, u, key, cur, next); // 녹슨 북·서리 낀 방울 (유물)
     Status.afterStack(st, u, key);
     return true;
   },

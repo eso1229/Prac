@@ -14,9 +14,25 @@ function showCamp() {
   const T = TEXT.run, cost = MAP_CONFIG.campFood, can = run.food >= cost;
   const box = roomPopup("<h3>" + T.restTitle + '</h3><div class="ex-line">' + T.campLine + '</div><div class="ptrait">' + T.campText(cost, Math.round(Run.restRate() * 100)) + "</div>" +
     '<button class="punequip" id="camp-rest"' + (can ? "" : " disabled") + ">" + T.campRest(cost) + "</button>" + (can ? "" : '<div class="cnotice">' + TEXT.battle.noFood + "</div>") +
+    (Relic.has(run.relics, "censer") ? '<button class="rchoice" id="camp-censer">' + TEXT.relic.censerBtn + "<small>" + TEXT.relic.censerNote + "</small></button>" : "") +
     '<button class="rchoice rest-go" id="camp-pass">' + T.pass + "</button>");
   document.getElementById("camp-rest").onclick = function () { const r = Run.camp(true); if (!r) return; saveRun(); showMap(); showRest(r.healed); };
+  const cen = document.getElementById("camp-censer");
+  if (cen) cen.onclick = function () { showCenser(); };
   document.getElementById("camp-pass").onclick = function () { Run.camp(false); roomDone(box); };
+}
+
+// 재 묻은 향로: 회복 대신 장착 정수 1개 제거 (뒤로 가면 야영지로)
+function showCenser() {
+  let pick = null;
+  const draw = function () {
+    const box = roomPopup('<div class="rgold">' + TEXT.relic.censerTitle + "</div>" + essRemoveView(pick, TEXT.relic.censerOk));
+    box.querySelectorAll(".rchoice[data-rm]").forEach(function (b) { b.onclick = function () { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); }; });
+    const ok = document.getElementById("reward-ok");
+    if (ok) ok.onclick = function () { if (Run.campRemove(pick[0], pick[1])) roomDone(box); };
+    document.getElementById("reward-back").onclick = function () { showCamp(); };
+  };
+  draw();
 }
 
 // 쉰 뒤: 회복 결과, [정비] [탐색으로]
@@ -41,8 +57,9 @@ function showTreasure() {
     showMap();
     if (r.kind === "essence") { showReward(); return; }
     const C = T.chest[r.kind];
-    const b2 = roomPopup("<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + '</h3><div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' +
-      (r.kind === "trap" ? C.text(r.dmg) : C.text(r.gold)) + '</div><button class="punequip" id="chest-ok">' + T.go + "</button>");
+    const b2 = roomPopup("<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
+      (r.kind === "relic" ? RelicView.gotHtml(r.relic) : '<div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' + (r.kind === "trap" ? C.text(r.dmg) : C.text(r.gold)) + "</div>") +
+      '<button class="punequip" id="chest-ok">' + T.go + "</button>");
     document.getElementById("chest-ok").onclick = function () { b2.hidden = true; showMap(); };
   };
 }

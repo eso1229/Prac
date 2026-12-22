@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold, relics: setup.relics });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.logs = [];
@@ -64,6 +64,7 @@ const BattleView = {
       else if (e.type === "next_buff") BattleView.logs.push(T.logNextBuff(u.name, e.kind, e.pct));
       else if (e.type === "reserve" && u) BattleView.logs.push(e.why === "aftermath" ? T.logAftermath(u.name, e.gain) : T.logQuiet(u.name, e.gain));
       else if (e.type === "star") BattleView.logs.push(T.logStar(u.name, e.ap));
+      else if (e.type === "relic") BattleView.logs.push(TEXT.relic.log(GAME_RELICS[e.key].name));
       else if (e.type === "hand_plus") BattleView.logs.push(T.logHandPlus(e.n));
       else if (e.type === "next_cut") BattleView.logs.push(T.logNextCut(e.n));
       else if (e.type === "free") BattleView.logs.push(T.logFree(GAME_CARDS[(st.hand.find(function (c) { return c.uid === e.card; }) || { id: "basicAttack" }).id].name));
@@ -103,7 +104,7 @@ const BattleView = {
   res: function () {
     const st = BattleView.st, g = (typeof run !== "undefined" && run ? run.gold || 0 : st.purse || 0) + (st.gold || 0), loss = BattleView.setup.foodLoss;
     BattleView.setup.foodLoss = 0;
-    return resBar(st.food || 0, g, loss);
+    return resBar(st.food || 0, g, loss, st.relics);
   },
   render: function () {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");

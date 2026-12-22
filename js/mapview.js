@@ -57,11 +57,11 @@ function showHunger(move, died, go) {
   document.getElementById("hunger-go").onclick = function () { box.hidden = true; go(); };
 }
 
-// 위쪽 고정 바: 식량·골드 (economy.md "화면 표시"). loss = 방금 먹은 식량 (U60: "-3"이 떠오른다, 0이면 붉게 깜빡)
-function resBar(food, gold, loss) {
+// 위쪽 고정 바: 식량·골드·유물 줄 (economy.md "화면 표시", U11). loss = 방금 먹은 식량 (U60: "-3"이 떠오른다, 0이면 붉게 깜빡)
+function resBar(food, gold, loss, relics) {
   const T = TEXT.run;
   return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
-    '<span class="rb-gold">' + T.goldLabel + " <b>" + gold + "</b></span></div>";
+    '<span class="rb-gold">' + T.goldLabel + " <b>" + gold + "</b></span>" + RelicView.barHtml(relics) + "</div>";
 }
 
 // 파티·정비 화면 (닫으면 탐색 화면으로)
@@ -86,7 +86,7 @@ function showMap(loss) {
         return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small></button>";
       }).join("") + "</div>";
   } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";
-  root.innerHTML = resBar(run.food, run.gold, loss) + "<h2>" + T.act(act, MAP_CONFIG.acts) + "</h2>" +
+  root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + "</h2>" +
     '<div class="ex-gauge"><div class="ex-fill" style="width:' + pct(from) + '%"></div><span>' + T.progress(run.progress, need) + "</span></div>" +
     '<div class="ex-box">' + body + "</div>";
   requestAnimationFrame(function () { const f = root.querySelector(".ex-fill"); if (f) f.style.width = pct(run.progress) + "%"; });
@@ -112,4 +112,5 @@ function showMap(loss) {
   camp.textContent = T.toParty;
   camp.onclick = function () { openParty(); };
   root.appendChild(camp);
+  if (run.tongs && document.getElementById("result").hidden) showTongs(); // 장의사의 집게: 기다리는 정수 제거
 }

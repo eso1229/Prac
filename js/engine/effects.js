@@ -187,7 +187,7 @@ const Fx = {
         const n = Math.min(owner.hp, Fx.sacrificeAmount(owner, f));
         owner.hp -= n;
         Events.emit(st, "sacrifice", { unit: owner.uid, amount: n, left: owner.hp });
-        if (n > 0) GearFx.onSacrifice(st, owner); // 뼈를 깎는 (장비)
+        if (n > 0) { GearFx.onSacrifice(st, owner); Relic.onSacrifice(st, owner, n); } // 뼈를 깎는 (장비), 피 묻은 그릇 (유물)
         break;
       }
       case "ap": Fx.addAp(st, f.n); break;
@@ -293,8 +293,8 @@ const Fx = {
       case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { Status.reduce(st, t, f.key, f.n); }); break;
-      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) Fx.pushHit(st, owner, t); }); break; // 발 묶기 (장비)
-      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, f.n || 1)) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); } }); break; // 사슬 감기 (장비)
+      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) { Fx.pushHit(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 발 묶기 (장비), 녹슨 족쇄 (유물)
+      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, f.n || 1)) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비)
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
       case "gimmick": Boss.set(st, owner, f.key, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0)); break;
@@ -349,6 +349,7 @@ const Fx = {
     const got = Math.min(n, u.maxHp - u.hp);
     u.hp += got;
     Events.emit(st, "heal", { unit: u.uid, amount: got, left: u.hp });
+    if (n > got) Relic.onOverheal(st, u, n - got); // 묘지기의 등잔
     return got;
   },
   // 카드를 쓸 수 없게 하는 효과 (희생: 남은 체력이 희생량 이하)
