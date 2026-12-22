@@ -167,6 +167,17 @@ const TEXT = {
     seeCards: "ⓘ 카드 보기", baseStats: "기본 스탯으로 계산",
     cardList: function (cards) { return cards.map(function (c) { return GAME_CARDS[c.id].name + " ×" + c.n; }).join(", "); },
   },
+  // 마을 (content/town.md, 구현 47번)
+  town: {
+    title: "마을", arrive: function (boss) { return boss + "을(를) 쓰러뜨리고 마을로 돌아왔다."; },
+    mood: "마을은 조용했다. 선술집에만 불이 켜져 있다.", healed: "살아 돌아온 대원 모두 상처를 돌봤다 (체력 최대).",
+    fac: { board: "게시판", tavern: "선술집", shop: "상점", smith: "대장간", temple: "신전" },
+    facDesc: { board: "다음 막의 보스", tavern: "대원 영입", shop: "정수·장비·식량", smith: "장비 강화", temple: "정수 제거·저주 지우기" },
+    closed: "아직 문을 열지 않았다",
+    nextBoss: function (act, name) { return act + "막의 보스: <b>" + name + "</b>"; },
+    go: function (act) { return "출발 (" + act + "막으로)"; }, stay: "마을에 남는다", departTitle: "출발",
+    departText: function (act, food, n, max) { return "식량 " + food + " · 대원 " + n + "/" + max + "명.<br>" + act + "막으로 내려가면 다음 보스를 쓰러뜨릴 때까지 돌아올 수 없다."; },
+  },
   run: {
     gameTitle: "재의 원정", tagline: "정수를 모아 원정대를 키우고 보스를 쓰러뜨린다",
     resume: "이어하기", newRun: "새 원정",
@@ -203,7 +214,7 @@ const TEXT = {
     removeBtn: "정수 제거 (후보를 받지 않는다)", removeTitle: "정수 제거", removeOk: "제거",
     removeText: "제거할 정수를 고른다. 그 카드도 사라지고 기본 카드가 돌아온다", noEquipped: "장착한 정수가 없다",
 
-    actTitle: function (a) { return a + "막 돌파"; }, actText: function (boss, next) { return boss + "을(를) 쓰러뜨렸다. 원정대는 " + next + "막으로 내려간다."; },
+    actTitle: function (a) { return a + "막 돌파"; }, actText: function (boss) { return boss + "을(를) 쓰러뜨렸다. 보상을 챙겨 마을로 돌아간다."; },
     rec: { title: "원정 기록", act: "도달한 막", rooms: "지나온 방", kills: "쓰러뜨린 적", wins: "이긴 전투", top: "가장 많이 쓴 카드", lost: "잃은 대원", cause: "실패 원인",
       none: "없음", times: function (n) { return n + "번"; }, hunger: "굶주림", fell: function (where) { return where + "에서 전멸"; } },
     loseTitle: "원정 실패", loseText: "원정대가 모두 쓰러졌다. 이번 원정은 여기서 끝난다.",

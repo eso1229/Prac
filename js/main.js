@@ -2,7 +2,7 @@
 
 // 한 번에 한 화면만 보인다 (겹쳐 뜨는 팝업/결과 창은 닫는다)
 function showScreen(name) {
-  ["title", "map", "battle2", "party2"].forEach(function (id) {
+  ["title", "map", "town", "battle2", "party2"].forEach(function (id) {
     document.getElementById(id).hidden = id !== name;
   });
   document.getElementById("result").hidden = true;

@@ -101,3 +101,15 @@ body {
 .rchoice.ev-on { border-color: #d9b56a; background: #2a2218; }
 .mk-bless { color: #8fdc7a; } .mk-curse { color: #d79ae8; }
 .p2-marks { font-size: 11px; margin: 2px 0; }
+
+/* 마을 (구현 47번, content/town.md ① 글자 버튼 목록) */
+#town { gap: 10px; }
+.tw-head { text-align: center; font-size: 13px; color: #c9b48a; }
+.tw-mood { text-align: center; }
+.tw-list { display: flex; flex-direction: column; gap: 6px; }
+.tw-fac { display: flex; justify-content: space-between; align-items: center; background: #1b1612; border: 1px solid #5a4630; border-radius: 8px; padding: 12px; color: #e0d2b4; font-size: 14px; text-align: left; }
+.tw-fac small { color: #8a7a60; font-size: 11px; }
+.tw-fac:disabled { opacity: 0.45; border-color: #3a2f25; }
+.tw-fac.board { border-color: #8a6a3a; }
+.tw-go { background: #4a2f1a; }
+.tw-note { background: #d8c9a3; color: #2a2016; padding: 10px; border-radius: 4px; font-size: 13px; transform: rotate(-1deg); margin: 6px 0; }
