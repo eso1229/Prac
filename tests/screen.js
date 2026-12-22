@@ -470,6 +470,23 @@ async function actCheck(page, w, h) {
   if (!(await page.isVisible('#town'))) bad.push('보스 보상 뒤에는 마을 화면');
   else {
     if (await page.evaluate('run.party.members.some(function (m) { return m.hp < m.maxHp; })')) bad.push('마을에 오면 체력 최대');
+    // 풍경 (구현 61번): 건물 5개가 겹치지 않고, 풍경 밖으로 나가지 않고, 손가락으로 누를 만큼 크다. 간판도 잘리지 않는다
+    bad.push(...await page.evaluate(() => {
+      const out = [], S = document.querySelector('.tw-scene').getBoundingClientRect(), fs = [...document.querySelectorAll('.tw-fac')], R = fs.map(b => b.getBoundingClientRect());
+      if (fs.length !== TOWN_CONFIG.facilities.length) out.push('시설 단추 수');
+      fs.forEach((b, i) => {
+        const r = R[i], s = b.querySelector('.tw-sign').getBoundingClientRect(), k = b.dataset.f;
+        if (Math.min(r.width, r.height) < 44) out.push(k + ' 단추가 너무 작다');
+        [r, s].forEach(x => { if (x.left < S.left - 1 || x.right > S.right + 1 || x.top < S.top - 1 || x.bottom > S.bottom + 1) out.push(k + ' 단추나 간판이 풍경 밖으로 나간다'); });
+        R.forEach((q, j) => { if (j > i && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push(k + '와 ' + fs[j].dataset.f + ' 단추가 겹친다'); });
+      });
+      return out;
+    }));
+    for (const [f, back] of [['tavern', '#tw-back'], ['shop', null], ['smith', '#smith-back'], ['temple', '#temple-back']]) {
+      await page.click('.tw-fac.' + f);
+      if (!(await page.isVisible('#result'))) bad.push(f + ' 건물을 누르면 창이 떠야 한다');
+      if (back) await page.click(back); else await page.evaluate('showTown()');
+    }
     await page.click('.tw-fac.board');
     if (!(await page.textContent('#result')).includes('2막의 보스')) bad.push('게시판에 다음 막 보스');
     await page.click('#board-ok');
