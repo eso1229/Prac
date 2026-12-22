@@ -10,6 +10,8 @@ const SCREENS = [
   ['run-town-tavern', 'startNewRun(5); run.gold = 200; RunEvent.ev().town = { brother: true }; run.act = 2; Run.arriveTown(1); showTown(); showTavern()'],
   ['run-town-tavern-ess', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showTavernEss(run.tavern.offers[0].essences[0])'],
   ['run-town-shop', 'startNewRun(5); run.gold = 300; run.act = 2; Run.arriveTown(1); showTown(); showShop()'],
+  ['run-town-smith', 'startNewRun(5); run.gold = 300; ["devSword", "devMail"].forEach(function (k) { Gear.gain(run.party, k, 0, 1); }); Gear.equip(run.party, run.party.members[0].key, 0); run.act = 2; Run.arriveTown(1); showTown(); showSmith("", Run.smithTargets()[0].ref)'],
+  ['run-town-temple', 'startNewRun(5); run.gold = 300; var M = run.party.members; Party.equipNew(run.party, M[0].key, "porter"); Mark.add(M[0], "plague", 3); Mark.add(M[1], "frailty", "act"); run.act = 2; Run.arriveTown(1); showTown(); showTemple()'],
   ['run-town-board', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showBoard()'],
   ['run-town-go', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showDepart()'],
   ['run-town-reward', 'startNewRun(5); run.progress = Run.need(1); var bid = Run.explore()[0]; Run.enter(bid); var bst = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(bid))); bst.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(bst); onBattleEnd(bst); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
