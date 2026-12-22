@@ -20,20 +20,20 @@ test('[탐색]: 후보 방 2개 35% / 3개 45% / 4개 20%, 다시 눌러도 같�
   eq(ev('var a = Run.explore(); JSON.stringify(Run.explore()) === JSON.stringify(a)'), true);
 });
 
-test('막의 첫 방은 전투만, 그 뒤는 6종(전투·엘리트·이벤트·야영지·보물방·상인) 34:8:18:12:18:10 비율', () => {
+test('막의 첫 방은 전투만, 그 뒤는 6종(전투·엘리트·이벤트·야영지·보물방·상인) 42:8:10:12:18:10 비율', () => {
   const ev = newRun();
   ok(ev(`run.rooms.length === 0 && Run.explore().every(function (id) { return Run.node(id).type === 'battle'; })`));
   const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; var c = {}, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { c[x.type] = (c[x.type] || 0) + 1; n++; }); }
     [c.battle / n, c.elite / n, c.event / n, c.rest / n, c.treasure / n, c.shop / n, Object.keys(c).length]`);
-  const want = [34, 8, 18, 12, 18, 10];
+  const want = [42, 8, 10, 12, 18, 10];
   ok(want.every(function (w, i) { return Math.abs(r[i] - w / 100) < (i ? 0.02 : 0.03); }), JSON.stringify(r));
   eq(r[6], 6, '보스방은 후보에 섞이지 않는다');
 });
 
-test('마지막 지도 조각만 남으면 야영지 비율이 2배', () => {
+test('마지막 지도 조각만 남으면 야영지·방랑 상인 비율이 2배', () => {
   const ev = newRun();
-  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; run.pieces = 3; var rest = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; n++; }); } rest / n`);
-  ok(Math.abs(r - 24 / 112) < 0.02, '24/112 ' + r);
+  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; run.pieces = 3; var rest = 0, shop = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; if (x.type === 'shop') shop++; n++; }); } [rest / n, shop / n]`);
+  ok(Math.abs(r[0] - 24 / 122) < 0.02 && Math.abs(r[1] - 20 / 122) < 0.02, '24/122, 20/122 ' + r);
 });
 
 test('방에 들어가면 다른 후보는 사라지고 "？" 방도 종류가 드러난다. 끝내면 조각 방에 한 걸음 가까워진다', () => {

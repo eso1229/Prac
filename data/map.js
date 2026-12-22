@@ -4,9 +4,10 @@ const MAP_CONFIG = {
   acts: 2,                       // 막 수 (제작은 2막까지. 마지막 막 보스를 쓰러뜨리면 원정 완료)
   roomCount: [[2, 35], [3, 45], [4, 20]], // 후보 방 수 [개수, 확률 %]
   reveal: 0.6,                   // 방마다 탐색 성공 확률: 성공한 방만 종류가 보인다 (실패하면 "？")
-  typeWeights: { battle: 34, elite: 8, event: 18, rest: 12, treasure: 18, shop: 10 }, // 방 비율 (막의 첫 방은 전투만)
+  typeWeights: { battle: 42, elite: 8, event: 10, rest: 12, treasure: 18, shop: 10 }, // 방 비율 (막의 첫 방은 전투만)
   ready: ["battle", "elite", "event", "rest", "treasure", "shop"], // 만든 방만 후보에 나온다 (이벤트방은 42번 전까지 빈 방)
   restNearBoss: 2,               // 마지막 지도 조각만 남으면 야영지 비율 2배
+  shopNearBoss: 2,               // 방랑 상인도 2배 (보스 전에 골드를 쓸 기회)
   restHeal: 0.3,                 // 야영지: 식량을 쓰면 살아 있는 대원이 최대 체력의 30% 회복 (요리사 45%)
   campFood: 3,                   // 야영지에서 쉬는 데 드는 식량
 };
