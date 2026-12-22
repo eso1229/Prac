@@ -87,6 +87,26 @@ Object.assign(GAME_CARDS, {
   iqStake: { name: "화형대", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 3.9, perDebuffK: 0.6 }] },
 });
 
+// ---- 2막 엘리트 정수 카드 (구현 56번, content/essences-list-6.md) ----
+// 새 효과 옵션: dmg의 perAllyK k = 살아 있는 다른 아군 1명당 계수 +k / ifMovedK k = 이번 턴 쓰는 대원이 자리를 옮겼으면 +k
+//              wheel {} 맨 뒤 칸으로 (이미 맨 뒤면 맨 앞으로)   relicHold {} 이번 전투 쓰러질 피해를 받으면 체력 1로 (1번)
+Object.assign(GAME_CARDS, {
+  // 결속의 정수
+  cmChallenge: { name: "결투 신청", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "challenge", n: 2 }] },
+  cmCharge: { name: "기사단 돌격", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }, { op: "push", n: 1, tpos: [1] }] },
+  cmOath: { name: "맹세", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 1.4 }] },
+  cmSword: { name: "지휘 검", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3, perAllyK: 0.3 }] },
+  // 질풍의 정수
+  rdLance: { name: "창 돌격", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1, ifMovedK: 0.9 }] },
+  rdTrample: { name: "짓밟기", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.6, byPos: [2.6, 2.0, 1.3, 0.7] }] },
+  rdWheel: { name: "선회", type: "skill", cost: 0, target: "self", fx: [{ op: "wheel" }, { op: "status", key: "rage", n: 1 }, { op: "noDefense" }] },
+  // 성물함의 정수
+  abRelic: { name: "성물함 세우기", type: "skill", cost: 20, target: "self", once: true, fx: [{ op: "relicHold" }] },
+  abExcom: { name: "파문", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.9 }, { op: "status", key: "weak", n: 1 }] },
+  abConsecrate: { name: "봉헌", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 0.7 }, { op: "status", key: "anoint", n: 1 }] },
+  abRelics: { name: "유골 꺼내기", type: "skill", cost: 10, target: "none", once: true, fx: [{ op: "draw", n: 2 }] },
+});
+
 // ---- 이단 재판장의 죄목 (구현 55번, bosses-act2.md): 주인 = 지목된 대원. 쓰면 제외(속죄). 손패에 남으면 처벌 (js/engine/boss.js judge) ----
 GAME_CARDS.sinCharge = { name: "죄목", type: "skill", cost: 10, target: "none", once: true, sin: true, fx: [{ op: "note", text: "쓰면 제외 (속죄). 손패에 남긴 채 턴을 끝내면 이 대원이 벌을 받는다" }] };
 

@@ -52,6 +52,8 @@ const Trait = {
     if (s.perDebuff && foe) p += s.perDebuff * Status.debuffs(t).length; // 약점 추적
     if (s.duel && foe && src.duelT === t.uid) p += s.duel.per * Math.min(s.duel.max, src.duelN || 0); // 일대일
     if (foe && src.aura) p += src.aura; // 쇠약 (Trait.aura가 계산 직전에 적어 둔다)
+    const ba = t && Trait.get(t).bondAlly; // 결속 (결속의 정수): 다른 아군 1명당 받는 피해 감소
+    if (ba) p -= ba.per * Math.min(ba.max, t.allyN || 0);
     if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
@@ -321,6 +323,17 @@ const Trait = {
         Status.apply(st, owner, b.key, b.value);
       }
     }
+  },
+  // 봉인된 이름 (성물함의 정수): 일회용 카드가 쓰여 제외될 때마다
+  onOnce: function (st) {
+    BattleState.living(st, "ally").forEach(function (u) {
+      const s = Trait.get(u).sealedName;
+      if (!s) return;
+      Events.emit(st, "sealed", { unit: u.uid });
+      Piles.draw(st, 1);
+      Fx.addAp(st, s.ap);
+      Combat.gainShield(st, u, Fx.calc(u, u, { op: "shield", stat: "def", k: s.k }));
+    });
   },
   // 흩어지는 뼈 (뼈 무더기의 정수): 한 번에 잃는 체력 상한
   boneCap: function (t, hpLoss) {
