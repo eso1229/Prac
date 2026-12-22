@@ -140,7 +140,7 @@ const Run = {
     run.done++;
     return g;
   },
-  // 깊은 곳 (탐색도 60 이상): 일반 전투 3마리 확률이 오르고 엘리트는 강화 조합
+  // 깊은 곳 (탐색도 120 이상): 일반 전투 3마리 확률이 오르고 엘리트는 강화 조합
   deep: function () { return run.progress >= ENCOUNTER_RULES.deepProgress; },
 
   // ---- 전투 ----
@@ -184,7 +184,7 @@ const Run = {
     const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
     return { hp: a.hp * k.hp, atk: a.atk * k.atk };
   },
-  // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 60 이상이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
+  // 엘리트 조합: 3종 중 하나(같은 확률), 탐색도 120 이상이면 강화 조합. 같은 칸은 이어하기에도 같은 조합
   pickElite: function (n) {
     const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))];
     let e = run.pick && run.pick.node === n.id ? tab.elite.find(function (x) { return x.id === run.pick.combo; }) : null;
@@ -231,6 +231,7 @@ const Run = {
     const care = Run.care();
     const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
+    const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
     const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
     if (more) { n.grave = 1; run.pick = null; }
@@ -239,7 +240,7 @@ const Run = {
     if (chest) n.chest = true;
     if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
-    run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    run.pendingReward = { gold: gold, food: food, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (evWin && evWin.lines.length) run.pendingReward.ev = evWin.lines;
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비

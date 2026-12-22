@@ -129,7 +129,7 @@ async function runCheck(page, w, h) {
   await page.evaluate('clearSave(); showTitle()');
   await page.click('#title button >> text=새 원정');
   if (!(await page.isVisible('#map'))) bad.push('새 원정을 누르면 지도가 떠야 한다');
-  if (!(await page.textContent('#map .ex-gauge')).includes('탐색도 0 / 120')) bad.push('탐색도 게이지 0 / 120이 보여야 한다');
+  if (!(await page.textContent('#map .ex-gauge')).includes('탐색도 0 / 240')) bad.push('탐색도 게이지 0 / 240이 보여야 한다');
   await page.click('#ex-go');
   const rooms = await page.$$eval('#map .ex-room', l => l.length);
   if (rooms < 2 || rooms > 4) bad.push('[탐색]을 누르면 후보 방 2~4개가 나와야 한다 (' + rooms + ')');
@@ -448,7 +448,7 @@ async function actCheck(page, w, h) {
     await page.click('#town-go');
     await page.click('#depart-ok').catch(() => bad.push('[출발]을 누르면 확인 창'));
   }
-  if (!(await page.textContent('#map .ex-gauge')).includes('0 / 130')) bad.push('2막 탐색도 0 / 130이 보여야 한다');
+  if (!(await page.textContent('#map .ex-gauge')).includes('0 / 260')) bad.push('2막 탐색도 0 / 260이 보여야 한다');
   await page.evaluate('var id = Run.explore()[0]; startNode(id)');
   if (!(await page.isVisible('#battle2'))) bad.push('2막 첫 방은 전투');
   await page.evaluate('var s = BattleView.st; s.allies.forEach(function (a) { a.hp = 0; }); Combat.result(s); BattleView.render()');

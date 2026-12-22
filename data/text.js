@@ -239,6 +239,7 @@ const TEXT = {
     }, restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     winTitle: "승리", rewardPick: "정수를 하나 고르거나 넘긴다", skip: "넘기기",
+    gotFood: function (n) { return "식량 +" + n; },
     gold: function (n, loot) { return "골드 +" + n + (loot ? " · 전투 중 +" + loot : ""); },
     food: "식량", goldLabel: "골드",
     hungerTitle: "굶주림", hungerText: function (n) { return "식량이 떨어졌다. 굶주림이 몸을 갉는다. (각자 피해 " + n + ")"; }, go: "계속",

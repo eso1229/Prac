@@ -18,7 +18,7 @@ test('2막 조합표: 첫 방·2마리·3마리 풀이 있고 모든 적 키가 
   ok(ev('["first", "two", "three"].every(function (p) { return GAME_ENCOUNTERS[2][p].every(function (c) { return c.enemies.every(function (k) { return !!GAME_ENEMIES[k]; }); }); })'));
   ev('Run.create(3)');
   ok(ev('GAME_ENCOUNTERS[2].first.some(function (c) { return c.id === Run.pickCombo({ id: "y", act: 2, floor: 1 }).id; })'));
-  eq(ev('Run.scaled("cryptKnight", 2, "battle")'), { key: 'cryptKnight', hp: 136, atk: 33, mag: 0 }, '2막 보정');
+  eq(ev('Run.scaled("cryptKnight", 2, "battle")'), { key: 'cryptKnight', hp: 136, atk: 35, mag: 0 }, '2막 보정');
 });
 
 test('호위: 기사 바로 뒤 칸 적이 받는 단일 대상 피해의 절반을 기사가 대신 받는다 (기사 방어막이 먼저)', () => {

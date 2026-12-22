@@ -33,7 +33,7 @@ const GAME_ENCOUNTERS = {
       { id: "frontHammer", name: "앞줄의 망치", w: 13, enemies: ["graveKeeper", "crusher", "graveWitch"] },
       { id: "endless", name: "끝나지 않는 시체", w: 13, enemies: ["bloated", "ghoul", "corpsePriest"] },
     ],
-    // 엘리트: 3종 중 하나(같은 확률). 탐색도 60 미만이면 base, 이상이면 strong
+    // 엘리트: 3종 중 하나(같은 확률). 탐색도 120 미만이면 base, 이상이면 strong
     elite: [
       { id: "gatekeeper", name: "녹슨 수문장", base: ["gatekeeper", "archer"], strong: ["gatekeeper", "archer", "graveWitch"] },
       { id: "executioner", name: "목 없는 처형인", base: ["executioner", "weeper"], strong: ["executioner", "weeper", "graveWitch"] },
@@ -71,12 +71,12 @@ const GAME_ENCOUNTERS = {
   },
 };
 
-// 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep (엘리트는 강화 조합)
-const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5, soloFights: 3 }; // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
+// 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 120 이상이면 deep (엘리트는 강화 조합)
+const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 120, seenWeight: 0.5, soloFights: 3 }; // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
-  act: { 1: { hp: 1.12, atk: 1.3 }, 2: { hp: 1.36, atk: 1.65 } },
+  act: { 1: { hp: 1.12, atk: 1.6 }, 2: { hp: 1.36, atk: 1.75 } },
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1, atk: 1 } },
 };

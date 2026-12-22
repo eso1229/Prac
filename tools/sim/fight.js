@@ -418,12 +418,14 @@ function fight(party, enemyKeys, rng, opt) {
   if (bo.bell) B.bell.count = bo.bell;
   B.deck = shuffle(B, buildDeck(pl(B)));
   let extraDraw = (pl(B).some(p => p.tr.startDraw) ? 1 : 0) + X.start(B);
-  for (let turn = 1; turn <= 40; turn++) {
+  const ash = R.ash && (B.e.some(u => u.d.boss) ? R.ash.startBoss : R.ash.start);
+  for (let turn = 1; turn <= 60; turn++) {
     B.stat.turns = turn; B.turn = turn;
     // 아군 턴 시작
     B.phase = 'p'; B.bell.dealt = 0; B.attacked.clear(); B.locked.clear(); B.tAtk = 0; B.tCost = 0; B.killsThisTurn = 0;
     for (const p of pl(B)) p.shield = X.keepShield(B, p);
     for (const p of pl(B)) dots(B, p);
+    if (ash && turn > ash) for (const p of pl(B)) lose(B, p, Math.floor(p.maxhp * R.ash.k * Math.ceil((turn - ash) / R.ash.step)), null); // 턴 제한
     if (!pl(B).length) break;
     const exh = pl(B).some(p => p.st.exh);
     const gain = R.apGain + (pl(B).some(p => p.tr.apTurn) ? 10 : 0);

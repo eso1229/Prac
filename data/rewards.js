@@ -1,6 +1,7 @@
 // 전투 보상 (content/economy.md·essences.md "전투 정수 보상"). 수치는 여기서만 고친다. 규칙은 js/run.js의 Run.reward
 const REWARD_CONFIG = {
   // 골드: 일반 전투 45 / 엘리트 100 / 보스 250·300·350 (1막부터, 그 뒤 막은 +50씩)
+  food: 3,                       // 이긴 전투마다 식량 (이벤트 전투 포함)
   gold: { battle: 45, elite: 100, boss: 250, bossPerAct: 50 },
   choices: 3,                    // 정수 후보 수 (서로 다르다)
   monsterFirst: 0.7,             // 일반 전투 1번 자리: 이 전투에 나온 몬스터 정수일 확률 (런의 첫 전투는 반드시)

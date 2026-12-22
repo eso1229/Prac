@@ -130,9 +130,11 @@ function battle(S, kind, forced) {
   let keys; let eliteKey = null;
   const a2 = S.act === 2, sx = a2 ? '2' : '';
   if (forced) keys = forced;
+  else if (S.act === 1 && kind !== 'elite' && kind !== 'boss' && (S.solo || 0) < R.soloFights) { S.solo = (S.solo || 0) + 1; keys = pickCombo(S, COMBOS.solo); if (S.solo === R.soloFights) S.needFirst = true; }
+  else if (kind === 'battle' && S.needFirst) { S.needFirst = false; keys = pickCombo(S, COMBOS.first); } // 1마리 전투 다음은 쉬운 2마리
   else if (kind === 'first') keys = pickCombo(S, COMBOS['first' + sx]);
-  else if (kind === 'battle') keys = pickCombo(S, !S.allThree && S.rng() < (S.explore >= 60 ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
-  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); eliteKey = ks[ri(S.rng, 0, ks.length - 1)]; keys = el[eliteKey][S.explore >= 60 ? 1 : 0]; }
+  else if (kind === 'battle') keys = pickCombo(S, !S.allThree && S.rng() < (S.explore >= R.deep ? 0.4 : 0.6) ? COMBOS['two' + sx] : COMBOS['three' + sx]);
+  else if (kind === 'elite') { const el = COMBOS['elite' + sx]; const ks = Object.keys(el); eliteKey = ks[ri(S.rng, 0, ks.length - 1)]; keys = el[eliteKey][S.explore >= R.deep ? 1 : 0]; }
   else { keys = COMBOS[a2 ? 'boss2' : 'boss'][S.boss]; if (S.bossOpt && S.bossOpt.coffin && S.boss === 'digger') keys = ['coffin', 'digger']; }
   const hp0 = S.party.reduce((s, m) => s + (m.alive ? m.hp : 0), 0);
   S.log.trig = S.log.trig || {};
@@ -147,6 +149,7 @@ function battle(S, kind, forced) {
   C.n++; C.lost += hp0 - hp1; C.turns += r.turns; C.deaths += r.deaths;
   S.gold += r.gold || 0; S.food = Math.max(0, S.food + (r.food || 0));
   if (!r.win) return false;
+  S.food += R.foodWin;
   if (S.party.some(m => m.alive && m.tr.winGold)) S.gold += 8; // 환전상
   { const k = Math.max(0, ...S.party.filter(m => m.alive).map(m => m.tr.postHeal || 0)); if (k) for (const m of S.party) if (m.alive) m.hp = Math.min(m.maxhp, m.hp + Math.floor(m.maxhp * k)); } // 힐러: 전투 뒤 돌보기 (가장 높은 1개)
   if (kind === 'boss') { S.gold += R.goldBoss + (S.act - 1) * 50; gainRelic(S, X.RELIC_GRADE.boss); if (S.rng() < R.equipBoss) gainGear(S, S.boss); essReward(S, kind, keys); return true; }
@@ -225,9 +228,9 @@ function playAct(S) {
   // 첫 방
   if (!(enter(S), battle(S, 'first'))) return end(S, false, 'first');
   S.explore += ri(rng, R.gainMin, R.gainMax);
-  while (S.explore < (S.need || R.need)) {
+  while (S.explore < (S.need || R.need[S.act])) {
     const n = Math.min(4, pickW(rng, R.candN) + (S.mapPlus ? 1 : 0));
-    const w = R.rooms.map(([t, x]) => [t, t === 'camp' && S.explore >= R.need * 0.85 ? x * 2 : x]);
+    const w = R.rooms.filter(([t]) => !(t === 'elite' && S.act === 1 && (S.solo || 0) < R.soloFights)).map(([t, x]) => [t, t === 'camp' && S.explore >= R.need[S.act] * 0.85 ? x * 2 : x]);
     const guide = S.party.some(m => m.alive && m.marks.some(x => x.k === 'guide')) ? 0.1 : 0;
     const gear = S.party.some(m => m.alive && m.fx.has('tape')) ? 0.15 : 0;
     const cands = []; for (let i = 0; i < n; i++) { const t = pickW(rng, w); cands.push([t, S.revealAll || S.revealNext || rng() < R.revealP + guide + gear + (S.revealBonus ? 0.2 : 0)]); }
