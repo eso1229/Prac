@@ -103,6 +103,7 @@ const BattleView = {
     BattleFx.play(events, function () {
       document.getElementById("battle2").classList.remove("b2-intro");
       BattleView.render();
+      setTimeout(Tips.battle, BattleFx.ms(900)); // 첫 전투 안내 (U70): 카드가 손에 다 들어온 뒤
     });
   },
 
@@ -274,7 +275,7 @@ const BattleView = {
   previewHtml: function (p) {
     if (!p) return "";
     const parts = [];
-    if (p.hp || p.blocked) parts.push('<b class="pv-dmg">' + (p.lethal ? "☠ " : "") + "-" + p.hp + "</b>" + (p.blocked ? '<i class="pv-blk">막' + p.blocked + "</i>" : ""));
+    if (p.hp || p.blocked) parts.push('<b class="pv-dmg">' + (p.lethal ? '<svg class="pv-skull" viewBox="0 0 24 24">' + INTENT_ICONS.debuff + "</svg>" : "") + "-" + p.hp + "</b>" + (p.blocked ? '<i class="pv-blk">막' + p.blocked + "</i>" : ""));
     if (p.shield) parts.push('<b class="pv-sh">+' + p.shield + "</b>");
     if (p.heal) parts.push('<b class="pv-heal">+' + p.heal + "</b>");
     return parts.length ? '<div class="b2-preview">' + parts.join(" ") + "</div>" : "";

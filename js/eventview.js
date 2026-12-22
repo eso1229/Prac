@@ -27,12 +27,13 @@ function eventLabel(c) {
 }
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
-  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3><div class="ev-text">' + sc.text + "</div>" +
+  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3><div class="ev-text">' + sc.text.split("<br>").map(function (l) { return '<div class="ev-ln">' + l + "</div>"; }).join("") + "</div>" +
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false); // 장비 고르기 장면
       return essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why);
     }).join(""));
+  eventReveal(box.firstChild, run.inNode + "/" + RunEvent.node().event.key + "/" + (RunEvent.node().event.page || ""));
   box.querySelectorAll(".rchoice[data-ev]").forEach(function (b) {
     b.onclick = function () {
       const c = sc.choices[+b.dataset.ev];
@@ -42,16 +43,34 @@ function eventScene() {
     };
   });
 }
-// 대원 1명 고르기 (피를 바친다 등): 살아 있는 대원 버튼 + 뒤로
-function eventPickMember(i, c) {
-  const T = TEXT.event;
+// 글이 한 줄씩 나타나고 그다음 선택지가 보인다 (U64). 보이는 동안 아무 곳이나 누르면 바로 전부. 이미 본 장면(id)은 바로 보인다
+let eventShown = "";
+function eventReveal(pop, id) {
+  if (BattleFx.instant || eventShown === id) return;
+  eventShown = id;
+  const parts = Array.from(pop.querySelectorAll(".ev-ln")), n = parts.length, step = 700 / Settings.get("speed");
+  parts.forEach(function (x, i) { x.style.animationDelay = i * step + "ms"; });
+  pop.querySelectorAll(".rchoice").forEach(function (x) { x.style.animationDelay = n * step + "ms"; });
+  pop.classList.add("ev-reveal");
+  const all = function () { pop.classList.remove("ev-reveal"); };
+  const timer = setTimeout(all, n * step + 500);
+  pop.addEventListener("click", function (ev) {
+    if (!pop.classList.contains("ev-reveal")) return;
+    ev.stopPropagation(); ev.preventDefault(); clearTimeout(timer); all();
+  }, true);
+}
+// 대원 1명 고르기 (피를 바친다 등): 살아 있는 대원 버튼 + 뒤로. 정수를 잃는 선택은 고른 뒤 [확인] (U71). pick = 고른 대원 키
+function eventPickMember(i, c, pick) {
+  const T = TEXT.event, ask = (c.fx || []).some(function (f) { return f.op === "remove" || f.op === "loseEss"; });
   const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
-    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m); return essBtn("", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); }).join("") +
+    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m); return essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); }).join("") +
+    (ask ? '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (pick ? "" : " disabled") + ">" + TEXT.event.pickSure + "</button>" : "") +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
-  box.querySelectorAll(".rchoice[data-m]").forEach(function (b) { b.onclick = function () { eventResult(RunEvent.choose(i, b.dataset.m)); }; });
+  box.querySelectorAll(".rchoice[data-m]").forEach(function (b) { b.onclick = function () { if (ask) eventPickMember(i, c, b.dataset.m); else eventResult(RunEvent.choose(i, b.dataset.m)); }; });
+  if (ask) document.getElementById("ev-pick-ok").onclick = function () { eventResult(RunEvent.choose(i, pick)); };
   document.getElementById("ev-back").onclick = eventScene;
 }
-// 정수·장비 고르기 (화덕·거래상·메아리 등): 대상 버튼을 눌러 고르고, n개가 되면 [확인]. sel = 지금 고른 ref 목록
+// 정수·장비 고르기 (화덕·거래상·메아리 등): 대상 버튼을 눌러 고르고, n개가 되면 [확인] (되돌릴 수 없어서 1개도 확인한다, U71). sel = 지금 고른 ref 목록
 function eventPickThing(i, c, sel) {
   const T = TEXT.event, need = c.pick.n || 1, list = RunEvent.targets(c.pick);
   const label = function (x) {
@@ -65,18 +84,16 @@ function eventPickThing(i, c, sel) {
       const on = sel.indexOf(x.ref) >= 0, sub = (x.m ? Party.fullName(x.m) : T.invLabel) + (x.e && c.pick.up ? " · " + EssUp.next(x.e) : "") + sell;
       return essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
     }).join("") +
-    (need > 1 ? '<button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + T.pickOk(sel.length, need) + "</button>" : "") +
+    '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + (need > 1 ? T.pickOk(sel.length, need) : T.pickSure) + "</button>" +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
   box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) {
     b.onclick = function () {
       const r = b.dataset.ref;
-      if (need === 1) { eventResult(RunEvent.choose(i, [r])); return; }
-      const next = sel.indexOf(r) >= 0 ? sel.filter(function (x) { return x !== r; }) : sel.length < need ? sel.concat([r]) : sel;
+      const next = sel.indexOf(r) >= 0 ? sel.filter(function (x) { return x !== r; }) : need === 1 ? [r] : sel.length < need ? sel.concat([r]) : sel;
       eventPickThing(i, c, next);
     };
   });
-  const ok = document.getElementById("ev-pick-ok");
-  if (ok) ok.onclick = function () { eventResult(RunEvent.choose(i, sel)); };
+  document.getElementById("ev-pick-ok").onclick = function () { eventResult(RunEvent.choose(i, sel)); };
   document.getElementById("ev-back").onclick = eventScene;
 }
 // 결과: 글 + 바뀐 것들 + [계속]

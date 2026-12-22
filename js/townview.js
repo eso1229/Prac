@@ -2,13 +2,14 @@
 function showTown() {
   showScreen("town");
   const root = document.getElementById("town"), T = TEXT.town, a = run.town.act;
-  root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + "</h2>" +
+  root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + Settings.btnHtml() + "</h2>" +
     '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
     '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
     townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.open ? T.facDesc[f.key] : T.closed }; })) +
     '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + m.name + "<br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
     '<button class="end-turn cstart" id="town-party">' + TEXT.run.toParty + "</button>" +
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";
+  Settings.bind(root);
   root.querySelector('.tw-fac[data-f="board"]').onclick = showBoard;
   root.querySelector('.tw-fac[data-f="tavern"]').onclick = function () { showTavern(); };
   root.querySelector('.tw-fac[data-f="shop"]').onclick = function () { showShop(); };

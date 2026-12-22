@@ -44,3 +44,16 @@ test('마지막 막 보스를 이기면 마을 없이 원정 완료', () => {
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);
   eq(ev('[r.result, run.over, !!run.town]'), ['clear', 'clear', false]);
 });
+
+test('막 정산 (U65): 이번 막의 방·처치·잃은 대원만 세고, 마을을 나서면 새로 센다', () => {
+  const ev = load();
+  bossWin(ev, 3);
+  const a = ev('Run.actRecord()'), all = ev('Run.record()');
+  eq([a.rooms, a.kills, a.lost], [all.rooms, all.kills, all.lost]);
+  ok(a.kills > 0, '처치 수');
+  ev('Run.takeReward(null); Run.leaveTown()');
+  eq(ev('Run.actRecord()'), { rooms: 0, kills: 0, lost: [] });
+  eq(ev('Run.record().kills'), all.kills, '전체 기록은 그대로');
+  ev('delete run.log.from');
+  eq(ev('Run.actRecord().kills'), all.kills, '옛 저장(표시 없음)도 오류 없이');
+});

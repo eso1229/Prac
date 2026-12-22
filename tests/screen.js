@@ -229,6 +229,57 @@ async function fx2Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 설정·저장 표시·첫 전투 안내·이벤트 글 (구현 63번)
+async function settingsCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('BattleFx.instant = false; showTitle()');
+  // 설정: 고른 값이 저장되고 적용된다
+  await page.click('.title-set');
+  await page.click('.set-opt[data-k="speed"][data-i="2"]'); await page.click('.set-opt[data-k="shake"][data-i="1"]'); await page.click('.set-opt[data-k="text"][data-i="2"]');
+  await page.screenshot({ path: path.join(OUT, `settings-big-${w}x${h}.png`) });
+  const s = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem(Settings.KEY)); Settings.data = { speed: 1, shake: true, text: 1, tips: false }; Settings.load(); BattleFx.init(); return [d.speed, d.shake, d.text, Settings.get('speed'), Settings.get('shake'), BattleFx.speed]; });
+  if (JSON.stringify(s) !== JSON.stringify([3, false, 1.3, 3, false, 3])) bad.push('설정 저장: ' + JSON.stringify(s));
+  // 글자를 가장 크게 해도 창이 화면을 넘지 않는다
+  const over = async name => { const r = await page.evaluate(() => [...document.querySelectorAll('.popup, .p2-pbox, .b2-pbox')].filter(x => x.offsetParent || x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(r => r.width && (r.left < -1 || r.right > window.innerWidth + 1 || r.top < -1 || r.bottom > window.innerHeight + 1)).length); if (r) bad.push(name + ' 창이 화면을 넘는다 (글자 더 크게)'); };
+  await over('설정');
+  await page.click('#set-close');
+  if (await page.$('#settings-pop')) bad.push('설정 [닫기]');
+  // 저장 표시, 첫 전투 안내
+  await page.click('text=새 원정');
+  if (!(await page.waitForSelector('#save-mark', { timeout: 1000 }).catch(() => null))) bad.push('탐색 화면에서 저장하면 저장 표시가 떠야 한다');
+  await page.click('#map .set-btn');
+  if (!(await page.isVisible('#settings-pop'))) bad.push('탐색 화면의 [설정]');
+  await page.click('#set-close');
+  await page.click('#ex-go'); await page.click('#map .ex-room >> nth=0');
+  for (let i = 1; i <= 3; i++) {
+    const t = await page.waitForSelector('#tips', { timeout: 6000 }).catch(() => null);
+    if (!t || !(await page.textContent('.tip-box')).startsWith(i + '/3')) { bad.push('첫 전투 안내 ' + i); break; }
+    const out = await page.evaluate(() => { const r = document.querySelector('.tip-box').getBoundingClientRect(); return r.top < 0 || r.bottom > window.innerHeight; });
+    if (out) bad.push('안내 상자가 화면을 넘는다 ' + i);
+    await page.screenshot({ path: path.join(OUT, `tips${i}-${w}x${h}.png`) });
+    await page.mouse.click(w / 2, h / 2);
+  }
+  if (await page.$('#tips') || !(await page.evaluate('Settings.get("tips")'))) bad.push('안내를 다 보면 사라지고 다시 뜨지 않아야 한다');
+  await page.click('.b2-hand .b2-card'); await page.click('.b2-cinfo'); await over('카드 설명');
+  // 이벤트 글: 한 줄씩, 누르면 바로 전부 (그 탭은 선택지를 고르지 않는다)
+  await page.evaluate('Settings.set("speed", 1); startNewRun(5); run.gold = 200; Party.equipNew(run.party, run.party.members[0].key, "giant"); var r = Run.addRoom("event", true); run.rooms.push({ id: r.id }); Run.enter(r.id); showMap(); showEvent("pyre")').catch(e => bad.push(e.message.slice(0, 200)));
+  await over('이벤트');
+  if (!(await page.$('.ev-reveal'))) bad.push('이벤트 글이 한 줄씩 나타나야 한다');
+  await page.click('#result .rchoice >> nth=0', { force: true });
+  if (await page.$('.ev-reveal') || await page.$('#ev-pick-ok')) bad.push('나타나는 중에 누르면 글만 모두 보여야 한다');
+  // 정수를 태우는 선택은 고른 뒤 확인해야 사라진다 (U71)
+  await page.click('#result .rchoice >> nth=0');
+  await page.click('#result .rchoice[data-ref]');
+  if (await page.evaluate('run.party.members[0].essences.length') !== 1) bad.push('확인하기 전에 정수가 사라지면 안 된다');
+  await over('정수 고르기');
+  await page.screenshot({ path: path.join(OUT, `event-confirm-${w}x${h}.png`) });
+  await page.click('#ev-pick-ok');
+  if (await page.evaluate('run.party.members[0].essences.length') !== 0) bad.push('[확인]을 누르면 정수가 사라져야 한다');
+  await page.evaluate('Settings.data.text = 1; Settings.set("shake", true); BattleFx.instant = true');
+  console.log(`  ${bad.length ? '실패' : '통과'}  설정·안내·이벤트 글 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 파티: 시험 전투에서 쓰러진 대원은 파티에서 사라지고, 체력은 이어진다
 async function partyCheck(page, w, h) {
   const bad = [];
@@ -598,6 +649,7 @@ async function cardNameCheck(page, w, h) {
     fail += await runCheck(page, w, h);
     fail += await codexCheck(page, w, h);
     fail += await fx2Check(page, w, h);
+    fail += await settingsCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);

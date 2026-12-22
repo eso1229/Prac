@@ -193,3 +193,4 @@
 .b2-float.f-fire { color: #ffe0a0; font-size: 11px; } .b2-float.b2-gain { font-size: 18px; color: var(--gold); }
 .b2-back { position: absolute; z-index: 26; width: 14px; height: 20px; border-radius: 2px; background: #5a4630; border: 1px solid #8a6d2c; pointer-events: none; }
 .b2-ff { position: absolute; z-index: 41; right: 8px; top: 24px; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--ink); background: var(--gold); pointer-events: none; }
+.pv-skull { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; margin-right: 1px; }

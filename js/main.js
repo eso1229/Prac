@@ -8,5 +8,7 @@ function showScreen(name) {
   document.getElementById("result").hidden = true;
   const rp = document.getElementById("relic-pop"); // 유물 목록 창은 화면이 바뀌면 닫는다
   if (rp) rp.remove();
+  const sm = document.getElementById("save-mark"); // 저장 표시는 탐색·마을에서만
+  if (sm && name !== "map" && name !== "town") sm.remove();
 }
 showTitle();

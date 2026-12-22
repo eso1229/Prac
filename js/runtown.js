@@ -139,6 +139,7 @@ Object.assign(Run, {
     run.town = null;
     run.tavern = null;
     run.townShop = null;
+    Run.actMark(); // 다음 막의 정산은 여기서부터 센다
     return true;
   },
   // 게시판: 다음 막 보스 { key, name, note(게시판 글), hint(기믹 한 줄) }

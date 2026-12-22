@@ -1,7 +1,4 @@
 // 시작 화면과 탐색 화면 (그리기와 입력). 규칙은 js/run.js
-// 방 아이콘 (U59): 전투 = 칼, 엘리트 = 해골, 이벤트 = 물음표, 야영지 = 모닥불, 보물 = 상자, 상인 = 저울, 보스 = 큰 해골
-const NODE_ICON = { battle: "⚔", elite: "☠", event: "?", rest: "🔥", treasure: "▣", shop: "⚖", boss: "💀", piece: "◈", unknown: "？" };
-
 function showTitle() {
   showScreen("title");
   const root = document.getElementById("title");
@@ -23,6 +20,11 @@ function showTitle() {
   c.textContent = TEXT.codex.title;
   c.onclick = CodexView.open;
   root.appendChild(c);
+  const s = document.createElement("button"); // 설정 (구현 63번)
+  s.className = "end-turn cstart title-set";
+  s.textContent = TEXT.settings.title;
+  s.onclick = Settings.open;
+  root.appendChild(s);
 }
 
 function startNewRun(seed) {
@@ -90,14 +92,15 @@ function showMap(loss) {
         const k = r.piece ? "piece" : r.known ? r.type : "unknown";
         const label = r.type === "boss" ? Run.bossName(r.act) : r.piece ? TEXT.piece.room : r.series ? EVENT_SERIES[GAME_EVENTS[r.series].series.key].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md), 시리즈 다음 편은 시리즈 이름
         const tr = r.piece ? '<em class="ex-terrain">' + TEXT.piece.kind[r.piece] + "</em>" : scout && r.known && TERRAIN_CONFIG.rooms.indexOf(r.type) >= 0 ? '<em class="ex-terrain">' + TEXT.terrain.scout(Run.terrainOf(r).map(function (t) { return GAME_TERRAIN[t].name; })) + "</em>" : ""; // 정밀 정찰 (지형)
-        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small>" + tr + "</button>";
+        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:calc(' + i * 0.18 + 's / var(--fx, 1))"><span class="ex-ic">' + roomIcon(k) + "</span><small>" + label + "</small>" + tr + "</button>";
       }).join("") + "</div>";
   } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";
-  root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + "</h2>" +
+  root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + Settings.btnHtml() + "</h2>" +
     '<div class="ex-gauge"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
     '<div class="ex-box">' + body + "</div>";
   requestAnimationFrame(function () { const f = root.querySelector(".ex-fill"); if (f) f.style.width = pct(run.pieces) + "%"; });
   root.querySelectorAll(".ex-room").forEach(function (b) { b.onclick = function () { startNode(b.dataset.id); }; });
+  Settings.bind(root);
   const go = document.getElementById("ex-go");
   if (go) go.onclick = function () { Run.explore(); saveRun(); showMap(); };
 
