@@ -105,7 +105,7 @@ function runVal() {
   });
   p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
   var need = n * 5; v += Math.min(run.food, need) * 2.2 + Math.max(0, run.food - need) * 0.7;
-  return v + run.gold * 0.11 + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0) + (run.pieceOpen ? 3 : 0);
+  return v + run.gold * (run.act >= MAP_CONFIG.acts ? 0.06 : 0.11) + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0) + (run.pieceOpen ? 3 : 0);
 }
 function tidy() { // 정비: 장비 갈아입기, 보유 정수 장착, 합치기
   var p = run.party;
@@ -165,11 +165,13 @@ function doEvent(L) {
 }
 function buyStuff(foodTo) {
   var sh = Run.shop(), n = run.party.members.length, keep = Math.max(0, foodTo - run.food) * Run.foodPrice() * 0.7;
-  for (var g = 0; g < 6; g++) {
-    var best = null, now = trial(function () { return 0; });
+  for (var g = 0; g < 10; g++) {
+    sh = Run.shop(); var v, best = null, now = trial(function () { return 0; });
     sh.stock.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; run.party.members.map(function (m) { return m.key; }).concat('inv').forEach(function (mk) { var v = trial(function () { return Run.buyEssence(i, mk) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyEssence(i, mk); } }; }); });
     sh.gear.forEach(function (x, i) { if (x.sold || run.gold - x.price < keep) return; var v = trial(function () { return Run.buyGear(i) ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyGear(i); } }; });
-    if (!best) break; best.f(); tidy();
+    if (!run.town && !sh.key && run.gold - SHOP_CONFIG.keyPrice >= keep) { v = trial(function () { return Run.buyKey() ? 0 : null; }); if (v > now + 1 && (!best || v > best.v)) best = { v: v, f: function () { Run.buyKey(); } }; }
+    if (!best) { if (!run.town && run.act >= MAP_CONFIG.acts && run.gold - Run.shopRefreshPrice() >= keep + 120 && Run.refreshShop()) continue; break; }
+    best.f(); tidy();
   }
   if (run.food < foodTo) Run.buyFood(foodTo - run.food);
 }
@@ -196,7 +198,7 @@ function roomScore(n, skipped) {
     case 'elite': return h > 0.75 ? 45 : h > 0.6 ? 5 : -40;
     case 'battle': return 30 - (1 - h) * 40;
     case 'treasure': return 40;
-    case 'shop': return run.gold >= 50 ? 38 : 8;
+    case 'shop': return run.gold >= 250 ? 55 : run.gold >= 50 ? 38 : 8;
     default: return 32;
   }
 }
