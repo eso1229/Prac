@@ -68,7 +68,7 @@ const TEXT = {
     logEnemyTurn: "― 적 차례 ―",
     logEnemy: function (who, act) { return who + " · " + act; },
     aimed: "노림", allTargets: "전원",
-    bannerEnemy: "적 차례", bannerAlly: function (n) { return n + "턴 · 아군 차례"; }, blocked: "막",
+    bannerEnemy: "적 차례", fast: "빨리 감기", bannerAlly: function (n) { return n + "턴 · 아군 차례"; }, blocked: "막",
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },

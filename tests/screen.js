@@ -196,6 +196,39 @@ async function codexCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 연출 다듬기 (구현 62번): 방어막 깨짐, 상태 아이콘, 발동 이름, 길게 눌러 빨리 감기, 승리. 끝나면 조각이 남지 않는다
+async function fx2Check(page, w, h) {
+  const bad = [];
+  await page.evaluate('startNewRun(5); BattleFx.instant = true; BattleView.open({ title: "연출", allies: Party.battleAllies(run.party), enemies: Object.keys(GAME_ENEMIES).filter(function (k) { return !GAME_ENEMIES[k].boss && !GAME_ENEMIES[k].dev; }).slice(6, 8).map(function (k) { return Run.scaled(k, 1, "battle"); }), relics: ["rustyDrum"] }, 7)').catch(e => bad.push(e.message.slice(0, 200)));
+  await page.evaluate(() => {
+    const s = BattleView.st, a = s.allies[0], e = s.enemies[0];
+    const k = Object.keys(GAME_EQUIPMENT).find(x => (GAME_EQUIPMENT[x].fx || {}).thorns);
+    a.gear = [{ key: k, lv: 0 }]; e.shield = 20; BattleView.render();
+    BattleFx.instant = false; BattleFx.speed = 1; BattleFx.actor = a.uid;
+    BattleFx.play([{ type: 'gear_fx', unit: a.uid, fx: 'thorns' }, { type: 'relic', key: 'rustyDrum' }, { type: 'status', unit: e.uid, key: 'weak', from: 0, value: 2 },
+      { type: 'damage', src: a.uid, unit: e.uid, blocked: 20, hp: 9, amount: 29, left: e.hp - 9, shield: 0, kind: 'phys' }, { type: 'shuffle', count: 6 },
+      { type: 'enemy_act', unit: e.uid, name: '시험', kind: 'attack' }, { type: 'enemy_act', unit: e.uid, name: '시험', kind: 'attack' }, { type: 'enemy_act', unit: e.uid, name: '시험', kind: 'attack' }], () => BattleView.render());
+  });
+  const see = await page.evaluate(() => ({ t: [...document.querySelectorAll('#battle2 .b2-float')].map(x => x.textContent), shard: document.querySelectorAll('.b2-bit.shard').length, chip: !!document.querySelector('.b2-row.enemy .b2-st[data-k="weak"]'), sh: document.querySelectorAll('.b2-row.enemy .shielded').length }));
+  if (!see.t.some(x => /가시|갑옷/.test(x)) || !see.t.includes('녹슨 북')) bad.push('발동한 장비·유물 이름이 떠야 한다: ' + see.t.join(', '));
+  if (!see.shard || see.sh) bad.push('방어막이 다 깨지면 조각이 흩어지고 테두리가 없어져야 한다');
+  if (!see.chip) bad.push('건 상태 아이콘이 바로 붙어야 한다');
+  await page.mouse.move(w / 2, h * 0.6); await page.mouse.down(); await page.waitForTimeout(330);
+  if (!(await page.evaluate('BattleFx.hold')) || !(await page.isVisible('.b2-ff'))) bad.push('연출 중에 길게 누르면 빨리 감기');
+  await page.mouse.up();
+  if (await page.evaluate('BattleFx.hold')) bad.push('손을 떼면 보통 속도');
+  await page.waitForFunction(() => !BattleFx.busy, null, { timeout: 8000 });
+  await page.evaluate(() => { BattleView.st.enemies.forEach(e => { e.hp = 0; }); Combat.result(BattleView.st); BattleView.refresh(); });
+  if (!(await page.isVisible('.b2-banner.win'))) bad.push('이기면 "승리"가 지나가야 한다');
+  await page.waitForSelector('.b2-result', { timeout: 5000 }).catch(() => bad.push('승리 연출 뒤 결과 창'));
+  await page.waitForTimeout(1300);
+  const left = await page.evaluate(() => document.querySelectorAll('.b2-bit, .b2-dim, .b2-fly, .b2-back, .b2-float').length);
+  if (left) bad.push('연출이 끝났는데 조각이 남아 있다: ' + left);
+  await page.evaluate('BattleFx.instant = true');
+  console.log(`  ${bad.length ? '실패' : '통과'}  연출 다듬기 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 파티: 시험 전투에서 쓰러진 대원은 파티에서 사라지고, 체력은 이어진다
 async function partyCheck(page, w, h) {
   const bad = [];
@@ -564,6 +597,7 @@ async function cardNameCheck(page, w, h) {
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
     fail += await codexCheck(page, w, h);
+    fail += await fx2Check(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);

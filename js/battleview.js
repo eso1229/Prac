@@ -165,7 +165,7 @@ const BattleView = {
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
-      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (grave ? " grave" : "");
+      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
@@ -188,7 +188,7 @@ const BattleView = {
   statusHtml: function (u) {
     const l = Status.list(u), show = l.length > 3 ? 2 : 3;
     return l.slice(0, show).map(function (s) {
-      return '<span class="b2-st ' + s.data.type + '">' + s.data.mark + "<small>" + s.value + "</small></span>";
+      return '<span class="b2-st ' + s.data.type + '" data-k="' + s.key + '">' + s.data.mark + "<small>" + s.value + "</small></span>";
     }).join("") + (l.length > show ? '<span class="b2-st more">+' + (l.length - show) + "</span>" : "");
   },
 

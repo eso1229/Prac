@@ -3,6 +3,7 @@
 // 전투 규칙(combat.js·effects.js·status.js)이 정해진 때에 여기 함수를 부른다.
 const GearFx = {
   get: function (u) { return (u && u.gfx) || {}; },
+  fire: function (st, u, key) { Events.emit(st, "gear_fx", { unit: u.uid, fx: key }); }, // 장비 효과가 발동했다 (화면이 이름을 띄운다)
   allies: function (st) { return BattleState.living(st, "ally"); },
   // 옆 칸 유닛 1명: 뒤 칸 먼저, 없으면 앞 칸 (전류·불씨)
   beside: function (st, t) {
@@ -73,9 +74,11 @@ const GearFx = {
   begin: function (st) {
     st.allies.forEach(function (u) {
       const g = GearFx.get(u);
+      if (g.startRage) GearFx.fire(st, u, "startRage");
       if (g.startRage && Status.apply(st, u, "rage", g.startRage, u) && u.fresh) delete u.fresh.rage;
+      if (g.guestRegen) GearFx.fire(st, u, "guestRegen");
       if (g.guestRegen && Status.apply(st, u, "regen", g.guestRegen, u) && u.fresh) delete u.fresh.regen;
-      if (g.veilStart) Boss.addVeil(st, u, g.veilStart.n, g.veilStart.max);
+      if (g.veilStart) { GearFx.fire(st, u, "veilStart"); Boss.addVeil(st, u, g.veilStart.n, g.veilStart.max); }
       if (g.digStun) BattleState.living(st, "enemy").slice(0, g.digStun).forEach(function (e) {
         Events.emit(st, "gear_fx", { unit: u.uid, fx: "digStun", target: e.uid });
         if (Mon.data(e).boss) Status.apply(st, e, "weak", 2, u); else Status.apply(st, e, "stun", 1, u);
@@ -126,7 +129,7 @@ const GearFx = {
       const g = GearFx.get(u);
       if (g.prayer) {
         const n = Math.min(g.prayer.max, st.hand.filter(function (c) { return c.owner === u.uid; }).length);
-        if (n) Combat.gainShield(st, u, Fx.calc(u, u, { op: "shield", stat: "def", k: g.prayer.k * n }));
+        if (n) { GearFx.fire(st, u, "prayer"); Combat.gainShield(st, u, Fx.calc(u, u, { op: "shield", stat: "def", k: g.prayer.k * n })); }
       }
       if (g.stillness) {
         const s = g.stillness;
@@ -134,6 +137,7 @@ const GearFx = {
         if (u.stillPct) Events.emit(st, "gear_fx", { unit: u.uid, fx: "stillness", pct: u.stillPct });
       }
       if (g.bellReserve && (u.dealt || 0) >= g.bellReserve.at) { // 멈추지 않는 종
+        GearFx.fire(st, u, "bellReserve");
         st.reserve = (st.reserve || 0) + g.bellReserve.n;
         Events.emit(st, "reserve", { gain: g.bellReserve.n, total: st.reserve, unit: u.uid });
       }
@@ -185,14 +189,14 @@ const GearFx = {
       Events.emit(st, "gear_fx", { unit: t.uid, fx: "spearCounter", target: owner.uid });
       Combat.damage(st, t, owner, Fx.calc(t, owner, { op: "dmg", kind: "phys", stat: "atk", k: g.spearCounter }), "phys");
     }
-    if (s.drainLow && mag && lost > 0) Fx.heal(st, Mon.lowest(GearFx.allies(st)), Math.floor(lost * s.drainLow)); // 뼈 엮은 지팡이
-    if (s.echo && mag && n > 0 && t.hp > 0 && (owner.echoN || 0) < s.echo.perTurn) { owner.echoN = (owner.echoN || 0) + 1; Status.apply(st, t, "resonance", s.echo.n, owner); } // 종지기의 두건
+    if (s.drainLow && mag && lost > 0) { GearFx.fire(st, owner, "drainLow"); Fx.heal(st, Mon.lowest(GearFx.allies(st)), Math.floor(lost * s.drainLow)); } // 뼈 엮은 지팡이
+    if (s.echo && mag && n > 0 && t.hp > 0 && (owner.echoN || 0) < s.echo.perTurn) { owner.echoN = (owner.echoN || 0) + 1; GearFx.fire(st, owner, "echo"); Status.apply(st, t, "resonance", s.echo.n, owner); } // 종지기의 두건
     if (g.thorns && owner.hp > 0 && (t.thornN || 0) < g.thorns.perTurn) { // 가시 갑옷: 맞은 대원이 공격자에게
       t.thornN = (t.thornN || 0) + 1;
       Events.emit(st, "gear_fx", { unit: t.uid, fx: "thorns" });
       Status.apply(st, owner, "poison", g.thorns.n, t);
     }
-    if (s.shatter && pre.shield > 0 && t.shield === 0 && t.hp > 0) Status.apply(st, t, "weak", s.shatter, owner); // 마녀의 지팡이
+    if (s.shatter && pre.shield > 0 && t.shield === 0 && t.hp > 0) { GearFx.fire(st, owner, "shatter"); Status.apply(st, t, "weak", s.shatter, owner); } // 마녀의 지팡이
     if (s.arc && pre.shock && n > 0) { // 피뢰침 투구: 감전된 적에게 준 피해의 일부를 옆 칸 적에게
       const o = t.hp > 0 ? GearFx.beside(st, t) : pre.behind && pre.behind.hp > 0 ? pre.behind : null, m = Math.floor(n * s.arc);
       if (o && o !== t && m > 0) { Events.emit(st, "gear_fx", { unit: owner.uid, fx: "arc", target: o.uid }); GearFx.hit(st, owner, o, m); }
@@ -207,8 +211,8 @@ const GearFx = {
     const s = GearFx.get(owner), d = card && GAME_CARDS[card.id];
     if (owner.side === t.side || t.hp <= 0) return;
     GearFx2.afterTarget(st, owner, t, card); // 2막 고유 장비
-    if (s.crush && d && d.type === "attack" && d.cost >= s.crush.cost) Status.apply(st, t, "rot", s.crush.n, owner);
-    if (s.frostBloom && pre.freeze) Status.apply(st, t, "freeze", s.frostBloom, owner);
+    if (s.crush && d && d.type === "attack" && d.cost >= s.crush.cost) { GearFx.fire(st, owner, "crush"); Status.apply(st, t, "rot", s.crush.n, owner); }
+    if (s.frostBloom && pre.freeze) { GearFx.fire(st, owner, "frostBloom"); Status.apply(st, t, "freeze", s.frostBloom, owner); }
   },
   // 장비가 주는 추가 피해 (계산 없이 그 양 그대로, 방어막이 막는다)
   hit: function (st, owner, t, n) {
@@ -229,7 +233,7 @@ const GearFx = {
   // 유닛이 쓰러질 때 (앞칸 채우기 전): 불씨 (화상 걸린 적 → 옆 칸 적에게 화상), 고립 다시 세기
   onDeath: function (st, t) {
     if (t.side === "ally") { GearFx.refreshAlone(st); GearFx2.onAllyDeath(st, t); return; }
-    GearFx.allies(st).forEach(function (u) { const k = GearFx.get(u).deathHeal; if (k) Fx.heal(st, u, Math.floor(u.maxHp * k)); }); // 강령술사의 수의
+    GearFx.allies(st).forEach(function (u) { const k = GearFx.get(u).deathHeal; if (k) { GearFx.fire(st, u, "deathHeal"); Fx.heal(st, u, Math.floor(u.maxHp * k)); } }); // 강령술사의 수의
     if (!Status.has(t, "burn")) return;
     GearFx.allies(st).forEach(function (u) {
       const n = GearFx.get(u).embers, o = n ? GearFx.beside(st, t) : null;
@@ -249,13 +253,14 @@ const GearFx = {
     const s = GearFx.get(owner).selfDraw;
     if (!s || (owner.selfDrawN || 0) >= s.perTurn) return;
     owner.selfDrawN = (owner.selfDrawN || 0) + 1;
+    GearFx.fire(st, owner, "selfDraw");
     Piles.draw(st, s.n);
   },
   // 이 대원의 카드로 적을 당겼을 때: 사슬 감기 (약화)
-  onPull: function (st, owner, t) { const w = GearFx.get(owner).pullWeak; if (w && t.side !== owner.side && t.hp > 0) Status.apply(st, t, "weak", w, owner); },
+  onPull: function (st, owner, t) { const w = GearFx.get(owner).pullWeak; if (w && t.side !== owner.side && t.hp > 0) { GearFx.fire(st, owner, "pullWeak"); Status.apply(st, t, "weak", w, owner); } },
   // 상태를 건 뒤: 성벽 (이 대원이 도발을 걸면 이 대원에게 방어막)
   onApply: function (st, src, key) {
     const r = GearFx.get(src).rampart;
-    if (key === "taunt" && r && src.hp > 0) Combat.gainShield(st, src, Fx.calc(src, src, { op: "shield", stat: "def", k: r }));
+    if (key === "taunt" && r && src.hp > 0) { GearFx.fire(st, src, "rampart"); Combat.gainShield(st, src, Fx.calc(src, src, { op: "shield", stat: "def", k: r })); }
   },
 };

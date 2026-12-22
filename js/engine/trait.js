@@ -25,6 +25,7 @@ const Trait = {
     return t;
   },
   get: function (u) { return (u && u.traits) || {}; },
+  fire: function (st, u, key) { Events.emit(st, "trait_fx", { unit: u.uid, fx: key }); }, // 특성이 발동했다 (화면이 이름을 띄운다, 규칙은 바뀌지 않는다)
 
   // 녹슨 방패: 아군 턴 시작에 남는 방어막
   shieldLeft: function (u, extra) { const k = Math.min(1, (Trait.get(u).keepShield || 0) + (extra || 0)); return k ? Math.floor(u.shield * k) : 0; }, // extra = 빗장 걸린 문짝 (합연산, 최대 100%)
@@ -152,10 +153,10 @@ const Trait = {
   // 희생한 뒤 (카드 희생·대속): 이번 전투 희생한 양을 적어 두고(늦은 참회), 대가(늦은 혼서)면 체력 비율이 가장 낮은 다른 아군을 회복
   afterSacrifice: function (st, u, n) {
     if (!(n > 0)) return;
-    if (Trait.get(u).lashRage) Status.apply(st, u, "rage", Trait.get(u).lashRage, u); // 채찍의 기도 (광신의 정수)
+    if (Trait.get(u).lashRage) { Trait.fire(st, u, "lashRage"); Status.apply(st, u, "rage", Trait.get(u).lashRage, u); } // 채찍의 기도 (광신의 정수)
     u.sacTotal = (u.sacTotal || 0) + n;
     const k = Trait.get(u).sacShare, o = k ? Mon.lowest(BattleState.living(st, u.side).filter(function (x) { return x !== u; })) : null;
-    if (o) Fx.heal(st, o, Fx.healIn(o, Math.floor(n * k)));
+    if (o) { Trait.fire(st, u, "sacShare"); Fx.heal(st, o, Fx.healIn(o, Math.floor(n * k))); }
   },
   // 카드가 효과·특성으로 버려질 때 (턴 끝 버림 제외): 꺼진 등불이면 무작위 적에게 마법 피해
   onDiscard: function (st, c) {
@@ -231,11 +232,12 @@ const Trait = {
     const am = Trait.get(owner).aftermath, d = GAME_CARDS[c.id];
     if (d.type === "skill") owner.skillTurn = st.turn; // 지휘대: 이번 턴 스킬을 썼다 // 여파 (재의 마도사): 원래 비용 cost 이상 마법 공격 카드
     if (am && d.type === "attack" && d.cost >= am.cost && Trait.isMag(d)) {
+      Trait.fire(st, owner, "aftermath");
       st.reserve = (st.reserve || 0) + am.reserve;
       Events.emit(st, "reserve", { gain: am.reserve, total: st.reserve, unit: owner.uid, why: "aftermath" });
     }
     const rq = Trait.get(owner).requiem; // 진혼곡: 적 전원 카드 → 뽑기 (턴당 max번)
-    if (rq && d.target === "enemyAll" && (owner.requiemN || 0) < rq.max) { owner.requiemN = (owner.requiemN || 0) + 1; Piles.draw(st, 1); }
+    if (rq && d.target === "enemyAll" && (owner.requiemN || 0) < rq.max) { owner.requiemN = (owner.requiemN || 0) + 1; Trait.fire(st, owner, "requiem"); Piles.draw(st, 1); }
     if (Trait.get(owner).toll && !GAME_CARDS[c.id].noToll) Trait.setToll(st, owner, (owner.toll || 0) + 1);
   },
   setToll: function (st, u, v) {
@@ -250,7 +252,7 @@ const Trait = {
     BattleState.living(st, "ally").forEach(function (u) { // 짐 지기 (혼주의 정수): 체력 비율이 가장 낮은 다른 아군의 디버프 1종을 내게
       if (!Trait.get(u).bearer) return;
       const o = Mon.lowest(BattleState.living(st, "ally").filter(function (x) { return x !== u && Status.movable(x).length; }));
-      if (o) Status.moveOne(st, o, u);
+      if (o) { Trait.fire(st, u, "bearer"); Status.moveOne(st, o, u); }
     });
     Trait.peekAsk(st); // 눈금 (측량사의 정수)
     BattleState.living(st, "ally").forEach(function (u) {
@@ -320,7 +322,7 @@ const Trait = {
     t.nextBuff[type] = (t.nextBuff[type] || 0) + pct;
     Events.emit(st, "next_buff", { unit: t.uid, kind: type, pct: t.nextBuff[type] });
     const n = Trait.get(owner).smithDraw; // 손질: 다른 아군을 강화하면 뽑기 (턴당 1번, 강화 ② 2번)
-    if (n && t !== owner && (owner.smithUsed || 0) < (Trait.get(owner).smithMax || 1)) { owner.smithUsed = (owner.smithUsed || 0) + 1; Piles.draw(st, n); }
+    if (n && t !== owner && (owner.smithUsed || 0) < (Trait.get(owner).smithMax || 1)) { owner.smithUsed = (owner.smithUsed || 0) + 1; Trait.fire(st, owner, "smithDraw"); Piles.draw(st, n); }
   },
   // 카드를 쓸 때: 그 종류의 강화가 있으면 카드가 받는다 (c.boost, 카드가 끝나면 지운다)
   // 응축: 'mag' = 다음 마법 공격 카드 (공격 카드 강화와 함께 받는다)
@@ -347,6 +349,7 @@ const Trait = {
     BattleState.living(st, "ally").forEach(function (u) {
       const q = Trait.get(u).quiet;
       if (!q || (st.turnPlays || 0) > q.max) return;
+      Trait.fire(st, u, "quiet");
       st.reserve = (st.reserve || 0) + q.reserve;
       Events.emit(st, "reserve", { gain: q.reserve, total: st.reserve, unit: u.uid });
     });
@@ -356,11 +359,12 @@ const Trait = {
     const s = Trait.get(owner);
     if (!t || t.hp <= 0 || t.side === owner.side) return;
     if (s.magShock && f.kind === "mag") Status.apply(st, t, "shock", s.magShock, owner);
-    if (s.conduct && had && (owner.conductN || 0) < s.conduct.perTurn) { owner.conductN = (owner.conductN || 0) + 1; Status.apply(st, t, "shock", s.conduct.n, owner); }
+    if (s.conduct && had && (owner.conductN || 0) < s.conduct.perTurn) { owner.conductN = (owner.conductN || 0) + 1; Trait.fire(st, owner, "conduct"); Status.apply(st, t, "shock", s.conduct.n, owner); }
     if (s.seizeHit && (owner.seizeN || 0) < s.seizeHit.max) { // 몰수 (심문의 정수): 가장 오래 남은 버프 1종
       const b = Status.list(t).filter(function (x) { return x.data.type === "buff" && x.key !== "stunGuard"; }).sort(function (a, b2) { return b2.value - a.value; })[0];
       if (b) {
         owner.seizeN = (owner.seizeN || 0) + 1;
+        Trait.fire(st, owner, "seizeHit");
         Status.remove(st, t, b.key);
         Events.emit(st, "seize", { unit: owner.uid, from: t.uid, key: b.key, value: b.value });
         Status.apply(st, owner, b.key, b.value);
@@ -387,7 +391,7 @@ const Trait = {
   debuffSum: function (t) { return Status.debuffs(t).reduce(function (s, k) { return s + (t.status[k] || 0); }, 0); },
   embalm: function (st, owner, t, before) {
     const n = Trait.get(owner).embalm;
-    if (n && t.side === owner.side && t.hp > 0 && Trait.debuffSum(t) < before) Status.apply(st, t, "ward", n, owner);
+    if (n && t.side === owner.side && t.hp > 0 && Trait.debuffSum(t) < before) { Trait.fire(st, owner, "embalm"); Status.apply(st, t, "ward", n, owner); }
   },
   // 상태를 건 뒤 (Status.apply): 불붙은 화살촉이면 대상의 화상에 추가 피해를 적어 둔다 (더 큰 값만)
   onApply: function (src, u, key) {
@@ -406,9 +410,9 @@ const Trait = {
     const ka = Trait.get(owner).killAp; // 함성 (투기장의 정수): 전투당 max번
     if (ka && (owner.killApN || 0) < ka.max) { owner.killApN = (owner.killApN || 0) + 1; Fx.addAp(st, ka.n); Events.emit(st, "kill_ap", { unit: owner.uid, ap: ka.n }); }
     const g = Trait.get(owner).killGold; // 도둑: 그 전투 골드
-    if (g) { st.gold = (st.gold || 0) + g; Events.emit(st, "gold", { unit: owner.uid, gain: g, total: st.gold }); }
+    if (g) { Trait.fire(st, owner, "killGold"); st.gold = (st.gold || 0) + g; Events.emit(st, "gold", { unit: owner.uid, gain: g, total: st.gold }); }
     const k = Trait.get(owner).killHeal;
-    if (k) Fx.heal(st, owner, Math.floor(owner.maxHp * k));
+    if (k) { Trait.fire(st, owner, "killHeal"); Fx.heal(st, owner, Math.floor(owner.maxHp * k)); }
     if (owner.killDraw) { const n = owner.killDraw; owner.killDraw = 0; Piles.draw(st, n); }
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
