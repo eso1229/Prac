@@ -2,7 +2,8 @@
 // 일반 적(18번)·엘리트(19번)는 진짜로 바뀌었다. 보스(21~23번), 정수(20·24·25번)가 들어오면 이 파일과 data/map.js의 ENCOUNTERS를 바꾼다.
 // 키가 temp로 시작한다. 보상 후보는 이 파일의 정수만 쓴다 (TEMP_ESSENCE_KEYS).
 const TEMP_ENEMIES = {
-  tempBoss: { name: "타락한 기사단장", hp: 200, atk: 12, def: 12, mag: 10, acts: [
+  tempBoss: { name: "타락한 기사단장", hp: 200, atk: 12, def: 12, mag: 10,
+    boardNote: "찢어진 문장이 그려진 종이. '기사단장이 돌아왔다. 갑옷 속은 비어 있다.'", boardHint: "아군 전체를 내려찍고, 맨 앞 대원에게 돌진해 밀어낸다.", acts: [
     { id: "slam", name: "내려찍기", w: 35, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.6 }] },
     { id: "guard", name: "방어", w: 25, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }] },
     { id: "charge", name: "돌진", w: 40, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.4 }, { op: "push", n: 1 }] },

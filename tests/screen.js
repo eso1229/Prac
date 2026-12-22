@@ -396,7 +396,7 @@ async function epic1Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
-// 1막 끝 (구현 31번): 이벤트방 지나가기, 보스를 이기면 막 돌파 창 → 보스 보상 → 2막 탐색, 전멸하면 기록 창 → 새 원정
+// 1막 끝 (구현 31번, 47번): 이벤트방 지나가기, 보스를 이기면 보스 보상(1막 돌파) → 마을(게시판, 출발) → 2막 탐색, 전멸하면 기록 창 → 새 원정
 async function actCheck(page, w, h) {
   const bad = [];
   await page.evaluate('startNewRun(7); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var r = Run.addRoom("event", true); startNode(r.id)');
@@ -409,14 +409,18 @@ async function actCheck(page, w, h) {
   if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 보스 전투가 열려야 한다');
   await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');
-  if (!(await page.isVisible('#act-go'))) bad.push('보스를 이기면 "1막 돌파" 창이 떠야 한다');
-  else {
-    if (!(await page.textContent('#result h3')).includes('1막 돌파')) bad.push('제목은 1막 돌파');
-    if (!(await page.textContent('#result .rec')).includes('도달한 막')) bad.push('돌파 창에 원정 기록이 보여야 한다');
-    await page.click('#act-go');
-  }
-  await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('[계속]을 누르면 보스 보상 창이 떠야 한다'));
+  await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('보스를 이기면 보스 보상 창이 떠야 한다'));
+  if (!(await page.textContent('#result')).includes('1막 돌파')) bad.push('보상 창에 "1막 돌파"가 보여야 한다');
   await page.click('#result .rest-go >> text=넘기기').catch(() => bad.push('보상 창에 [넘기기]가 있어야 한다'));
+  if (!(await page.isVisible('#town'))) bad.push('보스 보상 뒤에는 마을 화면');
+  else {
+    if (await page.evaluate('run.party.members.some(function (m) { return m.hp < m.maxHp; })')) bad.push('마을에 오면 체력 최대');
+    await page.click('.tw-fac.board');
+    if (!(await page.textContent('#result')).includes('2막의 보스')) bad.push('게시판에 다음 막 보스');
+    await page.click('#board-ok');
+    await page.click('#town-go');
+    await page.click('#depart-ok').catch(() => bad.push('[출발]을 누르면 확인 창'));
+  }
   if (!(await page.textContent('#map .ex-gauge')).includes('0 / 130')) bad.push('2막 탐색도 0 / 130이 보여야 한다');
   await page.evaluate('var id = Run.explore()[0]; startNode(id)');
   if (!(await page.isVisible('#battle2'))) bad.push('2막 첫 방은 전투');

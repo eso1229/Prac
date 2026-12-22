@@ -6,7 +6,8 @@ function onBattleEnd(st) {
   saveRun();
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
-  if (r.result === "win") { showMap(); if (r.actClear) showActClear(r.actClear, died); else showReward(died); }
+  if (r.result === "win" && r.actClear) { showTown(); showReward(actNote(r.actClear) + (died ? "<br>" + died : "")); } // 막 돌파: 보스 보상을 받고 마을로
+  else if (r.result === "win") { showMap(); showReward(died); }
   else showRunOver(r.result, died);
 }
 
@@ -64,7 +65,7 @@ function showReward(note) {
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
     wire();
   };
-  const finish = function () { saveRun(); box.hidden = true; showMap(); if (run.inNode && !run.over) startNode(run.inNode); }; // 이벤트가 이어지면 (이벤트 전투 뒤 장면) 그 방으로
+  const finish = function () { saveRun(); box.hidden = true; if (run.town) { showTown(); return; } showMap(); if (run.inNode && !run.over) startNode(run.inNode); }; // 보스 보상 뒤에는 마을로 // 이벤트가 이어지면 (이벤트 전투 뒤 장면) 그 방으로
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-id]", function (b) { key = b.dataset.id; pick = null; view = "member"; draw(); });
@@ -91,13 +92,8 @@ function recordHtml(lose) {
     (lose && where ? row(T.cause, where) : "") + "</div>";
 }
 // 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다
-function showActClear(act, note) {
-  const T = TEXT.run, box = document.getElementById("result");
-  box.innerHTML = '<div class="popup room"><h3>' + T.actTitle(act) + '</h3><div class="ex-line">' + T.actText(GAME_ENEMIES[Run.bossKey(act)].name, run.act) + "</div>" +
-    (note ? '<div class="ptrait">' + note + "</div>" : "") + recordHtml(false) + '<button class="punequip" id="act-go">' + T.go + "</button></div>";
-  box.hidden = false;
-  document.getElementById("act-go").onclick = function () { showReward(); };
-}
+// 막 돌파 한 줄 (보스 보상 창 위에)
+function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(GAME_ENEMIES[Run.bossKey(act)].name); }
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   showTitle();

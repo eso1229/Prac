@@ -104,7 +104,7 @@ const Run = {
     out.food = run.food;
     return out;
   },
-  // 방을 끝냈다: 탐색도가 오른다 (12~22). 보스방이면 다음 막(탐색도 0, 마을은 47번), 마지막 막이면 원정 완료. 오른 탐색도
+  // 방을 끝냈다: 탐색도가 오른다 (12~22). 보스방이면 마을을 거쳐 다음 막(탐색도 0), 마지막 막이면 원정 완료. 오른 탐색도
   resolve: function () {
     const n = runIndex[run.inNode];
     run.inNode = null;
@@ -112,7 +112,7 @@ const Run = {
     if (!n) return 0;
     if (n.type === "boss") {
       if (n.act >= MAP_CONFIG.acts) run.over = "clear";
-      else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; Mark.actEnd(run.party); } // 마을은 47번, '막 끝까지' 각인이 사라진다
+      else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; Mark.actEnd(run.party); Run.arriveTown(n.act); } // '막 끝까지' 각인이 사라지고 마을로 (js/runtown.js)
       return 0;
     }
     const g = Run.int(MAP_CONFIG.gain[0], MAP_CONFIG.gain[1]);

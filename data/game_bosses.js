@@ -4,6 +4,7 @@ const GAME_BOSSES = {
   // 장송의 종 — 순간 화력 (큰 보스 1·2열). 기믹: 타종 카운트다운 → 장송, 종 멈추기
   funeralBell: { name: "장송의 종", boss: true, size: 2, hp: 210, atk: 14, def: 10, mag: 14, gimmick: "bell",
     intro: "종이 울린다. 묘역의 모든 것이 고개를 든다.", companions: ["archer"],
+    boardNote: "누군가 못으로 박아 둔 종이. '종소리가 그치지 않는다.'", boardHint: "타종이 적 턴마다 쌓인다. 한 턴에 종을 크게 깎으면 줄어든다.",
     passiveName: "타종", passiveDesc: "적 턴이 끝날 때마다 타종 +1. 문턱이 되면 장송을 예고한다. 한 아군 턴에 종의 체력을 문턱 이상 깎으면 타종 -1, 장송 예고 중이면 장송이 취소된다",
     phases: [
       { below: 1, tollMax: 4, stopNeed: 30, acts: [
@@ -30,6 +31,7 @@ const GAME_BOSSES = {
   //   lineup = 전투 시작 배치 (앞부터). pullOut = 이 전투에만 생기는 "구덩이에서 끌어내기" (행동력, 턴당 1번)
   graveDigger: { name: "왕의 묘혈꾼", boss: true, hp: 210, atk: 15, def: 8, mag: 0, gimmick: "grave", pullOut: { cost: 10 },
     intro: "삽이 흙을 긁는다. 구덩이가 하나, 아니 둘.", lineup: ["coffin", "coffin", "graveDigger"],
+    boardNote: "젖은 흙이 묻은 종이. '구덩이 옆에 서지 마라.'", boardHint: "묘혈을 판 칸의 대원이 다음 턴에 매장당한다. 끌어내기로 자리를 바꿀 수 있다.",
     passiveName: "묘혈", passiveDesc: "아군 칸 하나에 묘혈을 판다. 다음 적 턴의 매장은 그 칸에 선 대원을 친다. 끌어내기(행동력 10, 턴당 1번)로 묘혈 칸 대원과 옆 칸 대원의 자리를 바꿀 수 있다",
     phases: [
       { below: 1, acts: [
@@ -76,6 +78,7 @@ const GAME_VOWS = {
 };
 function brideAct(id, w, extra) { return Object.assign({}, BRIDE_ACTS[id], { w: w }, extra || {}); }
 GAME_BOSSES.ashBride = { name: "재의 신부", boss: true, hp: 180, atk: 6, def: 5, mag: 14, gimmick: "vow",
+  boardNote: "재가 묻은 청첩장. '맹세를 지키는 자만 살아 나간다.'", boardHint: "턴마다 공개되는 서약을 어기면 다친다. 지키면 면사포가 벗겨진다.",
   intro: "면사포 아래에서 재가 흩날린다. '맹세하세요.'", lineup: ["graveKeeper", "ashBride", "corpsePriest"], startStatus: { veil: 3 },
   passiveName: "서약", passiveDesc: "아군 턴마다 서약을 공개한다. 어기면 그 카드의 대원이 마법 피해를 입고 면사포 +1. 한 턴 동안 지키면 면사포 -2, 신부의 방어막이 사라진다",
   vows: GAME_VOWS,

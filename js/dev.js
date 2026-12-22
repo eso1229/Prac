@@ -150,6 +150,7 @@ Object.keys(MARK_DATA).forEach(function (k) {
   });
 });
 DEV.add("런", "새 판", function () { startNewRun(); });
+DEV.add("런", "마을 (1막 돌파 뒤)", function () { startNewRun(DEV.seed); run.act = 2; Run.arriveTown(1); saveRun(); showTown(); });
 DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
 DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
 DEV.add("시드", "새 시드로 다시 시작", function () { location.search = "?dev=1"; });
