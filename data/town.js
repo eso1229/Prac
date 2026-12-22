@@ -4,9 +4,20 @@ const TOWN_CONFIG = {
   heal: true, // 귀환하면 살아 있는 대원 모두 체력 최대로 (병원 없음)
   facilities: [
     { key: "board", open: true },   // 게시판: 다음 막 보스와 기믹 한 줄 (무료)
-    { key: "tavern", open: false }, // 선술집: 영입
+    { key: "tavern", open: true },  // 선술집: 영입
     { key: "shop", open: false },   // 상점: 정수·장비·식량
     { key: "smith", open: false },  // 대장간: 장비 강화
     { key: "temple", open: false }, // 신전: 정수 제거·저주 지우기
   ],
+};
+
+// 선술집 (town.md "선술집", "금액"): 매물 4명, 귀환마다 바뀐다. 매물은 공용 정수만 1~4개(장착된 채), 스탯은 범위 안에서 무작위
+const TAVERN_CONFIG = {
+  offers: 4,
+  essCount: [[1, 35], [2, 35], [3, 20], [4, 10]],          // 정수 개수 [개수, 확률 %]
+  grades: { 1: [70, 25, 5, 0], 2: [50, 35, 13, 2], 3: [35, 40, 20, 5] }, // 정수 등급 % (일반/희귀/에픽/레전더리), 돌파한 막 뒤 (3막 이후는 3)
+  hp: [85, 115], stat: [8, 12],                              // 체력, 공격·방어·마법 (따로 뽑는다)
+  price: { base: 40, essPct: 50, perScore: 5 },              // 영입가 = 40 + 정수 가격 합(SHOP_CONFIG.essPrice) × 50% + 능력 점수 × 5
+  refresh: { base: 15, step: 15 },                           // 새로고침 15 → 30 → 45… (막을 클리어하면 처음으로)
+  brother: { ess: 2, epic: 1, cut: 50 },                     // 쓰러진 용병의 유품 "그의 동생": 정수 2개(1개는 에픽), 영입가 -50%
 };

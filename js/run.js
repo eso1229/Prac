@@ -350,6 +350,7 @@ const Run = {
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장
     RunEvent.ev(); // 42번 전 저장
+    if (run.town && !run.tavern) Run.tavernOpen(); // 48번 전 저장: 마을에 선술집 매물이 없다
     Run.buildIndex();
     return true;
   },

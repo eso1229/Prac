@@ -7,6 +7,8 @@ const SCREENS = [
   ['run-battle', 'startNewRun(5); startNode(Run.explore()[0])'],
   ['run-reward', 'startNewRun(5); Run.enter(Run.explore()[0]); Run.resolve(); run.pendingReward = { gold: 45, loot: 5, choices: Run.rewardChoices({ enemies: [{ key: "ghoul" }] }, "battle", 1), remove: false }; showMap(); showReward(); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
   ['run-town', 'startNewRun(5); Party.recruit(run.party); run.act = 2; Run.arriveTown(1); showTown()'],
+  ['run-town-tavern', 'startNewRun(5); run.gold = 200; RunEvent.ev().town = { brother: true }; run.act = 2; Run.arriveTown(1); showTown(); showTavern()'],
+  ['run-town-tavern-ess', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showTavernEss(run.tavern.offers[0].essences[0])'],
   ['run-town-board', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showBoard()'],
   ['run-town-go', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showDepart()'],
   ['run-town-reward', 'startNewRun(5); run.progress = Run.need(1); var bid = Run.explore()[0]; Run.enter(bid); var bst = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(bid))); bst.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(bst); onBattleEnd(bst); document.querySelectorAll(".rflip").forEach(function (e) { e.style.animation = "none"; })'],
