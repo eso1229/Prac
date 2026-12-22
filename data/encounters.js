@@ -1,8 +1,17 @@
 // 적 조합표와 막 보정 (구현 18번~, content/enemies.md "적 조합 규칙"·"막 보정", content/enemies-act1-combos.md)
 // 조합 하나: { id, name, w: 가중치, enemies: [적 키...] (앞부터 1번 칸) }
-// 풀: first 막의 첫 전투 / two 일반 2마리 / three 일반 3마리 / elite 엘리트 { id, name, base: [...], strong: [...] }
+// 풀: solo 원정의 처음 몇 전투 (적 1마리, ENCOUNTER_RULES.soloFights번) / first 막의 첫 전투 (solo가 있으면 그다음 전투) / two 일반 2마리 / three 일반 3마리 / elite 엘리트 { id, name, base: [...], strong: [...] }
 const GAME_ENCOUNTERS = {
   1: {
+    // 기본 카드뿐인 극초반이 지루하지 않게 빨리 끝나는 적만 (시뮬레이션 평균 2.3~4.4턴. 부푼 시체·흐느끼는 원혼은 5턴쯤이라 뺐다)
+    solo: [
+      { id: "soloKeeper", name: "홀로 선 무덤지기", w: 1, enemies: ["graveKeeper"] },
+      { id: "soloGhoul", name: "굶주린 하나", w: 1, enemies: ["ghoul"] },
+      { id: "soloCrusher", name: "뼈 부수는 자", w: 1, enemies: ["crusher"] },
+      { id: "soloArcher", name: "길 잃은 궁수", w: 1, enemies: ["archer"] },
+      { id: "soloPriest", name: "홀로 남은 사제", w: 1, enemies: ["corpsePriest"] },
+      { id: "soloWitch", name: "무덤가의 마녀", w: 1, enemies: ["graveWitch"] },
+    ],
     first: [
       { id: "shieldArrow", name: "방패 뒤의 화살", w: 40, enemies: ["graveKeeper", "archer"] },
       { id: "pickPrey", name: "먹잇감 고르기", w: 35, enemies: ["ghoul", "crusher"] },
@@ -63,7 +72,7 @@ const GAME_ENCOUNTERS = {
 };
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 탐색도 60 이상이면 deep (엘리트는 강화 조합)
-const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5 };
+const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, deepProgress: 60, seenWeight: 0.5, soloFights: 3 }; // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)

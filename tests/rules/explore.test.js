@@ -28,7 +28,7 @@ test('[탐색]: 후보 방 2개 35% / 3개 45% / 4개 20%, 다시 눌러도 같�
 test('막의 첫 방은 전투만, 그 뒤는 6종(전투·엘리트·이벤트·야영지·보물방·상인) 34:8:18:12:18:10 비율', () => {
   const ev = newRun();
   ok(ev(`run.rooms.length === 0 && Run.explore().every(function (id) { return Run.node(id).type === 'battle'; })`));
-  const r = ev(`run.done = 1; var c = {}, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { c[x.type] = (c[x.type] || 0) + 1; n++; }); }
+  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; var c = {}, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { c[x.type] = (c[x.type] || 0) + 1; n++; }); }
     [c.battle / n, c.elite / n, c.event / n, c.rest / n, c.treasure / n, c.shop / n, Object.keys(c).length]`);
   const want = [34, 8, 18, 12, 18, 10];
   ok(want.every(function (w, i) { return Math.abs(r[i] - w / 100) < (i ? 0.02 : 0.03); }), JSON.stringify(r));
@@ -37,7 +37,7 @@ test('막의 첫 방은 전투만, 그 뒤는 6종(전투·엘리트·이벤트�
 
 test('보스 앞(필요치의 85% 이상)에서는 야영지 비율이 2배', () => {
   const ev = newRun();
-  const r = ev(`run.done = 1; run.progress = 102; var rest = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; n++; }); } rest / n`);
+  const r = ev(`run.done = 1; run.combos = { act: 1, last: null, seen: [], n: 3 }; run.progress = Math.ceil(Run.need(1) * 0.85); var rest = 0, n = 0; for (var i = 0; i < 3000; i++) { run.rooms = []; Run.explore(); run.rooms.forEach(function (x) { if (x.type === 'rest') rest++; n++; }); } rest / n`);
   ok(Math.abs(r - 24 / 112) < 0.02, '24/112 ' + r);
 });
 

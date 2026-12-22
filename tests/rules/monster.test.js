@@ -17,14 +17,22 @@ test('막 보정 × 일반 보정: 체력 버림, 공격·마법 반올림 (1막
   eq(ev(`Run.scaled('bloated', 1, 'boss')`), { key: 'bloated', hp: 84, atk: 8, mag: 13 }, '보스 전투는 막 보정만');
 });
 
-test('조합표: 막의 첫 전투는 첫 방 풀, 바로 앞 조합은 다시 안 나온다', () => {
+test('조합표: 1막 처음 3번은 서로 다른 1마리, 4번째는 첫 방 풀, 바로 앞 조합은 다시 안 나온다', () => {
   const ev = load();
   ev(`Run.create(3); var ids = []; var n = { id: 'x', act: 1, floor: 1 };
       for (var i = 0; i < 30; i++) { n.id = 'x' + i; ids.push(Run.pickCombo(n).id); }`);
-  ok(ev(`GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === ids[0]; })`), '첫 전투');
-  ok(ev(`ids.slice(1).every(function (id) { return !GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === id; }); })`), '그 뒤는 2·3마리 풀');
+  eq(ev(`ids.slice(0, 3).filter(function (id, i, l) { return l.indexOf(id) === i && GAME_ENCOUNTERS[1].solo.some(function (c) { return c.id === id && c.enemies.length === 1; }); }).length`), 3, '1마리 3번');
+  ok(ev(`GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === ids[3]; })`), '4번째 전투');
+  ok(ev(`ids.slice(4).every(function (id) { return !GAME_ENCOUNTERS[1].first.some(function (c) { return c.id === id; }); })`), '그 뒤는 2·3마리 풀');
   ok(ev(`ids.every(function (id, i) { return i === 0 || id !== ids[i - 1]; })`), '연속 같은 조합 없음');
   eq(ev(`Run.pickCombo({ id: 'x29', act: 1, floor: 1 }).id`), ev('ids[29]'), '같은 칸은 같은 조합 (이어하기)');
+});
+
+test('1마리 전투 3번이 끝나기 전에는 엘리트 방이 나오지 않는다. 2막은 1마리 전투가 없다', () => {
+  const ev = load();
+  ev(`Run.create(3); run.done = 1; function el(n) { run.combos = { act: run.act, last: null, seen: [], n: n }; for (var i = 0; i < 400; i++) if (Run.rollType() === 'elite') return true; return false; }`);
+  eq(ev('[el(0), el(2), el(3)]'), [false, false, true]);
+  eq(ev('run.act = 2; [Run.soloLeft(), el(0)]'), [false, true]);
 });
 
 test('녹슨 방패: 적 턴 시작에 방어막이 절반 남는다', () => {
