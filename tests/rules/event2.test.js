@@ -96,6 +96,8 @@ test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울
   const ev = newRun();
   ev('room("starvingPilgrims"); RunEvent.choose(0, M[2].key)');
   eq(ev('[RunEvent.ev().town.tavernCut, M[2].marks[0].key, M[2].marks[0].left]'), [30, 'clearMind', 'act']);
+  ev('room("starvingPilgrims"); RunEvent.choose(1); var hm = M.filter(function (m) { return Mark.list(m).some(function (x) { return x.key === "hungerMark" && x.left === 3; }); }).length');
+  eq(ev('[RunEvent.num("scout"), hm]'), [10, 1], '쫓아내면 순례길 지도(탐색 성공 +10%p)와 허기 3전투');
   ev('room("brokenMirror"); RunEvent.choose(1); var who = M.filter(function (m) { return Mark.list(m).some(function (x) { return x.key === "frailty"; }); })');
   eq(ev('[who.length, who[0].marks.some(function (x) { return x.key === "keenWill"; })]'), [1, true]);
   eq(ev('["brokenMirror", "plaguePit", "starvingPilgrims"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, true]);

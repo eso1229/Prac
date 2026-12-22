@@ -57,7 +57,7 @@ const Run = {
   rollType: function () {
     const solo = Run.soloLeft();
     const C = MAP_CONFIG, near = run.pieces >= Run.need() - 1;
-    return Rng.weighted(run.rng, C.ready.filter(function (k) { return !(solo && k === "elite"); }).map(function (k) { return [k, C.typeWeights[k] * (k === "rest" && near ? C.restNearBoss : 1)]; }));
+    return Rng.weighted(run.rng, C.ready.filter(function (k) { return !(solo && k === "elite"); }).map(function (k) { return [k, C.typeWeights[k] * (near ? { rest: C.restNearBoss, shop: C.shopNearBoss }[k] || 1 : 1)]; }));
   },
   addRoom: function (type, known) {
     const room = { id: "a" + run.act + "r" + run.roomNo++, act: run.act, type: type, known: !!known };
