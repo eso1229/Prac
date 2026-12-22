@@ -143,6 +143,7 @@ const SCREENS = [
   ['run-reward-gear', 'startNewRun(5); run.pendingReward = { gold: 45, loot: 0, choices: ["ghoul", "hunter", "thief"], remove: false, gear: { key: "witchStaff", got: true } }; showMap(); showReward()'],
   ['run-party-gear-legend', 'startNewRun(5); ["dawnBlade", "citadelHelm", "lifeTreeArmor", "oathBoots", "stillScepter", "rustySword", "chainShirt"].forEach(function (k) { Gear.gain(run.party, k); }); run.party.gear[1].lv = 3; Gear.equip(run.party, run.party.members[0].key, 0); openParty(); PartyView.tab = "gear"; GearView.sel = { inv: 0 }; PartyView.render()'],
   ['battle2-gear2', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 3; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
+  ['battle2-gear3', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[1].uid)'],
   ['battle2-gear2b', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 2; BattleView.render()'],
   ['run-reward-unique', 'startNewRun(5); run.pendingReward = { gold: 100, loot: 0, choices: ["gatekeeper", "hunter", "thief"], remove: true, gear: { key: "gatePlate", got: true } }; showMap(); showReward()'],
   ['battle2-relic1', 'BattleView.open(DEV_SETUPS.relic1, 3)'],

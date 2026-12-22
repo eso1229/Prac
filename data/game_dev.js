@@ -219,6 +219,13 @@ DEV_SETUPS.gear1 = {
   enemies: [{ key: "graveKeeper" }, { key: "ghoul" }, { key: "archer" }, { key: "weeper" }],
 };
 // 1막 고유 장비 시험 (구현 38번): 엘리트·보스 장비를 4명에게 (장비 스탯은 더하지 않는다)
+// 2막 고유 장비 시험 (구현 57번): 엘리트 장비 6
+DEV_SETUPS.gear3 = {
+  allies: [{ key: "a1", name: "가렌", essences: ["deathCommander"], gear: ["bondShield", "cmHelm"] },
+    { key: "a2", name: "리아", essences: ["wraithRider"], gear: ["riderLance", "hoofBoots"] },
+    { key: "a3", name: "토비", essences: ["archbishop"], gear: ["bishopStaff", "sealedRobe"] }],
+  enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
+};
 DEV_SETUPS.gear2 = {
   allies: [{ key: "a1", name: "가렌", essences: ["gatekeeper"], gear: ["gateSpear", "gateHelm", "gatePlate", "muddyBoots"] },
     { key: "a2", name: "리아", essences: ["executioner"], gear: ["execAxe", "bloodHood", "necroShroud", "boneBoots"] },

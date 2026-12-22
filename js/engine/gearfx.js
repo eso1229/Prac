@@ -19,7 +19,7 @@ const GearFx = {
     if (t && g.alone && t.alone) p -= g.alone; // 순교자의 흉갑
     if (t && g.magGuard && f && f.kind === "mag") p += g.magGuard; // 종지기의 귀
     if (t && g.aoeGuard && src && src.aoeAct) p += g.aoeGuard; // 종탑의 사슬옷: 아군 전원을 노리는 적 행동
-    if (!src || (t && !foe)) return p;
+    if (!src || (t && !foe)) return p + GearFx2.dmgPct(src, t, f, card);
     if (s.execute && t && t.hp / t.maxHp <= s.execute.below) p += s.execute.pct; // 처형인의 도끼
     if (s.buriedAlive && t && Status.has(t, "stun")) p += s.buriedAlive; // 묘혈꾼의 삽
     if (s.veilPower && (src.status.veil || 0) >= s.veilPower.at) p += s.veilPower.pct; // 재의 면사포
@@ -29,12 +29,12 @@ const GearFx = {
     if (s.lateTurn && (src.bTurn || 0) >= s.lateTurn.from) p += s.lateTurn.pct; // 해 뜨기 전의 칼
     if (src.stillPct && f && f.kind === "mag" && d && d.type === "attack" && !src.magUsed) p += src.stillPct; // 정적의 홀
     if (s.retort && f && f.counter) p += s.retort; // 맹세한 자의 장화: 반격
-    return p;
+    return p + GearFx2.dmgPct(src, t, f, card); // 2막 고유 장비
   },
   // 방어막 %: 뿌리 (재생 중이면 이 대원의 방어 카드)
   shieldPct: function (src, card) {
     const g = GearFx.get(src), d = card && GAME_CARDS[card.id];
-    return (g.root && d && d.type === "defense" && Status.has(src, "regen") ? g.root : 0) + (g.gateFront && card && src.pos === 1 ? g.gateFront : 0); // 뿌리, 문지기
+    return (g.root && d && d.type === "defense" && Status.has(src, "regen") ? g.root : 0) + (g.gateFront && card && src.pos === 1 ? g.gateFront : 0) + GearFx2.shieldPct(src, card); // 뿌리, 문지기, 2막
   },
   // 고정값으로 더하는 피해: 가벼운 손 (원래 비용 cost 이하 공격 카드)
   flat: function (src, f, card) {
@@ -63,8 +63,8 @@ const GearFx = {
   cost: function (st, owner, d, cost) {
     const g = GearFx.get(owner);
     if (g.dawnFree && st.turn === 1 && !owner.dawnUsed && d.type === "attack") return 0;
-    if (g.emptyRoom && d.target === "enemyAll" && Trait.isMag(d)) return Math.max(0, cost - g.emptyRoom);
-    return cost;
+    if (g.emptyRoom && d.target === "enemyAll" && Trait.isMag(d)) cost = Math.max(0, cost - g.emptyRoom);
+    return Math.max(0, cost - GearFx2.costCut(st, owner, d)); // 2막 고유 장비
   },
 
   // ---- 전투 흐름 ----
@@ -94,7 +94,7 @@ const GearFx = {
     st.handGear = 0;
     GearFx.allies(st).forEach(function (u) {
       const g = GearFx.get(u);
-      u.bTurn = st.turn; u.thornN = 0; u.killApN = 0; u.selfDrawN = 0; u.echoN = 0; u.dealt = 0;
+      u.bTurn = st.turn; u.movedAll = false; u.thornN = 0; u.killApN = 0; u.selfDrawN = 0; u.echoN = 0; u.dealt = 0;
       if (u.vowHand) { st.handGear += u.vowHand; u.vowHand = 0; } // 세 가지 맹세
       u.typesPlayed = {};
       if (g.endure && (u.lostEnemy || 0) >= g.endure.lost) { ap += g.endure.ap; Events.emit(st, "gear_fx", { unit: u.uid, fx: "endure" }); }
@@ -108,6 +108,7 @@ const GearFx = {
         Status.apply(st, u, "regen", sp.n, u);
       }
     });
+    GearFx2.turnStart(st); // 2막 고유 장비
     return ap;
   },
   // 아군 턴 시작 뽑기 뒤: 빈손 (손패가 max장 이하면 n장 더)
@@ -154,6 +155,7 @@ const GearFx = {
       else owner.gToll = Math.min(g.bellToll.max, (owner.gToll || 0) + 1);
       Events.emit(st, "gimmick", { unit: owner.uid, key: "gToll", value: owner.gToll });
     }
+    GearFx2.onPlay(st, owner, d, c); // 2막 고유 장비
     if (g.threeVows) {
       const tp = owner.typesPlayed = owner.typesPlayed || {};
       tp[d.type] = true;
@@ -163,6 +165,7 @@ const GearFx = {
   // 카드를 다 쓴 뒤: 고요는 첫 마법 공격으로 끝, 타종 보너스 지우기
   afterCard: function (owner, d, c) {
     if (c) delete c.bell;
+    GearFx2.afterCard(c);
     if (owner && owner.stillPct && d.type === "attack" && Trait.isMag(d)) owner.stillPct = 0;
   },
 

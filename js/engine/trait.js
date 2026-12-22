@@ -287,7 +287,8 @@ const Trait = {
     return pd && o.pos >= 3 && d.type === "skill" && o.skillTurn !== st.turn ? pd.backCut : 0;
   },
   // 판결 (판결의 정수): 아군 카드가 제외될 때마다 +1 (쓰러진 대원의 카드는 이 함수를 부르지 않는다)
-  onExile: function (st) {
+  onExile: function (st, c) {
+    GearFx2.onExile(st, c); // 봉인된 제의
     BattleState.living(st, "ally").forEach(function (u) {
       const v = Trait.get(u).verdictEss;
       if (!v || (u.verdictN || 0) >= v.max) return;

@@ -178,7 +178,7 @@ const Fx = {
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
             const g = ctx.single && !f.to && t.side !== owner.side && n > 0 ? Mon.guardOf(st, t) : null; // 호위 (납골당 기사): 피해 일부를 대신 받는다
             if (g) { const part = Math.floor(n * Mon.guardRate(g)); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
-            const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? Trait.get(owner).pierce || 0 : 0); // 관통 (창병·창병의 정수)
+            const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? (Trait.get(owner).pierce || 0) + GearFx2.pierce(owner) : 0); // 관통 (창병·창병의 정수·기병의 창)
             const back = bk ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield) : 0; // 철갑 볼트: 방어막 무시
             if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
@@ -222,6 +222,7 @@ const Fx = {
         tl.forEach(function (t) {
           if (t.hp <= 0) return;
           const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true);
+          GearFx2.onHeal(st, owner, t); // 대주교의 홀: 축성
           const o = Trait.get(owner).overflow && n > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜
           if (o) { Events.emit(st, "overflow", { unit: owner.uid, target: o.uid }); Fx.heal(st, o, n - got); }
         });
