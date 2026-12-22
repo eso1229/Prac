@@ -10,17 +10,15 @@ const BattleFx = {
   T: { card: 250, hit: 200, death: 320, move: 240, banner: 560, boss: 1800, act: 420, sweep: 260, draw: 80 }, // 1배 기준 밀리초
 
   init: function () {
-    let saved = null;
-    try { saved = localStorage.getItem("darkdeck_fx_speed"); } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    BattleFx.speed = saved ? +saved : (reduce ? 2 : 1);
+    BattleFx.speed = Settings.get("speed"); // 설정 (js/settings.js, U69·U73)
     BattleFx.reduce = !!reduce; // 조각·흔들림 같은 꾸밈은 뺀다
     BattleFx.actor = null;
     BattleFx.bindHold();
   },
   toggleSpeed: function () {
     BattleFx.speed = BattleFx.speed === 1 ? 2 : 1;
-    try { localStorage.setItem("darkdeck_fx_speed", String(BattleFx.speed)); } catch (e) { /* 무시 */ }
+    Settings.set("speed", BattleFx.speed);
   },
   ms: function (t) { return t / (BattleFx.speed * (BattleFx.hold ? BattleFx.HOLD.mul : 1)); },
   wait: function (t) { return new Promise(function (ok) { setTimeout(ok, BattleFx.ms(t)); }); },
@@ -161,7 +159,7 @@ const BattleFx = {
     if (e.hp) {
       F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
         { transform: "translateX(-3px)" }, { transform: "translateX(0)", filter: "brightness(1)" }], 260);
-      if (e.hp >= u.maxHp * 0.2 && !F.reduce) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
+      if (e.hp >= u.maxHp * 0.2 && !F.reduce && Settings.get("shake")) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
     }
     return e.chain ? null : F.wait(F.T.hit);
   },

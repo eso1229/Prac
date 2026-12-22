@@ -26,6 +26,12 @@ const Run = {
     const L = Run.log(), top = Object.keys(L.cards).sort(function (a, b) { return L.cards[b] - L.cards[a]; })[0];
     return { act: run.act, rooms: L.rooms, kills: L.kills, wins: run.wins || 0, top: top ? [top, L.cards[top]] : null, lost: L.lost.slice(), cause: L.cause };
   },
+  // 이번 막의 기록 (U65): { rooms, kills, lost }. 막을 시작할 때(마을을 나설 때) actMark가 적어 둔 값과의 차이
+  actMark: function () { const L = Run.log(); L.from = { rooms: L.rooms, kills: L.kills, lost: L.lost.length }; },
+  actRecord: function () {
+    const L = Run.log(), f = L.from || { rooms: 0, kills: 0, lost: 0 };
+    return { rooms: L.rooms - f.rooms, kills: L.kills - f.kills, lost: L.lost.slice(f.lost) };
+  },
   int: function (a, b) { return Rng.int(run.rng, a, b); },
 
   // ---- 탐색 (content/rooms.md, 수치는 data/map.js) ----
@@ -384,8 +390,9 @@ const Run = {
 };
 
 // ---- 기기 저장 (브라우저 저장소). 방 사이에서만 저장한다 ----
+let onRunSaved = null; // 저장했을 때 화면이 할 일 (js/settings.js의 저장 표시)
 function saveRun() {
-  try { if (run && !run.over) localStorage.setItem(SaveData.KEY, Run.write()); else clearSave(); } catch (e) { /* 저장소를 못 쓰면 저장 없이 */ }
+  try { if (run && !run.over) { localStorage.setItem(SaveData.KEY, Run.write()); if (onRunSaved) onRunSaved(); } else clearSave(); } catch (e) { /* 저장소를 못 쓰면 저장 없이 */ }
 }
 function clearSave() {
   try { localStorage.removeItem(SaveData.KEY); localStorage.removeItem("darkdeck_run_v1"); } catch (e) { /* 무시 */ }

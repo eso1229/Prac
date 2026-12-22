@@ -3,7 +3,8 @@
 // 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
-  ['codex-enemy', 'CodexView.open()'],
+  ['settings', 'showTitle(); Settings.open()'],
+  ['codex-enemy', '(document.getElementById("settings-pop") || { remove: function () {} }).remove(); CodexView.open()'],
   ['codex-boss', 'CodexView.open(); CodexView.show("graveDigger")'],
   ['codex-ess', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render()'],
   ['codex-ess-one', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render(); CodexView.show("hunter")'],

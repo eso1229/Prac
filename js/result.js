@@ -56,7 +56,7 @@ function showReward(note) {
         (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {
           const d = GAME_ESSENCES[k];
-          return btn("rflip g-" + d.grade, ' data-id="' + k + '" style="animation-delay:' + i * 0.15 + 's"', essName(k) + ' <em class="rkind">' + (GAME_ENEMIES[k] ? T.monster : T.common) + "</em>",
+          return btn("rflip g-" + d.grade, ' data-id="' + k + '" style="animation-delay:calc(' + i * 0.15 + 's / var(--fx, 1))"', essName(k) + ' <em class="rkind">' + (GAME_ENEMIES[k] ? T.monster : T.common) + "</em>",
             TEXT.grade[d.grade] + " · " + d.trait.name + " · " + P.cardList(d.cards));
         }).join("") +
         (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', T.skip);
@@ -93,7 +93,7 @@ function recordHtml(lose) {
 }
 // 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다
 // 막 돌파 한 줄 (보스 보상 창 위에)
-function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(Run.bossName(act)); }
+function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(Run.bossName(act)) + "<br>" + TEXT.run.actSum(Run.actRecord()); }
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   showTitle();

@@ -106,7 +106,7 @@ const TEXT = {
   event: {
     emptyLine: "아무도 없다.", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
     noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
-    pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
+    pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
     offerText: "선반 위의 장비들. 하나만 들고 갈 수 있다.", offerNone: "아무것도 챙기지 않는다",
     flag: { three: "이번 막 남은 일반 전투는 모두 3마리 무리로 나온다", ash: "이번 막 남은 방마다 식량 1개를 더 쓴다", bellCut: "이번 막 장송의 종: 타종이 낮게 시작한다", coffinCut: "이번 막 왕의 묘혈꾼: 빈 관 1개가 적게 시작한다",
       rooms: function (n) { return "이번 막 탐색 후보 방 +" + n + " (최대 4)"; }, scout: function (n) { return "이번 막 탐색 성공 확률 +" + n + "%p"; },
@@ -250,12 +250,25 @@ const TEXT = {
     removeText: "제거할 정수를 고른다. 그 카드도 사라지고 기본 카드가 돌아온다", noEquipped: "장착한 정수가 없다",
 
     actTitle: function (a) { return a + "막 돌파"; }, actText: function (boss) { return boss + "을(를) 쓰러뜨렸다. 보상을 챙겨 마을로 돌아간다."; },
+    actSum: function (r) { return "이번 막: 지나온 방 " + r.rooms + " · 쓰러뜨린 적 " + r.kills + " · 잃은 대원 " + (r.lost.length ? r.lost.join(", ") : "없음"); }, // 막 정산 (U65)
     rec: { title: "원정 기록", act: "도달한 막", rooms: "지나온 방", kills: "쓰러뜨린 적", wins: "이긴 전투", top: "가장 많이 쓴 카드", lost: "잃은 대원", cause: "실패 원인",
       none: "없음", times: function (n) { return n + "번"; }, hunger: "굶주림", fell: function (where) { return where + "에서 전멸"; } },
     loseTitle: "원정 실패", loseText: "원정대가 모두 쓰러졌다. 이번 원정은 여기서 끝난다.",
     clearTitle: "원정 완료", clearText: "마지막 보스를 쓰러뜨렸다.", again: "새 원정 시작",
   },
   // 도감 (구현 60번). fx·to·target = 적 행동 글: 적 쪽 대상을 "아군"(우리)·"적"(몬스터)으로 쓴다
+  settings: {
+    title: "설정", close: "닫기", saved: "저장됨",
+    speed: "연출 속도", shake: "화면 흔들림", text: "설명 창 글자", tips: "첫 전투 안내", tipsAgain: "다시 보기", tipsOn: "다음 전투에 뜬다",
+    note: { speed: "전투·방 카드·이벤트 글", shake: "큰 피해가 날 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
+    opts: { speed: ["1배", "2배", "3배"], shake: ["켬", "끔"], text: ["보통", "크게", "더 크게"] },
+  },
+  tips: { // 첫 전투 안내 (구현 63번)
+    card: "카드를 누르고, 빛나는 칸을 누르면 쓴다. 대상을 고르지 않는 카드는 한 번 더 누른다.",
+    ap: function (gain, max) { return "카드를 쓰면 행동력이 든다. 턴마다 " + gain + "씩 받고, 남은 것은 다음 턴에도 남는다 (최대 " + max + ")."; },
+    intent: "적 머리 위 표시는 그 적이 다음에 할 행동이다. 칼 옆 숫자는 예상 피해다.",
+    next: "화면을 누르면 다음", done: "화면을 누르면 시작", skip: "건너뛰기",
+  },
   codex: {
     title: "도감", tab: { enemy: "적", ess: "정수", event: "이벤트", relic: "유물", gear: "아이템" },
     group: { normal: function (a) { return a + "막 일반"; }, elite: function (a) { return a + "막 엘리트"; }, boss: function (a) { return a + "막 보스"; }, summon: "소환체", eventFoe: "이벤트의 적",
