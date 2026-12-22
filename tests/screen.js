@@ -167,6 +167,35 @@ async function runCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 도감 (구현 60번): 시작 화면에서 열고, 탭 5개의 모든 항목을 눌러 글이 깨지지 않았는지 본다
+async function codexCheck(page, w, h) {
+  const bad = [];
+  await page.evaluate('showTitle()');
+  await page.click('.codex-btn');
+  if (!(await page.isVisible('#codex')) || await page.isVisible('#title')) bad.push('[도감]을 누르면 도감 화면이 떠야 한다');
+  for (const t of ['enemy', 'ess', 'event', 'relic', 'gear']) {
+    await page.click(`#codex .p2-tab[data-tab="${t}"]`);
+    bad.push(...await page.evaluate(() => {
+      const out = [], pop = document.querySelector('#codex .p2-pop');
+      const wrong = s => /undefined|NaN|null|function|\[object/.test(s);
+      document.querySelectorAll('#codex .cx-cell').forEach(b => {
+        if (wrong(b.innerHTML)) out.push('칸 글: ' + b.innerHTML);
+        b.click();
+        const x = pop.querySelector('.ci-box');
+        if (pop.hidden || wrong(x.innerHTML)) out.push(b.dataset.key + ' 설명: ' + x.textContent.slice(0, 200));
+        if (x.scrollWidth > x.clientWidth + 1) out.push(b.dataset.key + ' 설명이 옆으로 넘친다');
+        x.querySelector('.p2-no').click();
+        if (!pop.hidden) out.push(b.dataset.key + ' [닫기]가 안 된다');
+      });
+      return out;
+    }));
+  }
+  await page.click('#codex .cx-close');
+  if (!(await page.isVisible('#title'))) bad.push('도감을 닫으면 시작 화면으로 돌아와야 한다');
+  console.log(`  ${bad.length ? '실패' : '통과'}  도감 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 파티: 시험 전투에서 쓰러진 대원은 파티에서 사라지고, 체력은 이어진다
 async function partyCheck(page, w, h) {
   const bad = [];
@@ -517,6 +546,7 @@ async function cardNameCheck(page, w, h) {
     fail += await gearCheck(page, w, h);
     fail += await bossCheck(page, w, h);
     fail += await runCheck(page, w, h);
+    fail += await codexCheck(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);

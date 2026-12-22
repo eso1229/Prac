@@ -19,14 +19,19 @@ function eventHint(c) {
   if (c.roll) return T.unknown;
   return (c.fx || []).map(function (f) { return T.hint[f.op] ? T.hint[f.op](f) : ""; }).filter(Boolean).join(", ");
 }
+// 선택지 이름: 앞에 값과 조건 (도감도 같이 쓴다)
+function eventLabel(c) {
+  const T = TEXT.event;
+  return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : ""].filter(Boolean).join(" · ") + "] " : "") +
+    (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + T.oneMember + "] " : "") + c.label;
+}
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
   const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3><div class="ev-text">' + sc.text + "</div>" +
     sc.choices.map(function (c, i) {
-      const why = RunEvent.why(c), cost = c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : ""].filter(Boolean).join(" · ") + "] " : "";
-      const need = c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "", pick = c.pick === "member" ? "[" + T.oneMember + "] " : "";
+      const why = RunEvent.why(c);
       if (c.gearKey) return essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false); // 장비 고르기 장면
-      return essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', cost + need + pick + c.label, why || eventHint(c), !!why);
+      return essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why);
     }).join(""));
   box.querySelectorAll(".rchoice[data-ev]").forEach(function (b) {
     b.onclick = function () {

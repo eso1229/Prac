@@ -18,6 +18,11 @@ function showTitle() {
   n.textContent = TEXT.run.newRun;
   n.onclick = function () { startNewRun(); };
   root.appendChild(n);
+  const c = document.createElement("button"); // 도감 (구현 60번)
+  c.className = "end-turn cstart codex-btn";
+  c.textContent = TEXT.codex.title;
+  c.onclick = CodexView.open;
+  root.appendChild(c);
 }
 
 function startNewRun(seed) {
