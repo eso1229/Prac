@@ -74,6 +74,10 @@ const BattleFx = {
       case "summon": return F.float(e.by, TEXT.battle.summoned, "buff");
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
       case "guard": return F.bubbleAt(e.unit, TEXT.battle.guard);
+      case "balance": return F.bubbleAt(e.unit, TEXT.boss.balance); // 2막 보스
+      case "alone": return F.bossBanner(BattleState.unitById(BattleView.st, e.unit).name, TEXT.boss.alone);
+      case "sin": return F.float(e.unit, TEXT.boss.sin, "debuff");
+      case "sin_punish": return F.bubbleAt(e.target, TEXT.boss.sinPunish);
       case "gale": return F.bubbleAt(e.unit, TEXT.battle.gale); // 2막: 호위·몰수·수의 감기
       case "seize": return F.float(e.from, TEXT.battle.seize + " · " + GAME_STATUS[e.key].name, "debuff");
       case "max_hp": return F.float(e.unit, TEXT.battle.maxHpUp(e.amount), "buff");

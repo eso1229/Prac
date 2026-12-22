@@ -83,7 +83,7 @@ function showMap(loss) {
     body = '<div class="ex-line">' + (rooms[0].type === "boss" ? T.bossNear : T.forkLine) + '</div><div class="ex-rooms n' + rooms.length + '">' +
       rooms.map(function (r, i) {
         const k = r.known ? r.type : "unknown";
-        const label = r.type === "boss" ? GAME_ENEMIES[Run.bossKey(r.act)].name : r.series ? EVENT_SERIES[GAME_EVENTS[r.series].series.key].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md), 시리즈 다음 편은 시리즈 이름
+        const label = r.type === "boss" ? Run.bossName(r.act) : r.series ? EVENT_SERIES[GAME_EVENTS[r.series].series.key].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md), 시리즈 다음 편은 시리즈 이름
         return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:' + i * 0.18 + 's"><span class="ex-ic">' + NODE_ICON[k] + "</span><small>" + label + "</small></button>";
       }).join("") + "</div>";
   } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";

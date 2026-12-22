@@ -93,7 +93,7 @@ function recordHtml(lose) {
 }
 // 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다
 // 막 돌파 한 줄 (보스 보상 창 위에)
-function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(GAME_ENEMIES[Run.bossKey(act)].name); }
+function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(Run.bossName(act)); }
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   showTitle();

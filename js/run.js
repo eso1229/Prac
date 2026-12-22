@@ -141,7 +141,7 @@ const Run = {
     const veil = type === "boss" ? RunEvent.flagVal("brideVeil") : undefined, penance = type === "boss" && RunEvent.flag("penance"); // 혼주의 행렬: 재의 신부 시작 면사포, 참회한 아버지 (처음 2턴 서약 없음)
     const bride = function (e) { if (veil !== undefined) e.gimmick = Object.assign(e.gimmick || {}, { veilStart: veil }); if (penance) e.gimmick = Object.assign(e.gimmick || {}, { vowDelay: EVENT_CONFIG.penanceTurns }); return e; };
     return {
-      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
+      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
@@ -149,6 +149,7 @@ const Run = {
     };
   },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
+  bossName: function (act) { const d = GAME_ENEMIES[Run.bossKey(act)]; return d.title || d.name; }, // 해와 달의 성상처럼 둘이 한 보스면 title
   bossKey: function (act) { return (run.bosses && run.bosses[act - 1]) || (BOSS_POOL[act] || BOSS_POOL[1])[0]; },
   // 보스 전투의 적: 보스 + 함께 나오는 적 (조합표를 쓰지 않는다)
   bossLineup: function (act) {

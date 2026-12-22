@@ -221,6 +221,8 @@ const Mon = {
     if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
     if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
     if (t && tp.bond && t.bonded) p += tp.bond.dmgIn; // 결속
+    const vd = Mon.data(src).verdict; // 판결 (이단 재판장): 스택마다 주는 피해 +per%
+    if (vd) p += vd.per * Math.min(vd.max, Boss.get(src, "verdict"));
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;
   },

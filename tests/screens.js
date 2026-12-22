@@ -35,6 +35,10 @@ const SCREENS = [
     ' var s = BattleView.st; Mon.summon(s, s.enemies[2], "reliquary"); Status.apply(s, s.allies[1], "challenge", 2, s.enemies[0]); BattleView.refresh()'],
   ['battle-ess2a', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = ["kgRampart", "zlFrenzy", "zlMartyr", "emShroud", "spThrust"].map(function (id, i) { return { uid: 970 + i, id: id, owner: s.allies[[0, 2, 2, 3, 1][i]].uid }; }); BattleView.refresh()'],
   ['battle-ess2a-card', 'BattleView.open(DEV_SETUPS.ess2a, 3); var s = BattleView.st; s.hand = [{ uid: 980, id: "zlMartyr", owner: s.allies[2].uid }]; BattleView.refresh(); BattleView.showCard(980)'],
+  ['battle-boss2-twin', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "해와 달의 성상", allies: Party.battleAllies(run.party), enemies: ["sunStatue", "moonStatue"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
+    ' Events.take(BattleView.st); BattleView.refresh()'],
+  ['battle-boss2-judge', 'startNewRun(5); Party.recruit(run.party); BattleView.open({ title: "이단 재판장", allies: Party.battleAllies(run.party), enemies: ["cryptKnight", "heresyJudge", "inquisitor"].map(function (k) { return Run.scaled(k, 2, "boss"); }) }, 3);' +
+    ' var s = BattleView.st, J = s.enemies[1]; Events.take(s); s.hand.pop(); Boss.sins(s, J, 1, "hand"); Boss.set(s, J, "verdict", 2); Events.take(s); BattleView.refresh()'],
   ['battle2-fx', 'BattleView.open(DEV_SETUPS.fx, 3)'],
   ['battle2-piles', 'BattleView.open(DEV_SETUPS.piles, 3); var s = BattleView.st; s.ap = 100; s.reserve = 20; s.hand = s.hand.slice(0, 3);' +
     ' s.hand.push({ uid: 950, id: "devHold", owner: s.allies[0].uid }, { uid: 951, id: "devEmber", owner: s.allies[1].uid, temp: true }, { uid: 952, id: "devOnce", owner: s.allies[2].uid }); BattleView.render()'],

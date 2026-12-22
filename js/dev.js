@@ -57,6 +57,13 @@ function devCombo(c, act) {
 ["first", "two", "three"].forEach(function (pool) {
   GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
 });
+BOSS_POOL[2].forEach(function (k) { // 2막 보스 (구현 55번): 보스 보정으로 바로 싸운다 (런에 반영하지 않는다)
+  DEV.add("2막 보스", GAME_ENEMIES[k].title || GAME_ENEMIES[k].name, function () {
+    devEnsureRun();
+    const d = GAME_ENEMIES[k], keys = d.lineup ? d.lineup : [k].concat(d.companions || []);
+    BattleView.open({ title: d.title || d.name, allies: Party.battleAllies(run.party), enemies: keys.map(function (x) { return Run.scaled(x, 2, "boss"); }) }, DEV.seed);
+  });
+});
 ["first", "two", "three"].forEach(function (pool) { // 2막 (구현 52번)
   GAME_ENCOUNTERS[2][pool].forEach(function (c) { DEV.add("2막 조합", c.name, function () { devCombo(c, 2); }); });
 });

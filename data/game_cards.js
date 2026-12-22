@@ -87,6 +87,9 @@ Object.assign(GAME_CARDS, {
   iqStake: { name: "화형대", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 3.9, perDebuffK: 0.6 }] },
 });
 
+// ---- 이단 재판장의 죄목 (구현 55번, bosses-act2.md): 주인 = 지목된 대원. 쓰면 제외(속죄). 손패에 남으면 처벌 (js/engine/boss.js judge) ----
+GAME_CARDS.sinCharge = { name: "죄목", type: "skill", cost: 10, target: "none", once: true, sin: true, fx: [{ op: "note", text: "쓰면 제외 (속죄). 손패에 남긴 채 턴을 끝내면 이 대원이 벌을 받는다" }] };
+
 // ---- 1막 엘리트·보스 정수 카드 (구현 24번, content/essences-list-2.md) ----
 // 새 효과 옵션: perToll 0.3 = 쓰는 대원의 타종 1당 계수 +0.3 / perStatus { key, k } = 대상의 그 상태 1스택당 계수 +k / ifStatus { key, dmgOut } = 쓰는 대원에게 그 상태가 있으면 피해 +%
 //   noToll = 타종 특성이 세지 않는 카드 (장송)   효과의 text = 카드 글을 이 글로 바꾼다 (빈 글이면 숨김)

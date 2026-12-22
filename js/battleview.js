@@ -54,6 +54,10 @@ const BattleView = {
       else if (e.type === "revive") BattleView.logs.push(T.logRevive(u.name));
       else if (e.type === "summon") BattleView.logs.push(T.logSummon(u.name));
       else if (e.type === "undying") BattleView.logs.push(u.name + " " + T.undying);
+      else if (e.type === "balance") BattleView.logs.push(TEXT.boss.logBalance(u.name, e.amount)); // 2막 보스 (구현 55번)
+      else if (e.type === "alone") BattleView.logs.push(u.name + " · " + TEXT.boss.alone);
+      else if (e.type === "sin") BattleView.logs.push(TEXT.boss.logSin(u.name, BattleState.unitById(st, e.owner).name, e.where === "hand"));
+      else if (e.type === "sin_punish") BattleView.logs.push(TEXT.boss.logSinPunish(BattleState.unitById(st, e.target).name));
       else if (e.type === "guard") BattleView.logs.push(T.logGuard(u.name, BattleState.unitById(st, e.target).name, e.amount)); // 호위 (2막)
       else if (e.type === "seize") BattleView.logs.push(T.logSeize(u.name, BattleState.unitById(st, e.from).name, GAME_STATUS[e.key].name)); // 몰수 (2막)
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
