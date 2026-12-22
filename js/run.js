@@ -32,7 +32,8 @@ const Run = {
   // 그 막의 필요 탐색도: 1막 120 / 2막 130 / 3막 140, 그 뒤 막마다 +10
   need: function (act) {
     const C = MAP_CONFIG, top = Math.max.apply(null, Object.keys(C.need).map(Number));
-    return C.need[act] || C.need[top] + C.needPerAct * (act - top);
+    const base = C.need[act] || C.need[top] + C.needPerAct * (act - top);
+    return run && act === run.act ? Math.max(0, base - RunEvent.num("needCut")) : base; // 측량사의 줄자: 이번 막 필요 탐색도 -n
   },
   // [탐색]: 후보 방을 만든다 (이미 있으면 그대로). 탐색도가 필요치에 닿았으면 보스방 1개. 후보 방 id 목록
   explore: function () {
@@ -40,10 +41,13 @@ const Run = {
     if (!run.rooms.length) {
       if (run.progress >= Run.need(run.act)) Run.addRoom("boss", true);
       else {
-        const n = Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; }));
-        const scout = (Mark.partySum(run.party, "scout") + run.party.members.reduce(function (s, m) { return s + (Trait.of(m.essences).scout || 0); }, 0)) / 100; // 길잡이 (각인), 눈금 (측량사의 정수)
-        const all = RunEvent.ev().reveal; RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개
+        const max = Math.max.apply(null, MAP_CONFIG.roomCount.map(function (x) { return x[0]; }));
+        const n = Math.min(max, Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; })) + RunEvent.num("rooms")); // 지도 한 장 (측량사): +1, 최대 4
+        const scout = (Mark.partySum(run.party, "scout") + RunEvent.num("scout") + run.party.members.reduce(function (s, m) { return s + (Trait.of(m.essences).scout || 0) + (Gear.fxOf(Gear.worn(m)).scout || 0); }, 0)) / 100; // 길잡이 (각인), 측량사의 줄자, 눈금 (측량사의 정수·쇠줄자)
+        const all = RunEvent.ev().reveal || RunEvent.flag("revealAct"); RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개. 측량사의 지도: 이번 막 내내
         for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", all || Run.r() < MAP_CONFIG.reveal + scout);
+        const sk = run.done ? RunEvent.nextSeries() : null; // 시리즈 다음 편: 후보 방 1개가 그 편의 방으로 (종류 공개). 들어가지 않으면 다음 탐색에서 또
+        if (sk) { const r = run.rooms[run.rooms.length - 1]; r.type = "event"; r.known = true; r.series = sk; }
       }
     }
     return Run.reachable();
@@ -134,12 +138,14 @@ const Run = {
     else keys = Run.bossLineup(n.act);
     if (type === "boss" && Run.bossKey(n.act) === "graveDigger" && RunEvent.flag("coffinCut")) keys.splice(keys.indexOf("coffin"), 1); // 파다 만 무덤: 빈 관 1개 적게
     const bell = type === "boss" && RunEvent.flag("bellCut") ? EVENT_CONFIG.bellToll : 0; // 끊어지지 않는 종줄: 타종이 낮게 시작
+    const veil = type === "boss" ? RunEvent.flagVal("brideVeil") : undefined, penance = type === "boss" && RunEvent.flag("penance"); // 혼주의 행렬: 재의 신부 시작 면사포, 참회한 아버지 (처음 2턴 서약 없음)
+    const bride = function (e) { if (veil !== undefined) e.gimmick = Object.assign(e.gimmick || {}, { veilStart: veil }); if (penance) e.gimmick = Object.assign(e.gimmick || {}, { vowDelay: EVENT_CONFIG.penanceTurns }); return e; };
     return {
       title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + GAME_ENEMIES[Run.bossKey(n.act)].name : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { const e = Run.scaled(k, n.act, type); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return e; }),
+      enemies: keys.map(function (k) { const e = Run.scaled(k, n.act, type); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
     };
   },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
@@ -189,6 +195,7 @@ const Run = {
   afterBattle: function (st) {
     const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, act = n.act || 1;
     const type = n.type === "event" ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
+    const penance = n.type === "boss" && RunEvent.flag("penance") && Run.bossKey(act) === "ashBride"; // 참회한 아버지: 재의 신부를 이기면 늦은 혼서의 정수 (막이 바뀌기 전에 본다)
     Mark.afterBattle(run.party); // 전투 수 각인 -1
     L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
     Object.keys(st.played || {}).forEach(function (k) { L.cards[k] = (L.cards[k] || 0) + st.played[k]; });
@@ -204,6 +211,7 @@ const Run = {
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (evWin && evWin.lines.length) run.pendingReward.ev = evWin.lines;
+    if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
     if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type]); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1;

@@ -2,9 +2,16 @@
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
-  bellToll: -2, ashFood: 1,                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
+  bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
   upChance: 0.6, upCurse: 0.3, upCurseKey: "dryWound", upCurseDur: 2, // 무료 강화: 성공 60%, 실패의 30%는 그 대원에게 저주 "마른 상처" 2전투
+};
+
+// 시리즈 (events.md "시리즈", content/events-series.md): act = 그 막 고유(막이 바뀌면 끊긴다), cross = 막을 넘는다(한 막에 한 편).
+// 시리즈 이벤트는 series: { key, part, route?: [앞 편에서 정해진 갈래] }. 1편만 뽑는 풀에 나오고, 2편부터는 다음 탐색의 보장된 방으로 나온다
+const EVENT_SERIES = {
+  bridal: { name: "혼주의 행렬", act: 1 },
+  surveyor: { name: "측량사의 줄자", cross: true },
 };
 
 // 각인 (events.md "각인"): 대원 1명에게 붙고 런 동안 남는다. type = bless(축복) | curse(저주)
@@ -47,6 +54,9 @@ const MARK_DATA = {
 //   reveal {} 다음 탐색 후보 방 모두 공개 / cure { who, all? } 저주 지우기 (all이 없으면 가장 오래 남는 1개). 조건 need.curse·pickNeed 'curse' = 저주가 있는 대원
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
+//   (구현 46번) series { key, route?, end? } 시리즈를 시작·이어 간다 (route = 갈래, end = 끝) / flag의 n: 값이 있는 표시, add: true면 더한다
+//     (rooms 후보 방 +n, scout 탐색 +n%p, needCut 필요 탐색도 -n, revealAct 남은 탐색 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
+//   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
 const GAME_EVENTS = {
   // ---- 공통 이벤트 1~11 (구현 43번, content/events-common.md) ----
@@ -269,6 +279,94 @@ const GAME_EVENTS = {
       { label: "식량으로 입을 막는다", cost: { food: 3 }, fx: [], hint: "피해 없음", text: "식량을 버리고 빠져나왔다." },
       { label: "그대로 빠져나온다", fx: [{ op: "mark", who: "all", key: "plague", dur: 3 }], text: "모두 기침을 한다." },
       { label: "한 명이 동료를 밀어 올린다", need: { members: 2 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "plague", dur: "act" }, { op: "maxHp", who: "pick", k: -0.05 }], text: "한 사람만 시체 사이에 오래 남았다." },
+    ] },
+  // ---- 시리즈: 혼주의 행렬 (1막 고유, 구현 46번) ----
+  bridal1: { name: "빈 가마", tone: "zero", pool: "series", series: { key: "bridal", part: 1 },
+    text: "노인이 빈 가마를 끈다. 가마에 흰 천이 걸려 있다. 바퀴 하나가 없다.<br>\"딸을 데리러 간다. 혼례가 늦어졌다.\"<br>그의 손에 작은 등불. 꺼질 듯 흔들린다.",
+    choices: [
+      { label: "가마를 함께 끈다", cost: { food: 2 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "company", dur: "act" }, { op: "series", key: "bridal", route: "company" }], text: "바퀴 없는 쪽을 함께 들었다. 노인은 고맙다는 말을 하지 않는다." },
+      { label: "등불을 빼앗는다", fx: [{ op: "gold", n: 40 }, { op: "reveal" }, { op: "series", key: "bridal", route: "loot" }], text: "그가 말한다. \"등불이 없으면 그 애가 나를 못 찾는다.\"" },
+      { label: "지나친다", leave: true },
+    ] },
+  bridal2a: { name: "하객들의 식탁", tone: "zero", pool: "series", series: { key: "bridal", part: 2, route: ["company"] },
+    text: "긴 식탁. 상복 입은 시체들이 줄지어 앉아 있다. 접시마다 재가 담겼다.<br>하웰이 상석의 종이를 집는다. 혼서다. 맨 아래, 그의 이름과 받은 금의 액수.<br>그가 종이를 접는다. 손이 떨린다. \"...읽지 마라.\"",
+    choices: [
+      { label: "혼서를 태워 준다", pick: "member", fx: [{ op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "series", key: "bridal", route: "comfort" }], text: "그의 죄를 덮었다. 그가 조용히 고개를 숙인다." },
+      { label: "혼서를 소리 내어 읽는다", fx: [{ op: "series", key: "bridal", route: "penance" }, { op: "battle", enemies: ["graveKeeper", "graveKeeper", "corpsePriest"], fx: [{ op: "gold", n: 50 }] }],
+        hint: "전투 (무덤지기 해골 2 + 시체 사제). 이기면 골드 +50", text: "그가 주저앉는다. 오래 운다. 그리고 일어선다. \"내가 가야겠다.\" 하객들이 소리에 깨어난다." },
+    ] },
+  bridal2b: { name: "등불 없는 밤", tone: "bad", pool: "series", series: { key: "bridal", part: 2, route: ["loot"] },
+    text: "뒤에서 바퀴 소리가 따라온다. 바퀴 하나 없는 소리.<br>어둠 속에서 하웰이 걸어온다. 눈이 하얗게 비었다. 아직 사람인지 모르겠다.<br>\"등불... 그 애가... 못 찾는다.\"",
+    choices: [
+      { label: "등불을 돌려준다", fx: [{ op: "payBack", gold: 40, food: 3 }, { op: "series", key: "bridal", route: "forgive" }], hint: "골드 40을 돌려준다 (없으면 식량 3)", text: "그의 눈에 초점이 돌아온다. 아무 말 없이 등불을 받는다." },
+      { label: "모른 척한다", fx: [{ op: "series", key: "bridal", route: "dead" }], hint: "아무 일도 없다 (지금은)", text: "바퀴 소리가 멀어진다. 멀어지지 않는다." },
+    ] },
+  bridal3a: { name: "문 앞에서", tone: "good", pool: "series", series: { key: "bridal", part: 3, route: ["comfort"] },
+    text: "묘역 문 앞. 하웰이 가마를 내려놓는다. \"여기까지면 됐다. 그 애는 집을 안다.\"<br>그는 가마에 기대 앉는다. 등불이 꺼진다. 아침까지 일어나지 않는다.",
+    choices: [
+      { label: "배웅한다", fx: [{ op: "essGain", key: "bridalHost" }, { op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "brideVeil", n: 1 }] }, { op: "series", key: "bridal", end: true }],
+        hint: "혼주의 정수. 이번 막 보스가 재의 신부면 시작 면사포 3 → 1", text: "꺼진 등불을 가마에 걸어 두었다." },
+    ] },
+  bridal3b: { name: "문 앞에서", tone: "good", pool: "series", series: { key: "bridal", part: 3, route: ["forgive"] },
+    text: "묘역 문 앞. 하웰이 가마를 내려놓는다. 등불을 돌려받은 뒤로 그는 마지막까지 말이 없다.<br>그는 가마에 기대 앉는다. 등불이 꺼진다. 아침까지 일어나지 않는다.",
+    choices: [
+      { label: "배웅한다", fx: [{ op: "essGain", key: "bridalHost" }, { op: "series", key: "bridal", end: true }], hint: "혼주의 정수", text: "그가 남긴 것을 챙겼다." },
+    ] },
+  bridal3c: { name: "혼례에 가는 아버지", tone: "good", pool: "series", series: { key: "bridal", part: 3, route: ["penance"] },
+    text: "하웰이 혼서를 품에 넣는다. \"내가 이름을 적었다. 내가 데리러 간다.\"<br>그는 묘역 깊은 곳으로 걸어간다. 이번에는 가마를 두고 간다.",
+    choices: [
+      { label: "보낸다", fx: [{ op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "penance" }, { op: "flag", key: "brideVeil", n: 0 }], else: [{ op: "essGain", key: "lateLetter" }] }, { op: "series", key: "bridal", end: true }],
+        hint: "이번 막 보스가 재의 신부면 그가 딸을 붙잡는다 (면사포 0, 처음 2턴 서약 없음, 이기면 늦은 혼서의 정수). 아니면 그의 혼서와 재만 남는다 (늦은 혼서의 정수)", text: "그의 발소리가 멀어진다." },
+    ] },
+  bridal3d: { name: "바퀴 하나 없는 가마", tone: "bad", pool: "series", series: { key: "bridal", part: 3, route: ["dead"] },
+    text: "가마가 길을 막는다. 그 위에 하웰이 앉아 있다. 이제 사람이 아니다.<br>\"혼례에... 하객이 모자라다.\"",
+    choices: [
+      { label: "싸운다", fx: [{ op: "series", key: "bridal", end: true }, { op: "battle", enemies: ["risenBone", "lostHost", "risenBone"], fx: [{ op: "essGain", key: "lantern" }, { op: "bossIf", boss: "ashBride", fx: [{ op: "flag", key: "brideVeil", n: 4 }] }] }],
+        hint: "전투 (등불 잃은 혼주 + 되살아난 뼈 2). 이기면 꺼진 등불의 정수. 이번 막 보스가 재의 신부면 시작 면사포 +1 (4)" },
+    ] },
+  // ---- 시리즈: 측량사의 줄자 (막을 넘는다, 한 막에 한 편, 구현 46번) ----
+  survey1: { name: "길 잃은 측량사", tone: "zero", pool: "series", series: { key: "surveyor", part: 1 },
+    text: "무너진 길 끝. 여자가 쇠줄자를 감고 있다. 발목이 부었다.<br>\"길이 바뀌었다. 지도와 다르다. 지도가 틀릴 리 없는데.\"<br>그녀의 가방에 두꺼운 지도책. 모서리가 닳았다.",
+    choices: [
+      { label: "식량을 나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "pathfinder", dur: "act" }, { op: "series", key: "surveyor", route: "mate" }], text: "그녀가 말없이 받는다. 지도 한쪽을 보여 준다." },
+      { label: "지도 한 장을 산다", cost: { gold: 50 }, fx: [{ op: "flag", key: "rooms", n: 1, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막 탐색 후보 방 수 +1 (최대 4)", text: "\"값은 정확히 받는다.\"" },
+      { label: "지도책을 빼앗는다", fx: [{ op: "flag", key: "scout", n: 20, add: true }, { op: "series", key: "surveyor", route: "thief" }], hint: "이번 막 탐색 성공 확률 +20%p", text: "그녀가 말한다. \"그건 십 년이다.\"" },
+      { label: "지나친다", leave: true },
+    ] },
+  survey2a: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["mate"] },
+    text: "그녀가 막 입구에서 기다렸다. 기침에 피가 섞였다. \"깊을수록 숨이 짧아진다. 재는 건 멈출 수 없다.\"",
+    choices: [
+      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "flag", key: "needCut", n: 15, add: true }, { op: "flag", key: "scout", n: 15, add: true }, { op: "series", key: "surveyor", route: "mate" }],
+        hint: "고른 대원 저주 마른 상처 3전투. 이번 막 필요 탐색도 -15, 탐색 성공 확률 +15%p", text: "쇠줄이 생각보다 무겁다." },
+      { label: "쉬게 하고 먼저 간다", fx: [{ op: "food", n: 2 }, { op: "series", key: "surveyor", route: "mate" }], text: "그녀가 식량을 건넨다. \"나중에 따라가겠다.\"" },
+    ] },
+  survey2b: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["trade"] },
+    text: "그녀가 지도 두 장을 펼친다. \"이번 층이다. 값은 올랐다.\"",
+    choices: [
+      { label: "산다", cost: { gold: 80 }, fx: [{ op: "flag", key: "needCut", n: 20, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막 필요 탐색도 -20", text: "지도 위에 지름길이 붉게 그어져 있다." },
+      { label: "사지 않는다", fx: [{ op: "series", key: "surveyor", route: "trade" }], text: "그녀가 지도를 접는다. \"다음에.\"" },
+    ] },
+  survey2c: { name: "줄자의 끝", tone: "bad", pool: "series", series: { key: "surveyor", part: 2, route: ["thief"] },
+    text: "같은 여자. 다시 처음부터 재고 있다. 손가락 둘이 검게 얼었다. 그녀는 고개를 들지 않는다.",
+    choices: [
+      { label: "지도책을 돌려준다", pick: "member", fx: [{ op: "mark", who: "pick", key: "graveGrudge", dur: 2 }, { op: "series", key: "surveyor", route: "mate" }], hint: "고른 대원 저주 무덤의 원한 2전투. 그녀와의 이야기가 바뀐다", text: "그녀가 받는다. 아무 말 없다." },
+      { label: "지나친다", fx: [{ op: "series", key: "surveyor", route: "thief" }], hint: "아무 일도 없다 (지금은)", text: "쇠줄 소리가 뒤에 남는다." },
+    ] },
+  survey3a: { name: "여백의 이름", tone: "good", pool: "series", series: { key: "surveyor", part: 3, route: ["mate"] },
+    text: "그녀가 벽에 기대 지도 마지막 장을 그린다. 여백에 대원들의 이름을 적는다.<br>\"여기까지 쟀다. 나머지는 너희가 걸어라.\" 펜이 떨어진다.",
+    choices: [
+      { label: "지도를 받는다", fx: [{ op: "essGain", key: "surveyor" }, { op: "flag", key: "revealAct" }, { op: "series", key: "surveyor", end: true }], hint: "측량사의 정수 + 이번 막 남은 탐색에서 후보 방 모두 공개", text: "마지막 장의 잉크가 아직 젖어 있다." },
+    ] },
+  survey3b: { name: "값을 치른 이별", tone: "good", pool: "series", series: { key: "surveyor", part: 3, route: ["trade"] },
+    text: "\"마지막 장이다. 이번엔 공짜다. 손님이었으니까.\" 그녀는 더 깊은 쪽으로 혼자 내려간다.",
+    choices: [
+      { label: "줄자를 받는다", fx: [{ op: "gearKey", key: "surveyorTape" }, { op: "series", key: "surveyor", end: true }], hint: "장비 측량사의 쇠줄자 (하체 · 에픽: 체력 +40, 공격 +3, 탐색 +15%p, 당기기 +1칸)", text: "쇠줄자가 아직 따뜻하다." },
+    ] },
+  survey3c: { name: "측량사의 망령", tone: "bad", pool: "series", series: { key: "surveyor", part: 3, route: ["thief"] },
+    text: "쇠줄 끄는 소리. 얼어붙은 손가락이 지도책을 찾는다. \"돌려줘. 아직 다 못 쟀다.\"",
+    choices: [
+      { label: "싸운다", fx: [{ op: "series", key: "surveyor", end: true }, { op: "battle", enemies: ["surveyorGhost"], extra: 1, fx: [{ op: "essGain", key: "stolenMap" }] }],
+        hint: "전투 (측량사의 망령 + 이번 막 몬스터 1). 이기면 훔친 지도의 정수. 빼앗았던 지도책은 망령과 함께 재가 된다" },
     ] },
   // ---- 개발용 시험 이벤트 (구현 42번): 엔진의 결과 종류를 모두 써 본다. 풀에는 나오지 않는다 ----
   devShrine: { name: "시험: 갈림길의 제단", tone: "zero", pool: "common", dev: true,

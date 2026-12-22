@@ -97,3 +97,20 @@ Object.assign(GAME_ENEMIES, {
   risenBone: { name: "되살아난 뼈", summon: true, hp: 15, atk: 6, def: 0, mag: 0,
     acts: [{ id: "claw", name: "할퀴기", w: 100, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] }] },
 });
+
+// ---- 시리즈 이벤트 적 (구현 46번, content/events-series.md). 조합표·정수에 없다 (이벤트 전투에서만) ----
+Object.assign(GAME_ENEMIES, {
+  lostHost: { name: "등불 잃은 혼주", hp: 80, atk: 8, def: 0, mag: 10,
+    acts: [
+      { id: "reach", name: "손 뻗기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }, { op: "status", key: "weak", n: 1 }] },
+      { id: "wail", name: "부르짖음", w: 30, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8 }] },
+      { id: "drag", name: "가마 끌기", w: 40, target: "self", kind: "summon", need: { slot: true, maxSummons: 2 }, alt: "drag2", fx: [{ op: "shield", stat: "mag", k: 1.5 }, { op: "summon", key: "risenBone" }] },
+      { id: "drag2", name: "가마 끌기", w: 0, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.5 }] },
+    ] },
+  surveyorGhost: { name: "측량사의 망령", hp: 110, atk: 10, def: 5, mag: 12,
+    acts: [
+      { id: "whip", name: "쇠줄 휘감기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }, { op: "pull", n: 2 }] },
+      { id: "survey", name: "측량", w: 30, target: "ally", kind: "debuff", fx: [{ op: "status", key: "brand", n: 2 }] },
+      { id: "frost", name: "얼어붙은 손", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3 }, { op: "status", key: "freeze", n: 2 }] },
+    ] },
+});

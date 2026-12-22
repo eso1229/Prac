@@ -114,6 +114,8 @@ const Mon = {
     if (o) u.openIn = o.turns;
     const ss = Mon.data(u).startStatus; // 처음부터 걸린 상태 (재의 신부의 면사포 3)
     if (ss) Object.keys(ss).forEach(function (k) { u.status[k] = ss[k]; });
+    const vs = u.gimmick && u.gimmick.veilStart; // 혼주의 행렬: 재의 신부 시작 면사포를 바꾼다 (0이면 없음)
+    if (vs !== undefined) { if (vs > 0) u.status.veil = vs; else delete u.status.veil; }
   },
   // 적 턴 시작: 관의 남은 턴 -1, 0이면 열린다
   enemyTurnStart: function (st) {
