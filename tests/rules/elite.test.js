@@ -86,9 +86,9 @@ test('소환체는 막 보정을 받지 않고, 되살리기 대상이 아니다
 
 test('엘리트 조합: 탐색도 60 미만은 기본, 60 이상은 강화 (같은 방은 같은 엘리트)', () => {
   const ev = load();
-  ev(`Run.create(4); run.progress = 59`);
+  ev(`Run.create(4); run.progress = 119`);
   const base = ev(`Run.pickElite({ id: 'e1', act: 1 })`);
   ok(base.length === 2, JSON.stringify(base));
   eq(ev(`Run.pickElite({ id: 'e1', act: 1 })`), base);
-  eq(ev(`run.progress = 60; Run.pickElite({ id: 'e2', act: 1 }).length`), 3);
+  eq(ev(`run.progress = 120; Run.pickElite({ id: 'e2', act: 1 }).length`), 3);
 });

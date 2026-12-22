@@ -17,9 +17,12 @@ const R = {
   removeMerchant: [35, 65, 100, 155], // 방랑 상인 정수 제거 (들를 때마다 1번)
   equipElite: 0.50, equipBoss: 0.80, equipBattle: 0.35, equipBattleG: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] }, // 일반 전투: 공용 장비 확률·등급 (일반/희귀/에픽/레전더리)
   kindMul: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 } }, // 개편 5단계: 일반·엘리트만 더 어렵게 (보스 전투는 그대로)
-  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.3, 2: 1.65 }, // 막별 적 보정 (체력, 공격·마법)
+  eHp: { 1: 1.12, 2: 1.36 }, eAtk: { 1: 1.6, 2: 1.75 }, // 막별 적 보정 (체력, 공격·마법)
   // 탐색
-  need: 120, gainMin: 12, gainMax: 22, revealP: 0.60,
+  need: { 1: 240, 2: 260 }, deep: 120, gainMin: 12, gainMax: 22, revealP: 0.60, // 막 길이 2배 (2026-12-22)
+  soloFights: 3, // 원정의 첫 일반 전투 n번은 적 1마리 (COMBOS.solo)
+  ash: { start: 25, startBoss: 30, step: 3, k: 0.1 }, // 턴 제한: 이 턴이 지나면 아군 턴 시작마다 최대 체력 10%, 3턴마다 +10%p
+  foodWin: 3, // 전투에서 이기면 식량 (막이 길어진 만큼)
   candN: [[2, 35], [3, 45], [4, 20]],
   rooms: [['battle', 34], ['elite', 8], ['event', 18], ['camp', 12], ['chest', 18], ['shop', 10]],
   chest: [['equip', 45], ['essence', 30], ['relic', 15], ['trap', 10]], trapDmg: 20,
@@ -79,6 +82,7 @@ const E = {
 };
 
 const COMBOS = {
+  solo: [[['skel'], 1], [['ghoul'], 1], [['breaker'], 1], [['archer'], 1], [['priest'], 1], [['witch'], 1]],
   first: [[['skel', 'archer'], 40], [['ghoul', 'breaker'], 35], [['bloat', 'archer'], 25]],
   two: [[['bloat', 'priest'], 22], [['breaker', 'witch'], 22], [['ghoul', 'witch'], 20], [['skel', 'wraith'], 18], [['archer', 'priest'], 18]],
   three: [[['breaker', 'witch', 'priest'], 16], [['bloat', 'witch', 'priest'], 15], [['skel', 'wraith', 'archer'], 15],
@@ -415,4 +419,5 @@ const COMMON_BY_GRADE = [ // 공용 정수 40종 (등급별, 3차 5종 포함)
   ['commander', 'prophet', 'timeThief', 'redeemer']];
 
 if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R));
+if (process.env.SIM_R) Object.assign(R, JSON.parse(process.env.SIM_R)); // 실험용: SIM_R='{"need":{"1":120,"2":120}}'
 module.exports = { R, E, COMBOS, ESS, ESS_BY_MONSTER, ESS_BY_BOSS, COMMON_BY_GRADE };

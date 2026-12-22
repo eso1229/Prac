@@ -145,6 +145,7 @@ const SCREENS = [
   ['battle2-gear2', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 3; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
   ['battle2-gear3', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[1].uid)'],
   ['battle2-gear3b', 'BattleView.open(DEV_SETUPS.gear3, 3); var s = BattleView.st; BattleView.render(); BattleView.showUnit(s.allies[3].uid)'],
+  ['run-reward-food', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; Run.enter(r.id); var fst = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(r.id))); fst.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(fst); onBattleEnd(fst)'],
   ['battle-solo', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id)'],
   ['battle-limit', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["mud"]; startNode(r.id); BattleView.st.turn = 24; BattleView.render()'],
   ['battle-limit-on', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id); BattleView.st.turn = 28; BattleView.render()'],
@@ -205,7 +206,7 @@ const SCREENS = [
   ['run-actclear', 'startNewRun(5); run.progress = Run.need(1); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 9; Run.log().kills = 14; run.wins = 6; Run.log().cards = { basicAttack: 31, ghoulBite: 12 }; Run.log().lost = ["낡은 헬가"]; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
   ['run-lose', 'startNewRun(5); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 4; Run.log().kills = 5; run.wins = 2; Run.log().cards = { basicDefense: 9 }; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.allies.forEach(function (a) { a.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
   ['run-clear', 'startNewRun(5); run.act = 2; Run.log().rooms = 21; Run.log().kills = 37; run.wins = 15; Run.log().cards = { basicAttack: 52 }; showRunOver("clear")'],
-  ['run-bossmap', 'startNewRun(5); run.progress = 125; mapShown = { act: 1, progress: 125 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
+  ['run-bossmap', 'startNewRun(5); run.progress = 245; mapShown = { act: 1, progress: 245 }; Run.explore(); showMap(); document.querySelectorAll(".ex-room").forEach(function (e) { e.style.animation = "none"; })'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 

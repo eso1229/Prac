@@ -51,7 +51,7 @@ function showReward(note) {
     if (view === "list") {
       h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
         (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
-        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + "</div>" : "") +
+        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + "</div>" : "") +
         RelicView.gotHtml(R.relic) +
         (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {

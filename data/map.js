@@ -5,7 +5,7 @@ const MAP_CONFIG = {
   roomCount: [[2, 35], [3, 45], [4, 20]], // 후보 방 수 [개수, 확률 %]
   reveal: 0.6,                   // 방마다 탐색 성공 확률: 성공한 방만 종류가 보인다 (실패하면 "？")
   gain: [12, 22],                // 방을 끝낼 때 오르는 탐색도 (보스방 제외)
-  need: { 1: 120, 2: 130, 3: 140 }, needPerAct: 10, // 필요 탐색도: 4막부터 막마다 +10
+  need: { 1: 240, 2: 260, 3: 280 }, needPerAct: 20, // 필요 탐색도: 4막부터 막마다 +20 (2026-12-22 막 길이 2배: 한 막 약 15방 + 보스)
   typeWeights: { battle: 34, elite: 8, event: 18, rest: 12, treasure: 18, shop: 10 }, // 방 비율 (막의 첫 방은 전투만)
   ready: ["battle", "elite", "event", "rest", "treasure", "shop"], // 만든 방만 후보에 나온다 (이벤트방은 42번 전까지 빈 방)
   restNearBoss: { at: 0.85, mul: 2 }, // 탐색도가 필요치의 85%를 넘으면 야영지 비율 2배

@@ -9,9 +9,9 @@ function newRun(seed) {
   return ev;
 }
 
-test('필요 탐색도: 1막 120 / 2막 130 / 3막 140 / 4막 150 / 5막 160', () => {
+test('필요 탐색도: 1막 240 / 2막 260 / 3막 280 / 4막 300 / 5막 320', () => {
   const ev = newRun();
-  eq(ev('[1, 2, 3, 4, 5].map(Run.need)'), [120, 130, 140, 150, 160]);
+  eq(ev('[1, 2, 3, 4, 5].map(Run.need)'), [240, 260, 280, 300, 320]);
 });
 
 test('[탐색]: 후보 방 2개 35% / 3개 45% / 4개 20%, 다시 눌러도 같은 후보, 방마다 60%로 종류가 보인다', () => {
@@ -53,21 +53,21 @@ test('방에 들어가면 다른 후보는 사라지고 "？" 방도 종류가 �
 test('탐색도가 필요치에 닿으면 후보는 보스방 1개 (이름 공개), 보스를 이기면 2막 탐색도 0, 마지막 막 보스는 원정 완료', () => {
   const ev = newRun();
   const r = ev(`var n = 0; while (run.progress < Run.need(1) && n++ < 30) finish(Run.explore()[0]); n`);
-  ok(r >= 6 && r <= 10, '1막 방 수 ' + r);
+  ok(r >= 11 && r <= 20, '1막 방 수 ' + r);
   const ids = ev('Run.explore()');
   eq(ids.length, 1);
   eq(ev(`[Run.node('${ids[0]}').type, Run.node('${ids[0]}').known]`), ['boss', true]);
   ev(`finish('${ids[0]}')`);
   eq(ev('[run.act, run.progress, run.done, run.over]'), [2, 0, 0, null]);
   ok(ev(`Run.explore().every(function (id) { return Run.node(id).type === 'battle'; })`), '2막 첫 방은 전투');
-  ev('run.rooms = []; run.progress = 130; finish(Run.explore()[0])');
+  ev('run.rooms = []; run.progress = Run.need(2); finish(Run.explore()[0])');
   eq(ev('run.over'), 'clear');
 });
 
 test('탐색도 60 이상이면 깊은 곳 (엘리트 강화·3마리 확률)', () => {
   const ev = newRun();
-  eq(ev('run.progress = 59; Run.deep()'), false);
-  eq(ev('run.progress = 60; Run.deep()'), true);
+  eq(ev('run.progress = 119; Run.deep()'), false);
+  eq(ev('run.progress = 120; Run.deep()'), true);
 });
 
 test('저장 v3: 후보 방·탐색도·막이 저장되고, 이어하면 후보 방을 다시 찾는다', () => {

@@ -62,7 +62,7 @@ test('채집 장소 식량 +6, 지름길 탐색도 +10, 미로 -10 (0 아래로�
   const ev = load();
   ev('Run.create(4); run.done = 1; run.food = 10; var r = Run.addRoom("battle", true); r.terrain = ["forage", "maze"]; run.progress = 3; Run.enter(r.id); var f0 = run.food');
   win(ev);
-  eq(ev('[run.food - f0, run.progress >= 3 + MAP_CONFIG.gain[0] - 10, run.inNode]'), [6, true, null]);
+  eq(ev('[run.food - f0, run.progress >= 3 + MAP_CONFIG.gain[0] - 10, run.inNode]'), [6 + ev('REWARD_CONFIG.food'), true, null]);
   ev('run.progress = 0; r = Run.addRoom("battle", true); r.terrain = ["maze"]; Run.enter(r.id); MAP_CONFIG.gain = [5, 5]');
   win(ev);
   eq(ev('run.progress'), 0);
