@@ -41,7 +41,9 @@ const Combat = {
     Relic.begin(st, opt.relics); // 유물 (낡은 성의)
     GearFx.begin(st); // 날 세우기, 고립
     Boss.intro(st); // 보스 등장 문구
+    Mark.beforeDraw(st); // 맑은 정신·흐린 눈 (각인): 첫 턴 손패
     Combat.startTurn(st);
+    Mark.begin(st); // 동행·역병 (각인)
     const extra = st.allies.reduce(function (n, u) { return n + (Trait.get(u).startDraw || 0); }, 0); // 빠른 발 (전령)
     if (extra) BattleState.draw(st, extra, true);
     return st;

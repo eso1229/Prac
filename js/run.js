@@ -1,7 +1,7 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
 // run = { seed, rng, party, act, progress(탐색도), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
-//         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), gold, food, wins, log(원정 기록) }
+//         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), ev(이벤트 기록, js/runevent.js), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
 let runIndex = {}; // 방 id → 방 (저장하지 않고 다시 만든다)
@@ -11,7 +11,7 @@ const Run = {
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
     run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, progress: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
-      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
+      inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
     for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
@@ -41,7 +41,8 @@ const Run = {
       if (run.progress >= Run.need(run.act)) Run.addRoom("boss", true);
       else {
         const n = Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; }));
-        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", Run.r() < MAP_CONFIG.reveal);
+        const scout = Mark.partySum(run.party, "scout") / 100; // 길잡이 (각인)
+        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", Run.r() < MAP_CONFIG.reveal + scout);
       }
     }
     return Run.reachable();
@@ -85,7 +86,7 @@ const Run = {
   // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
   // { ate, food, hunger, dead: [대원] }
   eat: function () {
-    const n = run.party.members.length, out = { ate: 0, food: run.food, hunger: 0, dead: [] };
+    const n = run.party.members.length + Mark.partySum(run.party, "hunger"), out = { ate: 0, food: run.food, hunger: 0, dead: [] }; // 허기 (각인): +1
     if (run.food > 0) {
       const walk = Relic.fxOf(run.relics).walker || 0; // 여행자의 지팡이: -1 (최소 1)
       out.ate = Math.min(Math.max(1, n - walk), run.food);
@@ -110,7 +111,7 @@ const Run = {
     if (!n) return 0;
     if (n.type === "boss") {
       if (n.act >= MAP_CONFIG.acts) run.over = "clear";
-      else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; } // 마을은 47번
+      else { run.act = n.act + 1; run.progress = 0; run.done = 0; run.combos = null; Mark.actEnd(run.party); } // 마을은 47번, '막 끝까지' 각인이 사라진다
       return 0;
     }
     const g = Run.int(MAP_CONFIG.gain[0], MAP_CONFIG.gain[1]);
@@ -183,19 +184,23 @@ const Run = {
   battleSeed: function () { return Run.int(1, 999999999); },
   // 전투 뒤: 체력·사망을 파티에 반영. 'win' | 'lose' | 'clear'와 쓰러진 대원 목록
   afterBattle: function (st) {
-    const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, type = n.type || "battle", act = n.act || 1;
+    const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, act = n.act || 1;
+    const type = n.type === "event" ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
+    Mark.afterBattle(run.party); // 전투 수 각인 -1
     L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
     Object.keys(st.played || {}).forEach(function (k) { L.cards[k] = (L.cards[k] || 0) + st.played[k]; });
     dead.forEach(function (m) { L.lost.push(Party.fullName(m)); });
-    if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; L.cause = type; return { result: "lose", dead: dead }; }
+    if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; L.cause = n.type || type; return { result: "lose", dead: dead }; }
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care();
     const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
-    Run.resolve();
+    const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
+    if (!evWin || !evWin.keep) Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    if (evWin && evWin.lines.length) run.pendingReward.ev = evWin.lines;
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
     if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type]); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1;
@@ -444,11 +449,13 @@ const Run = {
     Run.resolve();
     return true;
   },
-  // 이벤트방 (임시, 42번에서 이벤트 엔진): 지금은 빈 방. 지나가면 방이 끝난다
+  // 이벤트방의 빈 방(나올 이벤트가 없을 때)을 지나간다: 식량 +1, 방이 끝난다. 이벤트가 있으면 false (js/runevent.js)
   passEvent: function () {
     const n = runIndex[run.inNode];
     if (!n || n.type !== "event") return false;
-    Run.resolve();
+    const e = RunEvent.start();
+    if (e.key) return false;
+    RunEvent.passEmpty();
     return true;
   },
   // 상자를 열지 않고 지나간다
@@ -470,6 +477,7 @@ const Run = {
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장
+    RunEvent.ev(); // 42번 전 저장
     Run.buildIndex();
     return true;
   },

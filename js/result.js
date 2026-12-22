@@ -48,7 +48,8 @@ function showReward(note) {
   const draw = function () {
     let h = "";
     if (view === "list") {
-      h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+      h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+        (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
         (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + "</div>" : "") +
         RelicView.gotHtml(R.relic) +
         (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
@@ -63,7 +64,7 @@ function showReward(note) {
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
     wire();
   };
-  const finish = function () { saveRun(); box.hidden = true; showMap(); };
+  const finish = function () { saveRun(); box.hidden = true; showMap(); if (run.inNode && !run.over) startNode(run.inNode); }; // 이벤트가 이어지면 (이벤트 전투 뒤 장면) 그 방으로
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-id]", function (b) { key = b.dataset.id; pick = null; view = "member"; draw(); });

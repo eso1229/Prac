@@ -94,7 +94,7 @@ test('굶주림으로 전멸하면 실패 원인은 굶주림, 잃은 대원이 
   eq(ev('[run.over, Run.record().cause, Run.record().lost.length, Run.record().rooms]'), ['lose', 'hunger', 2, 1]);
 });
 
-test('이벤트방은 지금 빈 방: 지나가면 방이 끝나고 탐색도가 오른다', () => {
+test('이벤트방: 나올 이벤트가 없으면 빈 방. 지나가면 방이 끝나고 탐색도가 오른다', () => {
   const ev = load();
   ev(`Run.create(9); run.done = 1; var e = Run.addRoom('event', true); Run.enter(e.id)`);
   eq(ev('Run.passEvent()'), true);

@@ -132,6 +132,22 @@ DEV.add("런", "보스 앞으로", function () {
   run.progress = Run.need(run.act); run.rooms = []; saveRun(); if (!document.getElementById("map").hidden) showMap();
   return "탐색도 가득 · [탐색]하면 보스방";
 });
+// 이벤트 (구현 42번~): 그 이벤트의 방으로 바로 들어간다 (지금 후보의 첫 방을 이벤트방으로)
+function devEvent(key) {
+  devEnsureRun();
+  if (run.pendingReward) return "보상을 먼저 끝내세요";
+  const id = run.inNode || Run.explore()[0], n = Run.node(id);
+  n.type = "event"; n.event = key ? { key: key, page: null } : null;
+  startNode(id);
+}
+Object.keys(GAME_EVENTS).forEach(function (k) { DEV.add("이벤트", GAME_EVENTS[k].name, function () { return devEvent(k); }); });
+DEV.add("이벤트", "빈 방 (풀이 빌 때)", function () { return devEvent(null); });
+Object.keys(MARK_DATA).forEach(function (k) {
+  DEV.add("각인 (첫 대원)", MARK_DATA[k].name + " 3전투", function () {
+    devEnsureRun(); const m = run.party.members[0]; const ok = Mark.add(m, k, 3); saveRun();
+    if (!document.getElementById("map").hidden) showMap(); return ok ? Party.fullName(m) + " · " + MARK_DATA[k].name : "붙지 않았다 (4개 한도)";
+  });
+});
 DEV.add("런", "새 판", function () { startNewRun(); });
 DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
 DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
