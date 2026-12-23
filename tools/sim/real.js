@@ -104,7 +104,8 @@ function runVal() {
     m.essences.forEach(function (e, i) { v += essVal(e) * (i ? 1 : 1.2); }); Gear.worn(m).forEach(function (g) { v += gearVal(g); });
     (m.marks || []).forEach(function (k) { v += (MARK_DATA[k.key].type === 'curse' ? -1 : 1) * Math.min(14, 2 + 1.5 * Mark.rank(k.left)); });
   });
-  p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
+  p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); v += (p.soul || 0) * 1.2 + (p.ups || 0) * 3; // 혼불·레벨
+  (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
   var need = n * 5; v += Math.min(run.food, need) * 2.2 + Math.max(0, run.food - need) * 0.7;
   return v + run.gold * (run.act >= MAP_CONFIG.acts ? 0.06 : 0.11) + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0);
 }
@@ -121,6 +122,19 @@ function tidy() { // 정비: 장비 갈아입기, 보유 정수 장착, 합치�
     });
     if (!b) break;
     if (b.merge ? !Party.merge(p, b.i, 0) : !Party.equip(p, b.m.key, b.i)) break;
+  }
+  levelUp();
+}
+function levelUp() { // 레벨: 끼울 곳이 없을 정수를 태우고, 레벨이 낮은 대원부터 올린다 (주력 능력치, 3레벨마다 방어력)
+  var P = run.party;
+  for (var i = P.inv.length - 1; i >= 0; i--) {
+    var k = P.inv[i].key, fits = P.members.some(function (m) { return !Party.has(m, k) && Level.cost(m) !== null && m.essences.length <= Level.slots(m); });
+    if (!fits || P.inv.length > 6) Level.burn(P, i);
+  }
+  for (var g = 0; g < 30; g++) {
+    var m = P.members.slice().sort(function (a, b) { return Level.of(a) - Level.of(b); })[0];
+    if (!m || !Level.up(P, m.key, Level.of(m) % 3 === 2 ? 'def' : m.mag > m.atk ? 'mag' : 'atk')) return;
+    tidy(); return;
   }
 }
 function trial(f) { // 런을 복사해 해 보고 가치를 잰 뒤 되돌린다 (난수도 따로)

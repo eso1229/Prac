@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.chosen = [];

@@ -59,7 +59,7 @@ const Epithet = {
     }
     return p;
   },
-  empty: function (u) { return Math.max(0, GAME_RULES.slots - (u.ess || []).length); },
+  empty: function (u) { return Math.max(0, Level.slots(u) - (u.ess || []).length); },
   // 방어막 % (말없는: 자신에게 줄 때)
   shieldPct: function (src, t) { return src && src.epi && t === src ? Trait.get(src).selfShield || 0 : 0; },
   // 전투 시작 (첫 턴이 열린 뒤): 걸리는 상태, 중독, 체력 잃기(1은 남는다)

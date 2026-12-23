@@ -20,7 +20,7 @@ const PartyView = {
     const p = PartyView.party, T = TEXT.party, el = document.getElementById("party2");
     const selEss = PartyView.sel !== null ? p.inv[PartyView.sel] : null, gear = PartyView.tab === "gear";
     el.innerHTML =
-      '<div class="p2-top"><span>' + T.title + "</span><span>" + T.count(p.members.length, GAME_RULES.partyMax) + "</span></div>" +
+      '<div class="p2-top"><span>' + T.title + "</span><span>" + TEXT.level.soul + " " + (p.soul || 0) + " · " + T.count(p.members.length, GAME_RULES.partyMax) + "</span></div>" +
       (PartyView.msg ? '<div class="p2-msg">' + PartyView.msg + "</div>" : "") +
       '<div class="p2-tabs"><button class="p2-tab' + (gear ? "" : " on") + '" data-tab="ess">' + T.tabEss + '</button><button class="p2-tab' + (gear ? " on" : "") + '" data-tab="gear">' + T.tabGear + "</button></div>" +
       (gear ? GearView.html() + '<div class="p2-bottom">' + GearView.bottomHtml() + '<button class="p2-close">' + T.close + "</button></div>" + '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>' : PartyView.essHtml(p, selEss));
@@ -48,24 +48,25 @@ const PartyView = {
     const p = PartyView.party, pct = Math.max(0, Math.round(100 * m.hp / m.maxHp));
     const can = PartyView.sel !== null && !Party.equipBlock(p, m.key, PartyView.sel);
     const slots = [];
-    for (let s = 0; s < GAME_RULES.slots; s++) {
+    for (let s = 0; s < Math.max(Level.slots(m), m.essences.length); s++) {
       const e = m.essences[s];
-      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "") : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
+      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "", Level.slots(m) > 4) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
       '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + epiFull(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp +
+        (PartyView.sel === null ? ' <button class="p2-release p2-lv' + (Level.can(p, m) ? " on" : "") + '">' + TEXT.level.lv(Level.of(m)) + "</button>" : "") + // 레벨 (data/level.js)
         (PartyView.sel === null && p.members.length > 1 ? ' <button class="p2-release">' + TEXT.party.release + "</button>" : "") + "</span></div>" + // 대원 방출 (구현 51번)
         (Mark.list(m).length ? '<div class="p2-marks">' + markLine(m) + "</div>" : "") + // 각인 (축복·저주, 구현 42번)
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
-        '<div class="p2-slots">' + slots.join("") + "</div></div>" +
+        '<div class="p2-slots" style="grid-template-columns:repeat(' + slots.length + ',minmax(0,1fr))">' + slots.join("") + "</div></div>" +
       "</div>";
   },
 
   // 정수 칩 (U56 등급 색)
-  chipHtml: function (e, attr, cls) {
+  chipHtml: function (e, attr, cls, short) { // short = 칸이 5개 이상이라 좁다: "의 정수"를 뺀다
     const d = GAME_ESSENCES[e.key] || { name: e.key, grade: "common" };
-    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + d.name + (e.lv ? "+" + e.lv : "") + "</span>";
+    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
   },
   essInfo: function (key) {
     const d = GAME_ESSENCES[key];
@@ -81,7 +82,8 @@ const PartyView = {
     if (cards) cards.onclick = function (ev) { ev.stopPropagation(); PartyView.showEss(p.inv[PartyView.sel], null); };
     const merge = el.querySelector(".p2-merge");
     if (merge) merge.onclick = function () { PartyView.askMerge(PartyView.sel); };
-    el.querySelectorAll(".p2-release").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); PartyView.askRelease(b.closest(".p2-member").dataset.key); }; });
+    el.querySelectorAll(".p2-lv").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); PartyView.askLevel(b.closest(".p2-member").dataset.key); }; });
+    el.querySelectorAll(".p2-release:not(.p2-lv)").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); PartyView.askRelease(b.closest(".p2-member").dataset.key); }; });
     const disc = el.querySelector(".p2-discard");
     if (disc) disc.onclick = function () { PartyView.askDiscard(PartyView.sel); };
     el.querySelectorAll(".p2-chip[data-inv]").forEach(function (c) {
@@ -144,12 +146,25 @@ const PartyView = {
       PartyView.toast(T.released(Party.fullName(m)));
     });
   },
+  // 레벨 올리기 (level.js): 무엇이 늘어나는지 보여 주고 능력치 하나를 고른다
+  askLevel: function (memberKey) {
+    const p = PartyView.party, L = TEXT.level, m = Party.member(p, memberKey), c = Level.cost(m), lv = Level.of(m), pop = document.querySelector("#party2 .p2-pop"), can = Level.can(p, m), nx = Level.next(p), g = Level.party(p);
+    pop.innerHTML = '<div class="p2-pbox"><h3>' + Party.fullName(m) + " · " + L.lv(lv) + (c === null ? "" : " → " + (lv + 1)) + "</h3><p>" + TEXT.party.stats(m) + "</p>" +
+      (c === null ? "<p>" + L.maxed + "</p>" : "<p>" + L.need(c, p.soul || 0) + "</p><p>" + L.gives(LEVEL_CONFIG.hp, Level.slotsAt(lv), Level.slotsAt(lv + 1)) + "</p>") +
+      "<p>" + L.party(GAME_RULES.handSize + g.hand, GAME_RULES.apGain + g.ap) + (nx ? " " + L.next(nx) : "") + "</p>" +
+      (c === null ? "" : "<p>" + (can ? L.pick : L.short) + '</p><div class="p2-pbtns">' + Level.STATS.map(function (s) { return '<button class="p2-ok p2-stat" data-s="' + s + '"' + (can ? "" : " disabled") + ">" + L.stat[s] + " +" + LEVEL_CONFIG.stat + "</button>"; }).join("") + "</div>") +
+      '<div class="p2-pbtns"><button class="p2-no">' + (c === null ? TEXT.party.close : TEXT.party.cancel) + "</button></div></div>";
+    pop.hidden = false; pop.onclick = null;
+    pop.querySelectorAll(".p2-stat").forEach(function (b) { b.onclick = function () { if (!Level.up(p, memberKey, b.dataset.s)) return; pop.hidden = true; PartyView.render(); PartyView.toast(L.done(m.name, Level.of(m))); }; });
+    pop.querySelector(".p2-no").onclick = function () { pop.hidden = true; };
+  },
   askDiscard: function (invIdx) {
     const p = PartyView.party, T = TEXT.party, d = GAME_ESSENCES[p.inv[invIdx].key];
-    PartyView.confirm(T.discardTitle(d.name), [T.discardNote], T.discard, function () {
-      Party.discard(p, invIdx);
+    PartyView.confirm(T.discardTitle(d.name), [TEXT.level.burnNote(Level.burnValue(p.inv[invIdx]))], T.discard, function () {
+      const n = Level.burn(p, invIdx);
       PartyView.sel = null;
       PartyView.render();
+      PartyView.toast(TEXT.level.got(n));
     });
   },
   // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글, 키워드·상태 이상 설명. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
@@ -180,7 +195,7 @@ const PartyView = {
   // 파티로 시험 전투 (개발용): 끝나면 체력과 사망을 파티에 반영하고 돌아온다
   testBattle: function () {
     const p = PartyView.party;
-    BattleView.open({ allies: Party.battleAllies(p), enemies: DEV_SETUPS.full.enemies }, Rng.int(p.rng, 1, 999999), function (st) {
+    BattleView.open({ allies: Party.battleAllies(p), grow: Level.party(p), enemies: DEV_SETUPS.full.enemies }, Rng.int(p.rng, 1, 999999), function (st) {
       const dead = Party.afterBattle(p, st);
       PartyView.open(p, dead.length ? TEXT.party.died(dead.map(Party.fullName).join(", ")) : "", PartyView.onClose);
     });

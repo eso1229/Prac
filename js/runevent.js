@@ -350,7 +350,7 @@ const RunEvent = {
     const all = tab.first.concat(tab.two, tab.three), c = b.enemies ? { enemies: b.enemies } : all.find(function (x) { return x.id === b.combo; }); // enemies = 이벤트가 정한 적
     return {
       title: TEXT.event.battleTitle(RunEvent.data(n.event.key).name), scale: Run.scale(n.act, "battle"),
-      allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(), food: run.food || 0, gold: run.gold || 0,
+      allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(), food: run.food || 0, gold: run.gold || 0,
       enemies: c.enemies.map(function (k) { return Run.scaled(k, n.act, "battle"); }),
     };
   },

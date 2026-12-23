@@ -34,6 +34,7 @@ const Combat = {
     const st = BattleState.create({ seed: opt.seed, allies: opt.allies, enemies: enemies, deck: opt.deck || Combat.buildDeck(opt.allies) });
     st.scale = opt.scale || { hp: 1, atk: 1 }; // 이 전투의 막 보정 (전투 중에 바뀌어 나오는 적용, 예: 관 → 구울)
     st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은(쓴) 골드(도둑·환전상) — 전투 뒤 런에 돌려준다
+    st.grow = opt.grow || { hand: 0, ap: 0 }; // 레벨을 올려 늘어난 손패·행동력 (level.js)
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.enemies.forEach(Mon.prepare);
     Mon.refresh(st); // 결속·강령
@@ -80,7 +81,7 @@ const Combat = {
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + st.grow.hand + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
     st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
     Status.clearOblivion(st); // 망각: 뽑은 뒤 모두 사라진다
     GearFx.afterDraw(st); // 빈손 (도박꾼의 바지)

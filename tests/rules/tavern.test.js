@@ -8,13 +8,13 @@ function town(seed, pre) {
   return ev;
 }
 
-test('귀환하면 매물 4명: 공용 정수만 1~4개(서로 다름), 체력 85~115, 공·방·마 8~12', () => {
+test('귀환하면 매물 4명: 공용 정수만 1~4개(서로 다름), 체력 85~115, 공·방·마 8~12에 레벨 2만큼 더해진다', () => {
   for (let s = 1; s <= 30; s++) {
     const ev = town(s);
     eq(ev('O.length'), 4);
     ok(ev(`O.every(function (o) {
       return o.essences.length >= 1 && o.essences.length <= 4 && o.essences.every(function (k, i, l) { return ESSENCE_GROUPS.common.indexOf(k) >= 0 && l.indexOf(k) === i; }) &&
-        o.hp >= 85 && o.hp <= 115 && [o.atk, o.def, o.mag].every(function (v) { return v >= 8 && v <= 12; });
+        o.hp >= 93 && o.hp <= 123 && [o.atk, o.def, o.mag].every(function (v) { return v >= 8 && v <= 14; });
     })`), '시드 ' + s);
   }
 });

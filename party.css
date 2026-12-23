@@ -23,6 +23,7 @@
 .p2-member.can { border-color: var(--gold); transform: translateX(3px); }
 .p2-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .p2-slot { height: 22px; border: 1px dashed var(--line); border-radius: 4px; }
+.p2-release.p2-lv { border-color: var(--line); background: #211b17; color: var(--dim); } .p2-release.p2-lv.on { border-color: var(--gold); color: var(--gold); } /* 레벨 버튼 (올릴 수 있으면 금색) */
 .p2-slot.can { border: 1px solid var(--gold); animation: p2pulse 0.9s infinite alternate; }
 @keyframes p2pulse { to { border-color: rgba(217,180,90,0.3); } }
 .p2-chip { display: block; height: 22px; line-height: 20px; padding: 0 3px; border-radius: 4px; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -44,6 +45,7 @@
 .p2-pbtns { display: flex; gap: 8px; margin-top: 12px; }
 .p2-pbtns button { flex: 1; height: 44px; border-radius: 6px; border: 1px solid var(--line); background: #2c241e; color: var(--text); font-size: 15px; }
 .p2-pbtns .p2-ok { border-color: var(--gold); color: var(--gold); }
+.p2-pbtns button:disabled { opacity: .4; }
 .p2-toast { position: absolute; left: 16px; right: 16px; bottom: 70px; z-index: 45; background: rgba(0,0,0,0.85); color: var(--text); font-size: 12px; text-align: center; padding: 8px; border-radius: 6px; }
 /* 정수·장비 탭, 장비 칸 (36번) */
 .p2-tabs { display: flex; gap: 6px; }

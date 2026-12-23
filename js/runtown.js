@@ -51,7 +51,8 @@ Object.assign(Run, {
     for (let g = 0; keys.length < n && g < 50; g++) { const k = Run.commonPick(w, keys); if (k) keys.push(k); }
     const nm = Party.makeName(run.party);
     const off = { name: nm.name, title: o.brother ? TEXT.town.brotherTitle : nm.title, hp: Run.int(C.hp[0], C.hp[1]),
-      atk: Run.int(C.stat[0], C.stat[1]), def: Run.int(C.stat[0], C.stat[1]), mag: Run.int(C.stat[0], C.stat[1]), essences: keys };
+      atk: Run.int(C.stat[0], C.stat[1]), def: Run.int(C.stat[0], C.stat[1]), mag: Run.int(C.stat[0], C.stat[1]), essences: keys, lv: LEVEL_CONFIG.hire[Math.min(3, act)] || 1 };
+    for (let i = 1; i < off.lv; i++) { off.hp += LEVEL_CONFIG.hp; off[Rng.pick(run.rng, Level.STATS)] += LEVEL_CONFIG.stat; } // 막에 맞는 레벨
     if (o.brother) { off.brother = true; off.cut = B.cut; } else if (o.cut) off.cut = o.cut;
     off.price = Run.offerPrice(off);
     return off;
@@ -79,7 +80,7 @@ Object.assign(Run, {
     const o = run.tavern.offers[i];
     run.gold -= o.price;
     o.hired = true;
-    return Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences });
+    return Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences, lv: o.lv || (o.essences.length > Level.slotsAt(1) ? 2 : 1) }); // 레벨이 없던 저장의 매물
   },
   // 새로고침: 15 → 30 → 45… 남은 일반 매물을 다시 뽑는다 (영입한 자리·용병의 동생·할인 매물은 그대로)
   refreshPrice: function () { const R = TAVERN_CONFIG.refresh; return R.base + R.step * (run.tavern ? run.tavern.refresh : 0); },

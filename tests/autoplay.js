@@ -4,7 +4,7 @@
 const AUTO = `
 function autoBattle(id, setup) {
   var s = setup || Run.battleSetup(id);
-  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, food: s.food });
+  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, grow: s.grow, food: s.food });
   for (var turn = 0; turn < 80 && !st.over; turn++) {
     for (var guard = 0; guard < 40 && !st.over; guard++) {
       var ok = st.hand.filter(function (x) { return !Combat.cannotPlay(st, x); });
@@ -29,10 +29,23 @@ function pickRoom(ids, step) {
   if (step % 3 === 2) return ids[step % ids.length];
   return ids.slice().sort(function (a, b) { return Run.tourFrom(a) + Run.backSteps(Run.node(a)) - Run.tourFrom(b) - Run.backSteps(Run.node(b)); })[0];
 }
+// 레벨: 낮은 대원부터 올리고(공격력·마력·방어력을 돌아가며), 보유 정수를 끼우고, 끼울 곳이 없는 정수는 태운다 (data/level.js)
+function autoLevel() {
+  var P = run.party; if (run.over) return;
+  for (var g = 0; g < 40; g++) {
+    var i = P.inv.findIndex(function (e) { return P.members.some(function (m) { return !Party.blockFor(m, e.key); }); });
+    if (i >= 0) { Party.equip(P, P.members.find(function (m) { return !Party.blockFor(m, P.inv[i].key); }).key, i); continue; }
+    var m = P.members.slice().sort(function (a, b) { return Level.of(a) - Level.of(b); })[0];
+    if (m && Level.up(P, m.key, Level.STATS[Level.of(m) % 3])) continue;
+    if (P.inv.length > 3) { Level.burn(P, 0); continue; }
+    break;
+  }
+}
 function takeFirst() {
-  var R = run.pendingReward; if (!R) return;
+  var R = run.pendingReward; if (!R) { autoLevel(); return; }
   var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
   if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
+  autoLevel();
 }
 // 이벤트 자동 진행: 고를 수 있는 선택지 중 (step 번째로) 하나, 대원·정수·장비는 앞에서부터. 이벤트 전투는 autoBattle
 function autoEvent(step, events) {

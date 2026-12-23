@@ -82,3 +82,9 @@
 - 다음 — [제작 목록](ASSETS.md)에 따라 달빛 성당, 재의 신부, 무기 없는 대원을 분리해 그린다. 3차 시안의 4 대 4 배치가 기준이다.
 - 확인할 기존 현상 — 기본 게임의 `run-event-forge`, `run-event-echo`, `run-event-gamble`, `run-event-sell` 4개 장면에서 이 환경의 Chromium으로 검사하면 360×600, 360×640 모두 세로 5px가 넘는다. 미리보기에서는 같은 검사를 통과했다.
 - Claude에게 부탁할 것 (규칙·데이터 변경): 없음
+- Claude가 새로 넣은 화면 요소 (2026-12-23, 레벨과 혼불 `content/growth.md`). 있던 모양으로 쓸 수 있게만 만들었으니 다듬어 달라:
+  - 위쪽 줄의 "혼불 N" (`.rb-soul`, `js/mapview.js` `resBar`). 혼불 아이콘이 필요하다.
+  - 정비의 [레벨 N] 단추(`.p2-lv`, 올릴 수 있으면 `.on`), 레벨 올리기 창(`PartyView.askLevel`, 능력치 단추 `.p2-stat`), 정수 칸 3~6개 (칸이 5개부터 이름에서 "의 정수"를 뺀다).
+  - 정수 [태우기] (`.p2-discard`), 보상 창의 "혼불 +N", 선술집 매물의 "레벨 N".
+  - 미리보기(`preview/index.html`)는 코드를 복사해 둔 파일이라 레벨이 없다. 다시 만들 때 `data/level.js`와 `js/engine/level.js`를 함께 넣는다.
+  - 사진: `party-level`, `party-level-up`, `party-level-poor`, `party-burn`, `run-map-level`

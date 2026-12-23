@@ -50,7 +50,7 @@ const Status = {
   // 파티 공용 효과 (탈진·좌절): 살아 있는 대원 중 한 명이라도 걸려 있으면
   partyHas: function (st, key) { return BattleState.living(st, "ally").some(function (u) { return Status.has(u, key); }); },
   // 턴 시작 ③ 받는 행동력 (탈진이면 절반)
-  apGain: function (st) { return Math.floor(GAME_RULES.apGain * (Status.partyHas(st, "exhaust") ? GAME_STATUS.exhaust.apMul : 1)); },
+  apGain: function (st) { return Math.floor((GAME_RULES.apGain + (st.grow ? st.grow.ap : 0)) * (Status.partyHas(st, "exhaust") ? GAME_STATUS.exhaust.apMul : 1)); },
   // 망각 (2막): 이번 아군 턴에 덜 뽑는 손패 = 대원 중 가장 큰 스택. 뽑은 뒤 clearOblivion으로 모두 사라진다
   handCut: function (st) { return BattleState.living(st, "ally").reduce(function (m, u) { return Math.max(m, (u.status.oblivion || 0) * GAME_STATUS.oblivion.handCut); }, 0); },
   clearOblivion: function (st) { BattleState.living(st, "ally").forEach(function (u) { if (u.status.oblivion) Status.remove(st, u, "oblivion"); }); },

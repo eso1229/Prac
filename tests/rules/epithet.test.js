@@ -57,7 +57,7 @@ test('시너지: 저주, 내 디버프, 화상, 빈 정수 칸, 남은 아군 �
   eq(ev("[[], ['plague'], ['plague', 'dimEyes', 'dryWound', 'hungerMark']].map(function (l) { var st = fight('cursed', { marks: l }); return calc(st.allies[0], st.enemies[0]); })"), [0, 12, 36]);
   eq(ev("var st = fight('crushed'), a = st.allies[0], x = calc(a, st.enemies[0]); Status.apply(st, a, 'poison', 3); [Status.has(a, 'rot'), x, calc(a, st.enemies[0])]"), [true, 7, 14]);
   eq(ev("var st = fight('scorched'), e = st.enemies[0], x = calc(st.allies[0], e); Status.apply(st, e, 'burn', 2); [Status.has(st.allies[0], 'burn'), x, calc(st.allies[0], e)]"), [true, 0, 22]);
-  eq(ev("var st = fight('nameless'), a = st.allies[0], x = [calc(a, st.enemies[0]), calc(st.enemies[0], a)]; a.ess = ['x', 'y', 'z', 'w']; x.concat(calc(a, st.enemies[0]))"), [16, -16, 0]);
+  eq(ev("var st = fight('nameless'), a = st.allies[0], x = [calc(a, st.enemies[0]), calc(st.enemies[0], a)]; a.ess = ['x', 'y', 'z']; x.concat(calc(a, st.enemies[0]))"), [12, -12, 0]);
   eq(ev("var st = fight('last'); [0, 1, 2, 3].map(function (n) { st.allies[0].allyN = n; return calc(st.allies[0], st.enemies[0]); })"), [20, 10, 0, -10]);
   eq(ev("var st = fight('forsaken'); [Status.has(st.allies[0], 'counter'), calc(st.enemies[0], st.allies[0])]"), [true, 5]);
   eq(ev("var st = fight('hoarse'), a = st.allies[0]; [Fx.pct(a, st.allies[1], 'heal'), Fx.pct(a, a, 'heal')]"), [-30, 0]);
