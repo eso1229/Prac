@@ -38,7 +38,7 @@ test('기사단장의 투구: 이 대원이 결투를 건 적에게서 받는 �
 test('결속의 방패: 아군 전원 방어 카드 방어막 +15%. 아군 3명 이상이면 아군 턴 시작에 방어막 DEF×0.5', () => {
   const ev = setup(['bondShield']);
   ev('play("cmOath")');
-  eq(ev('[A.shield, B.shield]'), [5 + 16, 16], '갑은 첫 턴 시작에 받은 5 (함께 선다) + 14×1.15');
+  eq(ev('[A.shield, B.shield]'), [5 + 21, 21], '갑은 첫 턴 시작에 받은 5 (함께 선다) + 19×1.15');
   ev('E.forEach(function (u) { u.intent = null; }); Combat.endTurn(st)');
   eq(ev('A.shield'), 5);
   ev('Combat.damage(st, null, C, 999, "phys", true); E.forEach(function (u) { u.intent = null; }); Combat.endTurn(st)');

@@ -57,41 +57,41 @@ test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독�
   ev('play("venom", A, [E[2]]); E[2].status = {}; play("venom", A, [E[2]])'); ok(ev('!E[2].status.poison'), '중독이 없으면 아무 일도 없다');
 });
 
-test('불꽃 수도사: 불꽃 주먹 12 + 화상 2, 화상 걸린 적에게 +20% (12 → 14), 화염 고리 1·2열 마법 12(화상이면 14), 내면의 불 = 자신 격앙 2·화상 2', () => {
+test('불꽃 수도사: 불꽃 주먹 17 + 화상 2, 화상 걸린 적에게 +20% (17 → 20), 화염 고리 1·2열 마법 16(화상이면 19), 내면의 불 = 자신 격앙 2·화상 2', () => {
   const ev = setup(['flameMonk']);
-  ev('play("flameFist")'); eq(ev('[E[0].hp, E[0].status.burn]'), [988, 2]);
-  ev('play("flameFist")'); eq(ev('E[0].hp'), 974);
-  ev('play("fireRing")'); eq(ev('[E[0].hp, E[1].hp, E[2].hp, E[1].status.burn]'), [960, 988, 1000, 2]);
+  ev('play("flameFist")'); eq(ev('[E[0].hp, E[0].status.burn]'), [983, 2]);
+  ev('play("flameFist")'); eq(ev('E[0].hp'), 963);
+  ev('play("fireRing")'); eq(ev('[E[0].hp, E[1].hp, E[2].hp, E[1].status.burn]'), [944, 984, 1000, 2]);
   ev('play("innerFire")'); eq(ev('[A.status.rage, A.status.burn]'), [2, 2]);
 });
 
-test('폭풍 술사: 마법 공격마다 감전 +1 (번개 14), 연쇄 번개 전원 12 + 감전, 방전 = 감전 1스택당 마법 12 그리고 감전 0', () => {
+test('폭풍 술사: 마법 공격마다 감전 +1 (번개 19), 연쇄 번개 전원 16 + 감전, 방전 = 감전 1스택당 마법 20 그리고 감전 0', () => {
   const ev = setup(['stormMage']);
-  ev('play("lightning", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock]'), [986, 1]);
-  ev('play("chainLightning")'); eq(ev('E.map(function (e) { return [e.hp, e.status.shock]; })'), [[988, 1], [974, 2], [988, 1]]);
+  ev('play("lightning", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock]'), [981, 1]);
+  ev('play("chainLightning")'); eq(ev('E.map(function (e) { return [e.hp, e.status.shock]; })'), [[984, 1], [965, 2], [984, 1]]);
   ev('play("lightning", A, [E[1]])'); eq(ev('E[1].status.shock'), 3);
-  ev('play("discharge", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock || 0]'), [960 - 36, 0]);
-  eq(ev('text("discharge")'), '마법 피해 감전×12, 해독: 감전');
+  ev('play("discharge", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock || 0]'), [946 - 60, 0]);
+  eq(ev('text("discharge")'), '마법 피해 감전×20, 해독: 감전');
   ev('play("lightning", B, [E[2]])'); eq(ev('E[2].status.shock'), 1, '특성이 없는 대원의 번개는 감전을 걸지 않는다');
   ev('st.ap = 100; E[0].status.shock = 4; play("lightning", A, [E[0]])'); eq(ev('[E[0].status.shock || 0, E[0].status.stun]'), [0, 2], '5스택이면 기절 2턴');
 });
 
-test('서리 사냥꾼: 서리 화살 12 + 빙결 1, 얼음 감옥 빙결 3, 깨뜨리기 18 (빙결 4 이상이면 +100% + 특성 +40% = 43)', () => {
+test('서리 사냥꾼: 서리 화살 17 + 빙결 1, 얼음 감옥 빙결 3, 깨뜨리기 25 (빙결 4 이상이면 +100% + 특성 +40% = 60)', () => {
   const ev = setup(['frostHunter']);
-  ev('play("shatter", A, [E[0]])'); eq(ev('E[0].hp'), 982);
-  ev('play("frostArrow", A, [E[1]]); play("iceJail", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.freeze]'), [988, 4]);
-  ev('play("shatter", A, [E[1]])'); eq(ev('E[1].hp'), 988 - 43);
-  ev('st.ap = 100; play("shatter", B, [E[1]])'); eq(ev('E[1].hp'), 945 - 36, '특성이 없으면 +100%만');
+  ev('play("shatter", A, [E[0]])'); eq(ev('E[0].hp'), 975);
+  ev('play("frostArrow", A, [E[1]]); play("iceJail", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.freeze]'), [983, 4]);
+  ev('play("shatter", A, [E[1]])'); eq(ev('E[1].hp'), 983 - 60);
+  ev('st.ap = 100; play("shatter", B, [E[1]])'); eq(ev('E[1].hp'), 923 - 50, '특성이 없으면 +100%만');
   ok(ev('text("shatter")').includes('빙결 4 이상이면 +100%'));
 });
 
-test('서리 술사: 냉기 화살 18 + 빙결 1, 혹한 = 그 적의 다음 턴 끝에 빙결이 줄지 않는다 (그다음 턴에는 준다). 눈보라 전원 9 + 빙결, 얼음 방패 18', () => {
+test('서리 술사: 냉기 화살 24 + 빙결 1, 혹한 = 그 적의 다음 턴 끝에 빙결이 줄지 않는다 (그다음 턴에는 준다). 눈보라 전원 15 + 빙결, 얼음 방패 18', () => {
   const ev = setup(['frostMage'], ['frostHunter']);
-  ev('play("coldBolt", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.freeze]'), [982, 1]);
+  ev('play("coldBolt", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.freeze]'), [976, 1]);
   ev('play("frostArrow", B, [E[1]])');
   ev('Status.turnEnd(st, "enemy")'); eq(ev('[E[0].status.freeze, E[1].status.freeze || 0]'), [1, 0], '혹한이 건 빙결만 남는다');
   ev('Status.turnEnd(st, "enemy")'); eq(ev('E[0].status.freeze || 0'), 0);
-  ev('play("blizzard")'); eq(ev('E.map(function (e) { return [e.hp, e.status.freeze]; })'), [[973, 1], [979, 1], [991, 1]]);
+  ev('play("blizzard")'); eq(ev('E.map(function (e) { return [e.hp, e.status.freeze]; })'), [[961, 1], [968, 1], [985, 1]]);
   ev('play("iceShield", A, [B])'); eq(ev('B.shield'), 18);
 });
 
@@ -108,14 +108,14 @@ test('망치 수도사: 흔들기 14 + 이번 턴 정수리 치기 비용 -10 (2
   eq(ev('text("rattle")'), '피해 14, 이번 턴 정수리 치기 비용 -10');
 });
 
-test('벼락 기사: 전류 창 13 + 감전 1, 도체 = 감전 걸린 적을 치면 +1 (턴당 2번), 낙뢰 35 + 감전 2배 (5가 되면 기절 2턴), 도체 갑옷 16 + 반격', () => {
+test('벼락 기사: 전류 창 19 + 감전 1, 도체 = 감전 걸린 적을 치면 +1 (턴당 2번), 낙뢰 42 + 감전 2배 (5가 되면 기절 2턴), 도체 갑옷 19 + 반격', () => {
   const ev = setup(['thunderKnight']);
-  ev('play("shockSpear", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.shock]'), [987, 1], '감전이 없던 적은 도체 없음');
+  ev('play("shockSpear", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.shock]'), [981, 1], '감전이 없던 적은 도체 없음');
   ev('E[1].status.shock = 1; play("shockSpear", A, [E[0]]); play("shockSpear", A, [E[1]])'); eq(ev('[E[0].status.shock, E[1].status.shock]'), [3, 3]);
   ev('E[2].status.shock = 1; var t3 = E[2]; t3.pos = 2; E[1].pos = 3;');
   ev('play("shockSpear", A, [t3])'); eq(ev('t3.status.shock'), 2, '이번 턴 도체 2번을 다 써서 카드의 1만');
-  ev('Trait.turnEnd(st); t3.status.shock = 2; play("thunderbolt", A, [t3])'); eq(ev('[t3.hp, t3.status.shock || 0, t3.status.stun]'), [987 - 35, 0, 2], '2 → 도체 3 → 2배 6 (최대 5) → 기절 2턴');
-  ev('st.ap = 100; play("conductArmor")'); eq(ev('[A.shield, A.status.counter]'), [16, 1]);
+  ev('Trait.turnEnd(st); t3.status.shock = 2; play("thunderbolt", A, [t3])'); eq(ev('[t3.hp, t3.status.shock || 0, t3.status.stun]'), [981 - 42, 0, 2], '2 → 도체 3 → 2배 6 (최대 5) → 기절 2턴');
+  ev('st.ap = 100; play("conductArmor")'); eq(ev('[A.shield, A.status.counter]'), [19, 1]);
 });
 
 test('공용 희귀 정수 시험 파티로 여러 시드 전투: 무작위로 써도 오류 없이 끝나고 카드가 사라지지 않는다, 상태 5종이 모두 걸린다', () => {

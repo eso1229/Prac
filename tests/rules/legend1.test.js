@@ -52,23 +52,23 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다 (행동�
   eq(bad, []);
 });
 
-test('옛 기사단장: 살아 있으면 턴 행동력 +10 (40 → 50). 진격 명령 격앙 2, 군기 전원 15, 기사단의 검 20 (격앙이면 25), 마지막 명령 = 행동력 100 (일회용)', () => {
+test('옛 기사단장: 살아 있으면 턴 행동력 +10 (40 → 50). 진격 명령 격앙 2, 군기 전원 18, 기사단의 검 24 (격앙이면 30), 마지막 명령 = 행동력 100 (일회용)', () => {
   const ev = setup(['oldCommander']);
   ev('st.ap = 0; Combat.endTurn(st)'); eq(ev('st.ap'), 50);
   ev('A.hp = 0; st.ap = 0; Combat.endTurn(st); A.hp = 100'); eq(ev('st.ap'), 40, '쓰러지면 +10 없음');
-  ev('st.ap = 100; play("advanceOrder"); play("warBanner")'); eq(ev('[A.status.rage, B.status.rage, A.shield, B.shield]'), [2, 2, 15, 15]);
-  ev('play("knightSword", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 25, '20 + 격앙 25%');
+  ev('st.ap = 100; play("advanceOrder"); play("warBanner")'); eq(ev('[A.status.rage, B.status.rage, A.shield, B.shield]'), [2, 2, 18, 18]);
+  ev('play("knightSword", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 30, '24 + 격앙 25%');
   ev('st.ap = 5; play("lastOrder")'); eq(ev('[st.ap, st.exile.some(function (c) { return c.id === "lastOrder"; })]'), [100, true]);
 });
 
-test('재의 예언자: 턴 시작 손패 6장. 예지 = 덱 위 3장 중 1장을 손패로, 나머지 2장은 덱 맨 아래로. 재의 비 24 + 약화, 되감기 = 버림 더미 2장을 손패로', () => {
+test('재의 예언자: 턴 시작 손패 6장. 예지 = 덱 위 3장 중 1장을 손패로, 나머지 2장은 덱 맨 아래로. 재의 비 30 + 약화, 되감기 = 버림 더미 2장을 손패로', () => {
   const ev = setup(['ashProphet']);
   ev('filler(20); Combat.endTurn(st)'); eq(ev('st.hand.length'), 6);
   ev('st.hand = []; st.ap = 100; st.deck = []; ["basicAttack", "basicDefense", "knightSword", "judgment", "meteor"].forEach(function (id) { st.deck.push({ uid: st.nextUid++, id: id, owner: A.uid }); }); play("foresight")');
   eq(ev('[st.pending.kind, st.pending.options.map(function (id) { return st.deck.find(function (c) { return c.uid === id; }).id; })]'), ['foresee', ['meteor', 'judgment', 'knightSword']]);
   ev('Piles.choose(st, [st.pending.options[1]])');
   eq(ev('[st.hand.map(function (c) { return c.id; }), st.deck.map(function (c) { return c.id; })]'), [['judgment'], ['knightSword', 'meteor', 'basicAttack', 'basicDefense']]);
-  ev('play("ashRain")'); eq(ev('[1000 - E[1].hp, E[1].status.weak]'), [24, 1]);
+  ev('play("ashRain")'); eq(ev('[1000 - E[1].hp, E[1].status.weak]'), [30, 1]);
   ev('st.hand = []; st.discard = []; filler(0); var d1 = { uid: 701, id: "judgment", owner: A.uid }, d2 = { uid: 702, id: "meteor", owner: A.uid }; st.discard.push(d1, d2); play("rewind")');
   ev('Piles.choose(st, [701, 702])'); eq(ev('[st.hand.length, st.discard.length]'), [2, 0]);
 });
@@ -86,11 +86,11 @@ test('시간 도둑: 행동력이 모자라도 최대 30까지 빚. 빚이 남�
   eq(ev('Combat.cannotPlay(st, give("basicAttack"))'), ev('TEXT.battle.apShort(10)'));
   ev('st.hand = []; filler(10); Combat.endTurn(st)'); eq(ev('[st.ap, A.status.exhaust]'), [-10, 1]);
   ev('st.ap = 0; Combat.endTurn(st)'); eq(ev('[st.ap, A.status.exhaust || 0]'), [40, 0], '탈진은 한 턴');
-  ev('st.hand = []; st.ap = 0; play("stolenBreath")'); eq(ev('[st.ap, st.handDebt]'), [20, 1]);
+  ev('st.hand = []; st.ap = 0; play("stolenBreath")'); eq(ev('[st.ap, st.handDebt]'), [30, 1]);
   ev('st.ap = 100; var b = give("basicAttack"); Combat.play(st, b.uid, [E[1].uid]); st.discard.push({ uid: 990, id: "meteor", owner: A.uid }); play("sandFlip")');
   eq(ev('st.pending.options.indexOf(990) < 0 && st.pending.options.indexOf(b.uid) >= 0'), true, '이번 턴 쓴 카드만 (버림 더미의 다른 카드는 아니다)');
   ev('Piles.choose(st, [b.uid])'); eq(ev('st.hand.indexOf(b) >= 0'), true);
-  ev('var h = E[0].hp; play("timeBlade", A, [E[0]])'); eq(ev('h - E[0].hp'), 25 + 4 * 3, '이번 턴 이미 쓴 카드 3장 (훔친 숨·기본 공격·모래 뒤집기)');
+  ev('var h = E[0].hp; play("timeBlade", A, [E[0]])'); eq(ev('h - E[0].hp'), 32 + 5 * 3, '이번 턴 이미 쓴 카드 3장 (훔친 숨·기본 공격·모래 뒤집기)');
   ev('play("stoppedMoment", A, [E[1]])'); eq(ev('[E[1].status.stun, st.exile.some(function (c) { return c.id === "stoppedMoment"; })]'), [1, true]);
   ev('filler(2); B.status.exhaust = 2; B.status.fracture = 1; var n = st.hand.length; play("turnBack", A, [B])'); eq(ev('[B.status.exhaust || 0, B.status.fracture, st.hand.length - n]'), [0, 1, 1]);
 });
@@ -110,7 +110,7 @@ test('대속의 성인: 다른 아군이 쓰러질 피해를 받으면 성인이
   ev2('A.hp = 5; B.hp = 15; enemyHit(E[0])'); eq(ev2('[A.hp, B.hp]'), [0, 15], '성인 체력이 희생량 이하');
   ev2('B.hp = 50; play("layHands", B, [B])'); eq(ev2('[B.hp, B.status.regen]'), [68, 2]);
   const ev3 = setup(['atoningSaint'], [], ['bag']);
-  ev3('play("guardLight")'); eq(ev3('[A.status.ward, B.status.ward, A.shield, B.shield]'), [2, 2, 6, 6]);
+  ev3('play("guardLight")'); eq(ev3('[A.status.ward, B.status.ward, A.shield, B.shield]'), [2, 2, 8, 8]);
   ev3('A.status = {}; B.status = { weak: 2, exhaust: 1 }; Status.apply(st, B, "burn", 2, A); play("bearBurden", A, [B])');
   eq(ev3('[Status.debuffs(B).length, A.status.weak, A.status.exhaust, A.status.burn, A.burnDmg]'), [0, 2, 1, 2, 4]);
   ev3('A.status = {}; play("saintsMarch")'); eq(ev3('[A.status.rage, B.status.regen]'), [2, 2]);

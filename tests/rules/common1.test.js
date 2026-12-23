@@ -57,20 +57,20 @@ test('선제공격: 매 턴 처음 쓰는 공격 카드 +15% (베기 12 → 13),
   ev('play("raiseShield")'); eq(ev('A.shield'), 13);
 });
 
-test('마력 집중: 매 턴 처음 쓰는 마법 공격 +15% (마력 화살 12 → 13). 물리 공격을 먼저 써도 첫 마법은 오른다', () => {
+test('마력 집중: 매 턴 처음 쓰는 마법 공격 +15% (마력 화살 14 → 16). 물리 공격을 먼저 써도 첫 마법은 오른다', () => {
   const ev = setup(['apprentice'], [], ['bag', 'bag']);
-  ev('play("slash", A, [E[1]]); play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 987);
-  ev('play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 975);
-  ev('play("manaWard")'); eq(ev('A.shield'), 13);
+  ev('play("slash", A, [E[1]]); play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 984);
+  ev('play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 970);
+  ev('play("manaWard")'); eq(ev('A.shield'), 16);
 });
 
 // ---------- 사냥꾼 ----------
-test('원거리: 3·4열이면 공격 피해 +20% (조준 사격 13 → 15). 후퇴: 자신 뒤로 1칸 + 방어막 5', () => {
+test('원거리: 3·4열이면 공격 피해 +20% (조준 사격 17 → 20). 후퇴: 자신 뒤로 1칸 + 방어막 5', () => {
   const ev = setup([], ['hunter'], ['bag']);
-  ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 987);
+  ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 983);
   ev('st.allies.push({ uid: st.nextUid++, key: "c", name: "병", side: "ally", hp: 100, maxHp: 100, atk: 10, def: 10, mag: 10, pos: 3, status: {}, shield: 0 })');
   ev('play("fallBack", B)'); eq(ev('[B.pos, B.shield]'), [3, 5]);
-  ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 972);
+  ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 963);
 });
 
 // ---------- 약초꾼 · 떠돌이 사제 ----------
@@ -91,10 +91,10 @@ test('깊은 재생: 이 대원이 건 재생은 7% (축복의 물 재생 3). �
 });
 
 // ---------- 쇠사슬 간수 ----------
-test('쇠사슬: 이 대원이 적을 밀거나 당기면 그 적에게 ATK×0.5. 걷어차기 13 + 밀기 + 5, 갈고리 11 + 당기기 + 5. 못 움직이면 없음', () => {
+test('쇠사슬: 이 대원이 적을 밀거나 당기면 그 적에게 ATK×0.5. 걷어차기 17 + 밀기 + 5, 갈고리 15 + 당기기 + 5. 못 움직이면 없음', () => {
   const ev = setup(['jailer'], [], ['bag', 'bag', 'bag']);
-  ev('var f = E[0]; play("kick", A, [f])'); eq(ev('[f.hp, f.pos]'), [982, 2]);
-  ev('var g = E[2]; play("chainHook", A, [g])'); eq(ev('[g.hp, g.pos]'), [984, 2]);
+  ev('var f = E[0]; play("kick", A, [f])'); eq(ev('[f.hp, f.pos]'), [978, 2]);
+  ev('var g = E[2]; play("chainHook", A, [g])'); eq(ev('[g.hp, g.pos]'), [980, 2]);
   ev('var h = BattleState.unitAt(st, "enemy", 3); var hp = h.hp; play("kick", A, [BattleState.unitAt(st, "enemy", 1)])');
   ok(ev('h.hp === hp'), '밀려난 적만 맞는다');
 });
@@ -144,10 +144,10 @@ test('버팀목: 도발 중이면 받는 피해 -35% (10 → 6), 도발이 없�
 });
 
 // ---------- 도둑 ----------
-test('첫 일격: 체력이 가득한 적에게 +30% (기습 단검 14 → 18). 처치하면 그 전투 골드 +5', () => {
+test('첫 일격: 체력이 가득한 적에게 +30% (기습 단검 20 → 26). 처치하면 그 전투 골드 +5', () => {
   const ev = setup(['thief'], [], ['bag', 'bag']);
-  ev('play("ambush", A, [E[0]])'); eq(ev('E[0].hp'), 982);
-  ev('play("ambush", A, [E[0]])'); eq(ev('E[0].hp'), 968);
+  ev('play("ambush", A, [E[0]])'); eq(ev('E[0].hp'), 974);
+  ev('play("ambush", A, [E[0]])'); eq(ev('E[0].hp'), 954);
   ev('E[1].hp = 5; play("ambush", A, [E[1]])'); eq(ev('st.gold'), 5);
 });
 

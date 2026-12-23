@@ -201,14 +201,14 @@ test('실체 없음: 이 대원이 받는 물리 피해 -35% (마법 피해는 �
   eq(ev('A.hp'), 94, '적 턴 공격도 줄어든다');
 });
 
-test('흐느낌: 마법 피해 18 / 원한의 울음: 적 전원 약화 2턴 / 저승의 손: 마법 피해 22 + 빙결 2스택', () => {
+test('흐느낌: 마법 피해 18 / 원한의 울음: 적 전원 약화 2턴 / 저승의 손: 마법 피해 26 + 빙결 2스택', () => {
   const ev = setup(['weeper']);
   ok(ev(`play('sob', A, [E[2]])`));
   eq(ev('1000 - E[2].hp'), 18);
   ok(ev(`play('grudgeWail')`));
   eq(ev('E.map(function (e) { return e.status.weak; })'), [2, 2, 2]);
   ok(ev(`play('netherHand', A, [E[1]])`));
-  eq(ev('[1000 - E[1].hp, E[1].status.freeze]'), [22, 2]);
+  eq(ev('[1000 - E[1].hp, E[1].status.freeze]'), [26, 2]);
 });
 
 // ---------- 검은 경전의 정수 ----------
