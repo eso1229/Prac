@@ -37,7 +37,7 @@ const CodexView = {
   head: function (s) { return '<b class="kw-kw">' + s + "</b> "; },
 
   // 글에 나온 키워드. "받는 피해 50% 감소"의 감소는 키워드(감소: 상태)가 아니다
-  words: function (html) { return Kw.find(html).filter(function (w) { return w.name !== "감소" || html.indexOf("감소:") >= 0; }); },
+  words: function (html) { return Kw.find(html); },
 
   // ---- 적 행동 글 (적 쪽에서 본 대상 이름을 쓴다) ----
   fx: function (u, list) {

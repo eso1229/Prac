@@ -353,7 +353,7 @@ const BattleView = {
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
       '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + '">' + d.name + "</div>" +
-      '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 26 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 4줄
+      '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 18 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 4줄
       '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
       "</div>";

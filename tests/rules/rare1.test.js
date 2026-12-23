@@ -46,13 +46,13 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다', () => {
   eq(bad, []);
 });
 
-test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독안개 적 전원 중독 5, 맹독 = 중독 X 2배. 카드 글에 특성이 든 값', () => {
+test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독안개 적 전원 중독 5, 맹독 = 중독 2배. 카드 글에 특성이 든 값', () => {
   const ev = setup(['viperTamer']);
   ev('play("poisonBlade", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.poison]'), [992, 5]);
   ev('play("poisonFog")'); eq(ev('E.map(function (e) { return e.status.poison; })'), [10, 5, 5]);
   ev('play("venom", A, [E[0]])'); eq(ev('E[0].status.poison'), 20);
   eq(ev('text("poisonBlade")'), '피해 8, 중독 5');
-  eq(ev('text("venom")'), '중독 X 2배');
+  eq(ev('text("venom")'), '중독 2배');
   ev('play("poisonBlade", B, [E[1]])'); eq(ev('E[1].status.poison'), 8, '특성이 없는 대원은 3');
   ev('play("venom", A, [E[2]]); E[2].status = {}; play("venom", A, [E[2]])'); ok(ev('!E[2].status.poison'), '중독이 없으면 아무 일도 없다');
 });
@@ -71,7 +71,7 @@ test('폭풍 술사: 마법 공격마다 감전 +1 (번개 14), 연쇄 번개 �
   ev('play("chainLightning")'); eq(ev('E.map(function (e) { return [e.hp, e.status.shock]; })'), [[988, 1], [974, 2], [988, 1]]);
   ev('play("lightning", A, [E[1]])'); eq(ev('E[1].status.shock'), 3);
   ev('play("discharge", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock || 0]'), [960 - 36, 0]);
-  eq(ev('text("discharge")'), '마법 피해 감전×12, 해독: 감전');
+  eq(ev('text("discharge")'), '마법 피해 감전마다 12, 해독: 감전');
   ev('play("lightning", B, [E[2]])'); eq(ev('E[2].status.shock'), 1, '특성이 없는 대원의 번개는 감전을 걸지 않는다');
   ev('st.ap = 100; E[0].status.shock = 4; play("lightning", A, [E[0]])'); eq(ev('[E[0].status.shock || 0, E[0].status.stun]'), [0, 2], '5스택이면 기절 2턴');
 });
@@ -148,6 +148,6 @@ test('화상 (조정): 턴마다 건 쪽 MAG × 0.4 (버림, 최소 1, 방어막
   eq(ev('[h - E[0].hp, E[0].burnDmg, E[0].shield]'), [10, 10, 0], 'MAG 25 × 0.4 = 10, 더 약한 화상(4)이 덮지 않는다');
   ev('Status.apply(st, E[1], "burn", 1); var h1 = E[1].hp; Combat.endTurn(st)'); eq(ev('h1 - E[1].hp'), 1, '건 쪽이 없으면 최소 1');
   ev('Status.apply(st, B, "burn", 2, A); Status.transfer(st, B, E[2], "burn")'); eq(ev('[E[2].status.burn, E[2].burnDmg, B.burnDmg]'), [2, 10, undefined]);
-  eq(ev('TEXT.fx.status(2, { op: "status", key: "burn", n: 2 }, B)'), '화상 2 (턴당 4)');
+  eq(ev('TEXT.fx.status(2, { op: "status", key: "burn", n: 2 }, B)'), '화상 2턴 (턴마다 4)');
   eq(ev('GAME_ENEMIES.archer.mag'), 6);
 });

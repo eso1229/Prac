@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || path.join(__dirname, 'out');
 const SIZES = process.argv[3] ? [process.argv[3].split('x').map(Number)] : [[360, 640], [360, 600]]; // 크기 하나만: node tests/screen.js 폴더 360x640 
-const PART = process.argv[4]; // shots(사진만) | flows(누르는 흐름만) | 없으면 둘 다. 크기 2개 × 2부분을 동시에 돌리면 빠르다
+const PART = process.argv[4]; // shots(사진만) | flows(누르는 흐름만) | explain(설명 창만) | 없으면 둘 다. 크기 2개 × 2부분을 동시에 돌리면 빠르다
 
 const { SCREENS } = require('./screens'); // 사진을 찍을 화면 목록
 
@@ -97,7 +97,7 @@ async function battle2Check(page, w, h) {
   await page.mouse.up();
   await page.waitForTimeout(50);
   const pop = await page.evaluate(() => { const p = document.querySelector('#battle2 .b2-pop'); return p.hidden ? '' : p.textContent; });
-  if (!pop.includes('빙결') || !pop.includes('스택형')) bad.push('길게 누르면 빙결 설명이 떠야 한다: ' + pop.slice(0, 40));
+  if (!pop.includes('빙결') || !pop.includes('5스택')) bad.push('길게 누르면 빙결 설명이 떠야 한다: ' + pop.slice(0, 40));
   await page.screenshot({ path: path.join(OUT, `battle2-keyword-${w}x${h}.png`) });
   if (await page.evaluate(() => BattleView.sel) !== null) bad.push('길게 누른 뒤 카드가 골라지면 안 된다');
   await page.click('#battle2 .b2-pop');
@@ -645,7 +645,7 @@ async function cardNameCheck(page, w, h) {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('file://' + path.join(ROOT, 'index.html'));
     await page.evaluate('BattleFx.instant = true');
-    for (const [name, code] of PART === 'flows' ? [] : SCREENS) {
+    for (const [name, code] of PART === 'flows' || PART === 'explain' ? [] : SCREENS) {
       errors.length = 0;
       await page.evaluate(code);
       await page.waitForTimeout(150);
@@ -659,6 +659,7 @@ async function cardNameCheck(page, w, h) {
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
     if (PART === 'shots') { await page.close(); continue; }
+    if (PART === 'explain') { fail += await require('./screen_explain')(page, w, h); await page.close(); continue; }
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);
