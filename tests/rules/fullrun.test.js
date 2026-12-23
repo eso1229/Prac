@@ -4,10 +4,13 @@
 const { load, test, eq, ok } = require('../lib');
 
 const { AUTO } = require('../autoplay');
+// 여기서는 난이도가 아니라 흐름(보스 → 마을까지 오류 없이)을 본다. 단순한 자동 플레이도 가끔 이기도록 적 공격만 낮춘다
+const EASY = 'ENEMY_SCALE.act[1].atk = 1.4';
 
 test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실패"로 끝난다', () => {
   const ev = load();
   ev(AUTO);
+  ev(EASY);
   const res = ev(`var EVS = {}, out = []; for (var s = 1; s <= 30; s++) out.push(playAct1(s * 101, EVS)); out`);
   ok(ev('Object.keys(EVS).length') >= 6, '여러 이벤트가 실제로 나온다 ' + ev('JSON.stringify(EVS)'));
   const ends = {};
@@ -24,6 +27,7 @@ test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실�
 test('원정 기록: 방 수·쓰러뜨린 적·카드 횟수·잃은 대원·실패 원인', () => {
   const ev = load();
   ev(AUTO);
+  ev(EASY);
   ev(`var lose = null, win = null; for (var s = 1; s <= 150 && !(lose && win); s++) { var r = playAct1(s * 7); if (r.end === 'lose' && !lose) lose = [Run.record(), Run.log().lost.length]; if (r.end === 'act2' && !win) win = Run.record(); }`);
   const win = ev('win'), lose = ev('lose');
   ok(win && lose, '이긴 판과 진 판을 모두 찾았다');

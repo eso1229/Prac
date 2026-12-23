@@ -310,4 +310,4 @@ if (require.main === module) {
     });
   }
 }
-module.exports = { play, report };
+module.exports = { play, report, AI };
