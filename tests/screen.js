@@ -43,14 +43,15 @@ async function battle2Check(page, w, h) {
   const atk = await page.evaluate(() => { const c = BattleView.st.hand.find(c => c.id === 'basicAttack'); return c && c.uid; });
   if (!atk) bad.push('손패에 공격 카드가 없음 (시드 3)');
   else {
-    const hp0 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
+    const last = await page.evaluate(() => BattleState.living(BattleView.st, 'enemy').length); // 맨 뒤 칸의 적도 고를 수 있다 (2026-12-23)
+    const hp0 = await page.evaluate(p => BattleState.unitAt(BattleView.st, 'enemy', p).hp, last);
     await page.click(`.b2-card[data-uid="${atk}"]`);
-    if (await page.$$eval('.b2-slot.can', l => l.length) !== 2) bad.push('공격 대상(적 1·2열) 2칸이 빛나야 한다');
+    if (await page.$$eval('.b2-slot.can', l => l.length) !== last || last < 3) bad.push('공격 대상(살아 있는 적 모두)이 빛나야 한다');
     await page.screenshot({ path: path.join(OUT, `battle2-select-${w}x${h}.png`) });
-    await page.click('.b2-row.enemy .b2-slot[data-pos="1"]');
+    await page.click(`.b2-row.enemy .b2-slot[data-pos="${last}"]`);
     if (!(await page.evaluate(() => BattleFx.busy))) bad.push('카드를 쓰면 연출이 재생돼야 한다');
     await idle();
-    const hp1 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
+    const hp1 = await page.evaluate(p => BattleState.unitAt(BattleView.st, 'enemy', p).hp, last);
     if (hp1 !== hp0 - 10) bad.push(`공격 뒤 체력 ${hp0} → ${hp1} (10 줄어야 한다)`);
   }
   // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 빛나는 칸을 탭
@@ -138,7 +139,7 @@ async function runCheck(page, w, h) {
   if (rooms < 1 || dark !== 5) bad.push('지도에 갈 수 있는 방과 조각 4개·보스방이 보여야 한다 (' + rooms + ', ' + dark + ')');
   await page.click('#map .mb-room.goal.boss');
   if (await page.$('#mb-go') || !(await page.textContent('.mb-info')).includes('조각 4개')) bad.push('잠긴 보스방은 들어갈 수 없고 까닭이 보여야 한다');
-  await page.evaluate('run.rooms.forEach(function (r) { r.terrain = []; })'); // 지형(지름길·미로·공동묘지)은 이 점검에서 뺀다
+  await page.evaluate('run.rooms.forEach(function (r) { r.terrain = []; }); run.party.members.forEach(function (m) { m.title = ""; })'); // 지형(지름길·미로·공동묘지)과 수식어(굶주린: 식량 +1)는 이 점검에서 뺀다
   await page.click('#map .mb-room.go >> nth=0');
   if (await page.evaluate(() => run.inNode) || !(await page.textContent('#mb-go')).includes('식량 -2')) bad.push('방을 누르면 설명과 [들어간다](식량)가 보여야 한다');
   await page.click('#mb-go');
@@ -149,6 +150,7 @@ async function runCheck(page, w, h) {
   await page.evaluate('var s = BattleView.st; s.allies[0].hp = 61; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');
   await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('승리 뒤 정수 보상 창이 떠야 한다'));
+  if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다'); // 지도로 돌아가면 길 위의 일이 체력을 바꿀 수 있어 여기서 잰다
   if (!(await page.textContent('#result .rgold')).includes('골드 +45')) bad.push('보상 창에 골드 +45가 보여야 한다');
   await page.click('#result .rchoice[data-id] >> nth=0');
   if (await page.$$eval('#result .rchoice[data-m]', l => l.length) !== 3) bad.push('정수를 고르면 대원 2명 + 보유 칸 버튼이 떠야 한다');
@@ -159,7 +161,6 @@ async function runCheck(page, w, h) {
   if (await page.evaluate(() => run.done) !== 1) bad.push('방을 끝내면 끝낸 방 수가 올라야 한다');
   await page.evaluate('var lf = run.food'); if (await page.isEnabled('#mb-look')) { await page.click('#mb-look'); if (await page.evaluate(() => lf - run.food) !== 3) bad.push('[멀리 살펴보기]는 식량 3'); }
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
-  if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
   if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
   // 뒤쫓는 것: 따라잡히면 창이 뜨고, 정비한 뒤에도 다시 뜨고, [맞선다]로 싸운다
   await page.evaluate('var keepRun = Run.write(); Run.chaseNow(); showMap()');
@@ -518,7 +519,7 @@ async function costCheck(page, w, h) {
   const bad = [];
   await page.evaluate('BattleView.open(DEV_SETUPS.rare1, 3); var s = BattleView.st, A = s.allies[0]; s.ap = 100; s.hand = [{ uid: 880, id: "rattle", owner: A.uid }, { uid: 881, id: "crownStrike", owner: A.uid }]; BattleView.render()');
   if ((await page.textContent('.b2-card[data-uid="881"] .b2-cost')).trim() !== '30') bad.push('처음 정수리 치기 비용은 30');
-  await page.evaluate('Combat.play(BattleView.st, 880); BattleView.refresh()');
+  await page.evaluate('Combat.play(BattleView.st, 880, [BattleView.st.enemies[0].uid]); BattleView.refresh()');
   await page.waitForTimeout(100);
   const t = await page.textContent('.b2-card[data-uid="881"] .b2-cost');
   if (t !== '2030' || !(await page.$('.b2-card[data-uid="881"] .b2-cost.down s'))) bad.push('흔들기 뒤 비용 20 (원래 30 취소선)이 보여야 한다: ' + t);

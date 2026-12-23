@@ -1,7 +1,7 @@
 // 새 엔진의 적 데이터 (content/enemies-act*.md). 개발용 적은 data/game_dev.js, 임시 적은 data/game_temp.js.
 // 적 하나: { name, hp, atk, def, mag, acts: [행동] }
 // 행동: { id, name, w: 확률 가중치(0이면 연계로만 나옴), target, fx: [효과], next: 다음 턴에 고정할 행동 id, telegraph: true면 대상을 미리 공개 }
-//   target (적 쪽에서 본 대상): ally = 아군 1명(우선순위: 도발 → 예고 → 피격 편향), allyFront = 아군 맨 앞, allyBack = 아군 맨 뒤,
+//   target (적 쪽에서 본 대상): ally = 아군 1명(도발 → 예고 → 패시브 → 모두 같은 확률). allyFront·allyBack(맨 앞·맨 뒤)은 시험용으로만 남아 있다,
 //                              allyAll = 아군 전원, self = 자신, enemyAll = 적(몬스터) 전원, enemyLow = 체력 비율이 가장 낮은 적(몬스터) 1명, none = 없음
 //   fx는 카드와 같다 (data/game_cards.js)
 //   kind (예고 아이콘, 없으면 효과로 정함): attack 공격 / defense 방어 / buff 버프 / debuff 디버프 / summon 소환 / charge 준비
@@ -15,7 +15,7 @@ Object.assign(GAME_ENEMIES, {
     passive: { keepShield: 0.5 }, passiveName: "녹슨 방패", passiveDesc: "적 턴이 시작될 때 방어막이 사라지지 않고 절반 남는다",
     acts: [
       { id: "shieldUp", name: "방패 세우기", w: 40, target: "self", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
-      { id: "bash", name: "방패 밀치기", w: 35, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "push", n: 1 }] },
+      { id: "bash", name: "방패 밀치기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "push", n: 1 }] },
       { id: "shout", name: "묘지기의 외침", w: 25, target: "self", kind: "buff", need: { notSelf: "taunt" }, alt: "shieldUp", fx: [{ op: "status", key: "taunt", n: 2 }] },
     ] },
   bloated: { name: "부푼 시체", hp: 75, atk: 6, def: 0, mag: 10,
@@ -73,7 +73,7 @@ Object.assign(GAME_ENEMIES, {
   ashStalker: { name: "재 묻은 추적자", elite: true, hp: 125, atk: 13, def: 8, mag: 0,
     passive: { zeal: { per: 0.2, pct: 10, max: 40 } }, passiveName: "집요함", passiveDesc: "체력을 20% 잃을 때마다 주는 피해가 10%씩 늘어난다 (최대 40%)",
     acts: [
-      { id: "pounce", name: "뒤에서 덮치기", w: 35, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
+      { id: "pounce", name: "뒤에서 덮치기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
       { id: "gnaw", name: "물고 늘어지기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9, drain: 0.5 }] },
       { id: "crouch", name: "숨죽이기", w: 30, target: "self", kind: "charge", preAim: "bias", next: "throat", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
       { id: "throat", name: "목덜미 물기", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }, { op: "status", key: "fracture", n: 1 }] },
@@ -86,14 +86,14 @@ Object.assign(GAME_ENEMIES, {
     passive: { undying: { k: 2 } }, passiveName: "불굴", passiveDesc: "처음 쓰러질 때 체력 1로 버티고 방어막을 두른다",
     acts: [
       { id: "wall", name: "방패벽", w: 35, target: "enemyAll", fx: [{ op: "shield", stat: "def", k: 0.8 }] },
-      { id: "spear", name: "창 찌르기", w: 40, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
+      { id: "spear", name: "창 찌르기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
       { id: "stance", name: "반격 태세", w: 25, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "status", key: "counter", n: 2 }] },
     ] },
   executioner: { name: "목 없는 처형인", elite: true, hp: 80, atk: 14, def: 5, mag: 0,
     passive: { executioner: { below: 0.3, dmgOut: 50 } }, passiveName: "처형자", passiveDesc: "체력이 30% 이하인 아군에게 주는 피해가 50% 늘어난다",
     acts: [
       { id: "axe", name: "도끼질", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "fracture", n: 1 }] },
-      { id: "chain", name: "사슬 끌기", w: 30, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
+      { id: "chain", name: "사슬 끌기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
       { id: "sentence", name: "처형 선고", w: 25, target: "none", kind: "charge", preAim: "lowHp", next: "behead", fx: [] },
       { id: "behead", name: "참수", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
     ] },
@@ -118,12 +118,12 @@ Object.assign(GAME_ENEMIES, {
     acts: [
       { id: "rampart", name: "성벽", w: 40, target: "self", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.2 }, { op: "shield", stat: "def", k: 0.8, to: "behind" }] },
       { id: "cleave", name: "내리베기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
-      { id: "march", name: "진군", w: 20, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 0.8 }, { op: "status", key: "rage", n: 1, to: "self" }] },
+      { id: "march", name: "진군", w: 20, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.8 }, { op: "status", key: "rage", n: 1, to: "self" }] },
     ] },
   bonePile: { name: "뼈 무더기", hp: 75, atk: 10, def: 0, mag: 0,
     passive: { hitCap: 12 }, passiveName: "흩어지는 뼈", passiveDesc: "공격 한 번에 12보다 큰 피해를 입지 않는다. 여러 번 때리는 공격이 잘 통한다",
     acts: [
-      { id: "press", name: "짓누르기", w: 45, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 1.3 }] },
+      { id: "press", name: "짓누르기", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.3 }] },
       { id: "shards", name: "뼈 파편", w: 35, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.5 }] },
       { id: "restack", name: "다시 쌓기", w: 20, target: "self", kind: "buff", fx: [{ op: "heal", stat: "maxHp", k: 0.1 }, { op: "status", key: "restacked", n: 1 }] },
     ] },
@@ -131,8 +131,8 @@ Object.assign(GAME_ENEMIES, {
     passiveName: "관통", passiveDesc: "찌르기가 바로 뒤의 아군에게도 50% 피해를 준다",
     acts: [
       { id: "thrust", name: "찌르기", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1, behind: 0.5 }] },
-      { id: "javelin", name: "창 던지기", w: 30, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
-      { id: "trip", name: "걸어 넘기기", w: 20, target: "allyFront", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "push", n: 2 }] },
+      { id: "javelin", name: "창 던지기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
+      { id: "trip", name: "걸어 넘기기", w: 20, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "push", n: 2 }] },
     ] },
   bloodZealot: { name: "피 굳은 광신도", hp: 60, atk: 12, def: 0, mag: 0,
     passive: { zeal: { per: 0.25, pct: 15, max: 45 } }, passiveName: "광신", passiveDesc: "체력을 25% 잃을 때마다 주는 피해가 15%씩 늘어난다 (최대 45%)",
@@ -145,7 +145,7 @@ Object.assign(GAME_ENEMIES, {
     acts: [
       { id: "requiem", name: "진혼가", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
       { id: "lethe", name: "망각의 노래", w: 35, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }] },
-      { id: "highNote", name: "고음", w: 25, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
+      { id: "highNote", name: "고음", w: 25, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
     ] },
   cursedXbow: { name: "저주받은 석궁수", hp: 34, atk: 12, def: 0, mag: 0,
     passive: { aim: "lowShield" }, passiveName: "빈틈 노리기", passiveDesc: "방어막이 가장 적은 아군을 노린다",

@@ -78,7 +78,7 @@ test('방패 세우기: 방어막 26 / 묘지기의 외침: 도발 2턴 + 방어
 test('방패 밀치기: 피해 6 + 내 방어막의 50%, 맞은 적은 1칸 밀린다', () => {
   const ev = setup(['graveKeeper']);
   ev(`A.shield = 26; var first = E[0]`);
-  ok(ev(`play('shieldBash')`));
+  ok(ev(`play('shieldBash', A, [E[0]])`));
   eq(ev('[1000 - first.hp, first.pos, A.shield]'), [19, 2, 26], '6 + 13, 방어막은 줄지 않는다');
 });
 
@@ -114,7 +114,7 @@ test('할퀴기: 피해 8 연타 2 / 물어뜯기: 피해 15, 흡수 50%', () =>
   ok(ev(`play('claw', A, [E[1]])`));
   eq(ev('1000 - E[1].hp'), 16);
   ev('A.hp = 50');
-  ok(ev(`play('bite')`));
+  ok(ev(`play('bite', A, [E[0]])`));
   eq(ev('[1000 - E[0].hp, A.hp]'), [15, 57]);
 });
 
@@ -157,7 +157,7 @@ test('힘 모으기: 비용 40 이상 공격 카드만 +30% (분쇄 50 → 65, �
   ev('E[1].shield = 30');
   ok(ev(`play('crush', A, [E[1]])`));
   eq(ev('[1000 - E[1].hp, E[1].shield]'), [65, 0], '방어막 파괴 뒤 65');
-  ok(ev(`play('boneBreak')`));
+  ok(ev(`play('boneBreak', A, [E[0]])`));
   eq(ev('[1000 - E[0].hp, E[0].status.rot]'), [17, 2], '뼈 깨기: 17 + 부패 2턴');
   eq(ev(`Fx.calc(A, null, GAME_CARDS.crush.fx[1], { id: 'crush' })`), 65);
   eq(ev(`Fx.calc(B, null, GAME_CARDS.crush.fx[1], { id: 'crush' })`), 50, '특성이 없는 대원은 50');

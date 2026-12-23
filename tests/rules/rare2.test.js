@@ -57,8 +57,8 @@ test('방패 기사: 다른 아군에게 막아서기 15 → 자신도 7, 자신
   ev('play("stepIn", A, [B])'); eq(ev('[B.shield, A.shield]'), [15, 7]);
   ev('play("stepIn", A, [A])'); eq(ev('A.shield'), 22);
   eq(ev('text("shieldCharge")'), '피해 22 (내 방어막만큼, 최대 30)');
-  ev('play("shieldCharge")'); eq(ev('[E[0].hp, A.shield]'), [978, 22]);
-  ev('A.shield = 50; play("shieldCharge")'); eq(ev('E[0].hp'), 948);
+  ev('play("shieldCharge", A, [E[0]])'); eq(ev('[E[0].hp, A.shield]'), [978, 22]);
+  ev('A.shield = 50; play("shieldCharge", A, [E[0]])'); eq(ev('E[0].hp'), 948);
   ev('play("steadfast")'); eq(ev('[A.status.counter, A.status.ward]'), [2, 2]);
   ev('play("stepIn", B, [A])'); eq(ev('B.shield'), 15, '특성이 없는 대원은 나누지 않는다');
 });
@@ -89,7 +89,7 @@ test('거한: 장착하면 최대 체력·체력 +15% (제거하면 빠진다), 
   ev('enemyHit(E[0])'); eq(ev('A.hp'), 83, '재생 -10% + 도발 -20% = 10 → 7');
   ev('delete A.status.taunt; enemyHit(E[0])'); eq(ev('A.hp'), 74, '재생만 -10% = 9');
   ev('play("bodyBlock", A, [B])'); eq(ev('B.shield'), 15);
-  ev('var bag = E[1]; play("bodySlam")'); ok(ev('E.find(function (e) { return e.key === "hitter"; }).hp === 975'), '최대 체력 25% = 25');
+  ev('var bag = E[1]; play("bodySlam", A, [E[0]])'); ok(ev('E.find(function (e) { return e.key === "hitter"; }).hp === 975'), '최대 체력 25% = 25');
   eq(ev('E.find(function (e) { return e.key === "hitter"; }).pos'), 2, '밀기 1칸');
 });
 
@@ -103,7 +103,7 @@ test('종군 대장장이: 날 갈기 = 그 대원의 이번 턴 다음 공격 �
   ev('play("mendArmor", A, [B]); play("basicAttack", B, [E[0]])'); eq(ev('E[0].hp'), 960, '공격 강화가 남아 있다');
   ev('play("basicDefense", B, [B])'); eq(ev('B.shield'), 15);
   ev('play("honeBlade", A, [A]); Trait.turnEnd(st); play("basicAttack", A, [E[0]])'); eq(ev('E[0].hp'), 950, '턴이 끝나면 강화가 사라진다');
-  ev('play("makeshiftHammer")'); eq(ev('E[0].hp'), 932);
+  ev('play("makeshiftHammer", A, [E[0]])'); eq(ev('E[0].hp'), 932);
 });
 
 test('군악대 고수: 아군에게 거는 버프 지속 +1 (진군 북 격앙 2, 박자 반격 2 + 방어막 6, 쉼표 재생 2, 결전의 북 격앙 3·수호 3). 카드 글에도', () => {

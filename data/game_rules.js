@@ -10,8 +10,7 @@ const GAME_RULES = {
   partyMax: 4, essInvMax: 20, // 정수 칸은 레벨마다 다르다 (data/level.js)
   // 기본 카드: 공격·방어 각 4장, 정수 1개당 2장씩 빠짐
   baseAttack: 4, baseDefense: 4, basePerEssence: 2,
-  // 적: 아군 1명을 노릴 때 살아 있는 인원별 칸 확률(%, 앞칸부터, GAME_DESIGN.md 3-3), 같은 행동 연속 최대 (3번째는 다시 뽑음)
-  hitBias: { 1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10] },
+  // 적: 같은 행동 연속 최대 (3번째는 다시 뽑음). 아군 1명을 노리는 공격은 칸과 상관없이 모두 같은 확률이다 (GAME_DESIGN.md 3-3)
   actRepeatMax: 2,
   // 보스 (content/bosses.md): 기절에서 풀리면 이 턴 수만큼 기절 내성
   bossStunGuard: 2,

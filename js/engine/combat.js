@@ -213,7 +213,7 @@ const Combat = {
     Events.emit(st, "reroll", { unit: u.uid, act: n.act });
     return true;
   },
-  // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → (몬스터 패시브는 18번) → 피격 편향. 동점이면 앞 칸
+  // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → 몬스터 패시브 → 살아 있는 아군 모두 같은 확률 (칸과 상관없다, 2026-12-23)
   aimAlly: function (st, u, fixedUid) {
     const A = Combat.aimable(st);
     if (!A.length) return null;
@@ -228,8 +228,7 @@ const Combat = {
     let pool = A;
     if (aim === "lowShield") { const m = Math.min.apply(null, A.map(function (a) { return a.shield; })); pool = A.filter(function (a) { return a.shield === m; }); } // 빈틈 노리기
     if (aim === "buffed" && A.some(Mon.hasBuff)) pool = A.filter(Mon.hasBuff); // 몰수
-    const bias = GAME_RULES.hitBias[Math.min(pool.length, 4)];
-    return Rng.weighted(st.rng, pool.map(function (a, i) { return [a, bias[i] || 0]; }));
+    return Rng.pick(st.rng, pool);
   },
   // 적의 단일 대상 공격이 노릴 수 있는 아군: 묻힘은 빠진다 (모두 묻힘이면 모두)
   aimable: function (st) {
@@ -302,6 +301,7 @@ const Combat = {
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
+  // 1명을 노리는 카드는 모두 enemyAny다 (2026-12-23). enemy1·enemy12·enemyBack과 적의 allyFront·allyBack은 시험용으로만 남아 있다
   //   enemy1 맨 앞 적 / enemy12 적 1·2열 중 1명(고름) / enemyAny 적 1명 모든 칸(고름) / enemyN 서로 다른 적 n명(고름)
   //   enemy12All 1·2열 둘 다 / enemyAll 적 전원 / enemyBack 맨 뒤 적 / enemyRandom 무작위 적
   //   self 자신 / ally 아군 1명(고름, 자신 포함) / allyOther 다른 아군 1명(고름) / allyN 아군 n명(고름) / allyAll 아군 전원 / none 없음

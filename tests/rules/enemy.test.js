@@ -1,4 +1,4 @@
-// 적 행동 기본 (구현 7번): 확률 행동표, 예고 공개, 피격 편향, 턴 처리 순서, 방어막 소멸
+// 적 행동 기본 (구현 7번): 확률 행동표, 예고 공개, 대상 확률, 턴 처리 순서, 방어막 소멸
 'use strict';
 const { load, test, eq, ok } = require('../lib');
 
@@ -52,20 +52,27 @@ test('적은 1번 칸부터 차례로 행동한다', () => {
   eq(ev(`Events.take(st).filter(function (e) { return e.type === 'enemy_act'; }).map(function (e) { return st.enemies.find(function (u) { return u.uid === e.unit; }).pos; })`), [1, 2, 3]);
 });
 
-test('피격 편향: 2명이면 앞 60% · 뒤 40%, 4명이면 40/30/20/10', () => {
+test('적의 1명 공격은 칸과 상관없이 모두 같은 확률이다 (2명 50%씩, 4명 25%씩)', () => {
   const ev = setup(['hitter'], 2, 99);
   const c2 = ev(`var n = [0, 0]; for (var i = 0; i < 4000; i++) n[Combat.aimAlly(st, st.enemies[0]).pos - 1]++; n`);
-  ok(Math.abs(c2[0] / 4000 - 0.6) < 0.03, `2명 앞칸 ${c2[0] / 40}%`);
+  c2.forEach((c, i) => ok(Math.abs(c / 4000 - 0.5) < 0.03, `2명 ${i + 1}칸 ${c / 40}%`));
   const ev4 = setup(['hitter'], 4, 99);
   const c4 = ev4(`var n = [0, 0, 0, 0]; for (var i = 0; i < 8000; i++) n[Combat.aimAlly(st, st.enemies[0]).pos - 1]++; n`);
-  [0.4, 0.3, 0.2, 0.1].forEach((p, i) => ok(Math.abs(c4[i] / 8000 - p) < 0.03, `4명 ${i + 1}칸 ${c4[i] / 80}%`));
+  c4.forEach((c, i) => ok(Math.abs(c / 8000 - 0.25) < 0.03, `4명 ${i + 1}칸 ${c / 80}%`));
 });
 
-test('피격 편향은 살아 있는 인원으로 센다 (앞칸이 쓰러지면 남은 사람이 앞)', () => {
+test('쓰러진 대원은 빼고 남은 대원이 같은 확률이다', () => {
   const ev = setup(['hitter'], 3, 5);
   const c = ev(`st.allies[0].hp = 0; var n = {}; for (var i = 0; i < 4000; i++) { var u = Combat.aimAlly(st, st.enemies[0]); n[u.name] = (n[u.name] || 0) + 1; } n`);
   eq(c['갑'], undefined);
-  ok(Math.abs(c['을'] / 4000 - 0.6) < 0.03, `을 ${c['을'] / 40}%`);
+  ok(Math.abs(c['을'] / 4000 - 0.5) < 0.03, `을 ${c['을'] / 40}%`);
+});
+
+test('1명 공격에는 칸 제한이 없다: 카드는 적 아무나, 적의 행동은 아군 아무나 (시험용 데이터 제외)', () => {
+  const ev = load();
+  eq(ev(`Object.keys(GAME_CARDS).filter(function (k) { return k.indexOf('dev') !== 0 && ['enemy1', 'enemy12', 'enemyBack'].indexOf(GAME_CARDS[k].target) >= 0; })`), []);
+  const src = ['game_enemies', 'game_bosses', 'game_temp'].map((n) => require('fs').readFileSync(require('path').join(__dirname, '../../data', n + '.js'), 'utf8')).join('');
+  ok(!/target: "ally(Front|Back)"/.test(src), '맨 앞·맨 뒤만 노리는 적 행동이 없다');
 });
 
 test('도발한 아군이 있으면 그 아군을 노린다', () => {

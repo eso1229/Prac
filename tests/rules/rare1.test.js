@@ -59,8 +59,8 @@ test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독�
 
 test('불꽃 수도사: 불꽃 주먹 12 + 화상 2, 화상 걸린 적에게 +20% (12 → 14), 화염 고리 1·2열 마법 12(화상이면 14), 내면의 불 = 자신 격앙 2·화상 2', () => {
   const ev = setup(['flameMonk']);
-  ev('play("flameFist")'); eq(ev('[E[0].hp, E[0].status.burn]'), [988, 2]);
-  ev('play("flameFist")'); eq(ev('E[0].hp'), 974);
+  ev('play("flameFist", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.burn]'), [988, 2]);
+  ev('play("flameFist", A, [E[0]])'); eq(ev('E[0].hp'), 974);
   ev('play("fireRing")'); eq(ev('[E[0].hp, E[1].hp, E[2].hp, E[1].status.burn]'), [960, 988, 1000, 2]);
   ev('play("innerFire")'); eq(ev('[A.status.rage, A.status.burn]'), [2, 2]);
 });
@@ -99,10 +99,10 @@ test('망치 수도사: 흔들기 14 + 이번 턴 정수리 치기 비용 -10 (2
   const ev = setup(['hammerMonk']);
   ev('var cs = give("crownStrike")');
   eq(ev('Combat.cost(st, cs)'), 30);
-  ev('play("rattle")'); eq(ev('[E[0].hp, Combat.cost(st, cs)]'), [986, 20]);
-  ev('play("rattle")'); eq(ev('Combat.cost(st, cs)'), 10);
-  ev('var ap = st.ap; Combat.play(st, cs.uid)'); eq(ev('[ap - st.ap, E[0].hp, E[0].status.stun]'), [10, 952, 1]);
-  ev('play("rattle")'); eq(ev('E[0].hp'), 952 - 18, '기절한 적 14 → 18');
+  ev('play("rattle", A, [E[0]])'); eq(ev('[E[0].hp, Combat.cost(st, cs)]'), [986, 20]);
+  ev('play("rattle", A, [E[0]])'); eq(ev('Combat.cost(st, cs)'), 10);
+  ev('var ap = st.ap; Combat.play(st, cs.uid, [E[0].uid])'); eq(ev('[ap - st.ap, E[0].hp, E[0].status.stun]'), [10, 952, 1]);
+  ev('play("rattle", A, [E[0]])'); eq(ev('E[0].hp'), 952 - 18, '기절한 적 14 → 18');
   ev('Trait.turnEnd(st); var cs2 = give("crownStrike")'); eq(ev('Combat.cost(st, cs2)'), 30);
   ev('play("discipline")'); eq(ev('[A.shield, A.status.ward]'), [18, 1]);
   eq(ev('text("rattle")'), '피해 14, 이번 턴 정수리 치기 비용 -10');

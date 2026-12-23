@@ -52,8 +52,8 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다 (행동�
 
 test('피의 기사: 체력 50% 이하면 주는 피해·받는 회복 +30%. 갈증 20 → 26 (흡수 26 × 1.3 = 33), 붉은 갑주 = 잃은 체력 30%, 피의 서약 희생 10 + 행동력 30', () => {
   const ev = setup(['bloodKnight']);
-  ev('play("thirst")'); eq(ev('1000 - E[0].hp'), 20);
-  ev('A.hp = 50; play("thirst")'); eq(ev('[1000 - E[0].hp, A.hp]'), [46, 83]);
+  ev('play("thirst", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 20);
+  ev('A.hp = 50; play("thirst", A, [E[0]])'); eq(ev('[1000 - E[0].hp, A.hp]'), [46, 83]);
   ev('A.hp = 40; play("crimsonArmor")'); eq(ev('A.shield'), 18);
   ev('A.hp = 100; st.ap = 0; play("bloodOath")'); eq(ev('[A.hp, st.ap]'), [90, 30]);
   ev('play("bloodStrike", A, [E[1]])'); eq(ev('[A.hp, 1000 - E[1].hp]'), [85, 22]);
@@ -87,7 +87,7 @@ test('기록관: 턴을 끝낼 때 손패 1장을 골라 보존. 책갈피 = 보
   ev('Piles.choose(st, [k.uid])'); eq(ev('[st.turn, st.hand.indexOf(k) >= 0, st.hand.indexOf(o) >= 0, st.hand.length]'), [2, true, false, 5]);
   ev('st.hand = []; st.ap = 100; var r1 = give("judgment"); play("bookmark")'); eq(ev('st.pending.kind'), 'retain');
   ev('Piles.choose(st, [r1.uid])'); eq(ev('[r1.retain, st.hand.length]'), [true, 3]);
-  ev('give("basicAttack").retain = true; play("heavyTome")'); eq(ev('1000 - E[0].hp'), 27 + 20);
+  ev('give("basicAttack").retain = true; play("heavyTome", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 27 + 20);
   ev('st.hand = []; var src = give("judgment", B); play("transcribe")'); ev('Piles.choose(st, [src.uid])');
   eq(ev('var t = st.hand[1]; [st.hand.length, t.id, t.temp, t.owner === B.uid, t.by === A.uid]'), [2, 'judgment', true, true, true]);
 });

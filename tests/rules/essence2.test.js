@@ -57,7 +57,7 @@ test('수문장: 방패벽 아군 전원 방어막 20, 반격 태세 도발 2·�
   eq(ev('[A.shield, B.shield]'), [20, 20]);
   ev('A.shield = 0; play("counterStance")');
   eq(ev('[A.status.taunt, A.status.counter, A.shield]'), [2, 2, 11]);
-  ev('var f = E[0]; play("spearThrust")');
+  ev('var f = E[0]; play("spearThrust", A, [f])');
   eq(ev('[f.hp, f.pos]'), [982, 2]);
 });
 
@@ -99,10 +99,12 @@ test('뼈 일으키기: 하수인 +1, 강령이면 최대 4 (없으면 최대 3)
   eq(ev('A.status.boneMinion'), 4, '턴이 지나도 줄지 않는다');
 });
 
-test('뼈 하수인: 턴 끝에 하수인 1개당 적 1열에 물리 피해 (강령 MAG×0.6 = 6, 기본 ×0.4 = 4)', () => {
+test('뼈 하수인: 턴 끝에 하수인 1개당 무작위 적 1명에게 물리 피해 (강령 MAG×0.6 = 6, 기본 ×0.4 = 4)', () => {
   const ev = setup(['necromancer'], [], ['bag', 'bag']);
   ev('A.status.boneMinion = 2; B.status.boneMinion = 1; Status.minionTurn(st, "ally")');
-  eq(ev('[E[0].hp, E[1].hp]'), [984, 1000]);
+  eq(ev('E[0].hp + E[1].hp'), 1984);
+  ev('for (var i = 0; i < 20; i++) Status.minionTurn(st, "ally")');
+  ok(ev('E[0].hp < 950 && E[1].hp < 950'), '앞뒤 칸 모두 맞는다');
 });
 
 test('뼈 하수인: 단일 대상 공격을 대신 맞고 부서진다 (MAG×1.5 = 15까지), 강령이면 1장 뽑기. 전체 공격은 막지 않는다', () => {

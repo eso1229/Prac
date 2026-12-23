@@ -41,12 +41,11 @@ test('행동력은 이월되고 최대 100을 넘지 않는다', () => {
   eq(ev('st.ap'), 100);
 });
 
-test('기본 공격: 비용 10, 물리 피해 ATK×1.0 = 10, 적 1·2열만', () => {
+test('기본 공격: 비용 10, 물리 피해 ATK×1.0 = 10, 어느 칸의 적이든 1명', () => {
   const ev = load();
   ev(`var st = Combat.begin(${SETUP}); st.hand.push({ uid: 999, id: 'basicAttack', owner: st.allies[0].uid })`);
   const c = 'Combat.card(st, 999)';
-  eq(ev(`Combat.targets(st, ${c}).length`), 2, '3번 칸 적은 못 고른다');
-  ok(!ev(`Combat.play(st, 999, st.enemies[2].uid)`), '3번 칸 적에게는 못 쓴다');
+  eq(ev(`Combat.targets(st, ${c}).length`), 3, '3번 칸 적도 고를 수 있다');
   ok(ev(`Combat.play(st, 999, st.enemies[0].uid)`));
   eq(ev('st.enemies[0].hp'), 50);
   eq(ev('st.ap'), 30);

@@ -33,7 +33,7 @@ test('enemyAny: 모든 칸에서 고를 수 있고, 후보 밖은 거절한다',
 
 test('enemy12: 1·2열만 후보', () => {
   const ev = setup();
-  ev(`var c = give('basicAttack')`);
+  ev(`var c = give('devTwin')`);
   eq(ev('Combat.targets(st, c)'), ev('[E(0), E(1)]'));
 });
 
@@ -72,7 +72,7 @@ test('enemyRandom: 살아 있는 적 1명을 맞힌다', () => {
 
 test('도발: 고르는 범위에 도발한 적이 있으면 그 적만 고를 수 있다', () => {
   const ev = setup();
-  ev(`st.enemies[2].status.taunt = 1; var c = give('devSnipe'), d = give('basicAttack')`);
+  ev(`st.enemies[2].status.taunt = 1; var c = give('devSnipe'), d = give('devTwin')`);
   eq(ev('Combat.targets(st, c)'), ev('[E(2)]'));
   eq(ev('Combat.targets(st, d)'), ev('[E(0), E(1)]'), '1·2열 공격은 3열 도발에 끌리지 않는다');
 });

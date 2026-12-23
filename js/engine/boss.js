@@ -106,12 +106,11 @@ const Boss = {
   },
 
   // ---- 왕의 묘혈꾼: 묘혈(아군 칸 번호, 0 = 없음) ----
-  // 묘혈 파기: 아군 칸 하나 (피격 편향 확률로 고른 대원의 칸)
+  // 묘혈 파기: 아군 칸 하나 (모두 같은 확률로 고른 대원의 칸)
   markGrave: function (st, u) {
     const A = BattleState.living(st, "ally");
     if (!A.length) return;
-    const bias = GAME_RULES.hitBias[Math.min(A.length, 4)];
-    const t = Rng.weighted(st.rng, A.map(function (a, i) { return [a, bias[i] || 0]; }));
+    const t = Rng.pick(st.rng, A);
     Boss.set(st, u, "grave", t.pos);
   },
   // 지금 표시된 묘혈 칸 (살아 있는 보스 중) { boss, pos } 또는 null
