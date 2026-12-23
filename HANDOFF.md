@@ -25,6 +25,7 @@
 | `js/battlefx2.js` | 전투 연출 다듬기 (구현 62번): `BattleFx`에 붙는 조각·상태 아이콘·발동 이름·승리·빨리 감기. 새 특성·장비 효과가 어떤 때에 발동하면 엔진에서 `Trait.fire`/`GearFx.fire(st, 대원, "값 이름")`을 부른다 (화면이 그 이름을 찾아 띄운다) |
 | `js/settings.js`, `js/tips.js`, `js/icons.js` | 설정 (구현 63번): `Settings.get/set`(기기 저장 `darkdeck_settings`, CSS 값 `--fx` 속도·`--tz` 설명 창 글자), 저장 표시(`onRunSaved`) / 첫 전투 안내 `Tips` / 방 아이콘 `roomIcon`. 새 창에 `vh` 최대 높이를 쓰면 `/ var(--tz, 1)`로 나눈다 |
 | `tools/sim/real.js` | 난이도 재기 (구현 64번): 진짜 게임 코드를 자동으로 플레이. `node tools/sim/real.js 240 1`(원정, 약 30초), 보스만·정수만 견주기는 파일 맨 위 설명. 실험은 `REAL_SET='GAME_ENEMIES.ashBride.hp=155'`. 옛 시뮬레이터(`town.js` 등)보다 이것을 기준으로 본다 |
+| `tools/sim/essstat.js` | 정수 통계와 조합 견주기 (무작위 파티, 정한 묶음, 원정 시작 때 묶음 주기). 사용법은 파일 맨 위, 결과는 `content/essence-stats.md` |
 | `js/josa.js` | 조사 맞추기(이/가, 을/를 …). 이벤트 글과 `data/text.js`가 쓴다 |
 | `data/economy.js` | 식량·골드: 시작 식량 18·최대 60, 시작 골드 0, 굶주림 피해 10 (구현 27번). 방랑 상인 `SHOP_CONFIG` (30번) |
 | `data/rewards.js` | 전투 보상: 골드, 정수 후보 수·몬스터 정수 확률, 공용 후보 등급표, 제거 가능 전투 (구현 26번) |
