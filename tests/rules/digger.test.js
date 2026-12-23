@@ -100,14 +100,14 @@ test('2페이즈 (50%): 남은 관이 모두 열리고, 묘혈꾼이 1열로 끼
   eq(ev('[D.phase, D.status.rage]'), [1, 3]);
 });
 
-test('2페이즈 매장은 옆 칸 대원에게도 피해 14 (묻힘 없음), 삽 내리찍기는 맨 앞 대원 28 + 밀기', () => {
+test('2페이즈 매장은 옆 칸 대원에게도 피해 14 (묻힘 없음), 삽 내리찍기는 대원 1명 28 + 밀기', () => {
   const ev = setup(3);
   ev(`D.gimmick = { grave: 2 }`);
   ev("act('bury2')");
   eq(ev('[A.hp, B.hp, C.hp, B.status.buried, A.status.buried]'), [86, 68, 86, 1, undefined]);
-  ev(`A.hp = 100; delete B.status.buried`); // 묻힌 대원과는 자리를 바꾸지 않으므로 풀어 둔다
+  ev(`A.hp = 100; A.status.taunt = 1; delete B.status.buried`); // 도발로 갑을 노리게 한다 (도발 중 받는 피해 -20%). 묻힌 대원과는 자리를 바꾸지 않으므로 풀어 둔다
   ev("act('smash')");
-  eq(ev('[A.hp, A.pos]'), [72, 2]);
+  eq(ev('[A.hp, A.pos]'), [77, 2], '28.8 × 0.8 = 23');
 });
 
 test('묘혈꾼이 쓰러지면 승리, 관과 구울은 함께 사라진다', () => {

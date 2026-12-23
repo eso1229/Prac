@@ -208,12 +208,12 @@ const Status = {
     const b = Trait.get(u).bone;
     if (b && b.breakDraw && u.side === "ally") Piles.draw(st, b.breakDraw);
   },
-  // 턴 끝: 하수인 1개당 상대 1열에 물리 피해 MAG×0.4 (강령 ×0.6)
+  // 턴 끝: 하수인 1개당 상대 무작위 1명에게 물리 피해 MAG×0.4 (강령 ×0.6)
   minionTurn: function (st, side) {
     BattleState.living(st, side).forEach(function (u) {
       const n = u.status.boneMinion || 0, b = Trait.get(u).bone, k = b ? b.k : GAME_STATUS.boneMinion.minion.k;
       for (let i = 0; i < n && u.hp > 0 && !st.over; i++) {
-        const foes = side === "ally" ? BattleState.living(st, "enemy") : Combat.aimable(st), t = foes[0];
+        const foes = side === "ally" ? BattleState.living(st, "enemy") : Combat.aimable(st), t = foes.length ? Rng.pick(st.rng, foes) : null;
         if (!t) break;
         Events.emit(st, "bone_attack", { unit: u.uid, target: t.uid });
         Combat.damage(st, u, t, Fx.calc(u, t, { op: "dmg", kind: "phys", stat: "mag", k: k }), "phys");

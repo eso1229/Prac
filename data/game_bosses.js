@@ -43,7 +43,7 @@ const GAME_BOSSES = {
       { below: 0.5, line: "묘혈꾼이 구덩이로 뛰어든다.",
         enter: [{ op: "openCoffins" }, { op: "toFront" }, { op: "status", key: "rage", n: 3, to: "self" }], acts: [
         { id: "dig2", name: "묘혈 파기", w: 25, target: "self", kind: "charge", need: { noGimmick: "grave" }, alt: "smash", next: "bury2", fx: [{ op: "markGrave" }] },
-        { id: "smash", name: "삽 내리찍기", w: 35, target: "allyFront", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }, { op: "push", n: 1 }] },
+        { id: "smash", name: "삽 내리찍기", w: 35, target: "ally", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }, { op: "push", n: 1 }] },
         { id: "cover", name: "흙 덮기", w: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "status", key: "regen", n: 2 }] },
         { id: "coffin2", name: "관 놓기", w: 20, target: "self", kind: "summon", need: { slot: true }, alt: "smash", fx: [{ op: "insert", key: "coffin", at: "behind" }] },
       ] },
@@ -115,12 +115,12 @@ GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상",
   phases: [
     { below: 1, acts: [
       { id: "moonlight", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
-      { id: "shadow", name: "그림자", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1 }] },
+      { id: "shadow", name: "그림자", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1 }] },
       { id: "eclipse", name: "월식", w: 25, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }, { op: "shield", stat: "mag", k: 0.8, to: "twin" }] },
     ] },
     { below: 0.5, line: TWIN_LINE, acts: [
       { id: "moonlight2", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.7 }] },
-      { id: "shadow2", name: "그림자", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
+      { id: "shadow2", name: "그림자", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
       { id: "eclipse2", name: "월식", w: 25, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1 }, { op: "shield", stat: "mag", k: 0.8, to: "twin" }] },
     ] },
   ] });
@@ -160,7 +160,7 @@ GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 310, atk: 0, d
     3: [
       { id: "callChoir", name: "성가대 부르기", w: 30, target: "none", kind: "summon", limit: 3, need: { slot: true, maxSummons: 2 }, alt: "lullaby", fx: [{ op: "summon", key: "choirWraith" }] },
       { id: "lullaby", name: "자장가", w: 35, target: "none", kind: "debuff", fx: [{ op: "status", key: "oblivion", n: 1, to: "foes" }, { op: "heal", stat: "mag", k: 0.5, to: "allies" }] },
-      { id: "cmHighNote", name: "높은 음", w: 35, target: "allyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
+      { id: "cmHighNote", name: "높은 음", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
     ],
     2: [
       { id: "cmRequiem", name: "진혼곡", w: 45, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }] },

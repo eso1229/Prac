@@ -34,7 +34,7 @@ const GAME_STATUS = {
   veil: { name: "면사포", type: "buff", stack: "stacks", mark: "면", max: 6, perStack: { dmgIn: -10 }, noDecay: true,
     desc: "1스택마다 받는 피해가 10% 줄어든다 (최대 6스택). 턴이 지나도 사라지지 않고, 서약에 따라 늘거나 준다" },
   boneMinion: { name: "뼈 하수인", type: "buff", stack: "stacks", mark: "뼈", max: 3, noDecay: true, minion: { k: 0.4, guard: 1.5 },
-    desc: "턴이 끝날 때 하수인 하나마다 맨 앞 적에게 마력의 40%만큼 피해를 준다. 한 명을 노리는 공격을 받으면 하수인 하나가 마력의 150%까지 대신 막고 부서진다 (최대 3개)" },
+    desc: "턴이 끝날 때 하수인 하나마다 무작위 적에게 마력의 40%만큼 피해를 준다. 한 명을 노리는 공격을 받으면 하수인 하나가 마력의 150%까지 대신 막고 부서진다 (최대 3개)" },
   smoke: { name: "연막", type: "buff", stack: "longer", mark: "연", singleIn: -50, clearAtTurn: true,
     desc: "다음 아군 턴까지, 한 명을 노리는 공격으로 받는 피해가 절반이 된다" },
   brand: { name: "낙인", type: "debuff", stack: "turns", mark: "낙", dmgIn: 25, desc: "받는 피해가 25% 늘어난다" },

@@ -38,10 +38,10 @@ test('처형 선고: 체력 비율이 가장 낮은 아군을 공개하고, 다�
   eq(ev('[E[0].intent.act, E[0].intent.target]'), ['behead', ev('B.uid')], '대상은 바뀌지 않는다');
 });
 
-test('사슬 끌기: 맨 뒤 아군을 앞으로 2칸 당긴다', () => {
+test('사슬 끌기: 노린 아군을 앞으로 2칸 당긴다', () => {
   const ev = load();
   ev(`var st = Combat.begin({ seed: 2, allies: ['a', 'b', 'c'].map(function (k) { return { key: k, name: k }; }), enemies: [{ key: 'executioner' }], deck: [] });
-      st.enemies[0].intent = { act: 'chain' }; Combat.enemyAct(st, st.enemies[0])`);
+      st.allies[2].status.taunt = 1; st.enemies[0].intent = { act: 'chain' }; Combat.enemyAct(st, st.enemies[0])`);
   eq(ev(`BattleState.living(st, 'ally').map(function (u) { return u.name; }).join('')`), 'cab');
 });
 

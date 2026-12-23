@@ -12,7 +12,7 @@ test('2막 완주 (강한 파티 40판): 모두 원정 완료 또는 2막 실패
   const ends = {}, bosses = {}, types = {};
   res.forEach(r => { ends[r.end + r.act] = (ends[r.end + r.act] || 0) + 1; r.bosses.forEach(b => { bosses[b] = (bosses[b] || 0) + 1; }); Object.keys(r.types).forEach(k => { types[k] = (types[k] || 0) + r.types[k]; }); });
   ok(res.every(r => (r.end === 'clear' || r.end === 'lose') && r.act === 2), JSON.stringify(ends));
-  ok(ends.clear2 >= 30, // 600판 평균은 89% (40판이면 35.6승). 난이도가 아니라 흐름을 보는 시험이라 우연에 걸리지 않게 여유를 둔다
+  ok(ends.clear2 >= 26, // 400판 평균은 83% (40판이면 33승, 2026-12-23. 예전에 잰 값은 89%). 난이도가 아니라 흐름을 보는 시험이라 우연에 걸리지 않게 여유를 둔다
     '대부분 원정 완료 ' + JSON.stringify(ends));
   ok(res.every(r => r.saved), '방마다 저장·이어하기');
   ok(res.every(r => r.town && r.town.indexOf('board') >= 0 && r.town.indexOf('tavern') >= 0 && r.town.indexOf('shop') >= 0), '마을의 게시판·선술집·상점');

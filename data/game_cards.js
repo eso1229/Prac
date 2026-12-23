@@ -1,12 +1,12 @@
 // 새 엔진의 카드 데이터 (content/cards.md, essences-list-*.md). 카드를 추가하려면 GAME_CARDS에 넣는다.
 // type: attack(공격) / defense(방어) / skill(스킬)
-// target (대상): enemy12 = 적 1·2열 중 1명, enemyAny = 적 아무나 1명, enemyAll = 적 전원,
+// target (대상): enemyAny = 적 아무나 1명 (1명 공격은 모두 이것), enemy12All = 적 1·2열 둘 다, enemyAll = 적 전원,
 //                ally = 아군 1명, allyAll = 아군 전원, self = 자신, none = 대상 없음
 // fx (효과, 순서대로): { op: 'dmg', kind: 'phys'|'mag', stat: 'atk'|'mag', k: 계수 }
 //                      { op: 'shield', stat: 'def'|'mag', k: 계수 }
 //   (11번 이후 효과가 늘어난다)
 const GAME_CARDS = {
-  basicAttack: { name: "공격", type: "attack", cost: 10, target: "enemy12",
+  basicAttack: { name: "공격", type: "attack", cost: 10, target: "enemyAny",
     fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }] },
   basicDefense: { name: "방어", type: "defense", cost: 10, target: "ally",
     fx: [{ op: "shield", stat: "def", k: 1.0 }] },
@@ -19,19 +19,19 @@ Object.assign(GAME_CARDS, {
   // 무덤지기의 정수
   shieldUp: { name: "방패 세우기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 2.6 }] },
   keeperCry: { name: "묘지기의 외침", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
-  shieldBash: { name: "방패 밀치기", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6, plusShield: 0.5 }, { op: "push", n: 1 }] },
+  shieldBash: { name: "방패 밀치기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6, plusShield: 0.5 }, { op: "push", n: 1 }] },
   // 부패한 살의 정수
   rotBreath: { name: "썩은 숨", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.8 }] },
-  burst: { name: "터뜨리기", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1, plusStatus: "poison" }] },
+  burst: { name: "터뜨리기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1, plusStatus: "poison" }] },
   swell: { name: "부풀기", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "regen", n: 3 }] },
   // 굶주림의 정수
-  claw: { name: "할퀴기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8, hits: 2 }] },
+  claw: { name: "할퀴기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8, hits: 2 }] },
   hunger: { name: "허기", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 1 }, { op: "killDraw", n: 1 }] },
-  bite: { name: "물어뜯기", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, drain: 0.5 }] },
+  bite: { name: "물어뜯기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, drain: 0.5 }] },
   // 분쇄의 정수
   breathe: { name: "숨 고르기", type: "skill", cost: 0, target: "none", fx: [{ op: "reserve", n: 15 }, { op: "lock" }] },
-  boneBreak: { name: "뼈 깨기", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.7 }, { op: "status", key: "rot", n: 2 }] },
-  crush: { name: "분쇄", type: "attack", cost: 45, target: "enemy12", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 5.0 }] },
+  boneBreak: { name: "뼈 깨기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.7 }, { op: "status", key: "rot", n: 2 }] },
+  crush: { name: "분쇄", type: "attack", cost: 45, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 5.0 }] },
   // 불화살의 정수
   fireArrow: { name: "불화살", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "status", key: "burn", n: 3 }] },
   arrowRain: { name: "화살비", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "status", key: "burn", n: 2 }] },
@@ -55,24 +55,24 @@ Object.assign(GAME_CARDS, {
 Object.assign(GAME_CARDS, {
   // 호위 기사의 정수
   kgRampart: { name: "성벽 세우기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.9 }, { op: "shield", stat: "def", k: 1.5, to: "behind" }] },
-  kgCleave: { name: "내리베기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }] },
-  kgMarch: { name: "진군", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "rage", n: 1, to: "self" }, { op: "shield", stat: "def", k: 0.9, to: "self" }] },
+  kgCleave: { name: "내리베기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }] },
+  kgMarch: { name: "진군", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "rage", n: 1, to: "self" }, { op: "shield", stat: "def", k: 0.9, to: "self" }] },
   // 뼈 무더기의 정수
   bpArmor: { name: "뼈 갑옷", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 2.4 }] },
   bpShards: { name: "뼈 파편", type: "attack", cost: 20, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }] },
   bpRestack: { name: "다시 쌓기", type: "skill", cost: 20, target: "self", fx: [{ op: "heal", stat: "maxHp", k: 0.1 }, { op: "status", key: "restacked", n: 1 }] },
   // 창병의 정수
-  spThrust: { name: "찌르기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
+  spThrust: { name: "찌르기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
   spJavelin: { name: "창 던지기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
-  spTrip: { name: "걸어 넘기기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "push", n: 1 }] },
+  spTrip: { name: "걸어 넘기기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "push", n: 1 }] },
   // 광신의 정수
   zlFrenzy: { name: "채찍 광란", type: "attack", cost: 20, target: "none", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1, randomHits: 3 }] },
   zlLash: { name: "자기 채찍", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.08 }, { op: "draw", n: 1 }] },
-  zlMartyr: { name: "순교의 일격", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.1, perLostPct: { per: 0.1, k: 0.2, max: 1.1 } }] },
+  zlMartyr: { name: "순교의 일격", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.1, perLostPct: { per: 0.1, k: 0.2, max: 1.1 } }] },
   // 진혼곡의 정수
   rqRequiem: { name: "진혼가", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
   rqLyric: { name: "잊힌 가사", type: "skill", cost: 20, target: "enemyAll", fx: [{ op: "status", key: "weak", n: 1 }] },
-  rqHigh: { name: "높은 음", type: "attack", cost: 15, target: "enemyBack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.0 }] },
+  rqHigh: { name: "높은 음", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.0 }] },
   // 석궁의 정수
   xbBolt: { name: "볼트", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
   xbApBolt: { name: "철갑 볼트", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
@@ -95,9 +95,9 @@ Object.assign(GAME_CARDS, {
   cmChallenge: { name: "결투 신청", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "challenge", n: 2 }] },
   cmCharge: { name: "기사단 돌격", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }, { op: "push", n: 1, tpos: [1] }] },
   cmOath: { name: "맹세", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 1.4 }] },
-  cmSword: { name: "지휘 검", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3, perAllyK: 0.3 }] },
+  cmSword: { name: "지휘 검", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3, perAllyK: 0.3 }] },
   // 질풍의 정수
-  rdLance: { name: "창 돌격", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1, ifMovedK: 0.9 }] },
+  rdLance: { name: "창 돌격", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1, ifMovedK: 0.9 }] },
   rdTrample: { name: "짓밟기", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.6, byPos: [2.6, 2.0, 1.3, 0.7] }] },
   rdWheel: { name: "선회", type: "skill", cost: 0, target: "self", fx: [{ op: "wheel" }, { op: "status", key: "rage", n: 1 }, { op: "noDefense" }] },
   // 성물함의 정수
@@ -146,12 +146,12 @@ Object.assign(GAME_CARDS, {
   // 수문장의 정수
   shieldWall: { name: "방패벽", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 2.0 }] },
   counterStance: { name: "반격 태세", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
-  spearThrust: { name: "창 찌르기", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "push", n: 1 }] },
+  spearThrust: { name: "창 찌르기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "push", n: 1 }] },
   // 처형인의 정수
-  axeChop: { name: "도끼질", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
+  axeChop: { name: "도끼질", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
   chainPull: { name: "사슬 끌기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9 }, { op: "pull", n: 2 }] },
   sentence: { name: "처형 선고", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 2 }] },
-  behead: { name: "참수", type: "attack", cost: 60, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 5.5 }, { op: "onKill", fx: [{ op: "ap", n: 30 }] }] },
+  behead: { name: "참수", type: "attack", cost: 60, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 5.5 }, { op: "onKill", fx: [{ op: "ap", n: 30 }] }] },
   // 강령의 정수
   raiseBone: { name: "뼈 일으키기", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "boneMinion", n: 1 }] },
   lifeDrain: { name: "생명 흡수", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, drainTo: "lowest" }] },
@@ -164,7 +164,7 @@ Object.assign(GAME_CARDS, {
   knellCard: { name: "장송", type: "attack", cost: 40, target: "enemyAll", noToll: true,
     fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.7, perToll: 0.6, perStatus: { key: "resonance", k: 0.4 } }, { op: "cure", key: "resonance", text: "" }, { op: "toll", set: 0, text: "" }] },
   // 묘혈의 정수
-  digSwing: { name: "삽 휘두르기", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "push", n: 1 }] },
+  digSwing: { name: "삽 휘두르기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "push", n: 1 }] },
   moveGrave: { name: "묘혈 옮기기", type: "skill", cost: 0, target: "enemySlot", fx: [{ op: "moveGrave" }] },
   buryCard: { name: "매장", type: "attack", cost: 40, target: "graveEnemy", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.8 }, { op: "status", key: "stun", n: 1 }] },
   dirtCover: { name: "흙 덮기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.7 }, { op: "status", key: "regen", n: 2 }] },
@@ -182,7 +182,7 @@ Object.assign(GAME_CARDS, {
 // 새 대상: allyAdj = 옆 칸 아군 1명(고름)
 Object.assign(GAME_CARDS, {
   // 떠돌이 병사
-  slash: { name: "베기", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }] },
+  slash: { name: "베기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }] },
   raiseShield: { name: "방패 올리기", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 1.3 }] },
   // 사냥꾼
   aimShot: { name: "조준 사격", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
@@ -192,7 +192,7 @@ Object.assign(GAME_CARDS, {
   antidote: { name: "해독제", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", key: "longest" }, { op: "draw", n: 1 }] },
   // 쇠사슬 간수
   chainHook: { name: "갈고리", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "pull", n: 1 }] },
-  kick: { name: "걷어차기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
+  kick: { name: "걷어차기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
   // 전령
   dispatch: { name: "급보", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2, apPerSkill: 5 }] },
   dash: { name: "질주", type: "skill", cost: 5, target: "allyAdj", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
@@ -200,7 +200,7 @@ Object.assign(GAME_CARDS, {
     onDiscard: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9, to: "randomFoe" }] },
   // 순례자
   pilgrimage: { name: "순례길", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }, { op: "handDebt", n: 1 }] },
-  staffStrike: { name: "지팡이 짚기", type: "attack", cost: 10, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "drawIf", max: 0, n: 2 }] },
+  staffStrike: { name: "지팡이 짚기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "drawIf", max: 0, n: 2 }] },
   recitePrayer: { name: "기도문 외기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "drawIf", max: 3, n: 1 }] },
   // 마도 견습생
   manaBolt: { name: "마력 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
@@ -223,22 +223,22 @@ Object.assign(GAME_CARDS, {
   shareMeal: { name: "나눠 먹기", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.0 }, { op: "cure", keys: ["exhaust", "despair", "fracture"] }] },
   // 횃불지기
   pourOil: { name: "기름 붓기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "ap", n: 15 }], onDrawn: [{ op: "ap", n: 10 }] },
-  torchSwing: { name: "횃불 휘두르기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "status", key: "burn", n: 1 }] },
+  torchSwing: { name: "횃불 휘두르기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "status", key: "burn", n: 1 }] },
   shareEmber: { name: "불씨 나누기", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "draw", n: 1 }] },
   // 요리사
   preserveFood: { name: "보존식 만들기", type: "skill", cost: 10, target: "none", once: true, fx: [{ op: "food", n: 2 }] },
   heartyStew: { name: "푸짐한 스튜", type: "skill", cost: 0, target: "allyAll", once: true, fx: [{ op: "food", n: -2 }, { op: "heal", stat: "mag", k: 0.8 }, { op: "ap", n: 20 }] },
-  kitchenKnife: { name: "식칼", type: "attack", cost: 10, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
+  kitchenKnife: { name: "식칼", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }] },
 });
 
 // ---- 공용 정수 희귀 1차 7 카드 (구현 32번, content/essences-list-3.md·-7.md): 상태 이상 계열 ----
 // 새 효과: multStatus { key, mul } 대상의 그 상태 값 ×mul (스택형은 최대까지) / costCut { id, n } 이번 턴 이 대원의 그 카드 비용 -n
 //   dmg의 ifTarget { key, at, dmgOut } = 대상의 그 상태가 at 이상이면 +%
 Object.assign(GAME_CARDS, {
-  poisonBlade: { name: "독 묻은 칼", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }, { op: "status", key: "poison", stat: "mag", k: 0.3 }] },
+  poisonBlade: { name: "독 묻은 칼", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }, { op: "status", key: "poison", stat: "mag", k: 0.3 }] },
   poisonFog: { name: "독안개", type: "skill", cost: 30, target: "enemyAll", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.3 }] },
   venom: { name: "맹독", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "multStatus", key: "poison", mul: 2 }] },
-  flameFist: { name: "불꽃 주먹", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
+  flameFist: { name: "불꽃 주먹", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
   fireRing: { name: "화염 고리", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
   innerFire: { name: "내면의 불", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "burn", n: 2 }] },
   lightning: { name: "번개", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
@@ -246,14 +246,14 @@ Object.assign(GAME_CARDS, {
   discharge: { name: "방전", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0, perStatus: { key: "shock", k: 1.2 } }, { op: "cure", key: "shock" }] },
   frostArrow: { name: "서리 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "freeze", n: 1 }] },
   iceJail: { name: "얼음 감옥", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "status", key: "freeze", n: 3 }] },
-  shatter: { name: "깨뜨리기", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8, ifTarget: { key: "freeze", at: 4, dmgOut: 100 } }] },
+  shatter: { name: "깨뜨리기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8, ifTarget: { key: "freeze", at: 4, dmgOut: 100 } }] },
   coldBolt: { name: "냉기 화살", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }, { op: "status", key: "freeze", n: 1 }] },
   blizzard: { name: "눈보라", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "freeze", n: 1 }] },
   iceShield: { name: "얼음 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.8 }] },
-  rattle: { name: "흔들기", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "costCut", id: "crownStrike", n: 10 }] },
-  crownStrike: { name: "정수리 치기", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "status", key: "stun", n: 1 }] },
+  rattle: { name: "흔들기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "costCut", id: "crownStrike", n: 10 }] },
+  crownStrike: { name: "정수리 치기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }, { op: "status", key: "stun", n: 1 }] },
   discipline: { name: "수행", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.8 }, { op: "status", key: "ward", n: 1 }] },
-  shockSpear: { name: "전류 창", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "shock", n: 1 }] },
+  shockSpear: { name: "전류 창", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "shock", n: 1 }] },
   thunderbolt: { name: "낙뢰", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }, { op: "multStatus", key: "shock", mul: 2 }] },
   conductArmor: { name: "도체 갑옷", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }, { op: "status", key: "counter", n: 1 }] },
 });
@@ -265,7 +265,7 @@ Object.assign(GAME_CARDS, {
 // 물약 3종(potion*)은 물약 조제가 만드는 임시 카드다 (연금술사가 만들면 비용 0)
 Object.assign(GAME_CARDS, {
   stepIn: { name: "막아서기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
-  shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
+  shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
   steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   brewPotion: { name: "물약 조제", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTempRandom", ids: ["potionVital", "potionAwaken", "potionCatalyst"] }] },
   potionVital: { name: "활력 물약", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.2 }] },
@@ -276,19 +276,19 @@ Object.assign(GAME_CARDS, {
   distill: { name: "증류", type: "skill", cost: 0, target: "none", fx: [{ op: "discard", n: 1, apHalf: 35 }] },
   endureBody: { name: "버티는 몸", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "regen", n: 3 }, { op: "status", key: "taunt", n: 1 }] },
   bodyBlock: { name: "몸으로 막기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.0, plus: { stat: "maxHp", k: 0.05 } }] },
-  bodySlam: { name: "육탄 돌진", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "maxHp", k: 0.25 }, { op: "push", n: 1 }] },
+  bodySlam: { name: "육탄 돌진", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "maxHp", k: 0.25 }, { op: "push", n: 1 }] },
   honeBlade: { name: "날 갈기", type: "skill", cost: 0, target: "ally", fx: [{ op: "nextBuff", type: "attack", pct: 50 }] },
   mendArmor: { name: "갑옷 손질", type: "skill", cost: 5, target: "ally", fx: [{ op: "nextBuff", type: "defense", pct: 50 }] },
-  makeshiftHammer: { name: "급조 망치", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }] },
+  makeshiftHammer: { name: "급조 망치", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }] },
   marchDrum: { name: "진군 북", type: "skill", cost: 10, target: "allyAll", fx: [{ op: "status", key: "rage", n: 1 }] },
   beat: { name: "박자", type: "skill", cost: 5, target: "ally", fx: [{ op: "status", key: "counter", n: 1 }, { op: "shield", stat: "def", k: 0.6 }] },
   restBeat: { name: "쉼표", type: "skill", cost: 15, target: "allyAll", fx: [{ op: "status", key: "regen", n: 1 }] },
   warDrum: { name: "결전의 북", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   meditate: { name: "명상", type: "skill", cost: 0, target: "none", fx: [{ op: "reserve", n: 10 }, { op: "endTurn" }] },
-  heavyBlow: { name: "묵직한 일격", type: "attack", cost: 40, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.2 }] },
+  heavyBlow: { name: "묵직한 일격", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.2 }] },
   silentVow: { name: "침묵의 맹세", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "status", key: "ward", n: 1 }] },
   scatterCoins: { name: "금화 뿌리기", type: "skill", cost: 0, target: "none", fx: [{ op: "gold", n: -12 }, { op: "ap", n: 20 }], onDrawn: [{ op: "ap", n: 5 }] },
-  coinPurse: { name: "동전 주머니", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "gold", n: 3 }] },
+  coinPurse: { name: "동전 주머니", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "gold", n: 3 }] },
   ledgerShield: { name: "장부 방패", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.6 }] },
 });
 
@@ -299,9 +299,9 @@ Object.assign(GAME_CARDS, {
 //   dmg의 perRetain k = 보존 중인 손패 1장당 계수 +k, perDebuffK k = 대상 디버프 1종당 스탯×k / onKill의 duelMax = 일대일이 가득 찬 적을 쓰러뜨렸을 때만
 //   stat 'lostHp' = 잃은 체력 / nextBuff의 type 'mag' = 다음 마법 공격 카드
 Object.assign(GAME_CARDS, {
-  bloodStrike: { name: "피의 일격", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "sacrifice", k: 0.05 }, { op: "dmg", kind: "phys", stat: "atk", k: 2.2 }] },
+  bloodStrike: { name: "피의 일격", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "sacrifice", k: 0.05 }, { op: "dmg", kind: "phys", stat: "atk", k: 2.2 }] },
   bloodOath: { name: "피의 서약", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.1 }, { op: "ap", n: 30 }] },
-  thirst: { name: "갈증", type: "attack", cost: 30, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0, drain: 1.0 }] },
+  thirst: { name: "갈증", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0, drain: 1.0 }] },
   crimsonArmor: { name: "붉은 갑주", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "lostHp", k: 0.3 }] },
   warCouncil: { name: "작전 회의", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }] },
   seizeChance: { name: "기회 포착", type: "skill", cost: 0, target: "none", fx: [{ op: "nextCut", n: 10 }] },
@@ -313,7 +313,7 @@ Object.assign(GAME_CARDS, {
   judgment: { name: "심판", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }] },
   bookmark: { name: "책갈피", type: "skill", cost: 0, target: "none", fx: [{ op: "retainPick", n: 1 }, { op: "draw", n: 2 }] },
   indexCard: { name: "색인", type: "skill", cost: 0, target: "none", fx: [{ op: "search" }] },
-  heavyTome: { name: "무거운 책", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.7, perRetain: 1.0 }] },
+  heavyTome: { name: "무거운 책", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.7, perRetain: 1.0 }] },
   transcribe: { name: "필사", type: "skill", cost: 5, target: "none", fx: [{ op: "copyCard" }] },
   healingHand: { name: "치유의 손", type: "skill", cost: 15, target: "ally", fx: [{ op: "heal", stat: "mag", k: 2.0 }] },
   sanctuary: { name: "성역", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 1.3 }, { op: "status", key: "ward", n: 1 }] },
@@ -343,7 +343,7 @@ Object.assign(GAME_CARDS, {
 Object.assign(GAME_CARDS, {
   advanceOrder: { name: "진격 명령", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "rage", n: 2 }] },
   warBanner: { name: "군기", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
-  knightSword: { name: "기사단의 검", type: "attack", cost: 20, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
+  knightSword: { name: "기사단의 검", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0 }] },
   lastOrder: { name: "마지막 명령", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "apFill" }] },
   foresight: { name: "예지", type: "skill", cost: 0, target: "none", fx: [{ op: "foresee", n: 3 }] },
   fateTwist: { name: "운명 비틀기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "reroll" }] },
@@ -352,7 +352,7 @@ Object.assign(GAME_CARDS, {
   stolenBreath: { name: "훔친 숨", type: "skill", cost: 0, target: "none", fx: [{ op: "ap", n: 20 }, { op: "handDebt", n: 1 }] },
   sandFlip: { name: "모래 뒤집기", type: "skill", cost: 20, target: "none", fx: [{ op: "fromDiscard", n: 1, thisTurn: true }] },
   stoppedMoment: { name: "멈춘 순간", type: "skill", cost: 20, target: "enemyAny", once: true, fx: [{ op: "status", key: "stun", n: 1 }] },
-  timeBlade: { name: "시간의 칼날", type: "attack", cost: 30, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.5, perPlayed: 0.4 }] },
+  timeBlade: { name: "시간의 칼날", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.5, perPlayed: 0.4 }] },
   turnBack: { name: "되돌림", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", keys: ["exhaust", "despair", "fracture"] }, { op: "draw", n: 1 }] },
   layHands: { name: "손을 얹다", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.8 }, { op: "status", key: "regen", n: 2 }] },
   guardLight: { name: "수호의 빛", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "ward", n: 2 }, { op: "shield", stat: "def", k: 0.6 }] },
@@ -372,11 +372,11 @@ Object.assign(GAME_CARDS, {
 //   shield의 perKills k = 이번 전투에 쓰는 대원이 처치한 적 1명당 계수 +k / to: 'others' = 쓰는 대원을 뺀 아군 전원
 Object.assign(GAME_CARDS, {
   // 투기장의 정수
-  gladiator: { name: "검투", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.9 }, { op: "onKill", fx: [{ op: "draw", n: 1 }] }] },
+  gladiator: { name: "검투", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.9 }, { op: "onKill", fx: [{ op: "draw", n: 1 }] }] },
   throwNet: { name: "그물 던지기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "pull", n: 2 }, { op: "status", key: "weak", n: 1 }] },
   crowdCheer: { name: "관중의 환호", type: "skill", cost: 0, target: "self", fx: [{ op: "status", key: "rage", n: 1 }, { op: "shield", stat: "def", k: 0, perKills: 1.2 }] },
   // 꺼진 등불의 정수
-  reachOut: { name: "손 뻗기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "status", key: "weak", n: 1 }], onDiscard: [{ op: "status", key: "weak", n: 1, to: "randomFoe" }] },
+  reachOut: { name: "손 뻗기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "status", key: "weak", n: 1 }], onDiscard: [{ op: "status", key: "weak", n: 1, to: "randomFoe" }] },
   wail: { name: "부르짖음", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
   emptyPalanquin: { name: "빈 가마", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.8 }], onDiscard: [{ op: "shield", stat: "mag", k: 1.2 }, { op: "draw", n: 1 }] },
   // 훔친 지도의 정수
