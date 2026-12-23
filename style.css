@@ -154,13 +154,14 @@ body {
 .popup, .p2-pbox, .b2-pbox, .relic-list { zoom: var(--tz, 1); } /* 설명 창 글자 크기. vh로 정한 최대 높이는 --tz로 나눠 화면을 넘지 않게 한다 */
 .screen h2 { position: relative; }
 .set-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); height: 30px; padding: 0 10px; font-size: 11px; border: 1px solid #4a3d30; border-radius: 6px; background: #211b17; color: #a89a80; }
-#settings-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#settings-pop, .ask-pop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .set-box { max-height: calc((100vh - 32px) / var(--tz, 1)); overflow-y: auto; }
 .set-row { padding: 9px 0; border-bottom: 1px solid #3a2f25; } .set-row b { font-size: 13px; color: #e8dcc8; } .set-row small { font-size: 11px; color: #8a7a60; margin-left: 8px; }
 .set-opts { display: flex; gap: 6px; margin-top: 6px; }
 .set-opt { flex: 1; height: 40px; border: 1px solid #4a3d30; border-radius: 6px; background: #1b1612; color: #a89a80; font-size: 13px; }
 .set-opt.on { border-color: #d9b45a; color: #d9b45a; background: #3a2e20; font-weight: bold; } .set-opt:disabled { opacity: 0.6; }
-.set-box .punequip { margin-top: 12px; }
+.set-box .punequip { margin-top: 12px; } .set-go { margin-top: 10px; }
+.ask-pop p { font-size: 14px; line-height: 1.5; margin: 6px 0 10px; color: #e8dcc8; } .ask-pop .punequip { margin-top: 8px; } .ask-pop #ask-new-no { border-color: #6a5a48; } .ask-pop .ask-bad { border-color: #a3392e; color: #e8a090; }
 #save-mark { position: fixed; left: 8px; bottom: 6px; z-index: 40; font-size: 10px; color: #a89a80; pointer-events: none; animation: saveMark 1.4s ease-out forwards; }
 @keyframes saveMark { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
 #tips { position: fixed; inset: 0; z-index: 55; }

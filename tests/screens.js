@@ -4,6 +4,8 @@
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
   ['settings', 'showTitle(); Settings.open()'],
+  ['settings-run', 'startNewRun(5); Settings.open()'],
+  ['ask-new', 'startNewRun(5); showTitle(); askNewRun()'],
   ['codex-enemy', '(document.getElementById("settings-pop") || { remove: function () {} }).remove(); CodexView.open()'],
   ['codex-boss', 'CodexView.open(); CodexView.show("graveDigger")'],
   ['codex-ess', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render()'],

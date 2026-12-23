@@ -258,11 +258,25 @@ async function settingsCheck(page, w, h) {
   await page.click('#set-close');
   if (await page.$('#settings-pop')) bad.push('설정 [닫기]');
   // 저장 표시, 첫 전투 안내
+  await page.evaluate('clearSave(); showTitle()'); // 앞 점검의 원정이 남아 있으면 먼저 묻는다
   await page.click('text=새 원정');
   if (!(await page.waitForSelector('#save-mark', { timeout: 1000 }).catch(() => null))) bad.push('탐색 화면에서 저장하면 저장 표시가 떠야 한다');
   await page.click('#map .set-btn');
   if (!(await page.isVisible('#settings-pop'))) bad.push('탐색 화면의 [설정]');
-  await page.click('#set-close');
+  // 설정의 [도감]은 닫으면 탐색으로, [처음 화면으로]는 원정이 남는다. [새 원정]은 하던 원정이 있으면 먼저 묻는다
+  await page.evaluate('Settings.data.text = 1.3; Settings.apply(); Settings.open()'); await over('원정 중 설정');
+  await page.evaluate('Settings.data.text = 1; Settings.apply(); Settings.open()');
+  await page.click('#set-codex'); await page.click('.cx-close');
+  if (!(await page.isVisible('#map'))) bad.push('탐색에서 연 도감을 닫으면 탐색으로');
+  const seedOf = () => page.evaluate(() => JSON.stringify([run.seed, run.done, run.food]));
+  const was = await seedOf();
+  await page.click('#map .set-btn'); await page.click('#set-title');
+  await page.click('#title button >> text=새 원정');
+  if (!(await page.isVisible('#ask-new-ok'))) bad.push('하던 원정이 있으면 [새 원정]이 먼저 물어야 한다'); else { await over('새 원정 확인'); await page.click('#ask-new-no'); }
+  await page.click('#title button >> text=이어하기');
+  if (!(await page.isVisible('#map')) || (await seedOf()) !== was) bad.push('[처음 화면으로] 뒤 [이어하기]로 그대로 돌아와야 한다');
+  await page.click('#map .set-btn'); await page.click('#set-title'); await page.click('#title button >> text=새 원정'); await page.click('#ask-new-ok');
+  if (!(await page.isVisible('#map')) || (await seedOf()) === was) bad.push('[지우고 새로 시작]은 새 원정');
   await page.click('#map .mb-room.go >> nth=0'); await page.click('#mb-go');
   for (let i = 1; i <= 3; i++) {
     const t = await page.waitForSelector('#tips', { timeout: 6000 }).catch(() => null);

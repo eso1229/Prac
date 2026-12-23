@@ -13,7 +13,7 @@ function showTitle() {
   const n = document.createElement("button");
   n.className = "end-turn cstart";
   n.textContent = TEXT.run.newRun;
-  n.onclick = function () { startNewRun(); };
+  n.onclick = function () { if (hasSave()) askNewRun(); else startNewRun(); }; // 하던 원정이 있으면 먼저 묻는다
   root.appendChild(n);
   const c = document.createElement("button"); // 도감 (구현 60번)
   c.className = "end-turn cstart codex-btn";
@@ -25,6 +25,18 @@ function showTitle() {
   s.textContent = TEXT.settings.title;
   s.onclick = Settings.open;
   root.appendChild(s);
+}
+
+// 새 원정 확인: 하던 원정이 지워지므로 한 번 더 묻는다
+function askNewRun() {
+  const T = TEXT.run, pop = document.createElement("div");
+  pop.id = "ask-new";
+  pop.className = "ask-pop";
+  pop.innerHTML = '<div class="popup"><h3>' + T.newRun + "</h3><p>" + T.newAsk + '</p><button class="punequip" id="ask-new-no">' + T.newNo + '</button><button class="punequip ask-bad" id="ask-new-ok">' + T.newOk + "</button></div>";
+  document.body.appendChild(pop);
+  pop.onclick = function (ev) { if (ev.target === pop) pop.remove(); };
+  document.getElementById("ask-new-no").onclick = function () { pop.remove(); };
+  document.getElementById("ask-new-ok").onclick = function () { pop.remove(); startNewRun(); };
 }
 
 function startNewRun(seed) {

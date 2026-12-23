@@ -1,7 +1,11 @@
 // 도감 화면 (구현 60번): 시작 화면의 [도감]. 탭 5개, 묶음마다 이름 칸, 누르면 설명 창. 자료는 js/codex.js, 글은 TEXT.codex
 const CodexView = {
   tab: "enemy",
-  open: function () { CodexView.tab = "enemy"; showScreen("codex"); CodexView.render(); },
+  from: "title", // 닫으면 돌아갈 화면 (시작 화면, 또는 설정에서 열었으면 탐색·마을)
+  open: function () {
+    CodexView.from = ["map", "town"].find(function (id) { return !document.getElementById(id).hidden; }) || "title";
+    CodexView.tab = "enemy"; showScreen("codex"); CodexView.render();
+  },
   render: function () {
     const el = document.getElementById("codex"), T = TEXT.codex, V = CodexView;
     el.innerHTML = '<div class="p2-top"><span>' + T.title + "</span></div>" +
@@ -15,7 +19,7 @@ const CodexView = {
       '<div class="p2-bottom"><button class="cx-close">' + TEXT.party.close + '</button></div><div class="p2-pop" hidden></div>';
     el.querySelectorAll(".p2-tab").forEach(function (b) { b.onclick = function () { V.tab = b.dataset.tab; V.render(); }; });
     el.querySelectorAll(".cx-cell").forEach(function (b) { b.onclick = function () { V.show(b.dataset.key); }; });
-    el.querySelector(".cx-close").onclick = showTitle;
+    el.querySelector(".cx-close").onclick = function () { if (CodexView.from === "title") showTitle(); else showScreen(CodexView.from); };
   },
   // 목록의 칸: 이름과 한 줄
   cell: {
