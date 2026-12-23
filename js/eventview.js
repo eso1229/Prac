@@ -19,19 +19,21 @@ function eventHint(c) {
   if (c.roll) return T.unknown;
   return (c.fx || []).map(function (f) { return T.hint[f.op] ? T.hint[f.op](f) : ""; }).filter(Boolean).join(", ");
 }
-// 미리보기에 이름이 나온 축복·저주 (옆에 [설명]을 붙인다). 도박이나 미리보기를 따로 쓴 선택지는 숨긴다
+// 미리보기에 이름이 나온 축복·저주 (옆에 [설명]을 붙인다). 미리보기에 이름이 없으면 숨긴다
 function eventMarks(c) {
-  return c.roll || c.hint !== undefined || c.leave ? [] : (c.fx || []).filter(function (f) { return f.op === "mark"; }).map(function (f) { return f.key; });
+  if (c.leave || (c.roll && c.hint === undefined)) return [];
+  const fx = (c.fx || []).concat.apply(c.fx || [], (c.roll || []).map(function (r) { return r.fx || []; }));
+  return fx.filter(function (f) { return f.op === "mark" && (c.hint === undefined || c.hint.indexOf("'" + MARK_DATA[f.key].name + "'") >= 0); }).map(function (f) { return f.key; }); // 따로 쓴 미리보기는 이름이 적힌 것만
 }
 // 선택지 이름: 앞에 값과 조건 (도감도 같이 쓴다)
 function eventLabel(c) {
   const T = TEXT.event;
   return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : ""].filter(Boolean).join(" · ") + "] " : "") +
-    (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + T.oneMember + "] " : "") + c.label;
+    (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + (c.pickNeed && c.pickNeed.stat ? T.needStat(c.pickNeed.stat, c.pickNeed.n) : c.pickNeed && c.pickNeed.has ? GAME_ESSENCES[c.pickNeed.has].name : T.oneMember) + "] " : "") + c.label;
 }
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
-  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front() })) +
+  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front(), pick: RunEvent.chosen() })) +
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면

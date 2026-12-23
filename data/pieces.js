@@ -5,9 +5,12 @@ const PIECE_CONFIG = {
   food: 3,                          // 조각을 얻으면 식량 (조각 방에는 다른 보상이 없어서)
   deep: 2,                          // 조각 n개부터 깊은 곳 (3마리 확률·강화 엘리트)
   keys: { battle: 0.2, elite: 0.4, event: 0.25 }, // 열쇠를 얻을 확률: 일반(이벤트) 전투·엘리트 승리, 이벤트를 치른 뒤
-  events: { toll: ["pieceBlood", "pieceGate", "pieceWall"], lock: ["pieceChest", "pieceDoor"] },
+  events: { // 이번 원정에 덜 나온 것부터 뽑는다
+    toll: ["pieceBlood", "pieceGate", "pieceWall", "pieceScale", "pieceClerk", "pieceLibrary", "pieceSoldier"],
+    lock: ["pieceChest", "pieceDoor", "pieceLevers", "pieceSleeper", "pieceInside"],
+  },
 };
-// 글은 한 판에 여러 번 나온다: 한 번뿐인 사건이 아니라 "늘 있는 일"처럼 쓴다 (content/events.md "글 형식")
+// 짧은 이벤트 5개. 한 번뿐인 사건이 아니라 "늘 있는 일"처럼 쓴다 (content/events.md "글 형식"). 장면이 이어지는 이벤트는 data/pieces2.js
 // 조각 방 이벤트 (모양은 data/events.js와 같다). pool: "piece"라 보통 이벤트방에는 나오지 않는다. 체력으로 내는 길이 늘 있어서 막히지 않는다
 Object.assign(GAME_EVENTS, {
   pieceBlood: { name: "피로 그린 지도", tone: "zero", pool: "piece",

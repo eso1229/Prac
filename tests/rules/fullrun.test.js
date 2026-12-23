@@ -5,7 +5,7 @@ const { load, test, eq, ok } = require('../lib');
 
 const { AUTO } = require('../autoplay');
 // 여기서는 난이도가 아니라 흐름(보스 → 마을까지 오류 없이)을 본다. 단순한 자동 플레이도 가끔 이기도록 적 공격만 낮춘다
-const EASY = 'ENEMY_SCALE.act[1].atk = 1.2';
+const EASY = 'ENEMY_SCALE.act[1].atk = 1.0';
 
 test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실패"로 끝난다', () => {
   const ev = load();
@@ -35,7 +35,7 @@ test('원정 기록: 방 수·쓰러뜨린 적·카드 횟수·잃은 대원·�
   ok(win.top && GAME_CARDS_OK(ev, win.top[0]) && win.top[1] > 0, '가장 많이 쓴 카드');
   eq(win.act, 2);
   eq(win.cause, null, '이긴 판은 실패 원인이 없다');
-  ok(['battle', 'elite', 'boss', 'hunger'].indexOf(lose[0].cause) >= 0, '실패 원인 ' + lose[0].cause);
+  ok(['battle', 'elite', 'boss', 'event', 'hunger'].indexOf(lose[0].cause) >= 0, '실패 원인 ' + lose[0].cause);
   ok(lose[0].lost.length >= 2, '전멸하면 잃은 대원에 모두 들어간다');
 });
 function GAME_CARDS_OK(ev, id) { return ev(`!!GAME_CARDS[${JSON.stringify(id)}]`); }

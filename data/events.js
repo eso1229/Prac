@@ -58,6 +58,10 @@ const MARK_DATA = {
 //     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
 //   piece {} 지도 조각 1개 / pieceSoon {} 가장 가까운 조각까지 길이 드러난다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
+//   (조각 방 이벤트, 2026-12-23) mem { key, v? } 원정 내내 남는 기억 (v: null이면 지운다) / chase { n } 뒤쫓는 것이 n걸음 다가온다 (음수면 멀어진다)
+//     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
+//     pickNeed { stat, n } 능력치가 n 이상(장비 포함)인 대원 / { has: 정수 } 그 정수를 장착한 대원 / 이벤트의 starts: [{ when, page }] 조건이 맞으면 그 장면부터
+//     앞 장면에서 고른 대원은 뒤 장면의 {고른}과 who: 'pick'이 된다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
 const GAME_EVENTS = {
   // ---- 공통 이벤트 1~11 (구현 43번, content/events-common.md) ----
