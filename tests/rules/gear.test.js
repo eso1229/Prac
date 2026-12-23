@@ -44,13 +44,16 @@ test('옮기기: 다른 대원에게 옮기면 그 대원의 같은 칸 장비�
   eq(ev('[A.gear.body.key, B.gear.body.key, A.maxHp, B.maxHp]'), ['devMail', 'devMail', 160, 270]);
 });
 
-test('강화: 1번마다 스탯 +15% (반올림), 최대 3번. 착용 중이면 늘어난 체력도 바로', () => {
+test('강화: 1번마다 스탯 +15% (반올림, 그대로면 하나가 1 오른다), 최대 3번. 착용 중이면 늘어난 체력도 바로', () => {
   const ev = newRun();
   ev('Gear.gain(P, "devBoots"); var it = P.gear[0]');
   eq(ev('Gear.stats(it)'), { hp: 110, atk: 5 });
   ev('Gear.equip(P, A.key, 0); Gear.upgrade(it, A)'); eq(ev('[Gear.stats(it), A.maxHp, A.hp]'), [{ hp: 127, atk: 6 }, 227, 227]);
   ev('Gear.upgrade(it, A); Gear.upgrade(it, A)'); eq(ev('[it.lv, Gear.stats(it), Gear.upgrade(it, A)]'), [3, { hp: 160, atk: 7 }, false]);
-  eq(ev('[1, 2, 3].map(function (lv) { return Gear.stats({ key: "devSword", lv: lv }).atk; })'), [2, 3, 3]);
+  eq(ev('[1, 2, 3].map(function (lv) { return Gear.stats({ key: "devSword", lv: lv }).atk; })'), [3, 4, 5], '낮은 스탯도 강화할 때마다 1은 오른다');
+  eq(ev(`Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].stats && [undefined, 2].some(function (act) { return [1, 2, 3].some(function (lv) {
+    var a = Gear.stats({ key: k, lv: lv - 1, act: act }), b = Gear.stats({ key: k, lv: lv, act: act }), n = Object.keys(a);
+    return n.some(function (s) { return b[s] < a[s]; }) || !n.some(function (s) { return b[s] > a[s]; }); }); }); })`), [], '모든 장비가 단계마다 좋아진다');
 });
 
 test('전투: 장비 ATK·DEF·MAG가 대원 스탯에 더해지고, 장비 카드가 덱에 들어간다 (기본 카드는 그대로)', () => {

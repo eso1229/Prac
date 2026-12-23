@@ -10,11 +10,18 @@ const Gear = {
     return p;
   },
   slotOf: function (m, slot) { return (m.gear && m.gear[slot]) || null; },
-  // 장비 하나가 주는 스탯 (강화 1번마다 +15%, 2막부터 얻은 장비 ×1.25, 반올림)
+  // 장비 하나가 주는 스탯 (강화 1번마다 +15%, 2막부터 얻은 장비 ×1.25, 반올림).
+  // 강화했는데 반올림 때문에 그대로면, 다음 값에 가장 가까운 스탯을 1 올린다 (낮은 스탯 장비도 강화할 때마다 좋아지게)
   stats: function (item) {
     const d = Gear.data(item.key), out = {}, am = (item.act && GEAR_CONFIG.actMul[item.act]) || 1;
     if (!d) return out;
-    Object.keys(d.stats || {}).forEach(function (s) { out[s] = Math.round(d.stats[s] * (100 + GEAR_CONFIG.upPct * (item.lv || 0)) * am / 100); });
+    const ks = Object.keys(d.stats || {}), raw = function (s, lv) { return d.stats[s] * (100 + GEAR_CONFIG.upPct * lv) * am / 100; };
+    ks.forEach(function (s) { out[s] = Math.round(raw(s, 0)); });
+    for (let lv = 1; lv <= (item.lv || 0) && ks.length; lv++) {
+      let up = false;
+      ks.forEach(function (s) { const v = Math.round(raw(s, lv)); if (v > out[s]) { out[s] = v; up = true; } });
+      if (!up) out[ks.reduce(function (a, b) { return raw(b, lv) - out[b] > raw(a, lv) - out[a] ? b : a; })]++;
+    }
     return out;
   },
   // 장비 목록 → 합친 특수효과 { 효과 이름: 값 } (3강이면 up3를 덮어쓴다). 전투 유닛의 u.gfx (js/engine/gearfx.js)
