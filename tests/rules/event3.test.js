@@ -79,5 +79,5 @@ test('참회의 채찍: 고른 정수의 대원이 맞고, 그 정수 제거 + �
   ev('run.food = 3; room("wildDogs")');
   eq(ev('RunEvent.why(sc().choices[0])'), '식량이 모자라다');
   eq(ev('["rats", "rottenFood", "wildDogs"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, false]);
-  eq(ev('Object.keys(GAME_EVENTS).filter(function (k) { return !GAME_EVENTS[k].dev && GAME_EVENTS[k].pool === "common"; }).length'), 29, '공통 이벤트 29개');
+  eq(ev('Object.keys(GAME_EVENTS).filter(function (k) { return !GAME_EVENTS[k].dev && GAME_EVENTS[k].pool === "common"; }).length'), 33, '공통 이벤트 33개');
 });

@@ -100,7 +100,7 @@ test('이어지는 이벤트의 첫 편: 막마다 방 2개를 끝내면 하나�
     const ev = fresh();
     ev(`Run.create(${s}); Run.explore(); run.done = 2; RunEvent.dueStep(); var k = RunEvent.dueKeys(); run.rooms = []; Run.explore()`);
     ok(ev('k.length === 1 && EVENT_CONFIG.linked.keys.indexOf(k[0]) >= 0 && run.map.cells.filter(function (c) { return c.series === k[0]; }).length === 1'), '1막 ' + s);
-    ev("run.ev.seen.starvingPilgrims = run.ev.seen.nameStone = 1; run.act = 2; run.done = 2; run.ev.due = [{ key: 'graveRobber', left: 0 }]; RunEvent.dueStep()");
+    ev("run.ev.seen.starvingPilgrims = run.ev.seen.nameStone = run.ev.seen.lampKeeper = 1; run.act = 2; run.done = 2; run.ev.due = [{ key: 'graveRobber', left: 0 }]; RunEvent.dueStep()");
     eq(ev('RunEvent.dueKeys()'), ['mirrorDoor']);
   }
 });

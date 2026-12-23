@@ -105,7 +105,7 @@ const TEXT = {
   },
   event: {
     emptyLine: "방은 비어 있었다. 식은 모닥불 곁에 누군가 두고 간 식량 꾸러미만 남아 있었다.", someone: "대원", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
-    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
+    noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noSoul: "혼불이 모자라다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
     offerText: "먼지를 걷어 낸 선반 위에 장비가 나란히 놓여 있었다.<br>더 짊어질 수는 없었다. 들고 갈 수 있는 것은 하나뿐이었다.", noWay: "빈손으로 돌아선다",
     flag: { three: "이번 막에서는 일반 전투마다 적이 3마리씩 나온다", ash: "이번 막에서는 방마다 식량이 1개 더 든다", bellCut: "이번 막 보스 '장송의 종'의 타종이 낮게 시작한다", coffinCut: "이번 막 보스 '왕의 묘혈꾼'이 빈 관을 하나 적게 놓고 시작한다",
@@ -127,7 +127,7 @@ const TEXT = {
     battleTitle: function (name) { return "이벤트 전투 · " + name; },
     markKind: { bless: "축복", curse: "저주" },
     dur: function (d) { return d === "perm" ? "영구" : d === "act" ? "막 끝까지" : d + "전투"; },
-    paid: function (k, n) { return ({ gold: "골드 -", food: "식량 -", key: "열쇠 -" }[k]) + n; },
+    paid: function (k, n) { return ({ gold: "골드 -", food: "식량 -", key: "열쇠 -", soul: "혼불 -" }[k]) + n; },
     gold: function (n) { return "골드 " + (n < 0 ? n : "+" + n); }, food: function (n) { return "식량 " + (n < 0 ? n : "+" + n); },
     hurt: function (name, n) { return name + " 피해 " + n; }, heal: function (name, n) { return name + " 회복 +" + n; },
     maxHp: function (name, n) { return name + " 최대 체력 " + (n < 0 ? n : "+" + n); },
@@ -145,6 +145,7 @@ const TEXT = {
       piece: function () { return "지도 조각 +1"; }, path: function () { return "가까운 지도 조각 쪽으로 샛길이 열린다"; }, foeGone: function (f) { return TEXT.event.foeGone(f.n); },
       warp: function (f) { return { piece: "가장 가까운 지도 조각 방 앞으로 간다", boss: "보스방에 가까운 방 앞으로 간다", dark: "멀리 떨어진 아무 방 앞으로 간다" }[f.to]; }, chase: function (f) { return "뒤쫓는 것이 " + Math.abs(f.n) + "걸음 " + (f.n > 0 ? "다가온다" : "멀어진다"); },
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
+      soul: function (f) { return TEXT.level.got(f.n); }, burn: function (f) { return "고른 보유 정수를 태운다. 혼불이 " + f.k + "배로 남는다"; }, level: function (f) { return TEXT.event.whoText(f.who) + " 레벨 +1"; },
       foodPct: function (f) { return "식량 -" + Math.round(f.k * 100) + "%"; },
       hurt: function (f) { return TEXT.event.whoText(f.who) + " 최대 체력의 " + Math.round(f.k * 100) + "%만큼 피해"; },
       heal: function (f) { return TEXT.event.whoText(f.who) + " 최대 체력의 " + Math.round(f.k * 100) + "%만큼 회복"; },
@@ -210,6 +211,7 @@ const TEXT = {
     next: function (x) { return "레벨을 " + x.left + "번 더 올리면 " + (x.what === "hand" ? "손패가 1장" : "행동력이 " + LEVEL_CONFIG.apStep) + " 늘어난다."; },
     pick: "올릴 능력을 고른다", short: "혼불이 모자라다. 전투에서 이기거나 남는 정수를 태워 모은다.", maxed: "더 오를 레벨이 없다.",
     done: function (name, lv) { return Josa.add(name, "이") + " 레벨 " + lv + "가 되었다"; },
+    up: function (name, lv, s) { return name + " 레벨 " + lv + "<small>최대 체력 +" + LEVEL_CONFIG.hp + ", " + TEXT.level.stat[s] + " +" + LEVEL_CONFIG.stat + "</small>"; }, // 이벤트로 올랐을 때
     burnNote: function (n) { return "정수는 사라지고 혼불 " + n + "개가 남는다. 되돌릴 수 없다."; },
   },
   // 마을 (content/town.md, 구현 47번)
@@ -298,7 +300,7 @@ const TEXT = {
     note: {
       food: { t: "식량", d: function () { return ["새로운 방에 들어갈 때마다 대원 한 명이 1개씩 먹는다. " + ECONOMY.maxFood + "개까지 들 수 있다.", "식량이 없으면 굶주려서 대원 모두 체력을 " + ECONOMY.hunger + " 잃는다."]; } },
       gold: { t: "골드", d: function () { return ["방랑 상인과 마을에서 쓴다. 이벤트에서 쓸 때도 있다."]; } },
-      soul: { t: "혼불", d: function () { return ["전투에서 이기면 얻는다. 보유한 정수를 [정비]에서 태워도 얻는다.", "[정비]에서 대원의 레벨을 올리는 데 쓴다. 레벨이 오르면 체력과 고른 능력치가 늘고, 정수 칸도 늘어난다.", "원정대가 레벨을 여러 번 올리면 손패와 행동력도 늘어난다. 대원이 쓰러져도 줄지 않는다."]; } },
+      soul: { t: "혼불", d: function () { return ["전투에서 이기면 얻고, 이벤트에서 얻기도 한다. 보유한 정수를 [정비]에서 태워도 얻는다.", "[정비]에서 대원의 레벨을 올리는 데 쓴다. 레벨이 오르면 체력과 고른 능력치가 늘고, 정수 칸도 늘어난다.", "원정대가 레벨을 여러 번 올리면 손패와 행동력도 늘어난다. 대원이 쓰러져도 줄지 않는다."]; } },
       piece: { t: "지도 조각과 열쇠", d: function () { return ["<b>지도 조각</b> · " + PIECE_CONFIG.need + "개를 모으면 보스방이 열린다. 조각이 있는 곳은 지도에서 빛난다.", "<b>열쇠</b> · 잠긴 방을 다치지 않고 열 수 있다. 전투와 이벤트에서 가끔 얻고, 방랑 상인에게 살 수도 있다."]; } },
       chase: { t: "뒤쫓는 것", d: function () { const C = CHASE_CONFIG, P = function (x) { return Math.round(x * 100) + "%"; }; return ["막에 들어와 방을 " + C.wake + "개 끝내면 깨어나 지도를 돌아다닌다. 붉은 눈이 있는 곳이 지금 자리다.", "방을 하나 끝낼 때마다 한 걸음 움직인다. " + C.sense + "걸음 안으로 들어오면 곧장 쫓아온다. 같은 방에 서면 강한 적과 싸워야 한다. 이기면 큰 보상을 얻고, 적은 방 " + C.rest + "개 동안 흩어진다."].concat(C.near.map(function (s) { return "<b>" + s.within + "걸음 안에 있으면</b> 전투에서 얻는 골드가 " + P(s.gold) + " 늘고 장비도 더 자주 나온다. 대신 적의 공격이 " + P(s.atk) + " 강해진다."; }), ["보스를 쓰러뜨리면 완전히 따돌린다."]); } },
       piece_toll: { t: "지도 조각 · 대가", d: function () { return ["체력이나 골드, 식량을 내놓으면 지도 조각을 얻는다."]; } },

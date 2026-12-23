@@ -1,7 +1,7 @@
 // 이벤트 (구현 42번~, content/events.md). 규칙은 js/runevent.js(이벤트 진행)·js/engine/mark.js(각인). 수치는 여기서만 고친다
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
-  linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber", "nameStone"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
+  linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber", "nameStone", "lampKeeper"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
   trial: { key: "footTrial", act: 2, after: 4 },          // 발자국의 재판: 이 막에서 방을 이만큼 끝내면 지도에 나타난다
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
@@ -37,11 +37,12 @@ const MARK_DATA = {
 // 이벤트 하나: { name, tone: good|bad|zero, pool: 'common' | 막 번호 | 'series', repeat?: 최대 횟수, w?: 가중치, dev?: 개발용(풀에 안 나옴),
 //   need?: { members, food, gold, ess: 'any'|'inv'|'equipped' } 나오는 조건, text: 상황, choices: [선택지], pages?: { 이름: { text, choices } } 이어지는 장면 }
 // "떠난다"(leave: true)는 싸움·정수 상실·도박을 억지로 시키게 되는 이벤트에만 둔다 (2026-12-23). 고를 수 있는 선택지가 하나도 없으면 떠나는 선택지가 저절로 붙는다 (RunEvent.scene).
-// 선택지: { label, cost?: { gold, food }, need?: { members, gold, food, inv, up, gearUp, forge }, fx: [결과], roll?: [{ w, fx, text }] (도박: 결과를 숨긴다),
+// 선택지: { label, cost?: { gold, food, key, soul }, need?: { members, gold, food, soul, inv, up, gearUp, forge }, fx: [결과], roll?: [{ w, fx, text }] (도박: 결과를 숨긴다),
 //   pick?: 'member' (대원 1명, pickNeed: 'up'|'ess'로 고를 수 있는 대원을 좁힌다) | { ess: 'equipped'|'inv'|'any', up?: true, n? } (정수 n개, 장착 정수를 고르면 그 대원이 '고른 대원') | { gear: true, up?: true } (장비 1개),
 //   text?: 결과 글, go?: 이어지는 장면, leave?: true (떠난다), hint?: 결과 미리보기 글(없으면 fx로 만든다) }
 // 글(text): 문단은 <br>로 나눈다. {앞} = 1번 칸 대원, {고른} = 고른 대원, {걸린} = 무작위로 걸린 대원 (결과 글에서만). 조사는 {앞:이} {고른:은} {걸린:을}처럼 붙이면 받침에 맞춘다 (js/josa.js)
 // 결과(fx)의 op (js/runevent.js):
+//   soul { n } 혼불 / burn { k } 고른 보유 정수를 태운다 (혼불 k배) / level { who } 레벨 +1 (data/events4.js)
 //   gold { n } / food { n } (0 아래로 내려가지 않는다) / foodPct { k, min } 식량 k 비율 잃기
 //   hurt { who, k } 최대 체력 × k 피해 (체력 1은 남는다) / heal { who, k } / maxHp { who, k } 최대 체력 영구 ± (현재 체력도 함께, 최소 1)
 //   mark { who, key, dur } 각인 (dur = 전투 수 | 'act' 막 끝까지 | 'perm' 영구)
