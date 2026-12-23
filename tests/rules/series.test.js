@@ -18,9 +18,10 @@ test('1편만 뽑는 풀에 있다 (혼주의 행렬은 1막에서만). 2편부�
   eq(ev('RunEvent.weight(GAME_EVENTS.bridal1)'), 1.5);
 });
 
-test('지나치면 시리즈가 시작되지 않는다. 시작하면 다음 탐색에 다음 편 방이 보장되고(종류 공개), 들어가지 않으면 또 나온다', () => {
+test('1편은 지나칠 수 없고, 고르기 전에는 시작되지 않는다. 시작하면 다음 탐색에 다음 편 방이 보장되고(종류 공개), 들어가지 않으면 또 나온다', () => {
   const ev = newRun();
-  ev('room("bridal1"); RunEvent.choose(2)');
+  ev('room("bridal1")');
+  eq(ev('["bridal1", "survey1"].some(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), false);
   eq(ev('[!!RunEvent.series().bridal, !!seriesRoom(), RunEvent.can("bridal1", 1)]'), [false, false, false]);
   ev('room("survey1"); RunEvent.choose(0, M[0].key)');
   eq(ev('[RunEvent.series().surveyor.route, !!seriesRoom()]'), ['mate', false], '막을 넘는 시리즈: 이번 막에는 다음 편이 없다');

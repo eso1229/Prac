@@ -107,7 +107,7 @@ const TEXT = {
     emptyLine: "방은 비어 있었다. 식은 모닥불 곁에 누군가 두고 간 식량 꾸러미만 남아 있었다.", someone: "대원", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
     noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
-    offerText: "먼지를 걷어 낸 선반 위에 장비가 나란히 놓여 있었다.<br>더 짊어질 수는 없었다. 들고 갈 수 있는 것은 하나뿐이었다.", offerNone: "아무것도 챙기지 않는다",
+    offerText: "먼지를 걷어 낸 선반 위에 장비가 나란히 놓여 있었다.<br>더 짊어질 수는 없었다. 들고 갈 수 있는 것은 하나뿐이었다.", noWay: "빈손으로 돌아선다",
     flag: { three: "이번 막 남은 일반 전투는 모두 3마리 무리로 나온다", ash: "이번 막 남은 방마다 식량 1개를 더 쓴다", bellCut: "이번 막 장송의 종: 타종이 낮게 시작한다", coffinCut: "이번 막 왕의 묘혈꾼: 빈 관 1개가 적게 시작한다",
       rooms: function (n) { return "이번 막 탐색 후보 방 +" + n + " (최대 4)"; }, scout: function (n) { return "이번 막 탐색 성공 확률 +" + n + "%p"; },
       revealAct: "이번 막 남은 탐색에서 후보 방이 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡는다 (처음 2턴 서약 없음, 이기면 늦은 혼서의 정수)",
