@@ -39,6 +39,7 @@ const Relic = {
     st.rfx = Relic.fxOf(st.relics);
     st.rc = {};
     const R = st.rfx;
+    if (R.gloves || R.wallShard) st.allies.forEach(function (u) { u.rout = { gloves: R.gloves, wall: R.wallShard }; }); // 피해 %는 유닛만 보고 계산한다 (Relic.outPct)
     if (R.apMax) st.apMax += R.apMax; // 종지기의 모래시계
     if (R.startWard) { Relic.emit(st, "oldVestment"); BattleState.living(st, "ally").forEach(function (u) { Status.apply(st, u, "ward", R.startWard); }); }
   },
@@ -89,7 +90,48 @@ const Relic = {
       Relic.emit(st, "frostBell");
       Piles.draw(st, R.frostBell.n);
     }
+    if (R.banner && u.side === "ally" && key === "rage" && next > cur && Relic.count(st, "banner", R.banner.perTurn)) { Relic.emit(st, "tornBanner"); Fx.addAp(st, R.banner.n); } // 찢긴 군기
+    if (next > cur) Relic.spread(st, src, u, key, next - cur); // 마르지 않는 우물
     if (key === "stun" && next > cur) Relic.onStun(st, u);
+  },
+  // 마르지 않는 우물: 아군이 적에게 건 공용 디버프가 다른 적 1명에게도 (퍼진 것은 다시 퍼지지 않는다)
+  spread: function (st, src, u, key, n) {
+    const w = Relic.fx(st).well;
+    if (!w || st.wellOn || !src || src.side !== "ally" || u.side !== "enemy" || w.keys.indexOf(key) < 0) return;
+    const L = BattleState.living(st, "enemy").filter(function (e) { return e.uid !== u.uid; });
+    if (!L.length || !Relic.count(st, "well", w.perTurn)) return;
+    Relic.emit(st, "plagueWell");
+    st.wellOn = true;
+    Status.apply(st, Rng.pick(st.rng, L), key, key === "poison" ? Math.max(1, Math.floor(n * w.poisonK)) : w.n, src);
+    delete st.wellOn;
+  },
+  // 화상·중독 피해 (Status.tick): 눌어붙은 촛대 (적이 받는 것만)
+  dot: function (st, u, n) { return u.side === "enemy" && n > 0 ? n + (Relic.fx(st).dotPlus || 0) : n; },
+  // 피해 % (Fx.pct): 부검의의 장갑 (디버프 2종 이상), 성벽의 파편 (방어막이 있는 대원)
+  outPct: function (src, t) {
+    const r = src && src.rout;
+    if (!r) return 0;
+    return (r.gloves && t && t.side === "enemy" && Status.debuffs(t).length >= r.gloves.min ? r.gloves.pct : 0) + (r.wall && src.shield > 0 ? r.wall : 0);
+  },
+  // 반격했을 때 (Status.counter): 가시 돋친 문고리
+  onCounter: function (st, u) {
+    const c = Relic.fx(st).thorn;
+    if (c && u.side === "ally" && Relic.count(st, "thorn", c.perTurn)) { Relic.emit(st, "thornKnocker"); Combat.gainShield(st, u, c.n); }
+  },
+  // 카드로 다른 아군을 회복시켰을 때 (Fx heal): 수혈 바늘
+  onHealCard: function (st, owner, t, got) {
+    const h = Relic.fx(st).needle;
+    if (h && got > 0 && owner.side === "ally" && t.side === "ally" && t !== owner && Relic.count(st, "needle", h.perTurn)) { Relic.emit(st, "bloodNeedle"); Status.apply(st, t, "rage", h.n, owner); }
+  },
+  // 쓴 카드가 제자리로 갈 때 (Piles.finishPlay): 타다 남은 편지 (제외), 못이 든 주머니 (공격 카드로 적 2명 이상)
+  afterPlay: function (st, c, multi, exiled) {
+    const R = Relic.fx(st);
+    if (st.over) return;
+    if (R.letters && exiled && Relic.count(st, "letters", R.letters.perTurn)) {
+      const t = Mon.lowest(BattleState.living(st, "ally"));
+      if (t) { Relic.emit(st, "burntLetters"); Combat.gainShield(st, t, R.letters.n); }
+    }
+    if (R.nails && multi && GAME_CARDS[c.id].type === "attack" && Relic.count(st, "nails", R.nails.perTurn)) { Relic.emit(st, "nailPouch"); Fx.addAp(st, R.nails.ap); }
   },
   // 행동력 +ap·뽑기 (밧줄·시계)
   apDraw: function (st, name, key) {
@@ -149,9 +191,10 @@ const Relic = {
     const k = Relic.fx(st).bloodBowl, s = k ? Math.floor(n * k) : 0;
     if (s > 0 && owner.side === "ally" && owner.hp > 0) { Relic.emit(st, "bloodBowl"); Combat.gainShield(st, owner, s); }
   },
-  // 카드를 쓸 때 (비용을 낸 뒤): 비뚤어진 저울 (이번 턴 처음 쓰는 비용 0 카드)
+  // 카드를 쓸 때 (비용을 낸 뒤): 비뚤어진 저울 (이번 턴 처음 쓰는 비용 0 카드), 공성추의 쇠머리 (행동력 40 이상)
   onPlay: function (st, cost) {
-    const z = Relic.fx(st).zeroDraw;
+    const z = Relic.fx(st).zeroDraw, b = Relic.fx(st).bigDraw;
+    if (b && cost >= b.cost && Relic.count(st, "bigDraw", b.perTurn)) { Relic.emit(st, "ramHead"); Piles.draw(st, b.n); }
     if (z && cost === 0 && Relic.count(st, "zeroDraw", 1)) { Relic.emit(st, "crookedScale"); Piles.draw(st, z); }
   },
 };

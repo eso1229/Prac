@@ -130,7 +130,7 @@ const Piles = {
   },
   // 다 쓴 카드가 가는 곳: 일회용·임시는 제외, 나머지는 버림 더미. 그다음 승패 확인
   finishPlay: function (st) {
-    const c = st.playing;
+    const c = st.playing, multi = !!(c && c.multi);
     st.playing = null;
     if (c) { delete c.boost; delete c.free; delete c.multi; const o = BattleState.unitById(st, c.owner); if (o) o.finaleOn = false; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
     if (c) {
@@ -138,6 +138,7 @@ const Piles = {
       else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
       if (GAME_CARDS[c.id].once && !st.over) Trait.onOnce(st); // 봉인된 이름 (성물함의 정수)
       if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
+      Relic.afterPlay(st, c, multi, !!(c.temp || GAME_CARDS[c.id].once)); // 타다 남은 편지·못이 든 주머니 (유물)
     }
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌

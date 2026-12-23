@@ -88,7 +88,7 @@ DEV.add("새 전투 (개발 중)", "공용 장비 시험", function () { BattleV
 DEV.add("새 전투 (개발 중)", "1막 고유 장비 시험", function () { BattleView.open(DEV_SETUPS.gear2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "2막 고유 장비 시험", function () { BattleView.open(DEV_SETUPS.gear3, DEV.seed); }); // 구현 57번
 DEV.add("새 전투 (개발 중)", "이벤트 정수 시험 (6종)", function () { BattleView.open(DEV_SETUPS.event1, DEV.seed); });
-DEV.add("새 전투 (개발 중)", "유물 시험 (22개 모두)", function () { BattleView.open(DEV_SETUPS.relic1, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "유물 시험 (32개 모두)", function () { BattleView.open(DEV_SETUPS.relic1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "대상 시험", function () { BattleView.open(DEV_SETUPS.targets, DEV.seed); });
 DEV.add("새 파티 (개발 중)", "새 파티 (2명)", function () { PartyView.open(Party.create(DEV.seed)); });
 DEV.add("새 파티 (개발 중)", "대원 영입", function () {

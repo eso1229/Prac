@@ -66,7 +66,7 @@ const Fx = {
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
       p += Trait.cardBoost(src, card, kind); // 날 갈기
       p += GearFx.dmgPct(src, t, f, card); // 장비 특수효과
-      p += Relic.ringPct(src, t); // 맞물린 반지 (유물)
+      p += Relic.ringPct(src, t) + Relic.outPct(src, t); // 맞물린 반지, 부검의의 장갑·성벽의 파편 (유물)
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
@@ -223,6 +223,7 @@ const Fx = {
           if (t.hp <= 0) return;
           const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true);
           GearFx2.onHeal(st, owner, t); // 대주교의 홀: 축성
+          Relic.onHealCard(st, owner, t, got); // 수혈 바늘 (유물)
           const o = Trait.get(owner).overflow && n > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜
           if (o) { Events.emit(st, "overflow", { unit: owner.uid, target: o.uid }); Fx.heal(st, o, n - got); }
         });
