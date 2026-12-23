@@ -23,25 +23,25 @@ test('이벤트 정수는 공용 풀(상자·상인·보상)에 없고, 강화 �
   eq(ev('ESSENCE_GROUPS.event.map(function (k) { return EssUp.max(k); })'), [3, 3, 3, 3, 3, 3]);
 });
 
-test('투기장: 처치하면 행동력 +10 (전투당 3번), 검투 처치하면 뽑기, 관중의 환호는 처치 1명당 방어막', () => {
+test('투기장: 처치하면 행동력 +20 (전투당 3번), 검투 처치하면 뽑기, 관중의 환호는 처치 1명당 방어막', () => {
   const ev = setup(['arena'], { enemies: ['twig', 'twig', 'twig', 'twig'] });
   ev('st.ap = 50; st.deck = [give("basicAttack", B)]; st.hand.pop(); play("gladiator", [E[0]])');
-  eq(ev('[st.ap, st.hand.length]'), [50 - 20 + 10, 1]);
+  eq(ev('[st.ap, st.hand.length]'), [50 - 20 + 20, 1]);
   ev('E.forEach(function (e) { e.hp = 1; }); st.ap = 50; play("gladiator", [E[1]]); play("gladiator", [E[2]]); play("gladiator", [E[3]])');
-  eq(ev('st.ap'), 50 - 60 + 20, '3번까지 (앞에서 1번 썼다)');
+  eq(ev('st.ap'), 50 - 60 + 40, '3번까지 (앞에서 1번 썼다)');
   eq(ev('A.killsBattle'), 4);
 });
 
-test('관중의 환호: 격앙 + 처치 수 × DEF×0.5 방어막', () => {
+test('관중의 환호: 격앙 + 처치 수 × DEF×1.2 방어막', () => {
   const ev = setup(['arena']);
   ev('A.killsBattle = 2; play("crowdCheer")');
-  eq(ev('[A.shield, A.status.rage > 0]'), [10, true]);
+  eq(ev('[A.shield, A.status.rage > 0]'), [24, true]);
 });
 
-test('꺼진 등불: 효과로 버려지면 무작위 적에게 MAG×0.4, 카드의 "버림:"도 함께 (턴 끝 버림은 아니다)', () => {
+test('꺼진 등불: 효과로 버려지면 무작위 적에게 MAG×0.7, 카드의 "버림:"도 함께 (턴 끝 버림은 아니다)', () => {
   const ev = setup(['lantern']);
   ev('var c = give("emptyPalanquin"); var hp0 = E.reduce(function (s, e) { return s + e.hp; }, 0); Piles.discardCard(st, c)');
-  eq(ev('[hp0 - E.reduce(function (s, e) { return s + e.hp; }, 0), A.shield]'), [4, 8]);
+  eq(ev('[hp0 - E.reduce(function (s, e) { return s + e.hp; }, 0), A.shield]'), [7, 12]);
   ev('give("reachOut"); hp0 = E.reduce(function (s, e) { return s + e.hp; }, 0); Combat.endTurn(st)');
   eq(ev('hp0 - E.reduce(function (s, e) { return s + e.hp; }, 0)'), 0, '턴 끝 버림은 아니다');
 });
@@ -56,15 +56,15 @@ test('훔친 지도: 첫 턴 손패에 임시 카드 앞선 발 (다른 아군�
   eq(ev('[st.allies[1].pos, st.allies[0].pos]'), [1, 2]);
 });
 
-test('혼주: 턴 시작에 가장 아픈 다른 아군의 디버프 1종을 가져오고, 내 디버프 1종당 받는 피해 -5%. 가마 메기·혼서 태우기·늦은 배웅', () => {
+test('혼주: 턴 시작에 가장 아픈 다른 아군의 디버프 1종을 가져오고, 내 디버프 1종당 받는 피해 -8%. 가마 메기·혼서 태우기·늦은 배웅', () => {
   const ev = setup(['bridalHost']);
   ev('B.hp = 30; Status.apply(st, B, "weak", 2); Status.apply(st, B, "poison", 5); Trait.allyTurnStart(st)');
   eq(ev('[Object.keys(A.status).filter(function (k) { return A.status[k] > 0; }).length, Status.debuffs(B).length]'), [1, 1]);
-  eq(ev('Trait.dmgPct(E[0], A, { kind: "phys" })'), -5);
+  eq(ev('Trait.dmgPct(E[0], A, { kind: "phys" })'), -8);
   ev('play("carryPalanquin", [B])');
-  eq(ev('[Status.debuffs(B).length, Status.debuffs(A).length, B.shield]'), [0, 2, 15]);
+  eq(ev('[Status.debuffs(B).length, Status.debuffs(A).length, B.shield]'), [0, 2, 20]);
   ev('var hp0 = E[0].hp; play("lateFarewell", [E[0]])');
-  eq(ev('hp0 - E[0].hp'), Math.floor((10 + 12) * 0.75), '디버프 2종 × MAG×0.6, 약화로 -25%');
+  eq(ev('hp0 - E[0].hp'), Math.floor((24 + 28) * 0.75), '디버프 2종 × MAG×1.4, 약화로 -25%');
   ev('st.ap = 50; play("burnLetter")');
   eq(ev('[Status.debuffs(A).length, st.ap]'), [0, 70]);
 });

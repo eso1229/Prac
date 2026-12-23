@@ -78,9 +78,9 @@ Object.assign(GAME_CARDS, {
   xbApBolt: { name: "철갑 볼트", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   xbMark: { name: "표식", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 1 }, { op: "reserve", n: 5 }] },
   // 방부의 정수
-  emEmbalm: { name: "방부 처리", type: "skill", cost: 20, target: "ally", fx: [{ op: "cure", key: "longest" }, { op: "heal", stat: "mag", k: 1.5 }] },
-  emShroud: { name: "수의 감기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.8, ifDebuffK: 0.7 }] },
-  emOil: { name: "성유 바르기", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "anoint", n: 2 }] },
+  emEmbalm: { name: "방부 처리", type: "skill", cost: 15, target: "ally", fx: [{ op: "cure", key: "longest" }, { op: "heal", stat: "mag", k: 2.0 }] },
+  emShroud: { name: "수의 감기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.2, ifDebuffK: 1.5 }] },
+  emOil: { name: "성유 바르기", type: "skill", cost: 20, target: "allyAll", fx: [{ op: "status", key: "anoint", n: 2 }] },
   // 심문의 정수
   iqAccuse: { name: "고발", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3 }, { op: "status", key: "brand", n: 1 }] },
   iqConfess: { name: "자백 강요", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "weak", n: 2 }] },
@@ -214,8 +214,8 @@ Object.assign(GAME_CARDS, {
   shortPrayer: { name: "짧은 기도", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.4 }] },
   endureTogether: { name: "함께 견디기", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "regen", n: 2 }] },
   // 도둑
-  ambush: { name: "기습 단검", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }] },
-  pickpocket: { name: "소매치기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "stealBuff" }, { op: "draw", n: 1 }] },
+  ambush: { name: "기습 단검", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
+  pickpocket: { name: "소매치기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "stealBuff" }, { op: "draw", n: 1 }] },
   smokeBomb: { name: "연막", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "smoke", n: 1 }, { op: "draw", n: 1 }] },
   // 짐꾼
   dropLoad: { name: "짐 내려놓기", type: "skill", cost: 0, target: "none", fx: [{ op: "discard", n: 1 }, { op: "reserve", n: 15 }, { op: "draw", n: 1 }] },
@@ -313,7 +313,7 @@ Object.assign(GAME_CARDS, {
   judgment: { name: "심판", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.5 }] },
   bookmark: { name: "책갈피", type: "skill", cost: 0, target: "none", fx: [{ op: "retainPick", n: 1 }, { op: "draw", n: 2 }] },
   indexCard: { name: "색인", type: "skill", cost: 0, target: "none", fx: [{ op: "search" }] },
-  heavyTome: { name: "무거운 책", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, perRetain: 0.5 }] },
+  heavyTome: { name: "무거운 책", type: "attack", cost: 15, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.7, perRetain: 1.0 }] },
   transcribe: { name: "필사", type: "skill", cost: 5, target: "none", fx: [{ op: "copyCard" }] },
   healingHand: { name: "치유의 손", type: "skill", cost: 15, target: "ally", fx: [{ op: "heal", stat: "mag", k: 2.0 }] },
   sanctuary: { name: "성역", type: "skill", cost: 40, target: "allyAll", fx: [{ op: "heal", stat: "mag", k: 1.3 }, { op: "status", key: "ward", n: 1 }] },
@@ -372,22 +372,22 @@ Object.assign(GAME_CARDS, {
 //   shield의 perKills k = 이번 전투에 쓰는 대원이 처치한 적 1명당 계수 +k / to: 'others' = 쓰는 대원을 뺀 아군 전원
 Object.assign(GAME_CARDS, {
   // 투기장의 정수
-  gladiator: { name: "검투", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "onKill", fx: [{ op: "draw", n: 1 }] }] },
+  gladiator: { name: "검투", type: "attack", cost: 20, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.9 }, { op: "onKill", fx: [{ op: "draw", n: 1 }] }] },
   throwNet: { name: "그물 던지기", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "pull", n: 2 }, { op: "status", key: "weak", n: 1 }] },
-  crowdCheer: { name: "관중의 환호", type: "skill", cost: 0, target: "self", fx: [{ op: "status", key: "rage", n: 1 }, { op: "shield", stat: "def", k: 0, perKills: 0.5 }] },
+  crowdCheer: { name: "관중의 환호", type: "skill", cost: 0, target: "self", fx: [{ op: "status", key: "rage", n: 1 }, { op: "shield", stat: "def", k: 0, perKills: 1.2 }] },
   // 꺼진 등불의 정수
-  reachOut: { name: "손 뻗기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "status", key: "weak", n: 1 }], onDiscard: [{ op: "status", key: "weak", n: 1, to: "randomFoe" }] },
-  wail: { name: "부르짖음", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8 }] },
-  emptyPalanquin: { name: "빈 가마", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.5 }], onDiscard: [{ op: "shield", stat: "mag", k: 0.8 }, { op: "draw", n: 1 }] },
+  reachOut: { name: "손 뻗기", type: "attack", cost: 15, target: "enemy12", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.4 }, { op: "status", key: "weak", n: 1 }], onDiscard: [{ op: "status", key: "weak", n: 1, to: "randomFoe" }] },
+  wail: { name: "부르짖음", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
+  emptyPalanquin: { name: "빈 가마", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.8 }], onDiscard: [{ op: "shield", stat: "mag", k: 1.2 }, { op: "draw", n: 1 }] },
   // 훔친 지도의 정수
   chainWhip: { name: "쇠줄 휘감기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "pull", n: 2 }] },
   frozenHand: { name: "얼어붙은 손", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "status", key: "freeze", n: 2 }] },
   shortcut: { name: "지름길", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
   freeStep: { name: "앞선 발", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }] }, // 앞선 발 (특성): 첫 턴 손패에 임시로
   // 혼주의 정수
-  carryPalanquin: { name: "가마 메기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }, { op: "takeDebuffs", n: 1 }] },
-  raiseLantern: { name: "등불 들기", type: "skill", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "mag", k: 0.6 }, { op: "draw", n: 1 }] },
-  lateFarewell: { name: "늦은 배웅", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0, perOwnDebuff: 0.6 }] },
+  carryPalanquin: { name: "가마 메기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "takeDebuffs", n: 1 }] },
+  raiseLantern: { name: "등불 들기", type: "skill", cost: 20, target: "allyAll", fx: [{ op: "shield", stat: "mag", k: 1.0 }, { op: "draw", n: 1 }] },
+  lateFarewell: { name: "늦은 배웅", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.4, perOwnDebuff: 1.4 }] },
   burnLetter: { name: "혼서 태우기", type: "skill", cost: 0, target: "self", fx: [{ op: "burnDebuffs", ap: 10 }] },
   // 늦은 혼서의 정수
   signLetter: { name: "혼서 서명", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.1 }, { op: "ap", n: 20 }, { op: "draw", n: 1 }] },

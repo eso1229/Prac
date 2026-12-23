@@ -9,7 +9,7 @@
 const { load } = require('../../tests/lib');
 
 const AI = `
-var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, opp: 0.3 }; // 전투 판단의 무게
+var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, opp: 0.3, owe: 0.5 }; // 전투 판단의 무게
 var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
 function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
 var aiSeed = Rng.make(1);
@@ -22,12 +22,13 @@ function statusValue(u) {
 // 이 상태에서 턴을 끝내면 얼마나 좋은가 (seed: 견주는 후보끼리 같은 난수)
 function lookEnd(c, seed) {
   autoPending(c); Combat.result(c);
+  var owe = !c.over && c.ap < 0 ? -c.ap + GAME_RULES.apGain / 2 : 0; // 빚(시간 도둑): 다음 턴에 빚만큼 빠지고 받는 행동력도 절반이다
   if (!c.over) { c.rng = Rng.make(seed); Combat.endTurn(c); for (var g = 0; g < 5 && c.pending; g++) autoPending(c); Combat.result(c); }
   var ally = 0; c.allies.forEach(function (u) { ally += u.hp > 0 ? u.hp + W.dead * Math.min(1, 0.4 + u.hp / u.maxHp) + u.shield * 0.15 + statusValue(u) : 0; });
   if (c.over === 'win') return 1000 + ally;
   if (c.over) return -1000;
   var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; });
-  return ally - en + c.ap * W.ap + (c.gold || 0) * 0.1;
+  return ally - en + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
 }
 function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
   if (!Combat.needsTarget(st, c)) return [undefined];
