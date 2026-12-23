@@ -24,6 +24,7 @@
 | `data/pieces2.js` | 장면이 이어지는 조각 방 이벤트 8개 (2026-12-23, `content/events-piece.md`). 앞에서 한 일은 `run.ev.mem`에 남고(효과 `mem`), 선택지 `when`·`once`·`go`(목록)와 이벤트의 `starts`가 그것을 본다 (`js/runevent.js`) |
 | `js/runroad.js`, `data/road.js` | 길 위의 일 (2026-12-23): `Run.roadStep/roadWho/roadFx`, `run.road`, 난수는 런과 따로. 보이는 곳은 `MapBoard.infoHtml`, 글 모양 `TEXT.map.road` |
 | `data/events2.js`, `js/runmemory.js` | 기억하고 갈라지는 이벤트 8개 (2026-12-23, `content/events-memory.md`): 기억 `run.ev.mem`, 업 `run.ev.deeds`(효과 `karma`), 뒷일 예약 `run.ev.due`(효과 `later`, pool "later"), 지도 옮기기(효과 `warp`, `run.map.warp/goto`). 첫 편 보장 `EVENT_CONFIG.linked`, 재판 `EVENT_CONFIG.trial` |
+| `art/GPT_ENEMIES.md` | 적 35종 그림 문구 (2026-12-23). 그림은 사용자가 GPT로 만들어 `art/`에 원본을 올린다. 파일 이름은 적 키(`ghoul.png`). Claude는 받은 그림을 줄이고 전투 화면에 넣는다 (넣는 코드는 아직 없음, 그림이 없는 적은 지금 아이콘 그대로) |
 | `data/epithets.js`, `js/engine/epithet.js`, `data/events3.js` | 수식어 (2026-12-23, `content/epithets.md`): `m.title`이 수식어, 특성은 `Trait.of(정수, 수식어 키)`와 `u.mods`에 더해진다. 이벤트 효과 `epi`·`epiOffer`·`epiSwap`. 이름만 바꾸면 옛 저장의 대원은 특성을 잃으니 이름을 바꿀 때 주의 |
 | `js/runchase.js` | 뒤쫓는 것 (2026-12-23): `run.chase`, `Run.chaseAt/chaseDist/chaseMove/chaseMeets/chaseBy/chaseStep/chaseRoom` (깨어나 지도를 돌아다닌다), 수치 `CHASE_CONFIG`(`data/map.js`), 적 `ashStalker`, 창 `showCaught`(`js/mapview.js`) |
 | `js/codex.js`, `js/codexview.js` | 도감 (구현 60번): 자료 묶기 `Codex`(탭별 `groups`, 적의 처음 나오는 곳 `place`·행동표 `tables`·드랍), 화면 `CodexView`. `data/`를 그대로 읽으므로 새 콘텐츠는 저절로 들어간다. 새 적 행동의 효과(op)에 글이 없으면 `TEXT.codex.fx`에 더한다 |
@@ -91,7 +92,7 @@
 
 ## 6. 알려진 임시/미완 사항
 **아직 없는 것**
-- 그림(적은 모두 같은 해골, 대원은 색으로 구분), 소리, 3막 이후, 원정이 끝난 뒤의 성장 요소, 난이도 단계.
+- 그림(적은 모두 같은 해골, 대원은 색으로 구분. 적 문구는 `art/GPT_ENEMIES.md`, 대원·이벤트·마을 문구는 아직), 소리, 3막 이후, 원정이 끝난 뒤의 성장 요소, 난이도 단계.
 - 마을 이벤트 "상점 할인"(모든 비용 20% 할인)과 "선술집 특별 매물" (`content/town.md`에는 있다).
 - 정밀 정찰(지형 미리 보기): 규칙(`terrainScout`)만 있고 주는 정수·유물·장비가 없다. 만들 때 키만 넣으면 지도에 보인다.
 - 측량사 시리즈의 결말(3편)은 3막에 나와서 지금은 실제 원정에서 볼 수 없다 (개발자 메뉴로는 볼 수 있다). 얼음 지형 4개도 3막을 만들 때 넣는다 (`TERRAIN_CONFIG.theme[3]`).
