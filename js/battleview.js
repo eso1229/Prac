@@ -145,7 +145,7 @@ const BattleView = {
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
       '<div class="b2-bottom">' +
         '<div class="b2-piles">' + ["deck", "discard", "exile"].map(function (k) {
-          return '<button class="b2-pile" data-pile="' + k + '">' + T[k] + " " + st[k].length + "</button>";
+          return '<button class="b2-pile" data-pile="' + k + '">' + T[k] + "<b>" + st[k].length + "</b></button>";
         }).join("") + "</div>" +
         BattleView.apHtml(selCard ? Combat.cost(st, selCard) : 0) +
         '<button class="b2-end' + (anyPlayable ? "" : " glow") + '">' + T.endTurn + "</button>" +
