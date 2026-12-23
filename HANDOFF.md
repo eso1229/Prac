@@ -8,6 +8,7 @@
 5. **콘텐츠 작업(2차 플랜)은 `content/README.md`(인덱스)를 먼저 읽고, 지금 단계에 필요한 `content/*.md` 파일만 연다.** 전부 읽지 않는다(토큰 절약).
 
 ## 2. 현재 상태
+- **역할 (2026-12-23 사용자 결정)**: 그림, 그림 넣기, 화면(UI)은 GPT가 한다. Claude는 규칙·콘텐츠·이벤트 글·밸런스를 맡고, 시작할 때 `art/GPT_UI.md` 8장의 부탁을 확인한다. 새 기능에 화면이 필요하면 있는 모양을 써서 쓸 수 있게만 만든다.
 - 저장소: `eso1229/Prac` / 게임 주소: https://eso1229.github.io/Prac/ (GitHub Pages, main 브랜치)
 - **1막 → 마을 → 2막 → 원정 완료까지 플레이할 수 있다.** 1차 플랜과 2차 플랜의 구현 순서 1~63번이 끝났고, 64번(밸런스)은 사용자가 해 본 의견을 받으며 계속한다.
 - 지금 하는 일은 `PLAN2.md`의 "진행 기록"에서 가장 최근 날짜의 줄들을 본다. 새 일은 사용자가 고른다. 후보: 적과 대원 그림, 소리, 3막.
@@ -24,7 +25,7 @@
 | `data/pieces2.js` | 장면이 이어지는 조각 방 이벤트 8개 (2026-12-23, `content/events-piece.md`). 앞에서 한 일은 `run.ev.mem`에 남고(효과 `mem`), 선택지 `when`·`once`·`go`(목록)와 이벤트의 `starts`가 그것을 본다 (`js/runevent.js`) |
 | `js/runroad.js`, `data/road.js` | 길 위의 일 (2026-12-23): `Run.roadStep/roadWho/roadFx`, `run.road`, 난수는 런과 따로. 보이는 곳은 `MapBoard.infoHtml`, 글 모양 `TEXT.map.road` |
 | `data/events2.js`, `js/runmemory.js` | 기억하고 갈라지는 이벤트 8개 (2026-12-23, `content/events-memory.md`): 기억 `run.ev.mem`, 업 `run.ev.deeds`(효과 `karma`), 뒷일 예약 `run.ev.due`(효과 `later`, pool "later"), 지도 옮기기(효과 `warp`, `run.map.warp/goto`). 첫 편 보장 `EVENT_CONFIG.linked`, 재판 `EVENT_CONFIG.trial` |
-| `art/GPT_ENEMIES.md` | 적 35종 그림 문구 (2026-12-23). 그림은 사용자가 GPT로 만들어 `art/`에 원본을 올린다. 파일 이름은 적 키(`ghoul.png`). Claude는 받은 그림을 줄이고 전투 화면에 넣는다 (넣는 코드는 아직 없음, 그림이 없는 적은 지금 아이콘 그대로) |
+| `art/GPT_ENEMIES.md` | 적 35종 그림 문구 (2026-12-23). 그림은 사용자가 GPT로 만들어 `art/`에 원본을 올린다. 파일 이름은 적 키(`ghoul.png`). 게임에 넣는 일과 화면(UI)도 **GPT가 맡는다** (2026-12-23 사용자 결정): `AGENTS.md`(역할 나누기), `art/GPT_UI.md`(넣는 법, 바꾸면 안 되는 것, 진행 기록과 Claude에게 부탁할 것) |
 | `data/epithets.js`, `js/engine/epithet.js`, `data/events3.js` | 수식어 (2026-12-23, `content/epithets.md`): `m.title`이 수식어, 특성은 `Trait.of(정수, 수식어 키)`와 `u.mods`에 더해진다. 이벤트 효과 `epi`·`epiOffer`·`epiSwap`. 이름만 바꾸면 옛 저장의 대원은 특성을 잃으니 이름을 바꿀 때 주의 |
 | `js/runchase.js` | 뒤쫓는 것 (2026-12-23): `run.chase`, `Run.chaseAt/chaseDist/chaseMove/chaseMeets/chaseBy/chaseStep/chaseRoom` (깨어나 지도를 돌아다닌다), 수치 `CHASE_CONFIG`(`data/map.js`), 적 `ashStalker`, 창 `showCaught`(`js/mapview.js`) |
 | `js/codex.js`, `js/codexview.js` | 도감 (구현 60번): 자료 묶기 `Codex`(탭별 `groups`, 적의 처음 나오는 곳 `place`·행동표 `tables`·드랍), 화면 `CodexView`. `data/`를 그대로 읽으므로 새 콘텐츠는 저절로 들어간다. 새 적 행동의 효과(op)에 글이 없으면 `TEXT.codex.fx`에 더한다 |
