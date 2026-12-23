@@ -402,8 +402,8 @@ const TEXT = {
     copyDebuffs: function () { return "첫 적의 디버프를 둘째 적에게도 걸기"; },
     duel: function () { return "일대일 +1"; },
     duelDraw: function (v, f) { return "일대일 중이면 뽑기 " + f.n; },
-    noDefense: function () { return "이번 턴 방어 카드 금지"; },
-    wheel: function () { return "맨 뒤로 이동 (맨 뒤면 맨 앞)"; },
+    noDefense: function () { return "이번 턴 방어 금지"; },
+    wheel: function () { return "맨 뒤로 (맨 뒤면 맨 앞)"; },
     exilePick: function (v, f) { return "손패 " + f.n + "장을 골라 제외"; }, // 2막 보스 정수 (구현 56번)
     fromExile: function () { return "제외된 카드 1장을 손패로, 이번 턴 비용 0"; },
     drawIfIn: function (v, f) { return "자신을 골랐으면 뽑기 " + f.n; },

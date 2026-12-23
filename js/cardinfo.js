@@ -5,6 +5,7 @@ const CardInfo = {
   // card = 그 카드 (힘 모으기처럼 카드에 따라 달라지는 특성용). 상태의 양은 저주 손길(+턴)까지 넣어 보여 준다
   fxText: function (owner, list, card, st) {
     if (st && owner && owner.side === "ally") owner.handN = st.hand.length; // 넘치는 손 (손패에 있는 이 카드 포함)
+    let last = ""; // 바로 앞 효과의 칸 조건: 같으면 "3·4열:"을 되풀이하지 않는다
     return list.map(function (f) {
       let v = null;
       const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
@@ -20,7 +21,9 @@ const CardInfo = {
       let s = f.text !== undefined ? f.text : TEXT.fx[f.op] ? TEXT.fx[f.op](v, f, owner) : ""; // text = 카드 글을 이 글로 (빈 글이면 숨김)
       if (s && f.text === undefined && TEXT.fxTo[f.to]) s += TEXT.fxTo[f.to]; // (자신)·(뒤 칸 아군)
       // 칸 조건: 지금 칸이 맞으면 밝게, 아니면 흐리게
-      return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + TEXT.ownerPos(f.ownerPos) + s + "</span>" : s;
+      const same = f.ownerPos && String(f.ownerPos) === last;
+      last = String(f.ownerPos || "");
+      return f.ownerPos ? '<span class="' + (Pos.ok(owner, f) ? "pos-on" : "pos-off") + '">' + (same ? "" : TEXT.ownerPos(f.ownerPos)) + s + "</span>" : s;
     }).filter(Boolean).join(", ");
   },
 

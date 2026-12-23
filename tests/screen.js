@@ -391,6 +391,30 @@ async function essCheck(page, w, h) {
 }
 
 // 보상 창: 대원에게 바로 장착(미리보기·확인), 엘리트 보상의 정수 제거
+// 손패의 카드 글이 잘리거나 대상 글과 겹치지 않는다: 모든 카드를 기본 스탯과 높은 스탯으로 하나씩 그려 본다
+async function cardFitCheck(page, w, h) {
+  const bad = await page.evaluate(() => {
+    const out = [];
+    BattleView.open(DEV_SETUPS.relic1, 3);
+    [0, 45].forEach(function (stat) {
+      const a = BattleView.st.allies[0];
+      if (stat) { a.atk = a.def = a.mag = stat; a.hp = a.maxHp = 240; }
+      Object.keys(GAME_CARDS).forEach(function (k) {
+        if (k.slice(0, 3) === 'dev') return;
+        BattleView.st.hand = [{ uid: 900, id: k, owner: a.uid }];
+        BattleView.render();
+        const c = document.querySelector('.b2-hand .b2-card'), e = c.querySelector('.b2-ctext'), t = c.querySelector('.b2-ctarget'), r = document.createRange();
+        r.selectNodeContents(e);
+        const end = t.textContent.trim() ? t.getBoundingClientRect().top : c.querySelector('.b2-owner').getBoundingClientRect().top;
+        if (e.scrollHeight > e.clientHeight + 1 || r.getBoundingClientRect().bottom > end + 1) out.push('카드 글이 넘친다: ' + GAME_CARDS[k].name + ' · ' + e.textContent);
+      });
+    });
+    return out;
+  });
+  console.log(`  ${bad.length ? '실패' : '통과'}  카드 글 넘침 (모든 카드) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 async function rewardCheck(page, w, h) {
   const bad = [];
   await page.evaluate('startNewRun(4); run.pendingReward = { gold: 100, loot: 0, choices: ["executioner", "hunter", "cook"], remove: true }; showMap(); showReward()');
@@ -659,11 +683,12 @@ async function cardNameCheck(page, w, h) {
       console.log(`  ${bad.length ? '실패' : '통과'}  ${name} ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
     }
     if (PART === 'shots') { await page.close(); continue; }
-    if (PART === 'explain') { fail += await require('./screen_explain')(page, w, h); await page.close(); continue; }
+    if (PART === 'explain') { fail += await cardFitCheck(page, w, h); fail += await require('./screen_explain')(page, w, h); await page.close(); continue; }
     fail += await battle2Check(page, w, h);
     fail += await partyCheck(page, w, h);
     fail += await essCheck(page, w, h);
     fail += await cardNameCheck(page, w, h);
+    fail += await cardFitCheck(page, w, h);
     fail += await rewardCheck(page, w, h);
     fail += await shopCheck(page, w, h);
     fail += await actCheck(page, w, h);
