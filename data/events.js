@@ -8,7 +8,7 @@ const EVENT_CONFIG = {
 };
 
 // 시리즈 (events.md "시리즈", content/events-series.md): act = 그 막 고유(막이 바뀌면 끊긴다), cross = 막을 넘는다(한 막에 한 편).
-// 시리즈 이벤트는 series: { key, part, route?: [앞 편에서 정해진 갈래] }. 1편만 뽑는 풀에 나오고, 2편부터는 다음 탐색의 보장된 방으로 나온다
+// 시리즈 이벤트는 series: { key, part, route?: [앞 편에서 정해진 갈래] }. 1편만 뽑는 풀에 나오고, 2편부터는 가까운 방 하나로 반드시 나온다
 const EVENT_SERIES = {
   bridal: { name: "혼주의 행렬", act: 1 },
   surveyor: { name: "측량사의 줄자", cross: true },
@@ -16,14 +16,14 @@ const EVENT_SERIES = {
 
 // 각인 (events.md "각인"): 대원 1명에게 붙고 런 동안 남는다. type = bless(축복) | curse(저주)
 // fx: dmgIn/dmgOut/healIn = % 증감, maxHp = 최대 체력 × k (붙일 때 정해진 양을 더하고, 사라질 때 뺀다), startShield = 전투 시작 방어막 DEF × k,
-//     startPoison = 전투 시작 중독 최대 체력 × k, hand1 = 첫 턴 손패 ±n, scout = 탐색 성공 확률 +%p, hunger = 방에 들어갈 때 식량 +n
+//     startPoison = 전투 시작 중독 최대 체력 × k, hand1 = 첫 턴 손패 ±n, scout = 두 칸 앞 방이 보일 확률 +%p, hunger = 방에 들어갈 때 식량 +n
 const MARK_CONFIG = { max: 4 }; // 대원당 최대 4개. 같은 각인은 더 긴 지속만 남는다
 const MARK_DATA = {
   steelSkin: { name: "강철 피부", type: "bless", fx: { dmgIn: -10 }, desc: "받는 피해 -10%" },
   company: { name: "동행", type: "bless", fx: { startShield: 1.5 }, desc: "전투 시작 때 방어막 DEF×1.5" },
   keenWill: { name: "날 선 의지", type: "bless", fx: { dmgOut: 10 }, desc: "주는 피해 +10%" },
   clearMind: { name: "맑은 정신", type: "bless", fx: { hand1: 1 }, desc: "살아 있으면 전투 첫 턴 손패 +1" },
-  pathfinder: { name: "길잡이", type: "bless", fx: { scout: 10 }, desc: "살아 있으면 탐색 성공 확률 +10%p" },
+  pathfinder: { name: "길잡이", type: "bless", fx: { scout: 25 }, desc: "살아 있으면 두 칸 앞 방이 보일 확률 +25%p" },
   graveGrudge: { name: "무덤의 원한", type: "curse", fx: { dmgIn: 10 }, desc: "받는 피해 +10%" },
   frailty: { name: "쇠약", type: "curse", fx: { maxHp: -0.15 }, desc: "최대 체력 -15% (체력은 최소 1)" },
   plague: { name: "역병", type: "curse", fx: { startPoison: 0.03 }, desc: "전투 시작 때 중독 (최대 체력의 3%)" },
@@ -51,12 +51,12 @@ const MARK_DATA = {
 //   gearUp { sure? } 고른 장비 강화 (같은 확률) / remove { all? } 고른 정수(all = 고른 대원의 장착 정수 전부)를 잃는다
 //   better { gold, legendGold } 이번 선택에서 잃은 정수 중 높은 등급보다 한 등급 높은 공용 정수 + 골드 (레전더리를 잃었으면 레전더리 + legendGold)
 //   battle의 enemies: [적 키] 이벤트가 정한 적 (없으면 pool에서) / bossIf { boss, fx, else } 이번 막 보스에 따라 / flag { key } 이번 막 표시 (three, ash, bellCut, coffinCut)
-//   reveal {} 다음 탐색 후보 방 모두 공개 / cure { who, all? } 저주 지우기 (all이 없으면 가장 오래 남는 1개). 조건 need.curse·pickNeed 'curse' = 저주가 있는 대원
+//   reveal {} 세 칸 안의 방 모두 공개 / cure { who, all? } 저주 지우기 (all이 없으면 가장 오래 남는 1개). 조건 need.curse·pickNeed 'curse' = 저주가 있는 대원
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   (구현 46번) series { key, route?, end? } 시리즈를 시작·이어 간다 (route = 갈래, end = 끝) / flag의 n: 값이 있는 표시, add: true면 더한다
-//     (rooms 후보 방 +n, scout 탐색 +n%p, revealAct 남은 탐색 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
-//   piece {} 지도 조각 1개 / pieceSoon {} 다음 탐색에 조각 방이 꼭 나온다 / 선택지의 cost.key 열쇠 (data/pieces.js)
+//     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
+//   piece {} 지도 조각 1개 / pieceSoon {} 가장 가까운 조각까지 길이 드러난다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
 const GAME_EVENTS = {
@@ -108,7 +108,7 @@ const GAME_EVENTS = {
     choices: [
       { label: "나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "town", key: "tavernCut", n: 30 }],
         hint: "고른 대원 축복 맑은 정신 막 끝까지, 다음 마을 선술집 매물 1명 영입가 -30%", text: "셋은 허겁지겁 먹지 않았다. 빵을 똑같이 나누고, 먼저 고개를 숙이고, 그러고 나서야 베어 물었다.<br>\"마을에 가거든 제 이름을 대십시오.\" 한 사람이 {고른}의 이마에 마른 손을 얹고 기도문을 외웠다. 머릿속의 안개가 걷히는 것 같았다." },
-      { label: "쫓아낸다", fx: [{ op: "flag", key: "scout", n: 10, add: true }, { op: "mark", who: "random", key: "hungerMark", dur: 3 }], hint: "순례길 지도: 이번 막 탐색 성공 확률 +10%p, 무작위 대원 저주 허기 3전투", text: "칼끝을 흔들자 셋은 말없이 일어나 비틀비틀 어둠 속으로 사라졌다. 앉았던 자리에 손때 묻은 순례길 지도가 떨어져 있었다. 돌려주려 했을 때는 이미 보이지 않았다.<br>한참 뒤, 등 뒤에서 낮은 목소리가 들렸다. \"너도 배고파 보아라.\" {걸린}의 배 속이 꾸르륵, 하고 대답했다." },
+      { label: "쫓아낸다", fx: [{ op: "flag", key: "scout", n: 20, add: true }, { op: "mark", who: "random", key: "hungerMark", dur: 3 }], hint: "순례길 지도: 이번 막 두 칸 앞 방이 보일 확률 +20%p, 무작위 대원 저주 허기 3전투", text: "칼끝을 흔들자 셋은 말없이 일어나 비틀비틀 어둠 속으로 사라졌다. 앉았던 자리에 손때 묻은 순례길 지도가 떨어져 있었다. 돌려주려 했을 때는 이미 보이지 않았다.<br>한참 뒤, 등 뒤에서 낮은 목소리가 들렸다. \"너도 배고파 보아라.\" {걸린}의 배 속이 꾸르륵, 하고 대답했다." },
       { label: "빼앗는다", fx: [{ op: "gold", n: 30 }, { op: "mark", who: "random", key: "graveGrudge", dur: "act" }], text: "저항은 없었다. 꾸러미를 뒤집자 마른 뿌리 몇 개와 동전이 떨어졌다. 그들이 끝까지 쓰지 않은 돈이었다.<br>셋은 울지도 욕하지도 않았다. 다만 {걸린}의 얼굴을, 외워 두려는 사람처럼 오래 바라보았다." },
     ] },
   armory: { name: "잊힌 무기고", tone: "good", pool: "common",
@@ -314,14 +314,14 @@ const GAME_EVENTS = {
     text: "길이 뚝 끊겨 있었다. 벼랑 끝에 여자 하나가 걸터앉아 쇠줄자를 감고 있었다. 드르륵, 드르륵.<br>\"길이 바뀌었다.\" 여자가 돌아보지도 않고 말했다. \"어제 잰 것과 다르다. 지도가 틀릴 리 없는데.\"<br>한쪽 발목이 자줏빛으로 부어 있었다. 여자는 그것을 남의 발처럼 내버려 두었다.<br>무릎 위에는 모서리가 닳아 둥글어진 지도책이 놓여 있었다. 장마다 숫자가 빽빽했다. 하루 이틀에 채운 것이 아니었다.",
     choices: [
       { label: "식량을 나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "pathfinder", dur: "act" }, { op: "series", key: "surveyor", route: "mate" }], text: "{고른:이} 빵을 내밀자 여자는 한참 만에, 그것이 먹는 것임을 떠올린 얼굴을 했다.<br>\"마렌이다. 왕실 측량사.\" 다 먹고 나서 여자가 말했다. \"...였다.\" 그리고 지도책의 한 장을 {고른} 쪽으로 돌려 주었다." },
-      { label: "지도 한 장을 산다", cost: { gold: 50 }, fx: [{ op: "flag", key: "rooms", n: 1, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막 탐색 후보 방 수 +1 (최대 4)", text: "\"값은 정확히 받는다.\" 마렌이라고 이름을 밝힌 여자는 금화를 하나하나 세고, 지도 한 장을 칼로 반듯하게 잘라 냈다.<br>\"길이 또 바뀌면, 그건 내 탓이 아니다.\" 조금 분해 보이는 얼굴이었다." },
-      { label: "지도책을 빼앗는다", fx: [{ op: "flag", key: "scout", n: 20, add: true }, { op: "series", key: "surveyor", route: "thief" }], hint: "이번 막 탐색 성공 확률 +20%p", text: "낚아채는 것은 쉬웠다. 여자는 일어서지 못했다. 부은 발목이 돌바닥에 끌렸다.<br>\"그건.\" 목소리가 처음으로 떨렸다. \"그건, 십 년이다.\"<br>표지 안쪽에 이름이 적혀 있었다. 마렌. 드르륵, 하고 줄자 감는 소리가 오래 따라왔다." },
+      { label: "지도 한 장을 산다", cost: { gold: 50 }, fx: [{ op: "flag", key: "rooms", n: 1, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막 동안 두 칸 앞 방까지 모두 보인다", text: "\"값은 정확히 받는다.\" 마렌이라고 이름을 밝힌 여자는 금화를 하나하나 세고, 지도 한 장을 칼로 반듯하게 잘라 냈다.<br>\"길이 또 바뀌면, 그건 내 탓이 아니다.\" 조금 분해 보이는 얼굴이었다." },
+      { label: "지도책을 빼앗는다", fx: [{ op: "flag", key: "scout", n: 40, add: true }, { op: "series", key: "surveyor", route: "thief" }], hint: "이번 막 두 칸 앞 방이 보일 확률 +40%p", text: "낚아채는 것은 쉬웠다. 여자는 일어서지 못했다. 부은 발목이 돌바닥에 끌렸다.<br>\"그건.\" 목소리가 처음으로 떨렸다. \"그건, 십 년이다.\"<br>표지 안쪽에 이름이 적혀 있었다. 마렌. 드르륵, 하고 줄자 감는 소리가 오래 따라왔다." },
     ] },
   survey2a: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["mate"] },
     text: "내려가는 길목에서 마렌이 기다리고 있었다. 며칠을 앉아 있었는지 어깨에 먼지가 하얗게 쌓여 있었다.<br>반가워하는 대신, 그녀는 기침을 했다. 입을 막았던 손수건이 붉었다.<br>\"깊을수록 숨이 짧아진다. 재 보니 그렇다.\" 남의 일처럼 말하고, 마렌은 다시 줄자를 집었다. \"그래도 멈출 수는 없다.\"<br>쇠줄자를 든 손이 가늘게 떨렸다.",
     choices: [
-      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "pieceSoon" }, { op: "flag", key: "scout", n: 15, add: true }, { op: "series", key: "surveyor", route: "mate" }],
-        hint: "고른 대원 저주 마른 상처 3전투. 다음 탐색에 지도 조각 방 보장, 이번 막 탐색 성공 확률 +15%p", text: "{고른:이} 말없이 줄자를 받아 들었다. 쇠줄이 생각보다 무거웠다. 이걸 십 년을 들고 다녔다고 했다.<br>마렌이 부르면 재고, 재면 마렌이 적었다. 손바닥이 갈라져 피가 배었지만, 지도 위에 처음 보는 길 하나가 그어졌다." },
+      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "pieceSoon" }, { op: "flag", key: "scout", n: 30, add: true }, { op: "series", key: "surveyor", route: "mate" }],
+        hint: "고른 대원 저주 마른 상처 3전투. 가장 가까운 지도 조각까지 길이 드러난다, 이번 막 두 칸 앞 방이 보일 확률 +30%p", text: "{고른:이} 말없이 줄자를 받아 들었다. 쇠줄이 생각보다 무거웠다. 이걸 십 년을 들고 다녔다고 했다.<br>마렌이 부르면 재고, 재면 마렌이 적었다. 손바닥이 갈라져 피가 배었지만, 지도 위에 처음 보는 길 하나가 그어졌다." },
       { label: "쉬게 하고 먼저 간다", fx: [{ op: "food", n: 2 }, { op: "series", key: "surveyor", route: "mate" }], text: "마렌은 고집을 부리다가, 벽에 기댄 채 그대로 잠들 뻔했다.<br>\"나중에 따라가겠다.\" 그녀가 제 몫의 식량을 밀어 주었다. \"걸음 수를 세어 둬라. 꼭.\"" },
     ] },
   survey2b: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["trade"] },
@@ -339,12 +339,12 @@ const GAME_EVENTS = {
   survey3a: { name: "여백의 이름", tone: "good", pool: "series", series: { key: "surveyor", part: 3, route: ["mate"] },
     text: "마렌은 벽에 기대앉아 마지막 장을 그리고 있었다. 이제는 기침도 하지 않았다. 할 힘이 없는 것 같았다.<br>지도가 끝나자 그녀는 여백에 무언가를 적기 시작했다. 이름이었다. 함께 걸은 이들의 이름. {앞}의 이름도 거기 있었다.<br>\"여기까지 쟀다.\" 마렌이 웃었다. 처음 보는 얼굴이었다. \"나머지는 너희가 걸어라.\"<br>툭, 하고 펜이 떨어졌다.",
     choices: [
-      { label: "지도를 받는다", fx: [{ op: "essGain", key: "surveyor" }, { op: "flag", key: "revealAct" }, { op: "series", key: "surveyor", end: true }], hint: "측량사의 정수 + 이번 막 남은 탐색에서 후보 방 모두 공개", text: "마지막 장의 잉크가 아직 젖어 있었다. 마르기를 기다렸다. 서두르는 사람은 없었다.<br>쇠줄자를 그녀의 손에 쥐여 주고, 지도를 품에 넣었다. 십 년이, 이렇게 가벼웠다." },
+      { label: "지도를 받는다", fx: [{ op: "essGain", key: "surveyor" }, { op: "flag", key: "revealAct" }, { op: "series", key: "surveyor", end: true }], hint: "측량사의 정수 + 이번 막의 지도 모두 공개", text: "마지막 장의 잉크가 아직 젖어 있었다. 마르기를 기다렸다. 서두르는 사람은 없었다.<br>쇠줄자를 그녀의 손에 쥐여 주고, 지도를 품에 넣었다. 십 년이, 이렇게 가벼웠다." },
     ] },
   survey3b: { name: "값을 치른 이별", tone: "good", pool: "series", series: { key: "surveyor", part: 3, route: ["trade"] },
     text: "\"마지막 장이다.\" 마렌이 지도를 내밀었다. 값을 묻자 고개를 저었다. \"이번엔 공짜다. 손님이었으니까. ...하나뿐인.\"<br>그녀 뒤로 계단이 입을 벌리고 있었다. 아래로, 더 아래로.<br>\"지도에 없는 곳이 남았다. 재러 간다.\"<br>그러다 문득 생각났다는 듯, 손때 묻은 쇠줄자를 풀었다. \"이건 이제 짐이다. 걸음으로 재면 된다.\"",
     choices: [
-      { label: "줄자를 받는다", fx: [{ op: "gearKey", key: "surveyorTape" }, { op: "series", key: "surveyor", end: true }], hint: "장비 측량사의 쇠줄자 (하체 · 에픽: 체력 +40, 공격 +3, 탐색 +15%p, 당기기 +1칸)", text: "쇠줄자는 아직 따뜻했다. 눈금마다 손톱으로 새긴 작은 표시가 있었다.<br>마렌은 한 번도 돌아보지 않고 내려갔다. 하나, 둘, 셋. 걸음을 세는 목소리가 계단 아래로 천천히 작아졌다." },
+      { label: "줄자를 받는다", fx: [{ op: "gearKey", key: "surveyorTape" }, { op: "series", key: "surveyor", end: true }], hint: "장비 측량사의 쇠줄자 (하체 · 에픽: 체력 +40, 공격 +3, 두 칸 앞이 보일 확률 +40%p, 당기기 +1칸)", text: "쇠줄자는 아직 따뜻했다. 눈금마다 손톱으로 새긴 작은 표시가 있었다.<br>마렌은 한 번도 돌아보지 않고 내려갔다. 하나, 둘, 셋. 걸음을 세는 목소리가 계단 아래로 천천히 작아졌다." },
     ] },
   survey3c: { name: "측량사의 망령", tone: "bad", pool: "series", series: { key: "surveyor", part: 3, route: ["thief"] },
     text: "드르륵.<br>꿈에서도 듣던 소리가 눈앞의 어둠에서 났다. 얼어붙은 손가락이 바닥을 더듬으며 기어 나왔다. 하나, 둘, 셋. 걸음을 세고 있었다. 걸을 다리가 없는데도.<br>\"돌려줘.\" 서리 낀 입술이 움직였다. \"아직... 다 못 쟀다.\"<br>가방 속 지도책이 저 혼자 펄럭거렸다.",

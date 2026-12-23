@@ -1,4 +1,4 @@
-// 지도 조각 (2026-12-22): 조각 방이 나오는 때, 종류, 대가·열쇠·파수꾼, 지나치기, 열쇠
+// 지도 조각 (2026-12-22): 조각 방의 자리와 종류, 대가·열쇠·파수꾼, 지나치기, 열쇠
 const { load, test, eq, ok } = require('../lib');
 
 function newRun(seed) {
@@ -9,28 +9,22 @@ function newRun(seed) {
   return ev;
 }
 
-test('조각 방이 나올 확률은 마지막 조각 뒤 방 수에 따라 오르고 (PIECE_CONFIG.chance), 막의 첫 방에는 안 나온다', () => {
+test('조각 방 4개는 지도를 만들 때 자리가 정해지고, 종류는 가까이 가야 정해진다 (지형 없음, 앞과 다른 종류, 1마리 전투 전에는 파수꾼 없음)', () => {
   const ev = newRun();
-  ev(`function rate(s) { var n = 0; for (var i = 0; i < 1500; i++) { run.rooms = []; run.since = s; run.pieceOpen = false; Run.explore(); if (run.rooms.some(function (r) { return r.piece; })) n++; } return n / 1500; }`);
-  ev('PIECE_CONFIG.chance').forEach((p, i) => ok(Math.abs(ev(`rate(${i})`) - p) < 0.04, i + '방 뒤 ' + p));
-  eq(ev('rate(9)'), 1, '그 뒤로는 꼭 나온다');
-  eq(ev('run.done = 0; rate(9)'), 0, '첫 방은 전투만');
-});
-
-test('조각 방은 후보에 1개, 종류가 보이고 지형이 없다. 바로 앞 종류는 다시 안 나오고, 1마리 전투 전에는 파수꾼이 없다', () => {
-  const ev = newRun();
-  ok(ev(`[1,2,3,4,5,6,7,8].every(function () { run.rooms = []; run.since = 9; var last = run.pieceLast; Run.explore(); var p = run.rooms.filter(function (r) { return r.piece; });
-    return p.length === 1 && p[0].known && !p[0].terrain.length && p[0].piece !== last && p[0].type === (p[0].piece === 'guard' ? 'elite' : 'event'); })`));
+  ev('Run.explore(); var G = run.map.cells.filter(function (c) { return c.goal === "piece"; })');
+  eq(ev('[G.length, G.every(function (c) { return !c.known && !c.piece; })]'), [4, true]);
+  ok(ev(`G.every(function (c) { var last = run.pieceLast; Run.seeRoom(c); return c.known && !c.terrain.length && c.piece !== last && c.type === (c.piece === 'guard' ? 'elite' : 'event'); })`));
   ok(ev(`run.combos.n = 0; var g = 0; for (var i = 0; i < 200; i++) { run.pieceLast = null; if (Run.rollPiece() === 'guard') g++; } g === 0`));
 });
 
-test('대가: 값을 치르면 조각 +1과 식량. 지나치면 조각이 없고 다음 탐색에 또 나온다', () => {
+test('대가: 값을 치르면 조각 +1과 식량. 지나치면 조각이 없고 방은 지도에 남는다', () => {
   const ev = newRun();
   ev('piece("toll", "pieceGate"); RunEvent.choose(3)');
-  eq(ev('[run.pieces, run.inNode, run.pieceOpen]'), [0, null, true]);
-  ok(ev('run.rooms = []; Run.explore(); run.rooms.some(function (r) { return r.piece; })'), '또 나온다');
+  eq(ev('[run.pieces, run.inNode]'), [0, null]);
+  ev('run.rooms = []; Run.explore(); var c = Run.makePiece(run.rooms[0], "toll"); c.goal = "piece"; c.pieceEv = "pieceGate"; var at = run.map.at; Run.enter(c.id); RunEvent.start(); RunEvent.choose(3); Run.explore()');
+  eq(ev('[run.map.at === at, !c.done, run.rooms.indexOf(c) >= 0, c.event]'), [true, true, true, null], '지나친 조각 방은 지도에 남는다');
   ev('piece("toll", "pieceGate"); var f = run.food; RunEvent.choose(0)');
-  eq(ev('[run.pieces, run.since, run.pieceOpen, run.gold, run.food - f, run.inNode]'), [1, 0, false, 430, ev('PIECE_CONFIG.food'), null]);
+  eq(ev('[run.pieces, run.gold, run.food - f, run.inNode]'), [1, 430, ev('PIECE_CONFIG.food'), null]);
   ev('piece("toll", "pieceBlood"); M.forEach(function (m) { m.hp = 2; }); RunEvent.choose(0)');
   eq(ev('[run.pieces, M.length, M[0].hp]'), [2, 2, 1], '피로 내도 죽지 않는다');
   ev('P.inv = [{ key: "hunter", lv: 0 }]; piece("toll", "pieceWall"); RunEvent.choose(0, ["inv:0"])');
@@ -56,10 +50,4 @@ test('파수꾼: 엘리트 전투를 이기면 엘리트 보상과 조각. 열�
   eq(ev('run.keys'), 1, '지나치면 열쇠가 없다');
   const n = ev('var c = 0; run.keys = 0; for (var i = 0; i < 3000; i++) Run.rollKey("battle"); run.keys / 3000');
   ok(Math.abs(n - ev('PIECE_CONFIG.keys.battle')) < 0.03, '일반 전투 열쇠 ' + n);
-});
-
-test('한 막 길이: 조각 방이 나올 때마다 얻으면 평균 14~16방 (보스 빼고)', () => {
-  const ev = newRun();
-  const r = ev(`var L = []; for (var i = 0; i < 400; i++) { Run.pieceReset(); run.done = 0; while (!Run.mapDone()) { run.rooms = []; Run.explore(); var p = run.rooms.find(function (x) { return x.piece; }) || run.rooms[0]; if (p.piece) p.got = true; p.terrain = []; run.inNode = p.id; Run.resolve(); } L.push(run.done); } L.sort(function (a, b) { return a - b; }); [L.reduce(function (a, b) { return a + b; }) / 400, L[20], L[380]]`);
-  ok(r[0] > 13 && r[0] < 16 && r[1] >= 10 && r[2] <= 18, JSON.stringify(r));
 });

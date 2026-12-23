@@ -6,7 +6,7 @@ const RunEvent = {
   node: function () { const n = Run.node(run.inNode); return n && n.type === "event" ? n : null; },
   data: function (key) { return GAME_EVENTS[key] || null; },
   // 이번 막에만 남는 표시 (run.ev.act = { act, 키: true }): three 일반 전투 3마리 풀, ash 방마다 식량 +1, bellCut·coffinCut 보스 약화
-  // 값이 있는 표시 (구현 46번): rooms 후보 방 +n, scout 탐색 +n%p, brideVeil 재의 신부 시작 면사포 (0도 값이다)
+  // 값이 있는 표시 (구현 46번): rooms 두 칸 앞까지 모두 보인다, scout 멀리 보일 확률 +n%p, brideVeil 재의 신부 시작 면사포 (0도 값이다)
   flag: function (key) { const v = RunEvent.flagVal(key); return v !== undefined && v !== false; },
   flagVal: function (key) { const a = run.ev && run.ev.act; return a && a.act === run.act ? a[key] : undefined; },
   num: function (key) { return Number(RunEvent.flagVal(key)) || 0; },
@@ -269,7 +269,7 @@ const RunEvent = {
       case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
       case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
-      case "pieceSoon": run.pieceOpen = true; L.push(TEXT.piece.soon); break; // 다음 탐색에 조각 방이 꼭 나온다
+      case "pieceSoon": Run.showPath(); L.push(TEXT.piece.soon); break; // 가장 가까운 조각까지 길이 드러난다
       case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;
       case "cure": who().forEach(function (m) { // 저주 지우기: all = 모두, 아니면 가장 오래 남는 것 1개
         const list = RunEvent.curses(m).sort(function (a, b) { return Mark.rank(b.left) - Mark.rank(a.left); }), gone = f.all ? list : list.slice(0, 1);

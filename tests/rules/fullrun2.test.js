@@ -33,7 +33,7 @@ test('보통 파티 40판: 오류 없이 원정 완료·실패로 끝나고, 2�
 
 test('마지막 막(2막) 보스를 이기면 원정 완료: 보상·마을 없이 끝나고 기록은 2막', () => {
   const ev = load();
-  ev(`Run.create(3); run.act = 2; run.bosses[1] = "choirMaster"; run.pieces = Run.need(); var id = Run.explore()[0]; Run.enter(id);
+  ev(`Run.create(3); run.act = 2; run.bosses[1] = "choirMaster"; Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id);
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);
   eq(ev('[Run.node(id).type, r.result, run.over, run.town || null, run.pendingReward || null, Run.record().act]'), ['boss', 'clear', 'clear', null, null, 2]);
 });

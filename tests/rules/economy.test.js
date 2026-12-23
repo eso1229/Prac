@@ -22,7 +22,7 @@ test('새 방에 들어가면 살아 있는 대원 수만큼 식량을 먹는다
   eq(ev('run.food'), 16);
   eq(ev(`Run.enter('${id}')`), null, '이어하기로 같은 칸에 다시 들어가면 먹지 않는다');
   eq(ev('run.food'), 16);
-  ev(`Run.resolve(); Party.kill(run.party, M[1].key); Run.enter(Run.explore()[0])`);
+  ev(`Run.resolve(); Party.kill(run.party, M[1].key); run.food = 16; run.map.at = run.map.cells[0].id; Run.enter(Run.explore().find(function (i) { return !Run.backSteps(Run.node(i)); }))`);
   eq(ev('run.food'), 15);
 });
 
@@ -69,7 +69,7 @@ test('저장: 식량·골드가 저장·불러오기 된다. 식량이 없는 �
 
 test('한 막을 돌면: 식량이 줄어들고 바닥나면 굶주림이 난다 (지도 따라 끝까지)', () => {
   const ev = newRun();
-  const r = ev(`var log = [], guard = 0; run.food = 5;
+  const r = ev(`var log = [], guard = 0; run.food = 5; REWARD_CONFIG.food = 0;
     while (!run.over && guard++ < 30) {
       var id = Run.explore()[0]; if (!id) break; var mv = Run.enter(id); log.push([run.food, mv.hunger]);
       if (run.over) break;

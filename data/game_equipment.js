@@ -168,7 +168,7 @@ Object.assign(GAME_EQUIPMENT, {
 GEAR_GROUPS.act2 = Object.keys(GAME_EQUIPMENT).filter(function (k) { return GAME_EQUIPMENT[k].from && GEAR_GROUPS.act1.indexOf(k) < 0; });
 // 이벤트 장비 (구현 45번): 이벤트에서만 얻는다 (상자·상인·보상 풀에 없다)
 Object.assign(GAME_EQUIPMENT, {
-  surveyorTape: { name: "측량사의 쇠줄자", slot: "legs", grade: "epic", event: true, price: 140, stats: { hp: 40, atk: 3 }, fx: { scout: 15, pullPlus: 1 },
-    fxText: [["눈금", "이 대원이 살아 있으면 탐색 성공 확률 +15%p (전투 밖)"], ["줄 감기", "이 대원의 카드로 당기면 1칸 더 당긴다"]], desc: "마지막 장은 공짜였다. 손님이었으니까." },
+  surveyorTape: { name: "측량사의 쇠줄자", slot: "legs", grade: "epic", event: true, price: 140, stats: { hp: 40, atk: 3 }, fx: { scout: 40, pullPlus: 1 },
+    fxText: [["눈금", "이 대원이 살아 있으면 두 칸 앞 방이 보일 확률 +40%p (전투 밖)"], ["줄 감기", "이 대원의 카드로 당기면 1칸 더 당긴다"]], desc: "마지막 장은 공짜였다. 손님이었으니까." },
   doorShield: { name: "문에 걸린 방패", slot: "body", grade: "rare", event: true, price: 70, stats: { hp: 30, def: 3 }, desc: "무덤지기가 문에 걸어 두었다. 주인은 돌아오지 않았다." },
 });

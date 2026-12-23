@@ -269,7 +269,7 @@ const GAME_ESSENCES = {
     trait: { name: "대가", desc: "이 대원이 희생하면 희생한 양의 50%만큼 체력 비율이 가장 낮은 다른 아군을 회복한다", sacShare: 0.5 },
     cards: [{ id: "signLetter", n: 1 }, { id: "fatherHand", n: 2 }, { id: "latePenance", n: 1 }, { id: "becomeAsh", n: 1 }] },
   surveyor: { name: "측량사의 정수", grade: "epic", event: true,
-    trait: { name: "눈금", desc: "살아 있으면 탐색 성공 확률 +10%p (전투 밖). 아군 턴 시작에 덱 맨 위 카드를 보고, 원하면 버린다", scout: 10, peekTop: 1 },
+    trait: { name: "눈금", desc: "살아 있으면 두 칸 앞 방이 보일 확률 +25%p (전투 밖). 아군 턴 시작에 덱 맨 위 카드를 보고, 원하면 버린다", scout: 25, peekTop: 1 },
     cards: [{ id: "tapeThrow", n: 2 }, { id: "drawMap", n: 1 }, { id: "marginName", n: 1 }, { id: "lastMark", n: 1 }] },
 };
 // 묶음 (보상·개발자 메뉴용)

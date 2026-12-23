@@ -81,7 +81,7 @@ test('늦은 혼서: 희생하면 50%만큼 가장 아픈 다른 아군 회복. 
   eq(ev('[A.hp, C.hp >= 50, C.status.rage, A.status.rage || 0]'), [60, true, 2, 0]);
 });
 
-test('측량사: 턴 시작에 덱 맨 위 카드를 보고 버릴 수 있다. 지도 그리기는 가장 비싼 카드 + 이번 턴 -10. 마지막 눈금. 탐색 +10%p', () => {
+test('측량사: 턴 시작에 덱 맨 위 카드를 보고 버릴 수 있다. 지도 그리기는 가장 비싼 카드 + 이번 턴 -10. 마지막 눈금. 멀리 보일 확률 +25%p', () => {
   const ev = setup(['surveyor']);
   ev('st.deck = [give("gladiator"), give("basicAttack"), give("wail")]; st.hand = []; Trait.allyTurnStart(st)');
   eq(ev('[st.pending.kind, st.pending.options[0] === st.deck[2].uid]'), ['peek', true]);
@@ -92,7 +92,7 @@ test('측량사: 턴 시작에 덱 맨 위 카드를 보고 버릴 수 있다. �
   ev('st.turn = 4; st.ap = 10; play("lastMark")');
   eq(ev('st.ap'), 40);
   ev('Run.create(3); Party.equipNew(run.party, run.party.members[0].key, "surveyor")');
-  eq(ev('Trait.of(run.party.members[0].essences).scout'), 10);
+  eq(ev('Trait.of(run.party.members[0].essences).scout'), 25);
 });
 
 test('줄자 던지기: 밀기·당기기 중 고른다', () => {

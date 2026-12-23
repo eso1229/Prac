@@ -7,8 +7,8 @@ function newRun(seed) {
   ev(`Run.create(${seed || 4}); Party.recruit(run.party); run.gold = 500; run.food = 20; run.done = 1; var M = run.party.members, P = run.party;
       function room(key) { run.rooms = []; var nd = Run.addRoom("event", true); Run.enter(nd.id); nd.event = null; return RunEvent.start(key); }
       function explore() { run.rooms = []; run.inNode = null; return Run.explore().map(Run.node); }
-      function seriesRoom() { return explore().find(function (r) { return r.series; }); }
-      function enterSeries() { var r = seriesRoom(); Run.enter(r.id); return RunEvent.start().key; }`);
+      function seriesRoom() { explore(); return run.map.cells.find(function (r) { return r.series && !r.done; }); }
+      function enterSeries() { var r = seriesRoom(); run.rooms = [r]; Run.enter(r.id); return RunEvent.start().key; }`);
   return ev;
 }
 
@@ -18,7 +18,7 @@ test('1편만 뽑는 풀에 있다 (혼주의 행렬은 1막에서만). 2편부�
   eq(ev('RunEvent.weight(GAME_EVENTS.bridal1)'), 1.5);
 });
 
-test('1편은 지나칠 수 없고, 고르기 전에는 시작되지 않는다. 시작하면 다음 탐색에 다음 편 방이 보장되고(종류 공개), 들어가지 않으면 또 나온다', () => {
+test('1편은 지나칠 수 없고, 고르기 전에는 시작되지 않는다. 시작하면 다음 탐색에 다음 편 방이 보장되고(종류 공개), 들어가지 않으면 지도에 남는다', () => {
   const ev = newRun();
   ev('room("bridal1")');
   eq(ev('["bridal1", "survey1"].some(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), false);
@@ -30,7 +30,7 @@ test('1편은 지나칠 수 없고, 고르기 전에는 시작되지 않는다. 
   eq(ev2('[run.food, M[0].marks[0].key, M[0].marks[0].left]'), [ev2('f0 - 2'), 'company', 'act']);
   ev2('var r = seriesRoom()');
   eq(ev2('[r.series, r.type, r.known]'), ['bridal2a', 'event', true]);
-  eq(ev2('seriesRoom().series'), 'bridal2a', '들어가지 않으면 다음 탐색에서 또');
+  eq(ev2('seriesRoom().series'), 'bridal2a', '들어가지 않으면 지도에 남는다');
   eq(ev2('enterSeries()'), 'bridal2a');
 });
 
@@ -49,7 +49,7 @@ test('[동행→참회]: 전투 뒤 결말. 재의 신부면 면사포 0·처음
   eq(ev('[o.battle.enemies.join(","), RunEvent.series().bridal.route]'), ['graveKeeper,graveKeeper,corpsePriest', 'penance']);
   ev('RunEvent.battleWon(RunEvent.node()); Run.resolve(); run.pendingReward = null; enterSeries(); RunEvent.choose(0)');
   eq(ev('[RunEvent.flag("penance"), RunEvent.flagVal("brideVeil"), P.inv.some(function (e) { return e.key === "lateLetter"; })]'), [true, 0, false]);
-  ev(`run.pieces = Run.need(); run.rooms = []; var id = Run.explore()[0]; Run.enter(id); var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
+  ev(`Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id); var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
       var B = st.enemies.find(function (u) { return u.key === "ashBride"; })`);
   eq(ev('[B.status.veil || 0, (B.vows || []).length]'), [0, 0], '첫 턴 서약 없음');
   ev('Combat.endTurn(st); var v2 = (B.vows || []).length; Combat.endTurn(st)');
@@ -80,23 +80,23 @@ test('혼주의 행렬은 막이 바뀌면 끊긴다', () => {
   eq(ev('[seriesRoom(), RunEvent.series().bridal.done]'), [undefined, 'cut']);
 });
 
-test('측량사의 줄자: 한 막에 한 편. 지도(후보 방 +1)·빼앗기(탐색 +20%p)·지도 조각 +1', () => {
+test('측량사의 줄자: 한 막에 한 편. 지도(두 칸 앞까지)·빼앗기(멀리 보일 확률 +40%p)·지도 조각 +1', () => {
   const ev = newRun();
   ev('room("survey1"); RunEvent.choose(1)');
   eq(ev('[RunEvent.num("rooms"), run.gold]'), [1, 450]);
-  ok(ev('[0,1,2,3,4,5,6,7].every(function () { var l = explore().length; return l >= 3 && l <= 4; })'), '후보 방 3~4개');
+  ev('explore()'); ok(ev('Run.sight() === 1 && Run.mapNear(2).every(function (c) { return c.known; })'), '두 칸 앞까지 모두 보인다');
   ev('run.act = 2; run.pieces = 0; var k2 = enterSeries(); RunEvent.choose(0)');
   eq(ev('[k2, run.pieces, RunEvent.series().surveyor.next, seriesRoom()]'), ['survey2b', 1, 3, undefined]);
   ev('run.act = 3; var k3 = enterSeries(); RunEvent.choose(0)');
   eq(ev('[k3, Gear.fix(P).gear.some(function (g) { return g.key === "surveyorTape"; }), RunEvent.series().surveyor.done]'), ['survey3b', true, true]);
   const ev2 = newRun(8);
   ev2('room("survey1"); RunEvent.choose(2)');
-  eq(ev2('[RunEvent.num("scout"), RunEvent.series().surveyor.route]'), [20, 'thief']);
+  eq(ev2('[RunEvent.num("scout"), RunEvent.series().surveyor.route]'), [40, 'thief']);
   ev2('run.act = 2; enterSeries(); RunEvent.choose(0, M[0].key)');
   eq(ev2('[RunEvent.series().surveyor.route, M[0].marks[0].key]'), ['mate', 'graveGrudge'], '돌려주면 [동료]로');
   ev2('run.act = 3; enterSeries(); RunEvent.choose(0)');
   eq(ev2('[P.inv.some(function (e) { return e.key === "surveyor"; }), RunEvent.flag("revealAct")]'), [true, true]);
-  ok(ev2('[0,1,2].every(function () { return explore().every(function (r) { return r.known; }); })'), '이번 막 남은 탐색은 모두 공개');
+  ev2('explore()'); ok(ev2('run.map.cells.every(function (r) { return r.known || r.goal === "boss"; })'), '이번 막 지도는 모두 공개');
 });
 
 test('측량사의 망령: 망령 + 이번 막 몬스터 1, 이기면 훔친 지도의 정수. 쇠줄자는 당기기 +1칸', () => {

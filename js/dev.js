@@ -20,7 +20,7 @@ const DEV = {
 function devEnsureRun() { if (!run) startNewRun(DEV.seed); }
 function devInBattle() { return !document.getElementById("battle2").hidden && BattleView.st && !BattleView.st.over; }
 
-// 런 전투를 바로 연다: 지금 후보의 첫 방을 그 종류로 바꿔 들어간다
+// 런 전투를 바로 연다: 지금 갈 수 있는 첫 방을 그 종류로 바꿔 들어간다
 function devBattle(kind) {
   devEnsureRun();
   run.pendingReward = null;
@@ -150,10 +150,10 @@ DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; sav
 DEV.add("런", "보스 앞으로", function () {
   devEnsureRun();
   if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";
-  run.pieces = Run.need(); run.rooms = []; saveRun(); if (!document.getElementById("map").hidden) showMap();
-  return "지도 완성 · [탐색]하면 보스방";
+  Run.nearBoss(); saveRun(); if (!document.getElementById("map").hidden) showMap();
+  return "지도 완성 · 보스방 바로 앞";
 });
-// 이벤트 (구현 42번~): 그 이벤트의 방으로 바로 들어간다 (지금 후보의 첫 방을 이벤트방으로)
+// 이벤트 (구현 42번~): 그 이벤트의 방으로 바로 들어간다 (지금 갈 수 있는 첫 방을 이벤트방으로)
 function devEvent(key) {
   devEnsureRun();
   if (run.pendingReward) return "보상을 먼저 끝내세요";

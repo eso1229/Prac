@@ -27,11 +27,11 @@ test('지형 10종 (공용 6·언데드 4). 전투·엘리트 방에만 0~2개, 
 
 test('방마다 지형이 정해지고 저장·이어하기에도 같다. 전투 재료에 실리고 화면 글이 남는다', () => {
   const ev = load();
-  ev('Run.create(11); run.done = 1; var ids = []; for (var i = 0; i < 30; i++) ids.push(Run.addRoom("battle", true)); var w = ids.find(function (r) { return r.terrain.length; })');
+  ev('Run.create(11); run.done = 1; Run.explore(); run.map.cells.forEach(Run.seeRoom); var w = run.map.cells.find(function (r) { return r.terrain && r.terrain.length && r.type === "battle"; })');
   ok(ev('!!w'), '지형이 붙은 방이 있다');
   ev('var keep = JSON.stringify(w.terrain); Run.read(Run.write())');
   eq(ev('JSON.stringify(Run.node(w.id).terrain)'), ev('keep'));
-  ev('Run.enter(w.id); var s = Run.battleSetup(w.id); var st = Combat.begin(Object.assign({ seed: 1 }, s))');
+  ev('run.rooms = [Run.node(w.id)]; Run.enter(w.id); var s = Run.battleSetup(w.id); var st = Combat.begin(Object.assign({ seed: 1 }, s))');
   eq(ev('st.terrain'), ev('JSON.parse(keep)'));
   ok(ev('Events.take(st).some(function (e) { return e.type === "terrain"; })'));
 });
@@ -58,17 +58,17 @@ test('어두움: 지형에 실려 화면이 적 행동을 가린다. 돌연변�
 
 function win(ev) { ev('var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(r.id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); var out = Run.afterBattle(st); Run.takeReward(null)'); }
 
-test('채집 장소 식량 +6. 지름길은 다음 조각 방이 한 방 빨리, 미로는 한 방 늦게 (0 아래로는 안 내려간다): 방을 끝낼 때', () => {
+test('채집 장소 식량 +6, 미로 -2 (0 아래로는 안 내려간다), 지름길은 가까운 조각 쪽으로 샛길: 방을 끝낼 때', () => {
   const ev = load();
-  ev('Run.create(4); run.done = 1; run.food = 10; var r = Run.addRoom("battle", true); r.terrain = ["forage", "maze"]; run.since = 1; Run.enter(r.id); var f0 = run.food');
+  ev('Run.create(4); run.done = 1; run.food = 10; REWARD_CONFIG.food = 0; var r = Run.addRoom("battle", true); r.terrain = ["forage", "maze"]; Run.enter(r.id); var f0 = run.food');
   win(ev);
-  eq(ev('[run.food - f0, run.since, run.inNode]'), [6 + ev('REWARD_CONFIG.food'), 1, null]);
-  ev('run.since = 0; r = Run.addRoom("battle", true); r.terrain = ["maze"]; Run.enter(r.id)');
+  eq(ev('[run.food - f0, run.inNode]'), [4, null]);
+  ev('run.food = 1; r = Run.addRoom("battle", true); r.terrain = ["maze"]; Run.enter(r.id)');
   win(ev);
-  eq(ev('run.since'), 0);
-  ev('r = Run.addRoom("battle", true); r.terrain = ["shortcut"]; Run.enter(r.id)');
+  eq(ev('run.food'), 0);
+  ev('Run.create(4); Run.explore(); run.done = 1; r = run.rooms.find(function (x) { return Run.mapPath(x.id).length > 2; }); r.terrain = ["shortcut"]; var len = Run.mapPath(r.id).length; Run.enter(r.id)');
   win(ev);
-  eq(ev('run.since'), 2);
+  eq(ev('[Run.mapPath(r.id).length, r.cut.length]'), [ev('len - 1'), 1]);
 });
 
 test('공동묘지: 이긴 뒤 같은 방에서 일반 전투 한 번 더 (전투마다 보상, 엘리트 방이어도 두 번째는 일반)', () => {

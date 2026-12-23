@@ -130,12 +130,14 @@ async function runCheck(page, w, h) {
   await page.click('#title button >> text=새 원정');
   if (!(await page.isVisible('#map'))) bad.push('새 원정을 누르면 지도가 떠야 한다');
   if (!(await page.textContent('#map .ex-gauge')).includes('지도 조각 0 / 4')) bad.push('지도 조각 0 / 4가 보여야 한다');
-  await page.click('#ex-go');
-  const rooms = await page.$$eval('#map .ex-room', l => l.length);
-  if (rooms < 2 || rooms > 4) bad.push('[탐색]을 누르면 후보 방 2~4개가 나와야 한다 (' + rooms + ')');
-  await page.waitForTimeout(800);
+  const rooms = await page.$$eval('#map .mb-room.go', l => l.length), dark = await page.$$eval('#map .mb-room.goal', l => l.length);
+  if (rooms < 1 || dark !== 5) bad.push('지도에 갈 수 있는 방과 조각 4개·보스방이 보여야 한다 (' + rooms + ', ' + dark + ')');
+  await page.click('#map .mb-room.goal.boss');
+  if (await page.$('#mb-go') || !(await page.textContent('.mb-info')).includes('조각 4개')) bad.push('잠긴 보스방은 들어갈 수 없고 까닭이 보여야 한다');
   await page.evaluate('run.rooms.forEach(function (r) { r.terrain = []; })'); // 지형(지름길·미로·공동묘지)은 이 점검에서 뺀다
-  await page.click('#map .ex-room >> nth=0');
+  await page.click('#map .mb-room.go >> nth=0');
+  if (await page.evaluate(() => run.inNode) || !(await page.textContent('#mb-go')).includes('식량 -2')) bad.push('방을 누르면 설명과 [들어간다](식량)가 보여야 한다');
+  await page.click('#mb-go');
   if (!(await page.isVisible('#battle2'))) bad.push('지도 칸을 누르면 새 전투가 열려야 한다');
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
   if (await page.evaluate(() => run.food) !== 16) bad.push('첫 방에 들어가면 식량 18 → 16');
@@ -149,8 +151,9 @@ async function runCheck(page, w, h) {
   await page.click('#result .rchoice[data-m="inv"]');
   await page.click('#reward-ok');
   if (!(await page.isVisible('#map')) || await page.isVisible('#result')) bad.push('보상을 고르면 탐색 화면으로 돌아와야 한다');
-  if (!(await page.isVisible('#ex-go'))) bad.push('방을 끝내면 다시 [탐색] 버튼이 보여야 한다');
-  if (await page.evaluate(() => run.since) !== 1) bad.push('방을 끝내면 끝낸 방 수가 올라야 한다');
+  if (!(await page.$$eval('#map .mb-room.go', l => l.length)) || !(await page.isVisible('#mb-look'))) bad.push('방을 끝내면 다음 방과 [멀리 살펴보기]가 보여야 한다');
+  if (await page.evaluate(() => run.done) !== 1) bad.push('방을 끝내면 끝낸 방 수가 올라야 한다');
+  await page.evaluate('var lf = run.food'); if (await page.isEnabled('#mb-look')) { await page.click('#mb-look'); if (await page.evaluate(() => lf - run.food) !== 3) bad.push('[멀리 살펴보기]는 식량 3'); }
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
   if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
   if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
@@ -250,7 +253,7 @@ async function settingsCheck(page, w, h) {
   await page.click('#map .set-btn');
   if (!(await page.isVisible('#settings-pop'))) bad.push('탐색 화면의 [설정]');
   await page.click('#set-close');
-  await page.click('#ex-go'); await page.click('#map .ex-room >> nth=0');
+  await page.click('#map .mb-room.go >> nth=0'); await page.click('#mb-go');
   for (let i = 1; i <= 3; i++) {
     const t = await page.waitForSelector('#tips', { timeout: 6000 }).catch(() => null);
     if (!t || !(await page.textContent('.tip-box')).startsWith(i + '/3')) { bad.push('첫 전투 안내 ' + i); break; }
@@ -428,7 +431,7 @@ async function shopCheck(page, w, h) {
   const got = await page.evaluate(() => [run.relics.length, run.keys, run.gold === 900 - Run.shop().relic.price - 60 - 20]);
   if (JSON.stringify(got) !== '[1,1,true]' || !(await page.isDisabled('#shop-relic')) || !(await page.isDisabled('#shop-key'))) bad.push('유물·열쇠를 사고 진열을 새로고침해야 한다 ' + got);
   await page.click('#shop-leave');
-  if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('떠나면 창이 닫히고 [탐색]이 보여야 한다');
+  if (await page.isVisible('#result') || !(await page.isVisible('#mb-look'))) bad.push('떠나면 창이 닫히고 지도가 보여야 한다');
   console.log(`  ${bad.length ? '실패' : '통과'}  방랑 상인 (식량·정수 사기·떠나기) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
@@ -525,11 +528,10 @@ async function epic1Check(page, w, h) {
 // 2막 끝 (구현 58번): 2막 보스방 → 2막 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 2막) → 새 원정은 1막
 async function act2Check(page, w, h) {
   const bad = [];
-  await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; run.pieces = Run.need(); run.rooms = []; showMap()');
-  await page.click('#ex-go');
-  await page.waitForTimeout(800);
+  await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; Run.nearBoss(); showMap()');
+  await page.click('#map .mb-room.go.boss');
   if (!(await page.textContent('#map')).includes('이단 재판장')) bad.push('2막 보스방에 보스 이름이 보여야 한다');
-  await page.click('#map .ex-room >> nth=0');
+  await page.click('#mb-go');
   if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 2막 보스 전투');
   else if (!(await page.evaluate('BattleView.st.enemies.some(function (e) { return e.key === "heresyJudge"; })'))) bad.push('2막 보스 전투에 이단 재판장');
   await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
@@ -552,11 +554,9 @@ async function actCheck(page, w, h) {
   const bad = [];
   await page.evaluate('startNewRun(7); run.done = 1; Object.keys(GAME_EVENTS).forEach(function (k) { RunEvent.ev().seen[k] = 9; }); var r = Run.addRoom("event", true); startNode(r.id)');
   await page.click('#event-pass');
-  if (await page.isVisible('#result') || !(await page.isVisible('#ex-go'))) bad.push('이벤트방을 지나가면 창이 닫히고 [탐색]이 보여야 한다');
-  await page.evaluate('run.pieces = Run.need(); run.rooms = []; showMap()');
-  await page.click('#ex-go');
-  await page.waitForTimeout(800);
-  await page.click('#map .ex-room >> nth=0');
+  if (await page.isVisible('#result') || !(await page.isVisible('#mb-look'))) bad.push('이벤트방을 지나가면 창이 닫히고 지도가 보여야 한다');
+  await page.evaluate('Run.nearBoss(); showMap()');
+  await page.click('#map .mb-room.go.boss'); await page.click('#mb-go');
   if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 보스 전투가 열려야 한다');
   await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');

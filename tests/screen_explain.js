@@ -15,11 +15,11 @@ module.exports = async function explainCheck(page, w, h) {
   await page.evaluate('document.getElementById("result").hidden = true');
   // 탐색 화면: 지형을 눌러도 방에 들어가지 않는다
   await page.evaluate('startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout");' +
-    ' var xr = Run.addRoom("battle", true); xr.terrain = ["mud", "stench"]; showMap()');
-  await see('탐색 지형', '#map .ex-terrain[data-i]', '시취', '!run.inNode && !document.getElementById("map").hidden');
+    ' run.rooms[0].terrain = ["mud", "stench"]; MapBoard.sel = run.rooms[0].id; showMap()');
+  await see('탐색 지형', '#map .mb-info .ex-see[data-i]', '시취', '!run.inNode && !document.getElementById("map").hidden');
   await see('식량', '#map .rb-food', '굶주림'); await see('지도 조각', '#map .ex-gauge', '열쇠');
-  await page.evaluate('run.rooms = []; Run.makePiece(Run.addRoom("battle", true), "lock"); showMap()');
-  await see('조각 방', '#map .ex-terrain[data-i]', '열쇠', '!run.inNode');
+  await page.evaluate('Run.makePiece(run.rooms[0], "lock"); showMap()');
+  await see('조각 방', '#map .mb-info .ex-see[data-i]', '열쇠', '!run.inNode');
   await page.evaluate('delete GAME_ESSENCES.devScout; run.party.members[0].essences = []');
   // 전투: 지형·서약·잿바람 띠, 적 상세의 키워드(뒤 창은 그대로), 더미의 카드
   await page.evaluate('startNewRun(5); var xb = { title: "점검", allies: Party.battleAllies(run.party), enemies: ["graveKeeper", "ashBride"].map(function (k) { return Run.scaled(k, 1, "boss"); }), terrain: ["dark"] }; BattleView.open(xb, 3); BattleView.st.turn = 29; BattleView.render()');

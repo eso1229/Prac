@@ -96,5 +96,5 @@ test('각인 효과: 받는·주는 피해, 받는 회복, 전투 시작 방어�
   ev('M[1].marks = [{ key: "hungerMark", left: 3 }]; run.food = 10; Run.eat()'); eq(ev('run.food'), 6, '3명 + 허기 1');
   ev('var won = { over: "win", gold: 0, food: run.food, allies: M.map(function (m) { return { key: m.key, hp: m.hp }; }), enemies: [] }; run.rooms = []; run.inNode = Run.addRoom("battle", true).id; Run.afterBattle(won)');
   eq(ev('M[1].marks[0].left'), 2, '전투를 마치면 -1');
-  ev('M[0].marks = [{ key: "pathfinder", left: "act" }]'); eq(ev('Mark.partySum(run.party, "scout")'), 10);
+  ev('M[0].marks = [{ key: "pathfinder", left: "act" }]'); eq(ev('Mark.partySum(run.party, "scout")'), 25);
 });

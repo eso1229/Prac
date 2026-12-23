@@ -51,7 +51,7 @@ const Mark = {
   },
   // 전투 유닛의 % 증감 (Fx.pct의 u.mods)
   mods: function (marks) { const f = Mark.fxOf(marks); return { dmgIn: f.dmgIn || 0, dmgOut: f.dmgOut || 0, healIn: f.healIn || 0 }; },
-  // 살아 있는 대원의 효과 합 (탐색 성공 확률·식량)
+  // 살아 있는 대원의 효과 합 (두 칸 앞이 보일 확률·식량)
   partySum: function (p, key) { return p.members.reduce(function (n, m) { return n + (Mark.fxOf(m.marks)[key] || 0); }, 0); },
   // 전투 시작 (Combat.begin, 첫 턴 손패를 뽑기 전): 첫 턴 손패 ±
   beforeDraw: function (st) {
