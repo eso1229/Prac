@@ -97,7 +97,7 @@ const TWIN_LINE = "석상에 금이 간다. 금 사이로 빛이 샌다.";
 const TWIN_COMMON = { boss: true, gimmick: "twin", balance: 0.2, title: "해와 달의 성상", passive: { onDeath: [{ op: "alone" }] },
   boardNote: "관 양쪽에 놓인 두 석상의 그림. '하나만 깨면 다른 하나가 메운다.'", boardHint: "두 성상의 체력 차이가 벌어지면 낮은 쪽이 회복한다. 한쪽이 쓰러지면 남은 쪽이 사나워진다.",
   passiveName: "균형", passiveDesc: "아군 턴이 끝날 때 두 성상의 남은 체력이 20%p 넘게 벌어져 있으면, 더 적은 쪽이 체력을 회복해 따라온다. 한쪽이 쓰러지면 남은 성상은 격앙하고, 그 뒤로 한 턴에 두 번 행동한다" };
-GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", hp: 165, atk: 20, def: 12, mag: 0, twin: "moonStatue",
+GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", hp: 165, atk: 26, def: 12, mag: 0, twin: "moonStatue",
   intro: "두 석상이 동시에 눈을 뜬다.", lineup: ["sunStatue", "moonStatue"],
   phases: [
     { below: 1, acts: [
@@ -111,7 +111,7 @@ GAME_BOSSES.sunStatue = Object.assign({}, TWIN_COMMON, { name: "해의 성상", 
       { id: "lightShield2", name: "빛의 방패", w: 25, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 1.0 }] },
     ] },
   ] });
-GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상", hp: 165, atk: 0, def: 8, mag: 20, twin: "sunStatue", intro: null,
+GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상", hp: 165, atk: 0, def: 8, mag: 26, twin: "sunStatue", intro: null,
   phases: [
     { below: 1, acts: [
       { id: "moonlight", name: "월광", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
@@ -128,7 +128,7 @@ GAME_BOSSES.moonStatue = Object.assign({}, TWIN_COMMON, { name: "달의 성상",
 const JUDGE_INTERROGATE = { id: "interrogate", name: "심문", w: 30, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "sins", n: 1, where: "hand" }] };
 const JUDGE_INDICT = { id: "indict", name: "고발장", w: 35, target: "none", kind: "debuff", fx: [{ op: "sins", n: 2, where: "deck" }] };
 const JUDGE_SENTENCE = { id: "sentence", name: "화형 선고", w: 20, target: "none", kind: "charge", next: "pyre", fx: [] };
-GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 265, atk: 8, def: 6, mag: 25, gimmick: "judge", sinCard: "sinCharge", verdict: { per: 10, max: 5 },
+GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 290, atk: 8, def: 6, mag: 35, gimmick: "judge", sinCard: "sinCharge", verdict: { per: 10, max: 5 },
   intro: "장부가 펼쳐진다. '피고들은 앞으로.'", lineup: ["cryptKnight", "heresyJudge", "inquisitor"],
   boardNote: "불에 그을린 장부 한 장. '죄목이 적힌 종이를 손에 쥔 채로 두지 마라.'", boardHint: "덱에 죄목 카드를 넣는다. 손패에 남긴 채 턴을 끝내면 벌을 받고 판결이 쌓인다.",
   passiveName: "판결", passiveDesc: "덱에 죄목 카드를 넣는다. 죄목 카드를 쓰지 않고 턴을 끝내면, 카드에 적힌 대원이 방어막으로 막을 수 없는 마법 피해를 입고 판결이 1 쌓인다. 판결 하나마다 재판장이 주는 피해가 10% 늘어난다 (최대 50%)",
@@ -141,12 +141,18 @@ GAME_BOSSES.heresyJudge = { name: "이단 재판장", boss: true, hp: 265, atk: 
       Object.assign({}, JUDGE_SENTENCE, { id: "sentence2", w: 25 }),
       { id: "execute", name: "형 집행", w: 15, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },
     ] },
+    // 마지막: 한 턴에 두 번 행동한다 (2026-12-23 보스 강화)
+    { below: 0.3, line: "장부의 마지막 장이 넘어간다. '더 들을 것도 없다.'", sinK: 1.0, actions: 2, acts: [
+      Object.assign({}, JUDGE_INTERROGATE, { id: "interrogate3", w: 35 }), Object.assign({}, JUDGE_INDICT, { id: "indict3", w: 25 }),
+      Object.assign({}, JUDGE_SENTENCE, { id: "sentence3", w: 25 }),
+      { id: "execute3", name: "형 집행", w: 15, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },
+    ] },
   ],
   extraActs: [{ id: "pyre", name: "화형", w: 0, target: "allyAll", telegraph: true, kind: "attack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.8, plusGimmick: { key: "verdict", mul: 2 } }] }] };
 // 성가대장 — 적 진형 (구현 56번). 지휘대: 행동을 고를 때 서 있는 칸의 표(posActs, 3 = 3·4열). 1열이면 받는 피해 +20%.
 // 성가대 부르기는 동시에 2마리(자기가 부른 것), 전투당 3번. 2페이즈(50%)부터 한 턴에 행동 2개 (서 있는 칸의 표에서 서로 다른 2개)
 const CHOIR_STEP = { id: "stepBack", name: "물러서기", w: 25, target: "self", kind: "defense", fx: [{ op: "stepBack" }, { op: "shield", stat: "mag", k: 0.8 }] };
-GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 300, atk: 0, def: 6, mag: 26, gimmick: "conductor",
+GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 310, atk: 0, def: 6, mag: 35, gimmick: "conductor",
   intro: "지휘봉이 올라간다. 노래가 시작된다.", lineup: ["cryptKnight", "choirWraith", "choirMaster"],
   boardNote: "악보 한 장. 마지막 줄만 붉게 칠해져 있다. '지휘자가 앞으로 나오면 노래가 끝난다.'", boardHint: "서 있는 칸에 따라 행동이 바뀐다. 뒤에서는 망각과 성가대, 앞에서는 직접 친다. 1열에서는 더 아프게 맞는다.",
   passive: { stageFront: 20 }, passiveName: "지휘대", passiveDesc: "서 있는 칸에 따라 다른 곡을 지휘한다. 3·4열은 자장가, 2열은 진혼곡, 1열은 행진곡이다. 1열에 서 있으면 받는 피해가 20% 늘어난다",
