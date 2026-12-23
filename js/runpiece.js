@@ -5,7 +5,7 @@
 Object.assign(Run, {
   need: function () { return PIECE_CONFIG.need; },
   // 막을 시작할 때 (새 런·보스를 이긴 뒤)
-  pieceReset: function () { run.pieces = 0; run.pieceLast = null; run.map = null; run.rooms = []; },
+  pieceReset: function () { run.pieces = 0; run.pieceLast = null; run.map = null; run.chase = null; run.rooms = []; },
   mapDone: function () { return run.pieces >= Run.need(); },
   // 조각 방 종류: 앞에 나온 종류는 빼고, 1마리 전투가 끝나기 전에는 파수꾼이 없다
   rollPiece: function () {

@@ -200,12 +200,12 @@ function roomScore(n) {
 function baseScore(n, h, al) {
   if (n.type === 'boss') return h > 0.7 ? 60 : 20;
   var weak = run.act === 1 ? Math.max(0, 7 - run.done) * 8 : Math.max(0, 3 - run.done) * 8; // 막의 앞쪽에서는 강한 적을 미룬다
-  if (n.piece) return n.piece === 'guard' ? (h > 0.75 ? 45 : h > 0.6 ? 10 : -30) - weak : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 45 : -10;
+  if (n.piece) return n.piece === 'guard' ? (h > 0.85 ? 45 : h > 0.7 ? 10 : -60) - weak : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 45 : -10;
   if (!n.known) return 26;
   switch (n.type) {
     case 'rest': return run.food >= MAP_CONFIG.campFood + al ? (1 - h) * 120 - 15 : -50;
-    case 'elite': return (h > 0.75 ? 45 : h > 0.6 ? 5 : -40) - weak;
-    case 'battle': return 30 - (1 - h) * 40;
+    case 'elite': return (h > 0.85 ? 45 : h > 0.7 ? 5 : -70) - weak;
+    case 'battle': return 30 - (1 - h) * 40 - (h < 0.5 ? (0.5 - h) * 200 : 0);
     case 'treasure': return 40;
     case 'shop': return run.gold >= 250 ? 55 : run.gold >= 50 ? 38 : 8;
     default: return 32;
@@ -219,11 +219,11 @@ function realRun(seed) {
     if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); continue; }
     if (run.pendingReward) { takeReward(); continue; }
     var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y)) - roomScore(Run.node(x)); })[0], n = Run.node(id);
-    var hung = Run.enter(id); L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
-    where = a + n.type; if (run.over) { where = a + 'starve'; break; }
+    var hung = Run.enter(id); if (n.chase) L.f[a + 'chase'] = L.f[a + 'chase'] || { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }; else L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
+    where = a + (n.chase ? 'chase' : n.type); if (run.over) { where = a + 'starve'; break; }
     if (n.type === 'boss') { L.boss[a] = Run.bossKey(a); L.bossHp = avgHp(); L.bossSize = run.party.members.length; if (doors) doors.push([a, Run.write()]); }
     if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
-      for (var g = 0; g < 3 && !run.over && (g === 0 || (run.inNode === id && Run.node(id).grave === 1)); g++) { doBattle(Run.battleSetup(id), g ? 'battle' : n.type, L); if (!run.over) takeReward(); }
+      for (var g = 0; g < 3 && !run.over && (g === 0 || (run.inNode === id && Run.node(id).grave === 1)); g++) { doBattle(Run.battleSetup(id), g ? 'battle' : n.chase ? 'chase' : n.type, L); if (!run.over) takeReward(); }
       if (!run.over && run.inNode === id && Run.node(id).chest) { Run.openChest(); takeReward(); }
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood && avgHp() < 0.95);
     else if (n.type === 'treasure') { Run.openChest(); if (run.tongs) Run.tongsRemove(); takeReward(); }

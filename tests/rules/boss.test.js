@@ -158,7 +158,7 @@ test('보스 고르기: 막마다 후보 중 1종을 정해 저장하고, 보스
   const keys = ev('var k = {}; for (var i = 1; i <= 40; i++) k[Run.create(i).bosses[0]] = 1; Object.keys(k).sort()');
   eq(keys, BOSSES_ACT1, '시드가 다르면 다른 보스도 나온다');
   eq(ev('s.enemies.map(function (e) { return e.key; })'), ['funeralBell', 'archer']);
-  eq(ev('[s.enemies[0].hp, s.enemies[0].atk, s.enemies[0].mag]'), [252, 28, 26], '225×1.12, 16×1.76, 15×1.76');
+  eq(ev('[s.enemies[0].hp, s.enemies[0].atk, s.enemies[0].mag]'), [252, 25, 23], '225×1.12, 16×1.56, 15×1.56');
   ok(ev('s.title.indexOf("장송의 종") >= 0'), '제목에 보스 이름');
   ev('run = Run.create(9); run.bosses[0] = "funeralBell"; var saved = JSON.parse(JSON.stringify(run))');
   eq(ev('saved.bosses[0]'), 'funeralBell', '저장에 들어간다');

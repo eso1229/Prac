@@ -1,6 +1,6 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
-// run = { seed, rng, party, act, pieces·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), map(이번 막의 지도, js/runmap.js), rooms(지금 갈 수 있는 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
+// run = { seed, rng, party, act, pieces·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), map(이번 막의 지도, js/runmap.js), chase(뒤쫓는 것, js/runchase.js), rooms(지금 갈 수 있는 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
 //         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), ev(이벤트 기록, js/runevent.js), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
@@ -10,7 +10,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 1막 지도 조각 0
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, chase: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
       inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
@@ -40,7 +40,8 @@ const Run = {
     if (run.over || run.inNode || run.pendingReward) return [];
     if (!run.rooms.length) {
       if (!run.map || run.map.act !== run.act) Run.makeMap(Math.max(0, Run.need() - run.pieces));
-      Run.mapLook();
+      if (Run.caught()) Run.chaseRoom(); // 뒤쫓는 것에게 따라잡혔다: 이 싸움을 끝내야 갈 수 있다
+      else Run.mapLook();
     }
     return Run.reachable();
   },
@@ -89,6 +90,7 @@ const Run = {
     const back = Run.backSteps(runIndex[id]) * MAP_GRID.backFood; // 다녀온 방을 지나 되돌아가는 만큼 더 먹는다
     if (!Run.pickRoom(id)) return null;
     run.inNode = id;
+    if (run.room.chase) return null;
     Run.log().rooms++;
     return Run.eat(back);
   },
@@ -138,6 +140,7 @@ const Run = {
     if (n.got) run.pieces++;
     run.done++;
     Run.mapStep(n);
+    Run.chaseStep(n);
     Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소·미로 (식량), 지름길 (샛길)
       const d = GAME_TERRAIN[k];
       if (d && d.food) run.food = Math.max(0, Math.min(ECONOMY.maxFood, run.food + d.food));
@@ -155,6 +158,7 @@ const Run = {
     const n = runIndex[id], type = kind || (n.grave === 1 ? "battle" : n.type); // 공동묘지의 두 번째 전투는 일반 전투
     let keys;
     if (type === "battle") keys = Run.pickCombo(n).enemies;
+    else if (n.chase) keys = [CHASE_CONFIG.enemy];
     else if (type === "elite") keys = Run.pickElite(n);
     else keys = Run.bossLineup(n.act);
     if (type === "boss" && Run.bossKey(n.act) === "graveDigger" && RunEvent.flag("coffinCut")) keys.splice(keys.indexOf("coffin"), 1); // 파다 만 무덤: 빈 관 1개 적게
@@ -162,11 +166,11 @@ const Run = {
     const veil = type === "boss" ? RunEvent.flagVal("brideVeil") : undefined, penance = type === "boss" && RunEvent.flag("penance"); // 혼주의 행렬: 재의 신부 시작 면사포, 참회한 아버지 (처음 2턴 서약 없음)
     const bride = function (e) { if (veil !== undefined) e.gimmick = Object.assign(e.gimmick || {}, { veilStart: veil }); if (penance) e.gimmick = Object.assign(e.gimmick || {}, { vowDelay: EVENT_CONFIG.penanceTurns }); return e; };
     return {
-      title: TEXT.run.battleTitle(n.act, type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
+      title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { let e = Run.scaled(k, n.act, type); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
+      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },
@@ -226,6 +230,7 @@ const Run = {
     const extra = n.grave === 1; // 공동묘지의 두 번째 전투: 보상은 일반 전투
     const type = n.type === "event" || extra ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
     const penance = n.type === "boss" && RunEvent.flag("penance") && Run.bossKey(act) === "ashBride"; // 참회한 아버지: 재의 신부를 이기면 늦은 혼서의 정수 (막이 바뀌기 전에 본다)
+    const hot = type === "boss" || n.chase ? { gold: 0, gear: 0 } : Run.chaseFx(); // 뒤쫓는 것이 가까울수록 보상도 크다 (방이 끝나기 전에 본다)
     Mark.afterBattle(run.party); // 전투 수 각인 -1
     L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
     Object.keys(st.played || {}).forEach(function (k) { L.cards[k] = (L.cards[k] || 0) + st.played[k]; });
@@ -234,7 +239,7 @@ const Run = {
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care();
-    const gold = Run.battleGold(type, act) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
+    const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
     const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
@@ -249,7 +254,7 @@ const Run = {
     run.pendingReward = { gold: gold, food: food, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
-    run.pendingReward.gear = type === "battle" ? Run.gearDrop(act) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
+    run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
     if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type]); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1;
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
@@ -303,9 +308,9 @@ const Run = {
     return out;
   },
   // 일반 전투 장비 드랍 (equipment-common.md): 35%로 공용 장비 1개를 보유 칸에. { key, got: 보유 칸에 들어갔나 } 또는 null
-  gearDrop: function (act) {
+  gearDrop: function (act, more) {
     const D = GEAR_CONFIG.drop, w = D.grades[act] || D.grades[Math.max.apply(null, Object.keys(D.grades).map(Number))];
-    if (Rng.next(run.rng) >= D.battle) return null;
+    if (Rng.next(run.rng) >= D.battle + (more || 0)) return null;
     const key = Gear.rollCommon(run.rng, w);
     return key ? { key: key, got: Gear.gain(run.party, key, 0, act) } : null;
   },

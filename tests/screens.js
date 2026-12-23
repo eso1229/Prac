@@ -227,6 +227,10 @@ const SCREENS = [
   ['run-actclear', 'startNewRun(5); Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 9; Run.log().kills = 14; run.wins = 6; Run.log().cards = { basicAttack: 31, ghoulBite: 12 }; Run.log().lost = ["낡은 헬가"]; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
   ['run-lose', 'startNewRun(5); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 4; Run.log().kills = 5; run.wins = 2; Run.log().cards = { basicDefense: 9 }; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.allies.forEach(function (a) { a.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
   ['run-clear', 'startNewRun(5); run.act = 2; Run.log().rooms = 21; Run.log().kills = 37; run.wins = 15; Run.log().cards = { basicAttack: 52 }; showRunOver("clear")'],
+  ['map-chase', 'startNewRun(8); for (var wi = 0; wi < 10; wi++) { Run.explore(); var wr = run.rooms.slice().sort(function (a, b) { return Run.tourFrom(a.id) - Run.tourFrom(b.id); })[0]; Run.enter(wr.id); wr.got = !!wr.piece; wr.terrain = []; Run.resolve(); } run.food = 14; showMap()'],
+  ['map-chase-note', 'startNewRun(5); Run.chase().n = 11; showMap(); Explain.open("note", "chase")'],
+  ['map-caught', 'startNewRun(5); Run.chase().n = CHASE_CONFIG.max; run.rooms = []; showMap()'],
+  ['battle-chase', 'startNewRun(5); Run.chase().n = CHASE_CONFIG.max; run.rooms = []; showMap(); document.getElementById("chase-go").click()'],
   ['run-bossmap', 'startNewRun(5); Run.nearBoss(); mapShown = { act: 1, pieces: 4 }; Run.explore(); MapBoard.sel = run.rooms[0].id; showMap()'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];

@@ -68,6 +68,18 @@ Object.assign(GAME_ENEMIES, {
     ] },
 });
 
+// ---- 뒤쫓는 것 (2026-12-23, data/map.js CHASE_CONFIG): 막마다 나온다. 혼자 싸운다 ----
+Object.assign(GAME_ENEMIES, {
+  ashStalker: { name: "재 묻은 추적자", elite: true, hp: 125, atk: 13, def: 8, mag: 0,
+    passive: { zeal: { per: 0.2, pct: 10, max: 40 } }, passiveName: "집요함", passiveDesc: "잃은 체력 20%마다 주는 피해 +10% (최대 +40%)",
+    acts: [
+      { id: "pounce", name: "뒤에서 덮치기", w: 35, target: "allyBack", fx: [{ op: "dmg", stat: "atk", k: 1.2 }] },
+      { id: "gnaw", name: "물고 늘어지기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9, drain: 0.5 }] },
+      { id: "crouch", name: "숨죽이기", w: 30, target: "self", kind: "charge", preAim: "bias", next: "throat", fx: [{ op: "shield", stat: "def", k: 1.5 }] },
+      { id: "throat", name: "목덜미 물기", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }, { op: "status", key: "fracture", n: 1 }] },
+    ] },
+});
+
 // ---- 1막 엘리트 3종 + 소환체 (구현 19번, content/enemies-act1-elite.md) ----
 Object.assign(GAME_ENEMIES, {
   gatekeeper: { name: "녹슨 수문장", elite: true, hp: 85, atk: 10, def: 15, mag: 0,

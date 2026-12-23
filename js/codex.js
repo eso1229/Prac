@@ -15,6 +15,7 @@ const Codex = {
       add(T.elite(a), E.elite.map(function (e) { return e.id; }));
       add(T.boss(a), [].concat.apply([], (BOSS_POOL[a] || []).map(function (k) { return [k, GAME_ENEMIES[k].twin]; })));
     });
+    add(T.chase, [CHASE_CONFIG.enemy]);
     add(T.summon, Object.keys(GAME_ENEMIES).filter(function (k) { return GAME_ENEMIES[k].summon; }));
     add(T.eventFoe, Object.keys(Codex.eventFoes()));
     return out;

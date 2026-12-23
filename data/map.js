@@ -22,6 +22,17 @@ const MAP_GRID = {
   lookFood: 3, lookDist: 3,      // [멀리 살펴보기]: 식량, 몇 걸음 안을 보나
   shake: 9,                      // 그림에서 방의 자리가 흔들리는 정도 (한 칸의 %)
 };
+// 뒤쫓는 것 (2026-12-23): 방을 끝낼 때마다 1씩 다가온다. 규칙은 js/runchase.js
+const CHASE_CONFIG = {
+  max: 16,                       // 이만큼 다가오면 따라잡힌다 (가장 짧은 길은 보스방까지 14~16걸음)
+  stages: [                      // at부터: 전투 골드 +gold, 일반 전투의 장비 확률 +gear, 적 공격·마력 +atk (보스 전투는 빼고)
+    { at: 6, gold: 0.2, gear: 0.05, atk: 0.04 },
+    { at: 11, gold: 0.4, gear: 0.1, atk: 0.08 },
+  ],
+  enemy: "ashStalker",           // 엘리트 보정과 엘리트 보상
+  act: { 1: 1, 2: 1.3 },         // 막마다 추적자의 체력·공격에 더 곱하는 값 (혼자 싸우므로)
+  back: 8, up: 0.15,             // 물리치면 8로 멀어지고, 다음에는 모든 스탯 +15%씩
+};
 // 보물방 상자 (rooms.md "보물방과 상자"): 열기 전에는 종류를 모른다. 열거나 지나칠 수 있다
 const TREASURE_CONFIG = {
   chests: { equip: 45, essence: 30, relic: 15, trap: 10 }, // 상자 종류 확률 %
