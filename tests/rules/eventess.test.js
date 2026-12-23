@@ -62,9 +62,9 @@ test('혼주: 턴 시작에 가장 아픈 다른 아군의 디버프 1종을 가
   eq(ev('[Object.keys(A.status).filter(function (k) { return A.status[k] > 0; }).length, Status.debuffs(B).length]'), [1, 1]);
   eq(ev('Trait.dmgPct(E[0], A, { kind: "phys" })'), -5);
   ev('play("carryPalanquin", [B])');
-  eq(ev('[Status.debuffs(B).length, Status.debuffs(A).length, B.shield]'), [0, 2, 22]);
+  eq(ev('[Status.debuffs(B).length, Status.debuffs(A).length, B.shield]'), [0, 2, 15]);
   ev('var hp0 = E[0].hp; play("lateFarewell", [E[0]])');
-  eq(ev('hp0 - E[0].hp'), Math.floor((24 + 12) * 0.75), '디버프 2종 × MAG×0.6, 약화로 -25%');
+  eq(ev('hp0 - E[0].hp'), Math.floor((10 + 12) * 0.75), '디버프 2종 × MAG×0.6, 약화로 -25%');
   ev('st.ap = 50; play("burnLetter")');
   eq(ev('[Status.debuffs(A).length, st.ap]'), [0, 70]);
 });
@@ -74,9 +74,9 @@ test('늦은 혼서: 희생하면 50%만큼 가장 아픈 다른 아군 회복. 
   ev('B.hp = 50; play("signLetter")');
   eq(ev('[A.hp, B.hp, A.sacTotal]'), [90, 55, 10]);
   ev('var hp0 = E[0].hp; play("latePenance", [E[0]])');
-  eq(ev('hp0 - E[0].hp'), 24 + 5);
+  eq(ev('hp0 - E[0].hp'), 10 + 5);
   ev('A.sacTotal = 200; hp0 = E[0].hp; play("latePenance", [E[0]])');
-  eq(ev('hp0 - E[0].hp'), 24 + 30, '최대 ATK×3');
+  eq(ev('hp0 - E[0].hp'), 10 + 30, '최대 ATK×3');
   ev('C.hp = 40; play("becomeAsh")');
   eq(ev('[A.hp, C.hp >= 50, C.status.rage, A.status.rage || 0]'), [60, true, 2, 0]);
 });

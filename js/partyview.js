@@ -160,7 +160,6 @@ const PartyView = {
       '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";
     pop.hidden = false;
     pop.onclick = function () { pop.hidden = true; };
-    Kw.bind(pop, function (name, lines) { PartyView.toast(name + " · " + lines[0]); });
   },
   confirm: function (title, lines, okText, onOk) {
     const pop = document.querySelector("#party2 .p2-pop");

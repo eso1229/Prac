@@ -59,35 +59,35 @@ test('피의 기사: 체력 50% 이하면 주는 피해·받는 회복 +30%. 갈
   ev('play("bloodStrike", A, [E[1]])'); eq(ev('[A.hp, 1000 - E[1].hp]'), [85, 22]);
 });
 
-test('전술가: 턴 끝 남은 행동력 20마다 다음 턴 손패 +1 (최대 +2). 기회 포착 = 다음 카드(비용 0 제외) -15, 명령 = 그 대원 카드 1장 비용 0, 진형 정비 = 자리 교환 + 방어막 14', () => {
+test('전술가: 턴 끝 남은 행동력 20마다 다음 턴 손패 +1 (최대 +2). 기회 포착 = 다음 카드(비용 0 제외) -10, 명령 = 그 대원 카드 1장 비용 0, 진형 정비 = 자리 교환 + 방어막 8', () => {
   const ev = setup(['tactician']);
   ev('filler(20); st.ap = 45; Combat.endTurn(st)'); eq(ev('st.hand.length'), 7);
   ev('st.hand = []; filler(20); st.ap = 20; Combat.endTurn(st)'); eq(ev('st.hand.length'), 6);
-  ev('st.hand = []; st.ap = 100; play("seizeChance")'); eq(ev('st.nextCut'), 15);
-  const c = ev('var c1 = give("bloodOath"), c2 = give("judgment"); [Combat.cost(st, c1), Combat.cost(st, c2)]'); eq(c, [0, 25]);
-  ev('play("warCouncil")'); eq(ev('st.nextCut'), 15, '비용 0 카드는 할인을 쓰지 않는다');
-  ev('Combat.play(st, c2.uid, [E[0].uid])'); eq(ev('[st.nextCut, 100 - st.ap]'), [0, 25]);
+  ev('st.hand = []; st.ap = 100; play("seizeChance")'); eq(ev('st.nextCut'), 10);
+  const c = ev('var c1 = give("bloodOath"), c2 = give("judgment"); [Combat.cost(st, c1), Combat.cost(st, c2)]'); eq(c, [0, 30]);
+  ev('play("warCouncil")'); eq(ev('st.nextCut'), 10, '비용 0 카드는 할인을 쓰지 않는다');
+  ev('Combat.play(st, c2.uid, [E[0].uid])'); eq(ev('[st.nextCut, 100 - st.ap]'), [0, 30]);
   ev('st.hand = []; var b1 = give("judgment", B), a1 = give("judgment", A); play("command", A, [B])');
   eq(ev('st.pending.options'), ev('[b1.uid]'));
   ev('Piles.choose(st, [b1.uid])'); eq(ev('[Combat.cost(st, b1), Combat.cost(st, a1)]'), [0, 40]);
-  ev('play("formation", A, [A, B])'); eq(ev('[A.pos, B.pos, A.shield, B.shield]'), [2, 1, 14, 14]);
+  ev('play("formation", A, [A, B])'); eq(ev('[A.pos, B.pos, A.shield, B.shield]'), [2, 1, 8, 8]);
 });
 
-test('망령 사냥꾼: 대상의 디버프 1종당 +10%. 은 화살 24 → 디버프 2종이면 28. 성수 = 낙인 2 + 버프 빼앗기', () => {
+test('망령 사냥꾼: 대상의 디버프 1종당 +10%. 은 화살 18 → 디버프 2종이면 21. 성수 = 낙인 2 + 버프 빼앗기', () => {
   const ev = setup(['wraithHunter']);
-  ev('play("silverArrow", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 24);
-  ev('Status.apply(st, E[1], "weak", 2); Status.apply(st, E[1], "rot", 2); play("silverArrow", A, [E[1]])'); eq(ev('1000 - E[1].hp'), 28);
+  ev('play("silverArrow", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 18);
+  ev('Status.apply(st, E[1], "weak", 2); Status.apply(st, E[1], "rot", 2); play("silverArrow", A, [E[1]])'); eq(ev('1000 - E[1].hp'), 21);
   ev('Status.apply(st, E[2], "rage", 2); play("blessedWater", A, [E[2]])'); eq(ev('[E[2].status.brand, Status.has(E[2], "rage")]'), [2, false]);
 });
 
-test('기록관: 턴을 끝낼 때 손패 1장을 골라 보존. 책갈피 = 보존 1장 고르고 뽑기 2. 무거운 책 = 보존 손패 1장당 +0.8. 필사 = 고른 카드의 임시 사본 (주인은 원래 주인)', () => {
+test('기록관: 턴을 끝낼 때 손패 1장을 골라 보존. 책갈피 = 보존 1장 고르고 뽑기 2. 무거운 책 = 보존 손패 1장당 +0.5. 필사 = 고른 카드의 임시 사본 (주인은 원래 주인)', () => {
   const ev = setup(['archivist']);
   ev('filler(20); var k = give("judgment"), o = give("basicDefense"); Combat.endTurn(st)');
   eq(ev('[st.phase, st.pending.kind]'), ['choose', 'keep']);
   ev('Piles.choose(st, [k.uid])'); eq(ev('[st.turn, st.hand.indexOf(k) >= 0, st.hand.indexOf(o) >= 0, st.hand.length]'), [2, true, false, 5]);
   ev('st.hand = []; st.ap = 100; var r1 = give("judgment"); play("bookmark")'); eq(ev('st.pending.kind'), 'retain');
   ev('Piles.choose(st, [r1.uid])'); eq(ev('[r1.retain, st.hand.length]'), [true, 3]);
-  ev('give("basicAttack").retain = true; play("heavyTome")'); eq(ev('1000 - E[0].hp'), 28 + 16);
+  ev('give("basicAttack").retain = true; play("heavyTome")'); eq(ev('1000 - E[0].hp'), 25);
   ev('st.hand = []; var src = give("judgment", B); play("transcribe")'); ev('Piles.choose(st, [src.uid])');
   eq(ev('var t = st.hand[1]; [st.hand.length, t.id, t.temp, t.owner === B.uid, t.by === A.uid]'), [2, 'judgment', true, true, true]);
 });
@@ -112,8 +112,8 @@ test('저주 직조사: 살아 있으면 디버프 2종 이상인 적이 주는 
 test('결투사: 같은 적을 연달아 공격하면 +15%씩 (최대 +45%), 다른 적이면 처음부터. 찌르고 빠지기는 일대일 중이면 뽑기, 결판은 가득 찬 적을 쓰러뜨리면 행동력 30', () => {
   const ev = setup(['duelist']);
   const hits = ev('var out = []; for (var i = 0; i < 5; i++) { var h = E[0].hp; play("thrustRetreat", A, [E[0]]); out.push(h - E[0].hp); } out');
-  eq(hits, [21, 24, 27, 30, 30]);
-  ev('filler(3); st.ap = 100; var n = st.hand.length; play("thrustRetreat", A, [E[1]])'); eq(ev('[1000 - E[1].hp, st.hand.length - n, A.duelN]'), [21, 0, 1]);
+  eq(hits, [19, 21, 24, 27, 27]);
+  ev('filler(3); st.ap = 100; var n = st.hand.length; play("thrustRetreat", A, [E[1]])'); eq(ev('[1000 - E[1].hp, st.hand.length - n, A.duelN]'), [19, 0, 1]);
   ev('play("thrustRetreat", A, [E[1]])'); eq(ev('st.hand.length - n'), 1, '일대일 중이면 뽑기 1');
   ev('play("takeAim", A, [E[2]])'); eq(ev('[A.duelT === E[2].uid, A.duelN, E[2].status.brand]'), [true, 1, 1]);
   ev('A.duelN = 3; E[2].hp = 10; st.ap = 50; play("showdown", A, [E[2]])'); eq(ev('st.ap'), 30);
@@ -121,13 +121,13 @@ test('결투사: 같은 적을 연달아 공격하면 +15%씩 (최대 +45%), 다
   ev('st.ap = 100; play("parry")'); eq(ev('[A.status.counter, A.shield]'), [2, 8]);
 });
 
-test('재의 마도사: 비용 30 이상 마법 공격 카드를 쓰면 비축 10. 응축 = 다음 마법 공격 +50%, 이번 턴 방어 카드 불가. 재 폭풍 28 전원, 마력 장막 26', () => {
+test('재의 마도사: 비용 30 이상 마법 공격 카드를 쓰면 비축 10. 응축 = 다음 마법 공격 +50%, 이번 턴 방어 카드 불가. 재 폭풍 24 전원, 마력 장막 22', () => {
   const ev = setup(['ashMage']);
-  ev('play("manaShot", A, [E[0]])'); eq(ev('[1000 - E[0].hp, st.reserve || 0]'), [18, 0]);
-  ev('play("ashStorm")'); eq(ev('[1000 - E[1].hp, st.reserve]'), [28, 10]);
+  ev('play("manaShot", A, [E[0]])'); eq(ev('[1000 - E[0].hp, st.reserve || 0]'), [13, 0]);
+  ev('play("ashStorm")'); eq(ev('[1000 - E[1].hp, st.reserve]'), [24, 10]);
   ev('play("condense")'); eq(ev('Combat.cannotPlay(st, give("manaVeil"))'), ev('TEXT.battle.noDefense'));
-  ev('var h = E[0].hp; play("basicAttack", A, [E[0]]); var h2 = E[0].hp; play("manaShot", A, [E[0]])'); eq(ev('[h - h2, h2 - E[0].hp]'), [10, 27]);
-  ev('Combat.endTurn(st); st.ap = 100; play("manaVeil", A, [B])'); eq(ev('B.shield'), 26);
+  ev('var h = E[0].hp; play("basicAttack", A, [E[0]]); var h2 = E[0].hp; play("manaShot", A, [E[0]])'); eq(ev('[h - h2, h2 - E[0].hp]'), [10, 19]);
+  ev('Combat.endTurn(st); st.ap = 100; play("manaVeil", A, [B])'); eq(ev('B.shield'), 22);
 });
 
 test('점성술사: 3번째 아군 턴마다 행동력 +20. 별자리 읽기 = 지금 +20 하고 다시 센다 (일회용), 뽑히면 행동력 10', () => {

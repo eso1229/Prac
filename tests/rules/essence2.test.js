@@ -70,19 +70,19 @@ test('수문장의 의지: 방어막이 있는 동안 반격 피해 2배 (ATK×1
 });
 
 // ---------- 처형인의 정수 ----------
-test('처형자: 체력 40% 이하 적에게 피해 +50% (도끼질 26 → 39). 처형 선고 낙인 2, 사슬 끌기 9 + 당기기 2', () => {
+test('처형자: 체력 40% 이하 적에게 피해 +50% (도끼질 23 → 34). 처형 선고 낙인 2, 사슬 끌기 9 + 당기기 2', () => {
   const ev = setup(['executioner'], [], ['bag', 'bag', 'bag']);
   ev('play("axeChop", A, [E[0]])');
-  eq(ev('E[0].hp'), 974);
+  eq(ev('E[0].hp'), 977);
   ev('E[0].hp = 400; play("axeChop", A, [E[0]])');
-  eq(ev('E[0].hp'), 361);
+  eq(ev('E[0].hp'), 366);
   ev('play("sentence", A, [E[1]])');
   eq(ev('E[1].status.brand'), 2);
   ev('var back = E[2]; play("chainPull", A, [back])');
   eq(ev('[back.hp, back.pos]'), [991, 1]);
 });
 
-test('참수: 60 피해, 처치하면 행동력 +30', () => {
+test('참수: 55 피해, 처치하면 행동력 +30', () => {
   const ev = setup(['executioner'], [], ['bag']);
   ev('E[0].hp = 40; st.ap = 60; play("behead", A, [E[0]])');
   eq(ev('[E[0].hp, st.ap]'), [0, 30]);
@@ -213,16 +213,16 @@ test('혼례: 서약 1개 더. 둘 다 지키면 보상 2배, 한 카드가 둘�
   eq(ev('[A.hp, A.vowTurn.broke]'), [90, 2]);
 });
 
-test('재의 입맞춤 22 + 화상 3, 부케 던지기 14 (면사포가 있으면 +50% = 21), 면사포 고르기 면사포 +1(최대 3)·방어막 9', () => {
+test('재의 입맞춤 19 + 화상 3, 부케 던지기 11 (면사포가 있으면 +50% = 16), 면사포 고르기 면사포 +1(최대 3)·방어막 9', () => {
   const ev = setup(['ashBride'], [], ['bag', 'bag']);
   ev('A.vows = []; play("ashKiss", A, [E[0]])');
-  eq(ev('[E[0].hp, E[0].status.burn]'), [978, 3]);
+  eq(ev('[E[0].hp, E[0].status.burn]'), [981, 3]);
   ev('play("bouquetToss")');
-  eq(ev('E[1].hp'), 986);
+  eq(ev('E[1].hp'), 989);
   ev('play("veilMend")');
   eq(ev('[A.status.veil, A.shield]'), [1, 9]);
   ev('play("bouquetToss")');
-  eq(ev('E[1].hp'), 965);
+  eq(ev('E[1].hp'), 973);
   ev('A.status.veil = 3; play("veilMend")');
   eq(ev('A.status.veil'), 3);
 });

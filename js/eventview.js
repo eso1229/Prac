@@ -19,6 +19,10 @@ function eventHint(c) {
   if (c.roll) return T.unknown;
   return (c.fx || []).map(function (f) { return T.hint[f.op] ? T.hint[f.op](f) : ""; }).filter(Boolean).join(", ");
 }
+// 미리보기에 이름이 나온 축복·저주 (옆에 [설명]을 붙인다). 도박이나 미리보기를 따로 쓴 선택지는 숨긴다
+function eventMarks(c) {
+  return c.roll || c.hint !== undefined || c.leave ? [] : (c.fx || []).filter(function (f) { return f.op === "mark"; }).map(function (f) { return f.key; });
+}
 // 선택지 이름: 앞에 값과 조건 (도감도 같이 쓴다)
 function eventLabel(c) {
   const T = TEXT.event;
@@ -30,8 +34,9 @@ function eventScene() {
   const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front() })) +
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
-      if (c.gearKey) return essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false); // 장비 고르기 장면
-      return essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why);
+      if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면
+      const b = essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why), marks = eventMarks(c);
+      return marks.length ? Explain.row(b, "mark", marks.join(",")) : b;
     }).join(""));
   eventReveal(box.firstChild, run.inNode + "/" + RunEvent.node().event.key + "/" + (RunEvent.node().event.page || ""));
   box.querySelectorAll(".rchoice[data-ev]").forEach(function (b) {
@@ -52,7 +57,7 @@ function eventReveal(pop, id) {
   eventShown = id;
   const parts = Array.from(pop.querySelectorAll(".ev-ln")), n = parts.length, step = 550 / Settings.get("speed");
   parts.forEach(function (x, i) { x.style.animationDelay = i * step + "ms"; });
-  pop.querySelectorAll(".rchoice").forEach(function (x) { x.style.animationDelay = n * step + "ms"; });
+  pop.querySelectorAll(".rchoice, .ex-see").forEach(function (x) { x.style.animationDelay = n * step + "ms"; });
   pop.classList.add("ev-reveal");
   const all = function () { pop.classList.remove("ev-reveal"); };
   const timer = setTimeout(all, n * step + 500);
@@ -65,7 +70,7 @@ function eventReveal(pop, id) {
 function eventPickMember(i, c, pick) {
   const T = TEXT.event, ask = (c.fx || []).some(function (f) { return f.op === "remove" || f.op === "loseEss"; });
   const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
-    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m); return essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); }).join("") +
+    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m), has = Mark.list(m).map(function (it) { return it.key; }), b = essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); return has.length ? Explain.row(b, "mark", has.join(",")) : b; }).join("") +
     (ask ? '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (pick ? "" : " disabled") + ">" + TEXT.event.pickSure + "</button>" : "") +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
   box.querySelectorAll(".rchoice[data-m]").forEach(function (b) { b.onclick = function () { if (ask) eventPickMember(i, c, b.dataset.m); else eventResult(RunEvent.choose(i, b.dataset.m)); }; });
@@ -85,7 +90,7 @@ function eventPickThing(i, c, sel) {
       const sell = x.e && (c.fx || []).some(function (f) { return f.op === "sell"; }) ? " · " + T.gold(Math.floor(SHOP_CONFIG.essPrice[GAME_ESSENCES[x.e.key].grade] * EVENT_CONFIG.sellPct / 100)) : "";
       const on = sel.indexOf(x.ref) >= 0, sub = (x.m ? Party.fullName(x.m) : T.invLabel) + (x.e && c.pick.up ? " · " + EssUp.next(x.e) : "") + sell;
       const b = essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
-      return x.e ? essRow(b, x.e, x.m ? x.m.key : null) : b;
+      return x.e ? essRow(b, x.e, x.m ? x.m.key : null) : Explain.row(b, "gear", x.it.key + ":" + (x.it.lv || 0));
     }).join("") +
     '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + (need > 1 ? T.pickOk(sel.length, need) : T.pickSure) + "</button>" +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
@@ -105,7 +110,7 @@ function eventResult(out) {
   saveRun();
   showMap();
   if (out.done && !out.text && !out.lines.length && !out.reward) { document.getElementById("result").hidden = true; return; } // 떠난다
-  const box = roomPopup((out.text ? eventText(out.text) : "") + (out.lines.length ? '<div class="ev-lines">' + out.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
+  const box = roomPopup((out.text ? eventText(out.text) : "") + (out.lines.length ? '<div class="ev-lines">' + out.lines.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
     '<button class="punequip" id="ev-go">' + (out.battle ? TEXT.event.toBattle : TEXT.run.go) + "</button>");
   document.getElementById("ev-go").onclick = function () {
     if (out.battle) eventBattle();
@@ -120,5 +125,5 @@ function eventBattle() {
 }
 // 대원의 각인 한 줄 (축복은 초록, 저주는 보라): 이름(남은 지속)
 function markLine(m) {
-  return Mark.list(m).map(function (it) { const d = Mark.data(it.key); return '<span class="mk-' + d.type + '">' + d.name + "(" + TEXT.event.dur(it.left) + ")</span>"; }).join(" ");
+  return Mark.list(m).map(function (it) { const d = Mark.data(it.key); return '<span class="mk-' + d.type + '" data-i="mark:' + it.key + '">' + d.name + "(" + TEXT.event.dur(it.left) + ")</span>"; }).join(" ");
 }

@@ -59,7 +59,7 @@ function showTreasure() {
     if (r.kind === "essence") { showReward(); return; }
     const C = T.chest[r.kind];
     const b2 = roomPopup("<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
-      (r.kind === "relic" ? RelicView.gotHtml(r.relic) : r.kind === "equip" ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + r.grade + '">' + Gear.data(r.gear.key).name + "</span>", r.gear.got) +
+      (r.kind === "relic" ? RelicView.gotHtml(r.relic) : r.kind === "equip" ? '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + r.grade + '">' + Gear.data(r.gear.key).name + "</span>"), r.gear.got) +
         "<small>" + G2line(r.gear.key) + "</small></div>" : '<div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' + C.text(r.dmg) + "</div>") +
       '<button class="punequip" id="chest-ok">' + T.go + "</button>");
     document.getElementById("chest-ok").onclick = function () { b2.hidden = true; showMap(); };
@@ -76,8 +76,8 @@ function gearSellView(pick) {
   return "<h3>" + G.sellH + '</h3><div class="ptrait">' + G.sellNote + "</div>" +
     (list.length ? list.map(function (g, i) {
       const d = Gear.data(g.key);
-      return essBtn((pick === i ? "sel " : "") + "g-" + d.grade, ' data-sell="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + (g.lv ? "+" + g.lv : "") + '</span> <em class="rkind">' + TEXT.run.shop.price(Gear.sellPrice(g)) + "</em>",
-        TEXT.grade[d.grade] + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(g)));
+      return Explain.row(essBtn((pick === i ? "sel " : "") + "g-" + d.grade, ' data-sell="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + (g.lv ? "+" + g.lv : "") + '</span> <em class="rkind">' + TEXT.run.shop.price(Gear.sellPrice(g)) + "</em>",
+        TEXT.grade[d.grade] + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(g))), "gear", g.key + ":" + (g.lv || 0));
     }).join("") : '<div class="ptrait">' + G.sellNone + "</div>") +
     (pick !== null && list[pick] ? '<button class="punequip" id="reward-ok">' + G.sellOk(Gear.sellPrice(list[pick])) + "</button>" : "") +
     essBtn("rest-go", ' id="reward-back"', TEXT.run.back);
@@ -101,11 +101,11 @@ function showShop() {
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {
           const d = Gear.data(it.key);
-          return essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
-            G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price);
+          return Explain.row(essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+            G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price), "gear", it.key);
         }).join("") +
-        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
-          TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price) : "") +
+        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
+          TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price), "relic", sh.relic.key) : "") +
         (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' <em class="rkind">' + (sh.key ? S.sold : S.price(SHOP_CONFIG.keyPrice)) + "</em>", S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
         (town ? [1, 5, 10] : [1, 5]).map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +

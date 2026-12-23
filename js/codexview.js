@@ -75,7 +75,7 @@ const CodexView = {
       if (!Codex.tables(k).length) out.push(T.noActs);
       const kws = CodexView.words(out.join(" ")); // 드랍 이름은 빼고 찾는다
       const ess = Codex.dropEss(k), gear = Codex.dropGear(k);
-      if (ess || gear.length) out.push('<div class="cx-sub">' + T.drop + "</div>" + (ess ? [V.gradeName(GAME_ESSENCES[ess])] : []).concat(gear.map(function (g) { return V.gradeName(GAME_EQUIPMENT[g]); })).join(", "));
+      if (ess || gear.length) out.push('<div class="cx-sub">' + T.drop + "</div>" + (ess ? [V.gradeName(GAME_ESSENCES[ess])] : []).concat(gear.map(function (g) { return V.gradeName(GAME_EQUIPMENT[g]); })).map(Explain.names).join(", "));
       return { title: d.name, sub: d.summon ? T.kind.summon : T.where(p.act) + " · " + (onlyEv ? T.kind.event(GAME_EVENTS[from].name) : T.kind[p.type]), lines: out.concat(kws.length ? ['<div class="cx-sub">' + T.words + "</div>"] : [], kws.map(Kw.line)) };
     },
     ess: function (k) {
@@ -95,11 +95,11 @@ const CodexView = {
       const lines = [scene(d)];
       Object.keys(d.pages || {}).forEach(function (p) { lines.push('<div class="cx-sub">' + T.page + "</div>" + scene(d.pages[p])); });
       if (foes.length) lines.push(T.foes + Codex.uniq(foes).join(", "));
-      marks.forEach(function (m) { const x = MARK_DATA[m]; lines.push('<b class="mk-' + x.type + '">' + TEXT.event.markKind[x.type] + " · " + x.name + "</b> " + x.desc); });
+      marks.forEach(function (m) { const x = MARK_DATA[m]; lines.push('<b class="mk-' + x.type + '">' + TEXT.event.markKind[x.type] + " · " + x.name + "</b> " + Kw.mark(x.desc)); });
       const pool = d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "common" ? T.poolCommon : T.where(d.pool);
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
-    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [d.desc, '<i class="cx-line">' + d.line + "</i>"] }; },
+    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     gear: function (k) {
       const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [G.statList(d.stats)];
       (d.fxText || []).forEach(function (x) { out.push(CodexView.head(x[0]) + Kw.mark(x[1])); });

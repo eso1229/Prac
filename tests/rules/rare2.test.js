@@ -72,7 +72,7 @@ test('연금술사: 물약 조제 = 임시 물약 1장 (연금술사가 만들�
   ev('st.hand = []; A.hp = 50; var ap0 = st.ap; Combat.play(st, give("potionVital", A, true).uid, [A.uid])'); eq(ev('[A.hp, st.ap]'), [62, ev('ap0')]);
   ev('st.ap = 50; Combat.play(st, give("potionAwaken", A, true).uid)'); eq(ev('st.ap'), 65);
   ev('filler(3); Combat.play(st, give("potionCatalyst", A, true).uid)'); eq(ev('st.hand.length'), 2);
-  ev('play("acidFlask", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.rot]'), [978, 2]);
+  ev('play("acidFlask", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.rot]'), [988, 2]);
   ev('st.hand = []; st.ap = 10; var hb = give("heavyBlow"); play("distill")'); eq(ev('st.pending && st.pending.kind'), 'discard');
   ev('Piles.choose(st, [hb.uid])'); eq(ev('[st.ap, st.discard.indexOf(hb) >= 0]'), [30, true], '비용 40의 절반 +20');
   ev('st.ap = 0; var a = give("heavyBlow"); var b2 = give("chainLightning"); GAME_CARDS.big = { name: "큰", type: "attack", cost: 90, target: "none", fx: [] }; var big = give("big"); play("distill"); Piles.choose(st, [big.uid])');
@@ -93,7 +93,7 @@ test('거한: 장착하면 최대 체력·체력 +15% (제거하면 빠진다), 
   eq(ev('E.find(function (e) { return e.key === "hitter"; }).pos'), 2, '밀기 1칸');
 });
 
-test('종군 대장장이: 날 갈기 = 그 대원의 이번 턴 다음 공격 카드 +50% (한 장만), 다른 아군이면 뽑기 1 (턴당 1번). 갑옷 손질 = 다음 방어 카드 +50%. 급조 망치 24', () => {
+test('종군 대장장이: 날 갈기 = 그 대원의 이번 턴 다음 공격 카드 +50% (한 장만), 다른 아군이면 뽑기 1 (턴당 1번). 갑옷 손질 = 다음 방어 카드 +50%. 급조 망치 18', () => {
   const ev = setup(['warSmith']);
   ev('filler(5); play("honeBlade", A, [B])'); eq(ev('[B.nextBuff.attack, st.hand.length]'), [50, 1]);
   ev('var ba = give("basicAttack", B)'); eq(ev('Combat.preview(st, ba.uid, [E[0].uid])[E[0].uid].hp'), 15, '미리보기에도 +50%');
@@ -103,7 +103,7 @@ test('종군 대장장이: 날 갈기 = 그 대원의 이번 턴 다음 공격 �
   ev('play("mendArmor", A, [B]); play("basicAttack", B, [E[0]])'); eq(ev('E[0].hp'), 960, '공격 강화가 남아 있다');
   ev('play("basicDefense", B, [B])'); eq(ev('B.shield'), 15);
   ev('play("honeBlade", A, [A]); Trait.turnEnd(st); play("basicAttack", A, [E[0]])'); eq(ev('E[0].hp'), 950, '턴이 끝나면 강화가 사라진다');
-  ev('play("makeshiftHammer")'); eq(ev('E[0].hp'), 926);
+  ev('play("makeshiftHammer")'); eq(ev('E[0].hp'), 932);
 });
 
 test('군악대 고수: 아군에게 거는 버프 지속 +1 (진군 북 격앙 2, 박자 반격 2 + 방어막 6, 쉼표 재생 2, 결전의 북 격앙 3·수호 3). 카드 글에도', () => {
@@ -125,11 +125,11 @@ test('묵언 수도자: 쓴 카드가 2장 이하인 턴이면 다음 턴 비축
   ev('play("silentVow")'); eq(ev('[A.shield, A.status.ward]'), [20, 1]);
 });
 
-test('환전상: 금화 뿌리기 = 골드 -12 → 행동력 +20 (런 골드 + 이 전투 골드가 12 미만이면 못 씀), 뽑히면 행동력 +5. 동전 주머니 22 + 골드 +3', () => {
+test('환전상: 금화 뿌리기 = 골드 -12 → 행동력 +20 (런 골드 + 이 전투 골드가 12 미만이면 못 씀), 뽑히면 행동력 +5. 동전 주머니 14 + 골드 +3', () => {
   const ev = setup(['moneyChanger'], [], null, { gold: 20 });
   ev('st.ap = 50; play("scatterCoins")'); eq(ev('[st.ap, st.gold]'), [70, -12]);
   ev('var sc = give("scatterCoins")'); eq(ev('Combat.cannotPlay(st, sc)'), '골드가 모자라다');
-  ev('play("coinPurse", A, [E[0]])'); eq(ev('[E[0].hp, st.gold]'), [978, -9]);
+  ev('play("coinPurse", A, [E[0]])'); eq(ev('[E[0].hp, st.gold]'), [986, -9]);
   ev('st.hand = []; st.deck = [{ uid: 999, id: "scatterCoins", owner: A.uid }]; st.ap = 10; Piles.draw(st, 1)'); eq(ev('st.ap'), 15);
 });
 

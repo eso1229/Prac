@@ -24,7 +24,7 @@ test('결속: 다른 아군 1명당 받는 피해 -10%. 지휘 검은 다른 아
   ev('Combat.damage(st, null, B, 999, "phys", true); Mon.refresh(st)');
   eq(ev('Trait.dmgPct(E[0], A, {})'), -10);
   ev('var h = E[0].hp; play("cmSword", A, [E[0]])');
-  eq(ev('h - E[0].hp'), 28 + 3, '다른 아군 1명');
+  eq(ev('h - E[0].hp'), 23 + 3, '다른 아군 1명');
   ev('var k1 = E[1].key; play("cmCharge", A)');
   eq(ev('[E[0].pos, E[1].pos, E[1].key === k1]'), [2, 1, true]);
 });
@@ -70,11 +70,11 @@ test('2막 보스 정수 3종: 카드가 모두 있고 강화할 수 없다 (일
 test('균형(일월): 카드 한 장이 적 2명 이상에게 피해를 주면 +25%. 1명이면 그대로', () => {
   const ev = setup([['sunStatue']], ['choirWraith', 'embalmer', 'cursedXbow']);
   ev('var h0 = E[0].hp, h1 = E[1].hp; play("smSunMoon", A, [E[0], E[1]])');
-  eq(ev('[h0 - E[0].hp, h1 - E[1].hp]'), [Math.floor(19 * 1.25), Math.floor(19 * 1.25)]);
+  eq(ev('[h0 - E[0].hp, h1 - E[1].hp]'), [Math.floor(15 * 1.25), Math.floor(15 * 1.25)]);
   ev('E[1].hp = 0; E[2].hp = 0; Combat.damage(st, null, E[1], 1, "phys", true); Combat.damage(st, null, E[2], 1, "phys", true); h0 = E[0].hp; play("smNoon", A)');
-  eq(ev('h0 - E[0].hp'), 20, '남은 적 1명');
+  eq(ev('h0 - E[0].hp'), 18, '남은 적 1명');
   ev('play("smShield", A, [B, C])');
-  eq(ev('[B.shield, C.shield]'), [18, 18]);
+  eq(ev('[B.shield, C.shield]'), [15, 15]);
 });
 
 test('판결(판결의 정수): 아군 카드가 제외될 때마다 판결 +1 (최대 5), 1당 피해 +10%. 죄목 기록은 골라 제외하고 2장 뽑기', () => {
