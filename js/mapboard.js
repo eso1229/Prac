@@ -10,9 +10,11 @@ const MapBoard = {
     return c.to.some(function (i) { return Run.node(i).known; }) ? "dim" : "";
   },
   kind: function (c) { return c.goal === "boss" ? "boss" : c.goal === "piece" || c.piece ? "piece" : c.known ? c.type : "unknown"; },
+  echo: function (c) { return !!c.series && GAME_EVENTS[c.series].pool === "later"; }, // 앞에서 한 일이 돌아온 방
   name: function (c) {
     if (c.goal === "boss" || c.type === "boss") return Run.mapDone() ? Run.bossName(c.act) : TEXT.run.room.boss; // 보스 이름은 지도가 완성되면 공개한다 (bosses.md)
-    if (c.series) return EVENT_SERIES[GAME_EVENTS[c.series].series.key].name;
+    if (c.series && GAME_EVENTS[c.series].series) return EVENT_SERIES[GAME_EVENTS[c.series].series.key].name;
+    if (MapBoard.echo(c)) return TEXT.map.echo;
     return c.goal === "piece" || c.piece ? TEXT.piece.room : TEXT.run.room[MapBoard.kind(c)];
   },
   // 자리 (%): 격자 가운데
@@ -48,13 +50,13 @@ const MapBoard = {
     if (!v || v === "done") {
       const why = Run.lookWhy();
       const road = run.road && run.road.at === run.done && run.road.act === run.act && !run.inNode ? run.road.line : null;
-      return '<div class="mb-txt' + (road ? " road" : "") + '">' + (road ? T.road(road) : run.rooms.some(function (r) { return r.goal === "boss"; }) ? T.bossOpen : Run.mapDone() ? T.done4 : run.done ? T.line : T.first) + "</div>" +
+      return '<div class="mb-txt' + (road ? " road" : "") + '">' + (road ? T.road(road) : run.map.goto ? T.warped : run.rooms.some(function (r) { return r.goal === "boss"; }) ? T.bossOpen : Run.mapDone() ? T.done4 : run.done ? T.line : T.first) + "</div>" +
         '<button type="button" class="mb-btn" id="mb-look"' + (why ? " disabled" : "") + ">" + T.look + "<small>" + (why === "none" ? T.lookNone : T.food(MAP_GRID.lookFood)) + "</small></button>";
     }
     const terr = Run.seesTerrain() && n.known && TERRAIN_CONFIG.rooms.indexOf(n.type) >= 0 && !n.piece ? Run.terrainOf(n) : null;
     const sub = n.goal === "boss" ? (Run.mapDone() ? T.bossGo : T.bossShut(Run.need() - run.pieces)) :
       n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
-      !n.known ? T.dark : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
+      !n.known ? T.dark : MapBoard.echo(n) ? T.echoLine : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
     const back = v === "go" ? Run.backSteps(n) * MAP_GRID.backFood : 0;
     return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span" + (v === "go" && Run.chaseMeets(n) ? ' class="foe">' + (Run.chaseAt() === n.id ? T.foeHere : T.foeWay) : ">" + sub) + "</span></div>" +
       (v === "go" ? '<button type="button" class="mb-btn go" id="mb-go">' + T.go + "<small" + (run.food <= 0 ? ' class="low">' + T.hungry : run.food < Run.walkFood(n) ? ' class="low">' + T.food(run.food) : ">" + T.food(Run.walkFood(n))) + (back && run.food > 0 ? " " + T.back(back) : "") + "</small></button>" : '<span class="mb-far">' + T.far + "</span>");

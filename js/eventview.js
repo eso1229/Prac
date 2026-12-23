@@ -33,7 +33,7 @@ function eventLabel(c) {
 }
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
-  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front(), pick: RunEvent.chosen() })) +
+  const box = roomPopup('<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + eventText(RunEvent.fill(sc.text, { front: RunEvent.front(), pick: RunEvent.chosen(), deed: RunEvent.topDeed() })) +
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면

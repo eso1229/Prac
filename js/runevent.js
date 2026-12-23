@@ -47,6 +47,7 @@ const RunEvent = {
   can: function (key, act) {
     const d = GAME_EVENTS[key], E = RunEvent.ev(), n = E.seen[key] || 0;
     if (!d || d.dev) return false;
+    if (d.pool === "later") return false; // 뒷일은 예약된 방에서만 (js/runmemory.js)
     if (d.pool !== "common" && d.pool !== "series" && d.pool !== act) return false;
     if (d.series && (d.series.part > 1 || (EVENT_SERIES[d.series.key].act && EVENT_SERIES[d.series.key].act !== act) || RunEvent.series()[d.series.key])) return false; // 시리즈는 아직 시작하지 않은 1편만 (막 고유면 그 막)
     if (n >= (d.repeat || 1) || (d.repeat && E.last === key)) return false;
@@ -61,6 +62,7 @@ const RunEvent = {
     if (need.up && !RunEvent.essTargets({ ess: "equipped", up: true }).length) return false;
     if (need.gearUp && !RunEvent.gearTargets({ up: true }).length) return false;
     if (need.forge && !RunEvent.essTargets({ ess: "equipped", up: true }).length && !RunEvent.gearTargets({ up: true }).length) return false;
+    if (need.foe && !Run.chaseAt()) return false;
     if (need.members && p.members.length < need.members) return false;
     if (need.gold && run.gold < need.gold) return false;
     if (need.food && run.food < need.food) return false;
@@ -83,23 +85,12 @@ const RunEvent = {
     if (key) { const E = RunEvent.ev(); E.seen[key] = (E.seen[key] || 0) + 1; E.last = key; }
     return n.event;
   },
-  // 기억 (run.ev.mem, 원정 내내): 앞 이벤트에서 한 일. 뒤의 이벤트가 when으로 본다
-  mem: function (key) { const M = run.ev && run.ev.mem; return M ? M[key] : undefined; },
-  // 선택지·시작 장면이 보이는 조건 { mem: 이름, v?: 그 값일 때만, act: 그 막, more: 이 조각 뒤에도 모을 조각이 남았나 (true|false), ess: 이 정수를 장착한 대원이 있다 }
-  whenOk: function (w) {
-    if (!w) return true;
-    if (w.mem && (w.v === undefined ? !RunEvent.mem(w.mem) : RunEvent.mem(w.mem) !== w.v)) return false;
-    if (w.act && run.act !== w.act) return false;
-    if (w.more !== undefined && (Run.need() - run.pieces > 1) !== w.more) return false;
-    if (w.ess && !run.party.members.some(function (m) { return Party.has(m, w.ess); })) return false;
-    return true;
-  },
   // 이 이벤트에서 앞 장면에 고른 대원 (뒤 장면의 {고른}과 who: "pick")
   chosen: function () { const e = RunEvent.node().event; return (e.who && Party.member(run.party, e.who)) || null; },
-  // 글의 {앞} {고른} {걸린}을 대원 이름으로 바꾼다. 없으면(도감) "대원"
+  // 글의 {앞} {고른} {걸린}을 대원 이름으로 바꾼다. 없으면(도감) "대원". {한일} = 원정대가 한 일 (js/runmemory.js)
   fill: function (text, ctx) {
     const c = ctx || {}, who = { "앞": c.front, "고른": c.pick, "걸린": c.rand };
-    return (text || "").replace(/\{(앞|고른|걸린)(?::([가-힣]+))?\}/g, function (_, k, josa) {
+    return (text || "").replace(/\{한일\}/g, c.deed || TEXT.event.deedNone).replace(/\{(앞|고른|걸린)(?::([가-힣]+))?\}/g, function (_, k, josa) {
       const name = who[k] ? Party.fullName(who[k]) : TEXT.event.someone;
       return '<b class="ev-n">' + name + "</b>" + (josa ? Josa.pick(name, josa) : "");
     });
@@ -291,7 +282,12 @@ const RunEvent = {
       case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
       case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
-      case "mem": { const E = RunEvent.ev(), M = E.mem || (E.mem = {}); if (f.v === null) delete M[f.key]; else M[f.key] = f.v === undefined ? true : f.v; break; }
+      case "mem": RunEvent.remember(f.key, f.v); break;
+      case "karma": RunEvent.deed(f.n, f.t); break;
+      case "later": RunEvent.later(f.key, f.in); L.push(T.later); break;
+      case "warp": if (Run.inMap(RunEvent.node()) && Run.warpTo(f.to)) { run.map.warp = f.to; L.push(T.warp[f.to]); } break; // 방이 끝나면 그 방으로 옮겨진다
+      case "path": L.push(Run.inMap(RunEvent.node()) && Run.openPath(RunEvent.node()) ? T.path : T.noPath); break; // 가장 가까운 조각 쪽으로 샛길
+      case "foeGone": Run.chaseGone(f.n + 1); /* 지금 방을 끝낼 때 하나 줄어든다 */ L.push(T.foeGone(f.n)); break;
       case "chase": { const k = Run.chaseBy(f.n); if (k) L.push(T.chase(k)); break; } // 뒤쫓는 것이 다가오거나 멀어진다
       case "pieceSoon": Run.showPath(); L.push(TEXT.piece.soon); break; // 가장 가까운 조각까지 길이 드러난다
       case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;

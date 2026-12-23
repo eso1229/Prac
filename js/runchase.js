@@ -20,6 +20,7 @@ Object.assign(Run, {
   chaseMeets: function (n) {
     const at = Run.chaseAt();
     if (!at || !Run.inMap(n)) return false;
+    if (run.map.goto === n.id) return at === n.id; // 옮겨진 방은 길을 지나지 않는다
     return at === n.id || Run.mapDist(run.map.cells, run.map.at, function (c) { return c.done && c.id !== at; })[n.id] === undefined;
   },
   // 난수는 런의 난수와 따로 (전투·방 뽑기가 바뀌지 않게)
@@ -50,6 +51,8 @@ Object.assign(Run, {
     c.at = near || Rng.next(rng) < C.toward ? best : Rng.pick(rng, roam.length ? roam : to);
     c.hunt = D[c.at] <= C.sense;
   },
+  // 흩어진다: 방 n개 동안 지도에서 사라진다 (이벤트)
+  chaseGone: function (n) { const c = Run.chase(); c.at = null; c.hunt = c.met = false; c.left = Math.max(c.left, n); },
   // 이벤트·길 위의 일: n걸음 다가온다 (음수면 멀어진다). 바로 옆까지만 온다. 아직 깨어나지 않았으면 깨어나는 때가 당겨지거나 밀린다. 실제로 움직인 걸음
   chaseBy: function (n) {
     const c = Run.chase();

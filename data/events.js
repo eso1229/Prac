@@ -1,6 +1,8 @@
 // 이벤트 (구현 42번~, content/events.md). 규칙은 js/runevent.js(이벤트 진행)·js/engine/mark.js(각인). 수치는 여기서만 고친다
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
+  linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
+  trial: { key: "footTrial", act: 2, after: 4 },          // 발자국의 재판: 이 막에서 방을 이만큼 끝내면 지도에 나타난다
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
@@ -59,7 +61,9 @@ const MARK_DATA = {
 //   piece {} 지도 조각 1개 / pieceSoon {} 가장 가까운 조각까지 길이 드러난다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   (조각 방 이벤트, 2026-12-23) mem { key, v? } 원정 내내 남는 기억 (v: null이면 지운다) / chase { n } 뒤쫓는 것이 n걸음 다가온다 (음수면 멀어진다)
-//     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
+//   (기억과 지도, 2026-12-23, js/runmemory.js) karma { n, t } 좋은 일(+)·나쁜 일(-)과 그 이름 ("~한 일") / later { key, in } 방 in개 뒤에 그 이벤트의 방이 지도에 나온다 (pool: "later")
+//     warp { to: 'piece'|'boss'|'dark' } 방이 끝나면 조각 방 앞·보스방 근처·먼 방 앞으로 옮겨진다 / path {} 조각 쪽으로 샛길 / foeGone { n } 뒤쫓는 것이 방 n개 동안 흩어진다
+//     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess, karma: [최소, 최대], foe, piece } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
 //     pickNeed { stat, n } 능력치가 n 이상(장비 포함)인 대원 / { has: 정수 } 그 정수를 장착한 대원 / 이벤트의 starts: [{ when, page }] 조건이 맞으면 그 장면부터
 //     앞 장면에서 고른 대원은 뒤 장면의 {고른}과 who: 'pick'이 된다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
@@ -105,15 +109,15 @@ const GAME_EVENTS = {
         { w: 30, fx: [{ op: "gold", n: 60 }], text: "가죽 주머니였다. 입구를 묶은 끈이 손안에서 바스러지고, 젖은 금화가 묵직하게 쏟아졌다.<br>봉헌함에 넣으려던 돈이었을 것이다. 받을 이는 이제 없었다." },
         { w: 20, fx: [{ op: "hurt", who: "random", k: 0.2 }, { op: "mark", who: "random", key: "plague", dur: 3 }], text: "손끝에 닿은 것은 쇠가 아니었다. 손이었다.<br>얼음장 같은 손가락이 {걸린}의 손목을 움켜쥐고 아래로 잡아당겼다. 검은 물이 입과 코로 밀려들었다.<br>겨우 뿌리치고 나왔을 때, 손목에는 퍼런 자국 다섯 개가 남아 있었다." },
       ] },
-      { label: "기도한다", fx: [{ op: "heal", who: "all", k: 0.15 }], text: "제단 앞에 나란히 섰다. 어느 신에게 비는지도 정하지 않은 기도였다.<br>물소리가 잦아들었다. 누군가 어깨에 마른 천을 덮어 준 것 같은 온기가, 잠깐 머물다 갔다." },
+      { label: "기도한다", fx: [{ op: "karma", n: 1, t: "물에 잠긴 기도실에서 기도한 일" }, { op: "heal", who: "all", k: 0.15 }], text: "제단 앞에 나란히 섰다. 어느 신에게 비는지도 정하지 않은 기도였다.<br>물소리가 잦아들었다. 누군가 어깨에 마른 천을 덮어 준 것 같은 온기가, 잠깐 머물다 갔다." },
     ] },
   starvingPilgrims: { name: "굶주린 순례자들", tone: "bad", pool: "common",
     text: "길가에 사람 셋이 앉아 있었다. 무기를 겨누고 나서야, 그들이 숨을 쉬고 있다는 것을 알았다.<br>산 사람이었다. 순례복은 누더기가 되었고, 광대뼈가 살갗을 뚫고 나올 것 같았다.<br>셋의 눈이 천천히 움직였다. 얼굴도 칼도 아닌, {앞}의 등에 매인 식량 꾸러미로.<br>\"조금이면 됩니다.\" 가운데 사람의 목에서 모래 긁는 소리가 났다. \"정말, 조금이면.\"",
     choices: [
-      { label: "나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "town", key: "tavernCut", n: 30 }],
+      { label: "나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "town", key: "tavernCut", n: 30 }, { op: "karma", n: 1, t: "굶주린 순례자들과 빵을 나눈 일" }, { op: "mem", key: "pilgrim", v: "fed" }, { op: "later", key: "pilgrimEnd", in: 4 }],
         hint: "고른 대원이 축복 '맑은 정신'을 얻는다 (막 끝까지). 다음 마을 선술집에서 용병 한 명의 값이 30% 싸진다", text: "셋은 허겁지겁 먹지 않았다. 빵을 똑같이 나누고, 먼저 고개를 숙이고, 그러고 나서야 베어 물었다.<br>\"마을에 가거든 제 이름을 대십시오.\" 한 사람이 {고른}의 이마에 마른 손을 얹고 기도문을 외웠다. 머릿속의 안개가 걷히는 것 같았다." },
-      { label: "쫓아낸다", fx: [{ op: "flag", key: "scout", n: 20, add: true }, { op: "mark", who: "random", key: "hungerMark", dur: 3 }], hint: "이번 막에서 두 칸 앞 방이 더 자주 보인다 (+20%p). 대신 대원 한 명이 저주 '허기'에 걸린다 (3전투)", text: "칼끝을 흔들자 셋은 말없이 일어나 비틀비틀 어둠 속으로 사라졌다. 앉았던 자리에 손때 묻은 순례길 지도가 떨어져 있었다. 돌려주려 했을 때는 이미 보이지 않았다.<br>한참 뒤, 등 뒤에서 낮은 목소리가 들렸다. \"너도 배고파 보아라.\" {걸린}의 배 속이 꾸르륵, 하고 대답했다." },
-      { label: "빼앗는다", fx: [{ op: "gold", n: 30 }, { op: "mark", who: "random", key: "graveGrudge", dur: "act" }], text: "저항은 없었다. 꾸러미를 뒤집자 마른 뿌리 몇 개와 동전이 떨어졌다. 그들이 끝까지 쓰지 않은 돈이었다.<br>셋은 울지도 욕하지도 않았다. 다만 {걸린}의 얼굴을, 외워 두려는 사람처럼 오래 바라보았다." },
+      { label: "쫓아낸다", fx: [{ op: "flag", key: "scout", n: 20, add: true }, { op: "mark", who: "random", key: "hungerMark", dur: 3 }, { op: "karma", n: -1, t: "굶주린 순례자들을 칼끝으로 쫓은 일" }, { op: "mem", key: "pilgrim", v: "drove" }, { op: "later", key: "pilgrimEnd", in: 4 }], hint: "이번 막에서 두 칸 앞 방이 더 자주 보인다 (+20%p). 대신 대원 한 명이 저주 '허기'에 걸린다 (3전투)", text: "칼끝을 흔들자 셋은 말없이 일어나 비틀비틀 어둠 속으로 사라졌다. 앉았던 자리에 손때 묻은 순례길 지도가 떨어져 있었다. 돌려주려 했을 때는 이미 보이지 않았다.<br>한참 뒤, 등 뒤에서 낮은 목소리가 들렸다. \"너도 배고파 보아라.\" {걸린}의 배 속이 꾸르륵, 하고 대답했다." },
+      { label: "빼앗는다", fx: [{ op: "gold", n: 30 }, { op: "mark", who: "random", key: "graveGrudge", dur: "act" }, { op: "karma", n: -2, t: "굶주린 순례자들의 마지막 꾸러미를 빼앗은 일" }, { op: "mem", key: "pilgrim", v: "robbed" }, { op: "later", key: "pilgrimEnd", in: 4 }], text: "저항은 없었다. 꾸러미를 뒤집자 마른 뿌리 몇 개와 동전이 떨어졌다. 그들이 끝까지 쓰지 않은 돈이었다.<br>셋은 울지도 욕하지도 않았다. 다만 {걸린}의 얼굴을, 외워 두려는 사람처럼 오래 바라보았다." },
     ] },
   armory: { name: "잊힌 무기고", tone: "good", pool: "common",
     text: "복도 끝 철문의 자물쇠가 촛농처럼 녹아 있었다. 무엇이 이렇게 만들었는지는 생각하지 않기로 했다.<br>안은 무기고였다. 빈 거치대가 끝없이 늘어섰고, 선반마다 먼지가 눈처럼 쌓여 있었다.<br>그 가운데 셋. 선반 셋만은 비어 있지 않았다.<br>횃불이 다가가자 먼지 아래에서 쇠가 희미하게 빛났다. 주인을 기다리다 지친 빛이었다.",
@@ -141,8 +145,8 @@ const GAME_EVENTS = {
   mercenaryRelic: { name: "쓰러진 용병의 유품", tone: "good", pool: "common",
     text: "누군가 벽에 등을 기댄 채 앉아 있었다. 자는 줄 알았다. 갑옷 틈으로 흰 뼈가 보이기 전까지는.<br>가슴에 용병단의 표식이 남아 있었다. 검은 손이 닿지 않는 곳에 가지런히 세워 두었다. 더 싸울 생각이 없었던 모양이었다.<br>무릎 위의 손은 편지 한 장을 쥐고 있었다. 봉투에 떨리는 글씨가 적혀 있었다. '내 동생에게.'",
     choices: [
-      { label: "유품을 챙긴다", fx: [{ op: "gold", n: 50 }, { op: "essGain", group: "common", grades: [60, 40, 0, 0] }], hint: "골드 50과 정수 1개를 얻는다 (일반 또는 희귀)", text: "\"미안하다.\" {앞:이} 짧게 말하고 죽은 이의 주머니를 뒤졌다. 동전 한 줌. 그리고 아직 식지 않은 정수 하나.<br>편지는 제자리에 두었다. 읽지 않았다." },
-      { label: "편지를 전한다고 약속한다", fx: [{ op: "town", key: "brother" }], hint: "다음 마을 선술집에서 그의 동생을 절반 값에 영입할 수 있다. 에픽 정수를 포함해 정수 2개를 지니고 있다", text: "굳은 손가락을 하나씩 펴고 편지를 꺼냈다. 뒷면에 마을 이름이 적혀 있었다. 젖지 않게, 품 안 깊은 곳에 넣었다.<br>\"전해 주겠다.\" 대답은 없었다. 다만 벽에 기댄 어깨가, 조금 전보다 편안해 보였다." },
+      { label: "유품을 챙긴다", fx: [{ op: "karma", n: -1, t: "쓰러진 용병의 품을 뒤진 일" }, { op: "gold", n: 50 }, { op: "essGain", group: "common", grades: [60, 40, 0, 0] }], hint: "골드 50과 정수 1개를 얻는다 (일반 또는 희귀)", text: "\"미안하다.\" {앞:이} 짧게 말하고 죽은 이의 주머니를 뒤졌다. 동전 한 줌. 그리고 아직 식지 않은 정수 하나.<br>편지는 제자리에 두었다. 읽지 않았다." },
+      { label: "편지를 전한다고 약속한다", fx: [{ op: "karma", n: 1, t: "죽은 용병의 편지를 맡은 일" }, { op: "town", key: "brother" }], hint: "다음 마을 선술집에서 그의 동생을 절반 값에 영입할 수 있다. 에픽 정수를 포함해 정수 2개를 지니고 있다", text: "굳은 손가락을 하나씩 펴고 편지를 꺼냈다. 뒷면에 마을 이름이 적혀 있었다. 젖지 않게, 품 안 깊은 곳에 넣었다.<br>\"전해 주겠다.\" 대답은 없었다. 다만 벽에 기댄 어깨가, 조금 전보다 편안해 보였다." },
     ] },
   // ---- 공통 이벤트 12~21 (구현 44번): 도박, 정수 제거·팔기·사기, 강화, 식량 함정 ----
   skullGambler: { name: "해골 도박사", tone: "zero", pool: "common",
@@ -192,9 +196,9 @@ const GAME_EVENTS = {
   penanceWhip: { name: "참회의 채찍", tone: "zero", pool: "common", repeat: 3, need: { ess: "equipped" },
     text: "고해소의 문이 열려 있었다. 안에는 의자 대신 채찍이 걸려 있었다. 손잡이가 닳고, 끝이 검붉게 굳은 채찍이.<br>격자창 너머에서 누군가 숨을 쉬었다.<br>\"버리고 싶은 것을 말하라.\" 늙은 목소리였다. \"그리고 맞아라. 아프지 않으면 버린 것이 아니다.\"<br>바닥의 핏자국은 대부분 말라 있었다. 대부분은.",
     choices: [
-      { label: "채찍을 받는다", pick: { ess: "equipped" }, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "remove" }, { op: "mark", who: "pick", key: "steelSkin", dur: 3 }],
+      { label: "채찍을 받는다", pick: { ess: "equipped" }, fx: [{ op: "karma", n: 1, t: "참회의 채찍을 스스로 받은 일" }, { op: "hurt", who: "pick", k: 0.15 }, { op: "remove" }, { op: "mark", who: "pick", key: "steelSkin", dur: 3 }],
         hint: "고른 정수를 없앤다. 그 대원은 최대 체력의 15%만큼 다치고 축복 '강철 피부'를 얻는다 (3전투)", text: "{고른:이} 웃옷을 벗고 무릎을 꿇었다. 하나. 둘. 셋. 채찍 소리는 열다섯 번 울렸고, 신음은 한 번도 없었다.<br>일어섰을 때 정수는 재가 되어 발치에 흩어져 있었다. 등의 상처가 벌써 쇠처럼 딱딱하게 굳고 있었다." },
-      { label: "대신 맞을 사람을 산다", cost: { gold: 30 }, pick: { ess: "equipped" }, fx: [{ op: "remove" }], hint: "장착한 정수 1개를 골라 없앤다", text: "동전을 넣자 벽 안쪽에서 발소리가 났다. 누군가 건너편에 무릎을 꿇었다. 얼굴은 보지 않았다.<br>채찍 소리가 그칠 때까지 귀를 막고 서 있었다. 버리고 싶던 것은 사라졌다. 다른 것이 조금 남았다." },
+      { label: "대신 맞을 사람을 산다", cost: { gold: 30 }, pick: { ess: "equipped" }, fx: [{ op: "karma", n: -2, t: "돈으로 남의 등을 사 채찍을 맞힌 일" }, { op: "remove" }], hint: "장착한 정수 1개를 골라 없앤다", text: "동전을 넣자 벽 안쪽에서 발소리가 났다. 누군가 건너편에 무릎을 꿇었다. 얼굴은 보지 않았다.<br>채찍 소리가 그칠 때까지 귀를 막고 서 있었다. 버리고 싶던 것은 사라졌다. 다른 것이 조금 남았다." },
       { label: "떠난다", leave: true },
     ] },
   rats: { name: "쥐 떼", tone: "bad", pool: "common",
@@ -212,7 +216,7 @@ const GAME_EVENTS = {
   wildDogs: { name: "굶주린 들개 떼", tone: "bad", pool: "common",
     text: "그르르르.<br>낮은 울림이 사방에서 났다. 횃불 밖 어둠 속에 노란 눈이 둘, 넷, 열. 세다가 그만두었다.<br>들개들이었다. 갈비뼈가 드러난 옆구리가 헐떡였다. 저주받은 것도, 죽은 것도 아니었다. 그저 굶주린 짐승들이었다.<br>가장 큰 놈이 코를 들고 킁킁거렸다. {앞}의 짐에서 나는 고기 냄새였다.",
     choices: [
-      { label: "던져 준다", cost: { food: 4 }, fx: [], hint: "개들이 물러난다", text: "마른고기를 힘껏 멀리 던졌다. 눈들이 한꺼번에 그쪽으로 쏠리고, 어둠 속에서 찢고 삼키는 소리가 났다.<br>뒷걸음으로 물러났다. 가장 큰 놈만이 끝까지 이쪽을 보고 있었다." },
+      { label: "던져 준다", cost: { food: 4 }, fx: [{ op: "karma", n: 1, t: "굶주린 들개들에게 먹을 것을 던져 준 일" }], hint: "개들이 물러난다", text: "마른고기를 힘껏 멀리 던졌다. 눈들이 한꺼번에 그쪽으로 쏠리고, 어둠 속에서 찢고 삼키는 소리가 났다.<br>뒷걸음으로 물러났다. 가장 큰 놈만이 끝까지 이쪽을 보고 있었다." },
       { label: "쫓아낸다", fx: [{ op: "hurt", who: "all", k: 0.1 }, { op: "food", n: -1 }], hint: "모두 최대 체력의 10%만큼 다치고 식량 1개를 잃는다", text: "첫 놈이 목을 노리고 뛰어올랐다. 발로 차고, 횃불로 후려치고, 등을 맞대고 버텼다.<br>깨갱! 우두머리가 나동그라지자 나머지가 흩어졌다. 모두의 팔다리에 이빨 자국이 남았다. 자루 하나가 찢겨 있었다." },
     ] },
   // ---- 1막 고유 이벤트 6 (구현 45번, content/events-act1.md) ----
@@ -230,22 +234,22 @@ const GAME_EVENTS = {
         { w: 1, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "essGain", group: "monster" }], text: "{고른:이} 구덩이로 미끄러져 내려갔다. 썩은 손이 발목을 움켜쥐었다. 손톱이 살을 파고드는 것을 참으며 바닥을 더듬었다.<br>손끝에 차가운 것이 닿았다. 주인을 잃고 식어 버린 정수였다." },
         { w: 1, fx: [{ op: "hurt", who: "pick", k: 0.15 }, { op: "gear", n: 1 }], text: "{고른:이} 구덩이로 미끄러져 내려갔다. 흙벽에서 손들이 뻗어 나와 옷과 살을 할퀴었다.<br>부서진 관 조각을 젖히자 천에 싸인 것이 나왔다. 함께 묻힐 물건이었다. 죽은 이에게는 이제 필요 없었다." },
       ], hint: "고른 대원이 최대 체력의 15%만큼 다친다. 무언가 일어난다" },
-      { label: "구덩이를 메운다", fx: [{ op: "bossIf", boss: "graveDigger", fx: [{ op: "flag", key: "coffinCut" }], else: [{ op: "mark", who: "all", key: "company", dur: 2 }] }],
+      { label: "구덩이를 메운다", fx: [{ op: "karma", n: 1, t: "파다 만 무덤을 메워 준 일" }, { op: "bossIf", boss: "graveDigger", fx: [{ op: "flag", key: "coffinCut" }], else: [{ op: "mark", who: "all", key: "company", dur: 2 }] }],
         hint: "보스 '왕의 묘혈꾼'이 빈 관을 하나 적게 놓는다. 이번 막 보스가 다르면 모두가 축복 '동행'을 얻는다 (2전투)", text: "번갈아 삽을 잡았다. 흙이 떨어질 때마다 아래에서 긁는 소리가 났다. 드득. 드득. 드득.<br>마지막 한 삽을 다져 넣자 소리가 멎었다. 누가 시키지도 않았는데, 모두 잠깐 고개를 숙였다." },
     ] },
   graveRobber: { name: "도굴꾼", tone: "zero", pool: 1,
     text: "흙 파는 소리가 났다. 죽은 자의 삽질이라기에는 너무 서툴렀다.<br>비석 뒤에서 사내 하나가 벌떡 일어났다. 산 사람이었다. 얼굴은 흙투성이였고, 등에 진 자루는 제 몸집만 했다.<br>\"어이, 어이. 칼은 좀 내리고.\" 사내가 두 손을 들며 누런 이를 드러냈다. 눈은 웃지 않았다.<br>\"반 나누자. 아니면 입 다물든가. 저것들이 깨면 너나 나나 끝이야.\"",
     choices: [
-      { label: "함께 판다", fx: [{ op: "gold", n: 80 }, { op: "gear", n: 1 }, { op: "mark", who: "all", key: "graveGrudge", dur: 3 }], text: "관 뚜껑이 비명을 지르며 열렸다. 반지, 잔, 허리띠. 사내의 손은 빨랐고 망설임이 없었다.<br>마지막 관에서 {앞:은} 시신과 눈이 마주쳤다. 분명히 감겨 있던 눈이었다. 사내는 제 몫을 지고 이미 달아난 뒤였다." },
-      { label: "입막음 값을 치른다", cost: { gold: 40 }, fx: [{ op: "reveal" }], text: "금화를 깨물어 보고 나서야 사내의 어깨에서 힘이 빠졌다. \"말이 통하네.\"<br>사내가 삽 끝으로 흙바닥에 길을 그렸다. 이쪽은 빈 방, 이쪽은 송장 밭. 몇 번이고 드나든 사람의 지도였다." },
-      { label: "쫓아낸다", fx: [{ op: "battle", enemies: ["graveKeeper", "archer"], fx: [{ op: "gold", n: 60 }] }], hint: "무덤지기 해골, 해골 궁수와 싸운다. 이기면 골드 60을 더 얻는다", text: "\"좋게 말로 할 것이지!\" 사내가 욕을 뱉으며 달아났다. 달아나면서, 무덤지기의 종을 힘껏 걷어찼다. 땡그랑!<br>흙이 들썩였다. 녹슨 방패를 든 뼈가 천천히 몸을 일으켰다. 그 뒤에서 활시위 당기는 소리가 났다." },
+      { label: "함께 판다", fx: [{ op: "gold", n: 80 }, { op: "gear", n: 1 }, { op: "mark", who: "all", key: "graveGrudge", dur: 3 }, { op: "karma", n: -1, t: "잠든 이들의 관을 파헤친 일" }, { op: "mem", key: "robber", v: "dug" }, { op: "later", key: "robberHole", in: 4 }], text: "관 뚜껑이 비명을 지르며 열렸다. 반지, 잔, 허리띠. 사내의 손은 빨랐고 망설임이 없었다.<br>마지막 관에서 {앞:은} 시신과 눈이 마주쳤다. 분명히 감겨 있던 눈이었다. 사내는 제 몫을 지고 이미 달아난 뒤였다." },
+      { label: "입막음 값을 치른다", cost: { gold: 40 }, fx: [{ op: "reveal" }, { op: "mem", key: "robber", v: "paid" }, { op: "later", key: "robberHole", in: 4 }], text: "금화를 깨물어 보고 나서야 사내의 어깨에서 힘이 빠졌다. \"말이 통하네.\"<br>사내가 삽 끝으로 흙바닥에 길을 그렸다. 이쪽은 빈 방, 이쪽은 송장 밭. 몇 번이고 드나든 사람의 지도였다." },
+      { label: "쫓아낸다", fx: [{ op: "battle", enemies: ["graveKeeper", "archer"], fx: [{ op: "gold", n: 60 }, { op: "karma", n: 1, t: "도굴꾼에게서 무덤을 지킨 일" }, { op: "mem", key: "robber", v: "chased" }, { op: "later", key: "robberHole", in: 4 }] }], hint: "무덤지기 해골, 해골 궁수와 싸운다. 이기면 골드 60을 더 얻는다", text: "\"좋게 말로 할 것이지!\" 사내가 욕을 뱉으며 달아났다. 달아나면서, 무덤지기의 종을 힘껏 걷어찼다. 땡그랑!<br>흙이 들썩였다. 녹슨 방패를 든 뼈가 천천히 몸을 일으켰다. 그 뒤에서 활시위 당기는 소리가 났다." },
     ] },
   keeperHut: { name: "무덤지기의 오두막", tone: "good", pool: 1,
     text: "비석 사이에 낮은 오두막이 웅크리고 있었다. 문에는 녹슨 방패가 문패처럼 걸려 있었다.<br>두드려도 대답이 없었다. 안으로 들어서자 따뜻한 공기가 얼굴을 감쌌다. 화로에는 불이 살아 있고, 의자는 두 개였다.<br>벽에는 작은 글씨로 날짜가 새겨져 있었다. 마지막 날짜는 왕국이 무너진 날보다 한참 뒤였다.<br>주인이 잠깐 자리를 비운 것 같았다. 살아 있는 주인인지는 알 수 없었다.",
     choices: [
       { label: "쉬어 간다", fx: [{ op: "heal", who: "all", k: 0.25 }], text: "화로 옆에 둘러앉았다. 장작이 타닥타닥 튀는 소리에 눈꺼풀이 무거워졌다. 며칠 만의 잠이었다.<br>깨어 보니 누군가 모포를 덮어 놓았다. 일행의 것이 아니었다." },
-      { label: "방패를 가져간다", fx: [{ op: "gearKey", key: "doorShield" }], hint: "희귀 장비 '문에 걸린 방패'를 얻는다 (체력 +30, 방어 +3)", text: "방패를 떼어 내자 문이 앓는 소리를 내며 저절로 열렸다. 문을 붙들고 있던 것이 이 방패였던 모양이다.<br>뒷면에 손때 묻은 글씨가 있었다. 「돌아올 때까지.」" },
-      { label: "둘 다 한다", fx: [{ op: "heal", who: "all", k: 0.25 }, { op: "battle", enemies: ["graveKeeper", "graveKeeper"], fx: [{ op: "gearKey", key: "doorShield" }] }],
+      { label: "방패를 가져간다", fx: [{ op: "karma", n: -1, t: "무덤지기의 문패를 떼어 간 일" }, { op: "gearKey", key: "doorShield" }], hint: "희귀 장비 '문에 걸린 방패'를 얻는다 (체력 +30, 방어 +3)", text: "방패를 떼어 내자 문이 앓는 소리를 내며 저절로 열렸다. 문을 붙들고 있던 것이 이 방패였던 모양이다.<br>뒷면에 손때 묻은 글씨가 있었다. 「돌아올 때까지.」" },
+      { label: "둘 다 한다", fx: [{ op: "karma", n: -2, t: "무덤지기의 불을 쬐고 방패까지 훔친 일" }, { op: "heal", who: "all", k: 0.25 }, { op: "battle", enemies: ["graveKeeper", "graveKeeper"], fx: [{ op: "gearKey", key: "doorShield" }] }],
         hint: "모두 최대 체력의 25%를 회복한 뒤 무덤지기 해골 2마리와 싸운다. 이기면 장비 '문에 걸린 방패'를 얻는다", text: "단잠이었다. 그래서 문밖의 발소리를 늦게 들었다.<br>덜그럭, 덜그럭. 집주인 둘이 문간에 서 있었다. 하나가 빈 문짝을 보고, 그다음 {앞}의 손에 들린 방패를 보았다." },
     ] },
   confessional: { name: "시체 사제의 고해소", tone: "good", pool: 1,
@@ -268,27 +272,27 @@ const GAME_EVENTS = {
     choices: [
       { label: "식량으로 입을 막는다", cost: { food: 3 }, fx: [], hint: "피해 없음", text: "마른 빵을 천에 뭉쳐 입과 코를 틀어막았다. 식량 자루를 딛고, 위로, 또 위로.<br>빠져나온 뒤에도 한동안 아무도 입을 막은 손을 떼지 못했다. 빵은 구덩이에 두고 왔다." },
       { label: "그대로 빠져나온다", fx: [{ op: "mark", who: "all", key: "plague", dur: 3 }], text: "숨을 참고 기어오르기에는 벽이 너무 높았다. 결국 모두 한 번씩은 들이마셨다.<br>밖으로 나오자 누군가 기침을 했다. 그 소리를 들은 것은 모두였지만, 말을 꺼내는 이는 없었다." },
-      { label: "한 명이 동료를 밀어 올린다", need: { members: 2 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "plague", dur: "act" }, { op: "maxHp", who: "pick", k: -0.05 }], text: "\"먼저 가.\" {고른:이} 시체 더미에 발을 묻고 어깨를 내주었다. 동료들이 그 어깨를 밟고 빛으로 올라갔다.<br>밧줄이 내려왔을 때 {고른:은} 이미 오래 숨을 쉰 뒤였다. 웃어 보였지만, 입술이 검었다." },
+      { label: "한 명이 동료를 밀어 올린다", need: { members: 2 }, pick: "member", fx: [{ op: "karma", n: 1, t: "역병 구덩이에서 동료를 먼저 올려 보낸 일" }, { op: "mark", who: "pick", key: "plague", dur: "act" }, { op: "maxHp", who: "pick", k: -0.05 }], text: "\"먼저 가.\" {고른:이} 시체 더미에 발을 묻고 어깨를 내주었다. 동료들이 그 어깨를 밟고 빛으로 올라갔다.<br>밧줄이 내려왔을 때 {고른:은} 이미 오래 숨을 쉰 뒤였다. 웃어 보였지만, 입술이 검었다." },
     ] },
   // ---- 시리즈: 혼주의 행렬 (1막 고유, 구현 46번) ----
   bridal1: { name: "빈 가마", tone: "zero", pool: "series", series: { key: "bridal", part: 1 },
     text: "삐걱. 덜컹. 삐걱. 덜컹.<br>안개 속에서 노인 하나가 가마를 끌고 나왔다. 흰 천을 드리운 혼례 가마였다. 바퀴 하나가 없어, 걸음마다 한쪽 모서리가 땅을 긁었다.<br>가마 안은 비어 있었다.<br>\"딸을 데리러 간다.\" 묻지도 않았는데 노인이 말했다. \"혼례가 늦어졌다. 조금, 늦어졌을 뿐이다.\"<br>손에 든 작은 등불이 꺼질 듯 흔들렸다. 노인은 그것을 제 목숨처럼 감싸 쥐고 있었다.",
     choices: [
-      { label: "가마를 함께 끈다", cost: { food: 2 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "company", dur: "act" }, { op: "series", key: "bridal", route: "company" }], text: "{고른:이} 바퀴 없는 쪽을 어깨로 받쳤다. 가마는 생각보다 무거웠다. 비어 있는데도.<br>노인은 고맙다는 말을 하지 않았다. 한참을 걷고서야 중얼거렸다. \"하웰이다. 내 이름은.\"" },
-      { label: "등불을 빼앗는다", fx: [{ op: "gold", n: 40 }, { op: "reveal" }, { op: "series", key: "bridal", route: "loot" }], text: "노인의 손가락은 마른 가지 같았다. 하나씩 펴는 데 힘이 들지 않았다. 품에서 금화도 떨어졌다. 등불을 들자 앞길이 환히 드러났다.<br>\"등불이 없으면.\" 노인이 빈손을 쥐었다 폈다. \"그 애가 나를 못 찾는다.\"<br>등불 바닥에는 이름 둘이 새겨져 있었다. 하웰. 그리고 에다." },
+      { label: "가마를 함께 끈다", cost: { food: 2 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "company", dur: "act" }, { op: "series", key: "bridal", route: "company" }, { op: "karma", n: 1, t: "빈 가마를 함께 끈 일" }], text: "{고른:이} 바퀴 없는 쪽을 어깨로 받쳤다. 가마는 생각보다 무거웠다. 비어 있는데도.<br>노인은 고맙다는 말을 하지 않았다. 한참을 걷고서야 중얼거렸다. \"하웰이다. 내 이름은.\"" },
+      { label: "등불을 빼앗는다", fx: [{ op: "gold", n: 40 }, { op: "reveal" }, { op: "series", key: "bridal", route: "loot" }, { op: "karma", n: -2, t: "가마 끄는 노인의 등불을 빼앗은 일" }], text: "노인의 손가락은 마른 가지 같았다. 하나씩 펴는 데 힘이 들지 않았다. 품에서 금화도 떨어졌다. 등불을 들자 앞길이 환히 드러났다.<br>\"등불이 없으면.\" 노인이 빈손을 쥐었다 폈다. \"그 애가 나를 못 찾는다.\"<br>등불 바닥에는 이름 둘이 새겨져 있었다. 하웰. 그리고 에다." },
     ] },
   bridal2a: { name: "하객들의 식탁", tone: "zero", pool: "series", series: { key: "bridal", part: 2, route: ["company"] },
     text: "안개가 걷히자 긴 식탁이 나타났다. 상복을 입은 시체들이 줄지어 앉아, 재가 담긴 접시를 앞에 두고 있었다.<br>혼례 잔치였다.<br>하웰이 상석으로 걸어가 종이 한 장을 집었다. 혼서였다. 어깨 너머로 맨 아랫줄이 보였다. 아버지의 이름. 그리고 받은 금의 액수.<br>종이를 접는 손이 걷잡을 수 없이 떨렸다. \"...읽지 마라.\" 애원에 가까운 목소리였다. \"읽지, 마라.\"",
     choices: [
-      { label: "혼서를 태워 준다", pick: "member", fx: [{ op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "series", key: "bridal", route: "comfort" }], text: "{고른:이} 노인의 손에서 혼서를 빼내 촛불에 가져다 댔다. 이름이 타고, 액수가 타고, 마지막으로 붉은 인장이 녹았다.<br>아무도, 아무것도 보지 못했다. 그렇게 하기로 했다. 하웰은 오래도록 고개를 숙이고 있었다." },
-      { label: "혼서를 소리 내어 읽는다", fx: [{ op: "series", key: "bridal", route: "penance" }, { op: "battle", enemies: ["graveKeeper", "graveKeeper", "corpsePriest"], fx: [{ op: "gold", n: 50 }] }],
+      { label: "혼서를 태워 준다", pick: "member", fx: [{ op: "karma", n: 1, t: "노인의 혼서를 태워 준 일" }, { op: "mark", who: "pick", key: "clearMind", dur: "act" }, { op: "series", key: "bridal", route: "comfort" }], text: "{고른:이} 노인의 손에서 혼서를 빼내 촛불에 가져다 댔다. 이름이 타고, 액수가 타고, 마지막으로 붉은 인장이 녹았다.<br>아무도, 아무것도 보지 못했다. 그렇게 하기로 했다. 하웰은 오래도록 고개를 숙이고 있었다." },
+      { label: "혼서를 소리 내어 읽는다", fx: [{ op: "karma", n: -1, t: "노인 앞에서 혼서를 소리 내어 읽은 일" }, { op: "series", key: "bridal", route: "penance" }, { op: "battle", enemies: ["graveKeeper", "graveKeeper", "corpsePriest"], fx: [{ op: "gold", n: 50 }] }],
         hint: "무덤지기 해골 2마리, 시체 사제와 싸운다. 이기면 골드 50을 더 얻는다", text: "한 줄씩, 소리 내어 읽었다. 이름이 나왔을 때 하웰이 주저앉았다. 액수가 나왔을 때 짐승 같은 울음이 터졌다.<br>울음이 그치자 노인은 제 발로 일어섰다. \"내가 보냈다. 그러니... 내가 가야겠다.\"<br>그 소리에, 식탁의 하객들이 하나둘 고개를 들었다." },
     ] },
   bridal2b: { name: "등불 없는 밤", tone: "bad", pool: "series", series: { key: "bridal", part: 2, route: ["loot"] },
     text: "소리가 따라왔다. 삐걱. 덜컹. 멈추면 함께 멈추었고, 걸으면 다시 따라왔다. 바퀴 하나가 없는 소리였다.<br>어둠 속에서 하웰이 걸어 나왔다. 눈이 우유처럼 하얗게 비어 있었다. 발에서는 살 끌리는 소리가 났다. 아직 사람인지, 아닌지.<br>\"등불을... 다오.\" 노인이 두 손을 내밀었다. \"그 애가 나를 못 찾는다. 그 애는, 어두운 걸 무서워한다.\"",
     choices: [
-      { label: "등불을 돌려준다", fx: [{ op: "payBack", gold: 40, food: 3 }, { op: "series", key: "bridal", route: "forgive" }], hint: "골드 40을 돌려준다. 골드가 모자라면 식량 3개를 준다", text: "등불에 빼앗은 몫까지 얹어 돌려주었다. 노인은 등불 말고는 보지도 않았다. 두 손으로 받아 가슴에 안았다.<br>하얗던 눈에 천천히 초점이 돌아왔다. 그 안에서 불빛이 작게 흔들렸다." },
-      { label: "모른 척한다", fx: [{ op: "series", key: "bridal", route: "dead" }], hint: "아무 일도 없다 (지금은)", text: "돌아보지 않고 걸었다. 등불을 망토 안에 감추고, 빠르게, 더 빠르게.<br>바퀴 소리가 멀어졌다. 멀어졌다고 생각했다. 그날 밤 자리에 눕자, 귀밑에서 삐걱, 하는 소리가 났다." },
+      { label: "등불을 돌려준다", fx: [{ op: "karma", n: 2, t: "빼앗은 등불을 돌려준 일" }, { op: "payBack", gold: 40, food: 3 }, { op: "series", key: "bridal", route: "forgive" }], hint: "골드 40을 돌려준다. 골드가 모자라면 식량 3개를 준다", text: "등불에 빼앗은 몫까지 얹어 돌려주었다. 노인은 등불 말고는 보지도 않았다. 두 손으로 받아 가슴에 안았다.<br>하얗던 눈에 천천히 초점이 돌아왔다. 그 안에서 불빛이 작게 흔들렸다." },
+      { label: "모른 척한다", fx: [{ op: "karma", n: -1, t: "등불 없는 노인을 모른 척한 일" }, { op: "series", key: "bridal", route: "dead" }], hint: "아무 일도 없다 (지금은)", text: "돌아보지 않고 걸었다. 등불을 망토 안에 감추고, 빠르게, 더 빠르게.<br>바퀴 소리가 멀어졌다. 멀어졌다고 생각했다. 그날 밤 자리에 눕자, 귀밑에서 삐걱, 하는 소리가 났다." },
     ] },
   bridal3a: { name: "문 앞에서", tone: "good", pool: "series", series: { key: "bridal", part: 3, route: ["comfort"] },
     text: "묘역의 문이 보이는 언덕에서 하웰이 가마를 내려놓았다. 먼 길을 온 사람의 숨이었다.<br>\"여기까지면 됐다. 그 애는 집으로 오는 길을 안다. 어릴 때부터 그랬다.\"<br>노인은 가마에 등을 기대고 앉아 등불을 무릎에 올려놓았다. 조금 있다가 깨워 달라고 했다.<br>새벽에 등불이 꺼졌다. 아무리 불러도, 하웰은 일어나지 않았다.",
@@ -317,14 +321,14 @@ const GAME_EVENTS = {
   survey1: { name: "길 잃은 측량사", tone: "zero", pool: "series", series: { key: "surveyor", part: 1 },
     text: "길이 뚝 끊겨 있었다. 벼랑 끝에 여자 하나가 걸터앉아 쇠줄자를 감고 있었다. 드르륵, 드르륵.<br>\"길이 바뀌었다.\" 여자가 돌아보지도 않고 말했다. \"어제 잰 것과 다르다. 지도가 틀릴 리 없는데.\"<br>한쪽 발목이 자줏빛으로 부어 있었다. 여자는 그것을 남의 발처럼 내버려 두었다.<br>무릎 위에는 모서리가 닳아 둥글어진 지도책이 놓여 있었다. 장마다 숫자가 빽빽했다. 하루 이틀에 채운 것이 아니었다.",
     choices: [
-      { label: "식량을 나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "pathfinder", dur: "act" }, { op: "series", key: "surveyor", route: "mate" }], text: "{고른:이} 빵을 내밀자 여자는 한참 만에, 그것이 먹는 것임을 떠올린 얼굴을 했다.<br>\"마렌이다. 왕실 측량사.\" 다 먹고 나서 여자가 말했다. \"...였다.\" 그리고 지도책의 한 장을 {고른} 쪽으로 돌려 주었다." },
+      { label: "식량을 나눠 준다", cost: { food: 3 }, pick: "member", fx: [{ op: "mark", who: "pick", key: "pathfinder", dur: "act" }, { op: "series", key: "surveyor", route: "mate" }, { op: "karma", n: 1, t: "길 잃은 측량사에게 빵을 내민 일" }], text: "{고른:이} 빵을 내밀자 여자는 한참 만에, 그것이 먹는 것임을 떠올린 얼굴을 했다.<br>\"마렌이다. 왕실 측량사.\" 다 먹고 나서 여자가 말했다. \"...였다.\" 그리고 지도책의 한 장을 {고른} 쪽으로 돌려 주었다." },
       { label: "지도 한 장을 산다", cost: { gold: 50 }, fx: [{ op: "flag", key: "rooms", n: 1, add: true }, { op: "series", key: "surveyor", route: "trade" }], hint: "이번 막에서 두 칸 앞 방까지 모두 보인다", text: "\"값은 정확히 받는다.\" 마렌이라고 이름을 밝힌 여자는 금화를 하나하나 세고, 지도 한 장을 칼로 반듯하게 잘라 냈다.<br>\"길이 또 바뀌면, 그건 내 탓이 아니다.\" 조금 분해 보이는 얼굴이었다." },
-      { label: "지도책을 빼앗는다", fx: [{ op: "flag", key: "scout", n: 40, add: true }, { op: "series", key: "surveyor", route: "thief" }], hint: "이번 막에서 두 칸 앞 방이 더 자주 보인다 (+40%p)", text: "낚아채는 것은 쉬웠다. 여자는 일어서지 못했다. 부은 발목이 돌바닥에 끌렸다.<br>\"그건.\" 목소리가 처음으로 떨렸다. \"그건, 십 년이다.\"<br>표지 안쪽에 이름이 적혀 있었다. 마렌. 드르륵, 하고 줄자 감는 소리가 오래 따라왔다." },
+      { label: "지도책을 빼앗는다", fx: [{ op: "flag", key: "scout", n: 40, add: true }, { op: "series", key: "surveyor", route: "thief" }, { op: "karma", n: -2, t: "측량사의 지도책을 빼앗은 일" }], hint: "이번 막에서 두 칸 앞 방이 더 자주 보인다 (+40%p)", text: "낚아채는 것은 쉬웠다. 여자는 일어서지 못했다. 부은 발목이 돌바닥에 끌렸다.<br>\"그건.\" 목소리가 처음으로 떨렸다. \"그건, 십 년이다.\"<br>표지 안쪽에 이름이 적혀 있었다. 마렌. 드르륵, 하고 줄자 감는 소리가 오래 따라왔다." },
     ] },
   survey2a: { name: "줄자의 끝", tone: "zero", pool: "series", series: { key: "surveyor", part: 2, route: ["mate"] },
     text: "내려가는 길목에서 마렌이 기다리고 있었다. 며칠을 앉아 있었는지 어깨에 먼지가 하얗게 쌓여 있었다.<br>반가워하는 대신, 그녀는 기침을 했다. 입을 막았던 손수건이 붉었다.<br>\"깊을수록 숨이 짧아진다. 재 보니 그렇다.\" 남의 일처럼 말하고, 마렌은 다시 줄자를 집었다. \"그래도 멈출 수는 없다.\"<br>쇠줄자를 든 손이 가늘게 떨렸다.",
     choices: [
-      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "pieceSoon" }, { op: "flag", key: "scout", n: 30, add: true }, { op: "series", key: "surveyor", route: "mate" }],
+      { label: "줄자를 대신 든다", pick: "member", fx: [{ op: "karma", n: 1, t: "지친 측량사의 줄자를 대신 든 일" }, { op: "mark", who: "pick", key: "dryWound", dur: 3 }, { op: "pieceSoon" }, { op: "flag", key: "scout", n: 30, add: true }, { op: "series", key: "surveyor", route: "mate" }],
         hint: "고른 대원이 저주 '마른 상처'에 걸린다 (3전투). 가까운 지도 조각까지의 길이 드러나고, 이번 막에서 두 칸 앞 방이 더 자주 보인다 (+30%p)", text: "{고른:이} 말없이 줄자를 받아 들었다. 쇠줄이 생각보다 무거웠다. 이걸 십 년을 들고 다녔다고 했다.<br>마렌이 부르면 재고, 재면 마렌이 적었다. 손바닥이 갈라져 피가 배었지만, 지도 위에 처음 보는 길 하나가 그어졌다." },
       { label: "쉬게 하고 먼저 간다", fx: [{ op: "food", n: 2 }, { op: "series", key: "surveyor", route: "mate" }], text: "마렌은 고집을 부리다가, 벽에 기댄 채 그대로 잠들 뻔했다.<br>\"나중에 따라가겠다.\" 그녀가 제 몫의 식량을 밀어 주었다. \"걸음 수를 세어 둬라. 꼭.\"" },
     ] },
@@ -337,8 +341,8 @@ const GAME_EVENTS = {
   survey2c: { name: "줄자의 끝", tone: "bad", pool: "series", series: { key: "surveyor", part: 2, route: ["thief"] },
     text: "드르륵. 드르륵. 아는 소리였다.<br>마렌이 무릎을 꿇고 바닥을 재고 있었다. 지도책이 없으니 벽에, 소매에, 제 팔뚝에 숫자를 적고 있었다. 처음부터. 다시, 처음부터.<br>손가락 둘이 검게 얼어 있었다. 그 손으로도 눈금은 한 칸도 틀리지 않았다.<br>발소리를 들었을 텐데, 그녀는 고개를 들지 않았다.",
     choices: [
-      { label: "지도책을 돌려준다", pick: "member", fx: [{ op: "mark", who: "pick", key: "graveGrudge", dur: 2 }, { op: "series", key: "surveyor", route: "mate" }], hint: "고른 대원이 저주 '무덤의 원한'에 걸린다 (2전투). 그녀와의 이야기가 바뀐다", text: "{고른:이} 지도책을 그녀 앞에 내려놓았다. 줄자 소리가 멈추었다.<br>마렌은 한 장씩 넘겨 빠진 곳이 없는지 확인했다. 고맙다고도, 괜찮다고도 하지 않았다. 다만 그 눈이 오래 {고른}에게서 떨어지지 않았다." },
-      { label: "지나친다", fx: [{ op: "series", key: "surveyor", route: "thief" }], hint: "아무 일도 없다 (지금은)", text: "발소리를 죽여 지나갔다. 그녀도 모르는 척해 주었다.<br>쇠줄 끌리는 소리가 등 뒤에 남았다. 드르륵. 가방 속의 지도책이 돌처럼 무거웠다." },
+      { label: "지도책을 돌려준다", pick: "member", fx: [{ op: "karma", n: 2, t: "빼앗은 지도책을 돌려준 일" }, { op: "mark", who: "pick", key: "graveGrudge", dur: 2 }, { op: "series", key: "surveyor", route: "mate" }], hint: "고른 대원이 저주 '무덤의 원한'에 걸린다 (2전투). 그녀와의 이야기가 바뀐다", text: "{고른:이} 지도책을 그녀 앞에 내려놓았다. 줄자 소리가 멈추었다.<br>마렌은 한 장씩 넘겨 빠진 곳이 없는지 확인했다. 고맙다고도, 괜찮다고도 하지 않았다. 다만 그 눈이 오래 {고른}에게서 떨어지지 않았다." },
+      { label: "지나친다", fx: [{ op: "karma", n: -1, t: "쓰러진 측량사를 지나친 일" }, { op: "series", key: "surveyor", route: "thief" }], hint: "아무 일도 없다 (지금은)", text: "발소리를 죽여 지나갔다. 그녀도 모르는 척해 주었다.<br>쇠줄 끌리는 소리가 등 뒤에 남았다. 드르륵. 가방 속의 지도책이 돌처럼 무거웠다." },
     ] },
   survey3a: { name: "여백의 이름", tone: "good", pool: "series", series: { key: "surveyor", part: 3, route: ["mate"] },
     text: "마렌은 벽에 기대앉아 마지막 장을 그리고 있었다. 이제는 기침도 하지 않았다. 할 힘이 없는 것 같았다.<br>지도가 끝나자 그녀는 여백에 무언가를 적기 시작했다. 이름이었다. 함께 걸은 이들의 이름. {앞}의 이름도 거기 있었다.<br>\"여기까지 쟀다.\" 마렌이 웃었다. 처음 보는 얼굴이었다. \"나머지는 너희가 걸어라.\"<br>툭, 하고 펜이 떨어졌다.",

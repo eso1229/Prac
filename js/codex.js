@@ -76,7 +76,7 @@ const Codex = {
     return [{ title: T.eventCommon, keys: by(function (d) { return d.pool === "common"; }) }]
       .concat(Object.keys(GAME_ENCOUNTERS).map(function (a) { return { title: T.eventAct(a), keys: by(function (d) { return d.pool === Number(a); }) }; }))
       .concat(Object.keys(EVENT_SERIES).map(function (s) { return { title: T.series(EVENT_SERIES[s].name), keys: by(function (d) { return d.series && d.series.key === s; }) }; }))
-      .concat([{ title: T.piece, keys: by(function (d) { return d.pool === "piece"; }) }]);
+      .concat([{ title: T.later, keys: by(function (d) { return d.pool === "later"; }) }, { title: T.piece, keys: by(function (d) { return d.pool === "piece"; }) }]);
   },
   // 자료 안의 모든 결과(op가 있는 것)를 돈다
   walk: function (o, fn) {
