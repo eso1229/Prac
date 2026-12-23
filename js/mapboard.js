@@ -38,6 +38,8 @@ const MapBoard = {
       rooms += '<button type="button" class="mb-room ' + v + " " + k + (a.id === at ? " at" : "") + (a.id === MapBoard.sel ? " sel" : "") + (near ? " near" : "") + '" data-id="' + a.id + '" style="' + MapBoard.spot(a) + '" aria-label="' + (v === "done" ? TEXT.map.done : MapBoard.name(a)) + '">' +
         (v === "done" ? "" : roomIcon(k)) + "</button>";
     });
+    const foe = Run.chaseAt() && Run.node(Run.chaseAt()); // 뒤쫓는 것: 걸어온 길을 따라온다
+    if (foe) rooms += '<button type="button" class="mb-foe" data-i="note:chase" style="' + MapBoard.spot(foe) + '" aria-label="' + TEXT.explain.note.chase.t + '"><i></i><i></i></button>';
     return '<div class="mb-map"><svg class="mb-roads">' + roads + "</svg>" + rooms + "</div>";
   },
   // 아래 설명 줄: 고른 방의 이름, 대가·환경, 드는 식량, [들어간다]. 고르지 않았으면 안내와 [멀리 살펴보기]

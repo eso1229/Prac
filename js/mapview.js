@@ -88,6 +88,7 @@ function showMap(loss) {
   if (!Run.node(MapBoard.sel) || run.inNode || Run.node(MapBoard.sel).done) MapBoard.sel = null;
   root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + Settings.btnHtml() + "</h2>" +
     '<div class="ex-gauge" data-i="note:piece"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
+    '<div class="mb-chase lv' + Run.chaseLevel() + '" data-i="note:chase"><i style="width:' + Run.chase().n / CHASE_CONFIG.max * 100 + '%"></i><span>' + TEXT.map.chase[Run.chaseLevel()] + (Run.chaseLevel() ? TEXT.map.chaseFx(Run.chaseFx()) : "") + "</span></div>" +
     '<div class="mb-box"></div><div class="mb-info"></div>';
   if (run.map) MapBoard.draw(root);
   requestAnimationFrame(function () { const f = root.querySelector(".ex-fill"); if (f) f.style.width = pct(run.pieces) + "%"; });
@@ -111,5 +112,17 @@ function showMap(loss) {
   camp.textContent = T.toParty;
   camp.onclick = function () { openParty(); };
   root.appendChild(camp);
-  if (run.tongs && document.getElementById("result").hidden) showTongs(); // 장의사의 집게: 기다리는 정수 제거
+  if (!document.getElementById("result").hidden) return;
+  if (run.tongs) showTongs(); // 장의사의 집게: 기다리는 정수 제거
+  else if (run.rooms[0] && run.rooms[0].chase) showCaught(run.rooms[0]);
+}
+
+// 뒤쫓는 것에게 따라잡혔다: 싸우거나, 먼저 정비한다 (js/runchase.js)
+function showCaught(n) {
+  const box = document.getElementById("result"), T = TEXT.map, up = Run.chase().up;
+  box.innerHTML = '<div class="popup room"><h3>' + T.caughtTitle + '</h3><div class="ex-line">' + T.caughtLines[up ? 1 : 0] + '</div><div class="ptrait">' + T.caughtNote(up * CHASE_CONFIG.up) + "</div>" +
+    '<button class="punequip" id="chase-go">' + T.fight + '</button><button class="rchoice rest-go" id="chase-ready">' + T.ready + "</button></div>";
+  box.hidden = false;
+  document.getElementById("chase-go").onclick = function () { box.hidden = true; startNode(n.id); };
+  document.getElementById("chase-ready").onclick = function () { box.hidden = true; openParty(); };
 }

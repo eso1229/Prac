@@ -24,7 +24,7 @@ body {
 .ex-gauge i { position: absolute; height: 4px; bottom: 0; width: 1px; background: #6b5a42; }
 .ex-line { text-align: center; font-size: 12px; color: #8a7a60; }
 /* 어둠 속 지도 (js/mapboard.js) */
-.mb-box { position: relative; height: calc(100vh - 262px); min-height: 280px; max-height: 440px; border: 1px solid #3a2f25; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 100%, #2a2018, #100d0b 75%); }
+.mb-box { position: relative; height: calc(100vh - 285px); min-height: 280px; max-height: 440px; border: 1px solid #3a2f25; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 100%, #2a2018, #100d0b 75%); }
 .mb-map { position: absolute; inset: 4px 2px; }
 .mb-roads { position: absolute; inset: 0; width: 100%; height: 100%; } .mb-roads line { stroke: #4a3c2c; stroke-width: 3; stroke-linecap: round; }
 .mb-roads .near { stroke: #b08a45; } .mb-roads .far { stroke: #3a2f25; } .mb-roads .walked { stroke: #5e4c33; } .mb-roads .cut { stroke-dasharray: 5 6; stroke: #9ac08a; }
@@ -38,6 +38,10 @@ body {
 .mb-room.at::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #f0a040; box-shadow: 0 0 14px 7px rgba(240,160,64,0.5); } .mb-room.at.go svg { display: none; }
 .mb-room.sel { outline: 2px solid #f0e0b0; outline-offset: 1px; opacity: 1; }
 @keyframes mbglow { from { filter: drop-shadow(0 0 1px currentColor); } to { filter: drop-shadow(0 0 7px currentColor); } }
+.mb-chase { position: relative; height: 18px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 9px; overflow: hidden; } .mb-chase i { position: absolute; left: 0; top: 0; bottom: 0; background: #3c2a26; } .mb-chase.lv1 i { background: #6b2f28; } .mb-chase.lv2 i { background: #a63a32; }
+.mb-chase span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; color: #c8b8a0; text-shadow: 0 0 3px #000; } .mb-chase.lv2 span { color: #ffd8c8; }
+.mb-foe { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 30px; padding: 0; border: none; border-radius: 50%; background: radial-gradient(#1a0c0a 40%, transparent 72%); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.mb-foe i { width: 6px; height: 6px; border-radius: 50%; background: #ff5038; box-shadow: 0 0 8px 3px rgba(255,80,56,0.7); animation: mbblink 3s infinite; } @keyframes mbblink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
 .mb-info { display: flex; align-items: center; gap: 8px; min-height: 46px; } .mb-txt { flex: 1; min-width: 0; font-size: 12px; color: #a89a80; line-height: 1.4; } .mb-txt b { display: block; font-size: 14px; color: #e8dcc8; } .mb-far { font-size: 12px; color: #8a7a60; padding: 0 6px; }
 .mb-txt .ex-see { width: auto; min-width: 0; min-height: 0; height: auto; margin: 2px 0 0; padding: 3px 8px; font-size: 12px; line-height: 1.3; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .mb-btn { flex: none; min-width: 112px; min-height: 44px; padding: 4px 10px; border-radius: 6px; border: 1px solid #6b5a42; background: #2a211b; color: #e8dcc8; font-size: 13px; } .mb-btn.go { border-color: #d9b45a; background: #4a3820; font-size: 14px; }

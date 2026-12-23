@@ -157,6 +157,12 @@ async function runCheck(page, w, h) {
   if (await page.evaluate(() => run.party.inv.length) !== 1) bad.push('고른 정수가 보유 칸에 없다');
   if (await page.evaluate(() => run.party.members[0].hp) !== 61) bad.push('전투 체력이 이어지지 않는다');
   if (!(await page.evaluate(() => hasSave()))) bad.push('방 사이에 저장이 없다');
+  // 뒤쫓는 것: 따라잡히면 창이 뜨고, 정비한 뒤에도 다시 뜨고, [맞선다]로 싸운다
+  await page.evaluate('var keepRun = Run.write(); Run.chase().n = CHASE_CONFIG.max; run.rooms = []; showMap()');
+  if (await page.isVisible('#chase-ready')) { await page.click('#chase-ready'); await page.evaluate('saveRun(); showMap()'); }
+  if (!(await page.isVisible('#chase-go'))) bad.push('따라잡히면 [맞선다] 창이 떠야 한다');
+  else { await page.click('#chase-go'); if (!(await page.evaluate('BattleView.st.enemies[0].key === CHASE_CONFIG.enemy && !document.getElementById("battle2").hidden'))) bad.push('[맞선다]를 누르면 추적자와 싸워야 한다'); }
+  await page.evaluate('Run.read(keepRun); saveRun(); showMap()');
   await page.click('#map-camp');
   if (!(await page.isVisible('#party2'))) bad.push('정비를 누르면 원정대 화면이 떠야 한다');
   if (await page.$('.p2-battle')) bad.push('런의 원정대 화면에는 [시험 전투]가 없어야 한다');
