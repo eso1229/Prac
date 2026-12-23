@@ -56,7 +56,7 @@ test('방패 기사: 다른 아군에게 막아서기 15 → 자신도 7, 자신
   const ev = setup(['shieldKnight']);
   ev('play("stepIn", A, [B])'); eq(ev('[B.shield, A.shield]'), [15, 7]);
   ev('play("stepIn", A, [A])'); eq(ev('A.shield'), 22);
-  eq(ev('text("shieldCharge")'), '피해 22 (내 방어막, 최대 30)');
+  eq(ev('text("shieldCharge")'), '피해 22 (내 방어막만큼, 최대 30)');
   ev('play("shieldCharge")'); eq(ev('[E[0].hp, A.shield]'), [978, 22]);
   ev('A.shield = 50; play("shieldCharge")'); eq(ev('E[0].hp'), 948);
   ev('play("steadfast")'); eq(ev('[A.status.counter, A.status.ward]'), [2, 2]);
@@ -112,8 +112,8 @@ test('군악대 고수: 아군에게 거는 버프 지속 +1 (진군 북 격앙 
   ev('play("beat", A, [B])'); eq(ev('[B.status.counter, B.shield]'), [2, 6]);
   ev('play("restBeat")'); eq(ev('[A.status.regen, B.status.regen]'), [2, 2]);
   ev('B.status = {}; play("warDrum", A, [B])'); eq(ev('[B.status.rage, B.status.ward]'), [3, 3]);
-  eq(ev('text("warDrum")'), '격앙 3, 수호 3');
-  eq(ev('text("warDrum", B)'), '격앙 2, 수호 2');
+  eq(ev('text("warDrum")'), '격앙 3턴, 수호 3턴');
+  eq(ev('text("warDrum", B)'), '격앙 2턴, 수호 2턴');
 });
 
 test('묵언 수도자: 쓴 카드가 2장 이하인 턴이면 다음 턴 비축 10 (3장이면 없음). 명상 = 비축 10 + 턴을 바로 끝낸다. 묵직한 일격 32, 침묵의 맹세 20 + 수호', () => {

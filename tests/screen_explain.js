@@ -17,13 +17,13 @@ module.exports = async function explainCheck(page, w, h) {
   await page.evaluate('startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout");' +
     ' run.rooms[0].terrain = ["mud", "stench"]; MapBoard.sel = run.rooms[0].id; showMap()');
   await see('탐색 지형', '#map .mb-info .ex-see[data-i]', '시취', '!run.inNode && !document.getElementById("map").hidden');
-  await see('식량', '#map .rb-food', '굶주림'); await see('지도 조각', '#map .ex-gauge', '열쇠');
+  await see('식량', '#map .rb-food', '굶주려서'); await see('지도 조각', '#map .ex-gauge', '열쇠');
   await page.evaluate('Run.makePiece(run.rooms[0], "lock"); showMap()');
   await see('조각 방', '#map .mb-info .ex-see[data-i]', '열쇠', '!run.inNode');
   await page.evaluate('delete GAME_ESSENCES.devScout; run.party.members[0].essences = []');
   // 전투: 지형·서약·잿바람 띠, 적 상세의 키워드(뒤 창은 그대로), 더미의 카드
   await page.evaluate('startNewRun(5); var xb = { title: "점검", allies: Party.battleAllies(run.party), enemies: ["graveKeeper", "ashBride"].map(function (k) { return Run.scaled(k, 1, "boss"); }), terrain: ["dark"] }; BattleView.open(xb, 3); BattleView.st.turn = 29; BattleView.render()');
-  await see('서약 띠', '.b2-vow', '어기면'); await see('잿바람 띠', '.b2-limit', '방어막으로 막지 못한다');
+  await see('서약 띠', '.b2-vow', '어긴 대원'); await see('잿바람 띠', '.b2-limit', '방어막으로 막을 수 없다');
   await page.evaluate('BattleView.open(Object.assign({}, xb, { terrain: [], enemies: ["graveKeeper", "corpsePriest"].map(function (k) { return Run.scaled(k, 1, "battle"); }) }), 3); BattleView.showUnit(BattleView.st.enemies[1].uid)');
   const unit = await page.textContent('#battle2 .b2-pop');
   if (!unit.includes('다음 행동') || !unit.includes('방어막')) bad.push('적 상세에 다음 행동과 행동 효과가 없다: ' + unit.slice(0, 60));

@@ -14,7 +14,7 @@ test('대장간: 강화 비용 = 기본가 × 목표 단계, 확정 성공, 귀�
   eq(ev('[Run.smithPrice({ key: it.key, lv: 0 }), Run.smithPrice({ key: it.key, lv: 2 })]'), [15, 45]);
   ev('var ref = Run.smithTargets()[0].ref, g0 = run.gold, atk0 = Gear.stats(it).atk; Run.smithUp(ref)');
   eq(ev('[it.lv, g0 - run.gold, Run.smithLeft()]'), [1, 15, 0]);
-  eq(ev('[Run.smithUp(ref), Run.smithWhy(ref)]'), [null, '이번 귀환에는 이미 벼렸다. 다음 귀환에 다시 온다.']);
+  eq(ev('[Run.smithUp(ref), Run.smithWhy(ref)]'), [null, '이번에는 이미 하나를 벼렸다. 다음에 돌아오면 다시 맡길 수 있다.']);
   ev('Run.leaveTown(); run.act = 3; Run.arriveTown(2)');
   eq(ev('Run.smithLeft()'), 1);
   ev('Run.smithUp(Run.smithTargets()[0].ref)'); eq(ev('it.lv'), 2);
