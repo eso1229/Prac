@@ -341,7 +341,7 @@ const BattleView = {
   cardHtml: function (c, i, n, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
-    const text = Kw.mark(BattleView.cardText(c)), tag = BattleView.cardTag(c);
+    const full = BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
     const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
     const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
@@ -353,8 +353,8 @@ const BattleView = {
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
       '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + '">' + d.name + "</div>" +
-      '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 18 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 4줄
-      '<div class="b2-ctarget">' + BattleView.targetLabel(d) + "</div>" +
+      '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 18 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 5줄 (칸에 따라 다른 카드의 대상은 설명 창에서)
+      '<div class="b2-ctarget">' + (d.target === "byPos" ? "" : BattleView.targetLabel(d)) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
       "</div>";
   },
