@@ -1,6 +1,6 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
-// run = { seed, rng, party, act, pieces·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), map(이번 막의 지도, js/runmap.js), chase(뒤쫓는 것, js/runchase.js), rooms(지금 갈 수 있는 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
+// run = { seed, rng, party, act, pieces·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), map(이번 막의 지도, js/runmap.js), chase(뒤쫓는 것, js/runchase.js), road(길 위의 일, js/runroad.js), rooms(지금 갈 수 있는 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
 //         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), ev(이벤트 기록, js/runevent.js), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
@@ -10,7 +10,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 1막 지도 조각 0
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, chase: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, chase: null, road: null, last: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
       inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
@@ -41,7 +41,7 @@ const Run = {
     if (!run.rooms.length) {
       if (!run.map || run.map.act !== run.act) Run.makeMap(Math.max(0, Run.need() - run.pieces));
       if (Run.caught()) Run.chaseRoom(); // 뒤쫓는 것에게 따라잡혔다: 이 싸움을 끝내야 갈 수 있다
-      else Run.mapLook();
+      else { Run.roadStep(); Run.mapLook(); } // 길 위의 일 (js/runroad.js)
     }
     return Run.reachable();
   },
@@ -138,6 +138,7 @@ const Run = {
       return 0;
     }
     if (n.got) run.pieces++;
+    run.last = { chase: !!n.chase, got: !!n.got }; // 방금 끝낸 방 (길 위의 한마디)
     run.done++;
     Run.mapStep(n);
     Run.chaseStep(n);

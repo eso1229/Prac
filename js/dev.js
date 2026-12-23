@@ -152,6 +152,13 @@ DEV.add("런", "뒤쫓는 것 바로 뒤", function () {
   if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";
   Run.chase().n = CHASE_CONFIG.max; run.rooms = []; saveRun(); showMap(); return "따라잡혔다";
 });
+DEV.add("런", "길 위의 일 보기", function () {
+  devEnsureRun();
+  if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";
+  Run.roadStep(); run.done = Math.max(1, run.done);
+  for (let i = 0; i < 40 && (i === 0 || !run.road.line); i++) { run.road.at = -1; Run.roadStep(); }
+  MapBoard.sel = null; saveRun(); showMap(); return "아래 설명 줄을 보세요";
+});
 DEV.add("런", "보스 앞으로", function () {
   devEnsureRun();
   if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";

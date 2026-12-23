@@ -4,7 +4,7 @@ const { load, test, eq, ok } = require('../lib');
 
 function newRun(seed) {
   const ev = load();
-  ev(`Run.create(${seed || 7}); run.food = 60;
+  ev(`Run.create(${seed || 7}); run.food = 60; ROAD_CONFIG.find = 0; // 길 위의 일이 걸음 수를 바꾸지 않게
       function step() { Run.explore(); var r = run.rooms[0]; Run.enter(r.id); if (r.piece) r.got = true; r.terrain = []; Run.resolve(); return r; }
       function winNow(id) { var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); return Run.afterBattle(st); }`);
   return ev;
