@@ -292,7 +292,7 @@ const RunEvent = {
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
       case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
       case "mem": { const E = RunEvent.ev(), M = E.mem || (E.mem = {}); if (f.v === null) delete M[f.key]; else M[f.key] = f.v === undefined ? true : f.v; break; }
-      case "chase": { const c = Run.chase(), b = c.n; c.n = Math.max(0, Math.min(CHASE_CONFIG.max, c.n + f.n)); if (c.n !== b) L.push(T.chase(c.n - b)); break; } // 뒤쫓는 것이 다가오거나 멀어진다
+      case "chase": { const k = Run.chaseBy(f.n); if (k) L.push(T.chase(k)); break; } // 뒤쫓는 것이 다가오거나 멀어진다
       case "pieceSoon": Run.showPath(); L.push(TEXT.piece.soon); break; // 가장 가까운 조각까지 길이 드러난다
       case "reveal": RunEvent.ev().reveal = true; L.push(T.reveal); break;
       case "cure": who().forEach(function (m) { // 저주 지우기: all = 모두, 아니면 가장 오래 남는 것 1개

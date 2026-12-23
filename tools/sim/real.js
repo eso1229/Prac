@@ -195,7 +195,8 @@ function doTown(L) {
 var STEP = 6;
 function roomScore(n) {
   var h = avgHp(), al = run.party.members.length, len = Run.inMap(n) ? Run.tourFrom(n.id) + 1 + Run.backSteps(n) : 0;
-  return baseScore(n, h, al) - len * STEP;
+  var meet = Run.chaseMeets(n) ? (h > 0.8 ? 5 : -60) : 0; // 뒤쫓는 것이 있는 방은 튼튼할 때만
+  return baseScore(n, h, al) - len * STEP + meet;
 }
 function baseScore(n, h, al) {
   if (n.type === 'boss') return h > 0.7 ? 60 : 20;

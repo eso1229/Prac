@@ -40,7 +40,7 @@ const Run = {
     if (run.over || run.inNode || run.pendingReward) return [];
     if (!run.rooms.length) {
       if (!run.map || run.map.act !== run.act) Run.makeMap(Math.max(0, Run.need() - run.pieces));
-      if (Run.caught()) Run.chaseRoom(); // 뒤쫓는 것에게 따라잡혔다: 이 싸움을 끝내야 갈 수 있다
+      if (Run.caught()) Run.chaseRoom(); // 뒤쫓는 것과 마주쳤다: 이 싸움을 끝내야 갈 수 있다
       else { Run.roadStep(); Run.mapLook(); } // 길 위의 일 (js/runroad.js)
     }
     return Run.reachable();
@@ -88,7 +88,9 @@ const Run = {
   enter: function (id) {
     if (run.inNode === id) return null;
     const back = Run.backSteps(runIndex[id]) * MAP_GRID.backFood; // 다녀온 방을 지나 되돌아가는 만큼 더 먹는다
+    const meets = Run.chaseMeets(runIndex[id]);
     if (!Run.pickRoom(id)) return null;
+    if (meets) Run.chase().met = true; // 뒤쫓는 것이 있는 방이다: 방을 끝내면 싸운다
     run.inNode = id;
     if (run.room.chase) return null;
     Run.log().rooms++;

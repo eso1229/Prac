@@ -38,8 +38,8 @@ const MapBoard = {
       rooms += '<button type="button" class="mb-room ' + v + " " + k + (a.id === at ? " at" : "") + (a.id === MapBoard.sel ? " sel" : "") + (near ? " near" : "") + '" data-id="' + a.id + '" style="' + MapBoard.spot(a) + '" aria-label="' + (v === "done" ? TEXT.map.done : MapBoard.name(a)) + '">' +
         (v === "done" ? "" : roomIcon(k)) + "</button>";
     });
-    const foe = Run.chaseAt() && Run.node(Run.chaseAt()); // 뒤쫓는 것: 걸어온 길을 따라온다
-    if (foe) rooms += '<button type="button" class="mb-foe" data-i="note:chase" style="' + MapBoard.spot(foe) + '" aria-label="' + TEXT.explain.note.chase.t + '"><i></i><i></i></button>';
+    const foe = Run.chaseAt() && Run.node(Run.chaseAt()); // 뒤쫓는 것: 어둠 속에서도 눈이 보인다. 방은 눈 아래로 눌러 고른다
+    if (foe) rooms += '<div class="mb-foe' + (Run.chase().hunt ? " hunt" : "") + '" style="' + MapBoard.spot(foe) + '"><i></i><i></i></div>';
     return '<div class="mb-map"><svg class="mb-roads">' + roads + "</svg>" + rooms + "</div>";
   },
   // 아래 설명 줄: 고른 방의 이름, 대가·환경, 드는 식량, [들어간다]. 고르지 않았으면 안내와 [멀리 살펴보기]
@@ -56,7 +56,7 @@ const MapBoard = {
       n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
       !n.known ? T.dark : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
     const back = v === "go" ? Run.backSteps(n) * MAP_GRID.backFood : 0;
-    return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span>" + sub + "</span></div>" +
+    return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span" + (v === "go" && Run.chaseMeets(n) ? ' class="foe">' + (Run.chaseAt() === n.id ? T.foeHere : T.foeWay) : ">" + sub) + "</span></div>" +
       (v === "go" ? '<button type="button" class="mb-btn go" id="mb-go">' + T.go + "<small" + (run.food <= 0 ? ' class="low">' + T.hungry : run.food < Run.walkFood(n) ? ' class="low">' + T.food(run.food) : ">" + T.food(Run.walkFood(n))) + (back && run.food > 0 ? " " + T.back(back) : "") + "</small></button>" : '<span class="mb-far">' + T.far + "</span>");
   },
   bind: function (root) {

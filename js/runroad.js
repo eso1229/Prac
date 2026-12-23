@@ -50,7 +50,7 @@ Object.assign(Run, {
     if (fx.gold) put("gold", run, "gold", run.gold + fx.gold);
     if (fx.heal) put("hp", m, "hp", Math.min(m.maxHp, m.hp + Math.round(m.maxHp * fx.heal)));
     if (fx.hurt) put("hp", m, "hp", Math.max(1, m.hp - Math.round(m.maxHp * fx.hurt)));
-    if (fx.chase) put("chase", Run.chase(), "n", Math.max(0, Math.min(CHASE_CONFIG.max - 1, Run.chase().n + fx.chase)));
+    if (fx.chase) { const k = Run.chaseBy(fx.chase); if (k) out.chase = k; }
     if (out.hp) out.who = m.name;
     return out;
   },

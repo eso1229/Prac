@@ -1,5 +1,5 @@
 // 어둠 속 지도 (2026-12-23, content/rooms.md "지도"): 막마다 이어진 방들의 지도 한 장. 화면을 모른다 (화면은 js/mapboard.js). 수치는 data/map.js의 MAP_GRID
-// run.map = { act, at: 지금 있는 방, cells: [방], trail: 걸어온 방 id }
+// run.map = { act, at: 지금 있는 방, cells: [방] }
 // 지도의 방 = { id, act, x, y, dx, dy(그림의 흔들림), to: [이어진 방 id], type(처음 보일 때 정한다, 그 전에는 null), known 종류가 보이나, done 다녀온 방, luck 멀리서 보일 운, goal: "piece" | "boss", terrain … }
 // run.rooms = 지금 갈 수 있는 방 (다녀온 방과 이어진 방). Run.addRoom으로 만든 방은 지도에 없는 방이다 (개발자 메뉴·테스트)
 Object.assign(Run, {
@@ -160,7 +160,9 @@ Object.assign(Run, {
   // 이 방까지 지나야 하는 다녀온 방 수 (바로 옆이면 0). 하나에 식량 backFood
   backSteps: function (n) {
     if (!Run.inMap(n)) return 0;
-    const d = Run.mapDist(run.map.cells, run.map.at, function (c) { return c.done; });
+    const at = Run.chaseAt(), ok = function (c) { return c.done && c.id !== at; }; // 뒤쫓는 것이 있는 방은 돌아서 간다 (돌아갈 길이 있으면)
+    let d = Run.mapDist(run.map.cells, run.map.at, ok);
+    if (d[n.id] === undefined) d = Run.mapDist(run.map.cells, run.map.at, function (c) { return c.done; });
     return Math.max(0, (d[n.id] || 1) - 1);
   },
   // 이 방에 들어가면 먹을 식량
@@ -171,7 +173,6 @@ Object.assign(Run, {
     if (n.piece && !n.got) { n.event = null; return; }
     n.done = true;
     run.map.at = n.id;
-    run.map.trail = (run.map.trail || [run.map.cells[0].id]).concat(n.id); // 걸어온 길 (뒤쫓는 것이 따라온다)
   },
   // 보스방 바로 앞으로 (개발자 메뉴·테스트): 조각을 모두 모으고 길을 다 걸은 것으로
   nearBoss: function () {
