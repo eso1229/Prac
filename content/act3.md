@@ -45,8 +45,8 @@
 | 1 | `enemies-act3.md` | 일반 8종 | 작성 |
 | 2 | `growth.md` | 레벨과 혼불 | 구현됨 |
 | 3 | `bosses-act3.md` | 보스 3종 행동표 | 작성 |
-| 4 | `enemies-act3-elite.md` | 엘리트 3종(얼어붙은 근위대장·눈보라 사냥꾼·서리 산파), 소환물 1종 | 다음 (정수와 장비는 이미 썼다. 거기에 맞춘다) |
-| 5 | `enemies-act3-combos.md` | 조합표 | |
+| 4 | `enemies-act3-elite.md` | 엘리트 3종(얼어붙은 근위대장·눈보라 사냥꾼·서리 산파), 소환물 1종 | 작성 |
+| 5 | `enemies-act3-combos.md` | 조합표 | 다음 |
 | 6 | `essences-list-9.md`, `equipment-act3.md`, `relics.md` | 몬스터·보스 정수 14종, 고유 장비 15개, 3막부터 나오는 유물 8개 | 작성 (사용자 요청으로 4·5번보다 먼저) |
 | 7 | `events-act3.md` | 3막 고유 이벤트 6개 (일부는 1·2막의 선택을 기억한다) | |
 
