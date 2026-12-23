@@ -182,6 +182,8 @@ const SCREENS = [
   ['run-censer-pick', 'startNewRun(5); run.relics = ["ashCenser"]; Party.equipNew(run.party, run.party.members[0].key, "hunter"); var r = Run.addRoom("rest", true); startNode(r.id); document.getElementById("camp-censer").click(); document.querySelector("#result .rchoice[data-rm]").click()'],
   ['run-tongs', 'startNewRun(5); Party.equipNew(run.party, run.party.members[0].key, "hunter"); run.relics = ["undertakerTongs", "rustyDrum", "frostBell"]; run.tongs = true; showMap()'],
   ['run-reward-legend', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["oldCommander", "timeThief", "bloodKnight"], remove: true }; showMap(); showReward()'],
+  ['run-reward-cards', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["oldCommander", "timeThief", "bloodKnight"], remove: true }; showMap(); showReward(); document.querySelector(".ess-see").click()'],
+  ['run-shop-cards', 'startNewRun(5); run.gold = 60; var r = Run.addRoom("shop", true); startNode(r.id)'],
   ['run-reward-member', 'startNewRun(5); run.pendingReward = { gold: 250, loot: 10, choices: ["ashBride", "necromancer", "cook"], remove: true }; run.party.members[0].essences = [{ key: "ghoul", lv: 0 }]; showMap(); showReward();' +
     ' document.querySelector("#result .rchoice[data-id]").click(); document.querySelector("#result .rchoice[data-m]").click()'],
   ['run-map-food', 'startNewRun(5); run.food = 0; run.gold = 145; showMap(3)'],

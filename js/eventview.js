@@ -84,7 +84,8 @@ function eventPickThing(i, c, sel) {
     list.map(function (x) {
       const sell = x.e && (c.fx || []).some(function (f) { return f.op === "sell"; }) ? " · " + T.gold(Math.floor(SHOP_CONFIG.essPrice[GAME_ESSENCES[x.e.key].grade] * EVENT_CONFIG.sellPct / 100)) : "";
       const on = sel.indexOf(x.ref) >= 0, sub = (x.m ? Party.fullName(x.m) : T.invLabel) + (x.e && c.pick.up ? " · " + EssUp.next(x.e) : "") + sell;
-      return essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
+      const b = essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
+      return x.e ? essRow(b, x.e, x.m ? x.m.key : null) : b;
     }).join("") +
     '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + (need > 1 ? T.pickOk(sel.length, need) : T.pickSure) + "</button>" +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));

@@ -55,7 +55,7 @@
 | `data/game_dev.js` | 개발용 시험 전투 구성 (`DEV_SETUPS`) |
 | `js/dev.js` | 개발자 메뉴 (주소 끝 `?dev=1`, `&seed=N`로 시드 고정). 새 기능의 확인용 명령은 `DEV.add(묶음, 이름, 함수)`로 추가한다. 일반 플레이에는 보이지 않음 |
 | `js/roomview.js` | 전투가 아닌 방의 창: 야영지(쉬기·지나가기), 보물방(상자 열기·결과), 방랑 상인(정수·식량·정수 제거), 이벤트방(지금은 빈 방) (구현 29번~) |
-| `js/result.js`, `js/mapview.js`, `js/main.js`, `js/keywords.js` | 화면 (전투 뒤 보상·막 돌파·원정 끝과 원정 기록, 시작/탐색/야영지·굶주림, 화면 전환, 키워드 표시) |
+| `js/result.js`, `js/mapview.js`, `js/main.js`, `js/keywords.js` | 화면 (전투 뒤 보상·정수 [카드 보기]·막 돌파·원정 끝과 원정 기록, 시작/탐색/야영지·굶주림, 화면 전환, 키워드 표시) |
 | `.claude/skills/` | 프로젝트 전용 스킬: `phase-workflow`(단계 진행 절차), `content-design`(콘텐츠 설계 상의), `playtest-check`(테스트) |
 | `tests/` | 개발용 테스트 (게임에 포함되지 않음). `node tests/run.js` = 규칙 테스트(`tests/rules/*.test.js`, Node만), `node tests/screen.js <사진 폴더>` = 폰 크기(360×640·600) 화면 점검(스크롤·오류·사진, 미리 설치된 Playwright). 새 규칙 파일은 `tests/lib.js`의 `RULE_FILES`에, 새 화면은 `tests/screens.js`의 `SCREENS`에 추가 (점검 흐름은 `tests/screen.js`) |
 | `content/` | 콘텐츠 설계 문서(2-0단계). 인덱스 `content/README.md`부터 읽는다 |
