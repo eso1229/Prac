@@ -32,6 +32,7 @@ const Settings = {
 
   open: function () {
     const T = TEXT.settings, old = document.getElementById("settings-pop"), pop = old || document.createElement("div");
+    const inRun = document.getElementById("title").hidden; // 탐색·마을에서 열었다: 도감과 처음 화면으로 가는 버튼 (원정은 저장되어 [이어하기]로 돌아온다)
     pop.id = "settings-pop";
     pop.innerHTML = '<div class="popup set-box"><h3>' + T.title + "</h3>" + Settings.ROWS.map(function (r) {
       return '<div class="set-row"><div><b>' + T[r[0]] + "</b>" + (T.note[r[0]] ? "<small>" + T.note[r[0]] + "</small>" : "") + '</div><div class="set-opts">' + r[1].map(function (v, i) {
@@ -39,6 +40,7 @@ const Settings = {
       }).join("") + "</div></div>";
     }).join("") +
       '<div class="set-row"><div><b>' + T.tips + "</b><small>" + T.note.tips + '</small></div><div class="set-opts"><button class="set-opt" id="set-tips"' + (Settings.get("tips") ? "" : " disabled") + ">" + (Settings.get("tips") ? T.tipsAgain : T.tipsOn) + "</button></div></div>" +
+      (inRun ? '<div class="set-opts set-go"><button class="set-opt" id="set-codex">' + TEXT.codex.title + '</button><button class="set-opt" id="set-title">' + T.toTitle + "</button></div>" : "") +
       '<button class="punequip" id="set-close">' + T.close + "</button></div>";
     if (!old) document.body.appendChild(pop);
     pop.onclick = function (ev) { if (ev.target === pop) pop.remove(); };
@@ -47,6 +49,10 @@ const Settings = {
     });
     document.getElementById("set-tips").onclick = function () { Settings.set("tips", false); Settings.open(); };
     document.getElementById("set-close").onclick = function () { pop.remove(); };
+    if (inRun) {
+      document.getElementById("set-codex").onclick = function () { pop.remove(); CodexView.open(); };
+      document.getElementById("set-title").onclick = function () { pop.remove(); saveRun(); showTitle(); };
+    }
   },
   // 탐색·마을 제목 옆의 작은 [설정] 버튼
   btnHtml: function () { return '<button class="set-btn">' + TEXT.settings.title + "</button>"; },

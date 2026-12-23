@@ -214,7 +214,7 @@ const TEXT = {
   },
   run: {
     gameTitle: "재의 원정", tagline: "정수를 모아 원정대를 키우고 보스를 쓰러뜨린다",
-    resume: "이어하기", newRun: "새 원정",
+    resume: "이어하기", newRun: "새 원정", newAsk: "하던 원정이 지워진다. 되돌릴 수 없다.", newNo: "돌아간다", newOk: "지우고 새로 시작",
     act: function (a, n) { return "막 " + a + " / " + n; },
     battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스", chase: "뒤쫓는 것" }[type] || ""); },
     toParty: "정비 (원정대·정수)", toMap: "탐색으로",
@@ -258,7 +258,7 @@ const TEXT = {
   },
   // 도감 (구현 60번). fx·to·target = 적 행동 글: 적 쪽 대상을 "아군"(우리)·"적"(몬스터)으로 쓴다
   settings: {
-    title: "설정", close: "닫기", saved: "저장됨",
+    title: "설정", close: "닫기", saved: "저장됨", toTitle: "처음 화면으로",
     speed: "연출 속도", shake: "화면 흔들림", text: "설명 창 글자", tips: "첫 전투 안내", tipsAgain: "다시 보기", tipsOn: "다음 전투에 뜬다",
     note: { speed: "전투·이벤트 글", shake: "큰 피해가 날 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
     opts: { speed: ["1배", "2배", "3배"], shake: ["켬", "끔"], text: ["보통", "크게", "더 크게"] },
