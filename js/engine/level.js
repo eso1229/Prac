@@ -21,6 +21,14 @@ const Level = {
     Level.grow(m, stat);
     return true;
   },
+  // 혼불 없이 한 레벨 (이벤트). 가장 높은 능력치가 오른다. 오른 능력치 또는 null (최대 레벨)
+  free: function (p, m) {
+    if (Level.of(m) >= Level.max()) return null;
+    const s = Level.STATS.slice().sort(function (a, b) { return m[b] - m[a]; })[0];
+    p.ups = (p.ups || 0) + 1;
+    Level.grow(m, s);
+    return s;
+  },
   // 원정대 전체의 성장: 전투에 넘긴다 { hand: 손패 +n, ap: 매 턴 행동력 +n }
   party: function (p) {
     const n = p.ups || 0, C = LEVEL_CONFIG, cnt = function (L) { return L.filter(function (x) { return n >= x; }).length; };
@@ -37,10 +45,10 @@ const Level = {
   // 보유 정수를 태우면 나오는 혼불
   burnValue: function (e) { return LEVEL_CONFIG.burn[GAME_ESSENCES[e.key].grade] + EssUp.lv(e); },
   // 보유 정수를 태운다 (되돌릴 수 없다). 얻은 혼불 또는 0
-  burn: function (p, invIdx) {
+  burn: function (p, invIdx, k) { // k = 배수 (등지기)
     const e = p.inv[invIdx];
     if (!e) return 0;
-    const n = Level.burnValue(e);
+    const n = Level.burnValue(e) * (k || 1);
     Party.discard(p, invIdx);
     p.soul = (p.soul || 0) + n;
     return n;

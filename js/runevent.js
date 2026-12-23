@@ -66,6 +66,7 @@ const RunEvent = {
     if (need.epi && !p.members.some(function (m) { return (Epithet.of(m) || {}).type === need.epi; })) return false;
     if (need.members && p.members.length < need.members) return false;
     if (need.gold && run.gold < need.gold) return false;
+    if (need.soul && (run.party.soul || 0) < need.soul) return false;
     if (need.food && run.food < need.food) return false;
     if (need.ess === "inv" && !p.inv.length) return false;
     if (need.ess === "equipped" && !p.members.some(function (m) { return m.essences.length; })) return false;
@@ -149,6 +150,7 @@ const RunEvent = {
     if (c.cost && c.cost.gold && run.gold < c.cost.gold) return T.noGold;
     if (c.cost && c.cost.food && run.food < c.cost.food) return T.noFood;
     if (c.cost && c.cost.key && (run.keys || 0) < c.cost.key) return T.noKey;
+    if (c.cost && c.cost.soul && (run.party.soul || 0) < c.cost.soul) return T.noSoul;
     if (!RunEvent.needOk(c.need)) return T.noNeed;
     if ((c.pick && (c.pick.ess || c.pick.gear) && RunEvent.targets(c.pick).length < (c.pick.n || 1)) || (c.pick === "member" && c.pickNeed && !run.party.members.some(function (m) { return RunEvent.memberOk(c, m); }))) return T.noTarget;
     return null;
@@ -182,6 +184,7 @@ const RunEvent = {
     if (c.cost && c.cost.gold) { run.gold -= c.cost.gold; out.lines.push(TEXT.event.paid("gold", c.cost.gold)); }
     if (c.cost && c.cost.food) { run.food -= c.cost.food; out.lines.push(TEXT.event.paid("food", c.cost.food)); }
     if (c.cost && c.cost.key) { run.keys -= c.cost.key; out.lines.push(TEXT.event.paid("key", c.cost.key)); }
+    if (c.cost && c.cost.soul) { run.party.soul -= c.cost.soul; out.lines.push(TEXT.event.paid("soul", c.cost.soul)); }
     let fx = c.fx || [], go = c.go || null;
     if (c.roll) { const r = Rng.weighted(run.rng, c.roll.map(function (x) { return [x, x.w]; })); fx = r.fx || []; out.text = r.text || out.text; go = r.go || go; }
     if (Array.isArray(go)) go = Rng.pick(run.rng, go); // 여러 장면 중 하나 (수수께끼)
@@ -217,6 +220,12 @@ const RunEvent = {
     switch (f.op) {
       case "gold": run.gold = Math.max(0, run.gold + f.n); L.push(T.gold(f.n)); break;
       case "food": { const b = run.food; run.food = Math.max(0, Math.min(ECONOMY.maxFood, run.food + f.n)); L.push(T.food(run.food - b)); break; }
+      case "soul": p.soul = (p.soul || 0) + f.n; L.push(TEXT.level.got(f.n)); break; // 혼불 (level.js)
+      case "burn": ctx.picks.forEach(function (x) { const i = p.inv.indexOf(x.e); if (i >= 0) L.push(TEXT.level.got(Level.burn(p, i, f.k))); }); break; // 고른 보유 정수를 태운다
+      case "level": who().forEach(function (m) { // 혼불 없이 레벨 +1 (최대 레벨이면 혼불)
+        const s = Level.free(p, m);
+        if (s) L.push(TEXT.level.up(Party.fullName(m), Level.of(m), s)); else RunEvent.apply({ op: "soul", n: LEVEL_CONFIG.eventMax }, ctx);
+      }); break;
       case "foodPct": { const k = Math.min(run.food, Math.max(f.min || 0, Math.floor(run.food * f.k))); run.food -= k; L.push(T.food(-k)); break; }
       case "hurt": who().forEach(function (m) { const d = Math.min(m.hp - 1, Math.floor(m.maxHp * f.k)); m.hp -= Math.max(0, d); L.push(T.hurt(Party.fullName(m), Math.max(0, d))); }); break; // 이벤트로는 죽지 않는다
       case "heal": who().forEach(function (m) { const h = Math.min(m.maxHp - m.hp, Math.floor(m.maxHp * f.k)); m.hp += h; L.push(T.heal(Party.fullName(m), h)); }); break;

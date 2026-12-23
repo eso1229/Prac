@@ -28,7 +28,7 @@ function eventMarks(c) {
 // 선택지 이름: 앞에 값과 조건 (도감도 같이 쓴다)
 function eventLabel(c) {
   const T = TEXT.event;
-  return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : ""].filter(Boolean).join(" · ") + "] " : "") +
+  return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : "", c.cost.soul ? TEXT.level.soul + " " + c.cost.soul : ""].filter(Boolean).join(" · ") + "] " : "") +
     (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + (c.pickNeed && c.pickNeed.stat ? T.needStat(c.pickNeed.stat, c.pickNeed.n) : c.pickNeed && c.pickNeed.epi ? TEXT.epi.need[c.pickNeed.epi] : c.pickNeed && c.pickNeed.has ? GAME_ESSENCES[c.pickNeed.has].name : T.oneMember) + "] " : "") + c.label;
 }
 function eventScene() {
