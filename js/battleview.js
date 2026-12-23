@@ -207,7 +207,7 @@ const BattleView = {
       .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + m.desc; }))
       .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
       .concat(Status.list(u).map(function (s) {
-        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Status.burnDamage(u)) : "") + "</b> · " + s.data.desc;
+        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + s.data.desc;
       }));
     BattleView.popup(u.name + (d.boss ? " · " + TEXT.boss.title + (d.phases ? " " + TEXT.boss.phase(u.phase + 1 || 1) : "") : d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
   },

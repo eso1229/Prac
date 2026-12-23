@@ -1,7 +1,7 @@
 // 진짜 게임 코드(js/, data/)를 신중한 사람처럼 자동으로 플레이해 난이도를 잰다 (구현 64번). 개발용, 게임에 들어가지 않는다.
 // 사용: node tools/sim/real.js [판 수] [씨앗]      실험: REAL_SET='ENEMY_SCALE.act[1].atk = 1.3' node tools/sim/real.js 200 1
 // 보스만: DOORS=파일 node tools/sim/real.js 300 1 (보스방 앞 파티를 파일에 저장) → node tools/sim/real.js boss 파일 '실험 1' '실험 2' … (같은 파티로 보스마다 승률)
-// 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력)
+// 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력). 유물 키를 적으면 유물 1개를 더 준다
 // 전투: 쓸 수 있는 카드·대상마다 상태를 복사해 "쓰고 턴을 끝내 본" 결과를 견줘 가장 좋은 것을 쓴다. 난수는 따로 뽑아 앞일을 훔쳐보지 않는다.
 //   싼 스킬(뽑기·강화·행동력)은 이어 쓸 카드 1장까지 내다본다. 예전 방식은 REAL_SET='SETUP = false'
 // 방·보상·이벤트·마을: 런 전체의 가치 점수(RV)가 가장 큰 쪽을 고른다.
@@ -233,8 +233,9 @@ function essTest(list, keys) {
   var o = {};
   list.forEach(function (d) { keys.forEach(function (k) {
     Run.read(d[1]);
-    var m = run.party.members.slice().sort(function (a, b) { return a.essences.length - b.essences.length; }).find(function (x) { return k === '-' || !Party.blockFor(x, k); }); if (!m) return;
-    if (k !== '-') Party.equipNew(run.party, m.key, k);
+    if (GAME_RELICS[k]) { if (run.relics.indexOf(k) >= 0) return; run.relics.push(k); }
+    var m = run.party.members.slice().sort(function (a, b) { return a.essences.length - b.essences.length; }).find(function (x) { return k === '-' || GAME_RELICS[k] || !Party.blockFor(x, k); }); if (!m) return;
+    if (k !== '-' && !GAME_RELICS[k]) Party.equipNew(run.party, m.key, k);
     var max = run.party.members.reduce(function (s, x) { return s + x.maxHp; }, 0), st = fight(Run.battleSetup(run.inNode)), r = o[k] = o[k] || [0, 0, 0, 0, 0];
     r[0]++; r[1] += st.over === 'win' ? 1 : 0; r[2] += st.turn; r[4] += st.allies.reduce(function (s, u) { return s + Math.max(0, u.hp); }, 0) / max;
   }); });

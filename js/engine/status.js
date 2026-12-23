@@ -153,9 +153,9 @@ const Status = {
       STATUS_TICK_ORDER.forEach(function (k) {
         if (u.hp <= 0 || !Status.has(u, k)) return;
         const d = GAME_STATUS[k];
-        if (k === "burn") Combat.damage(st, null, u, GearFx.dotIn(u, Status.burnDamage(u)), k, true); // 화상: 건 쪽 MAG 기반 + 불붙은 화살촉 (불길 막이면 절반)
+        if (k === "burn") Combat.damage(st, null, u, GearFx.dotIn(u, Relic.dot(st, u, Status.burnDamage(u))), k, true); // 화상: 건 쪽 MAG 기반 + 불붙은 화살촉 (불길 막이면 절반)
         else if (d.dot) Combat.damage(st, null, u, Math.floor(u.maxHp * d.dot), k, true);
-        else if (k === "poison") Combat.damage(st, null, u, GearFx.dotIn(u, u.status.poison), k, true);
+        else if (k === "poison") Combat.damage(st, null, u, GearFx.dotIn(u, Relic.dot(st, u, u.status.poison)), k, true);
         else if (d.regen) Fx.heal(st, u, Math.floor(u.maxHp * (u.regenRate || d.regen))); // 깊은 재생 7%
       });
     });
@@ -181,6 +181,7 @@ const Status = {
     const n = Fx.calc(t, src, { op: "dmg", stat: "atk", k: GAME_STATUS.counter.counterK * Trait.counterMul(t), counter: true }); // 응수 (장비) // 수문장의 의지: 방어막이 있으면 2배
     Events.emit(st, "counter", { unit: t.uid, target: src.uid });
     Combat.damage(st, t, src, n, "phys");
+    Relic.onCounter(st, t); // 가시 돋친 문고리 (유물)
   },
   canAct: function (u) { return !Status.has(u, "stun"); },
   // 아군 턴 시작: 그 턴까지만 가는 상태(연막)를 지운다

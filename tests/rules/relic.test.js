@@ -21,20 +21,20 @@ function setup(relics, enemies) {
   return ev;
 }
 
-test('유물 22개 (일반 7 · 희귀 7 · 에픽 6 · 레전더리 2): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
+test('유물 32개 (일반 10 · 희귀 10 · 에픽 9 · 레전더리 3): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
   const ev = load();
-  eq(ev('RELIC_GROUPS.all.length'), 22);
-  eq(ev('["common", "rare", "epic", "legend"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [7, 7, 6, 2]);
+  eq(ev('RELIC_GROUPS.all.length'), 32);
+  eq(ev('["common", "rare", "epic", "legend"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [10, 10, 9, 3]);
   ok(ev('RELIC_GROUPS.all.every(function (k) { var d = GAME_RELICS[k]; return d.name && d.desc && d.line && Object.keys(d.fx).length === 1; })'));
   eq(ev('[RELIC_CONFIG.grades.elite, RELIC_CONFIG.grades.boss]'), [[55, 35, 10, 0], [0, 40, 45, 15]]);
 });
 
 test('얻기: 가진 유물은 다시 나오지 않고, 등급이 떨어지면 아래 등급(그다음 위), 모두 가지면 골드 100', () => {
   const ev = load();
-  ev('run = Run.create(4); var seen = []; for (var i = 0; i < 22; i++) seen.push(Run.relicDrop([0, 0, 100, 0]).key)');
-  eq(ev('new Set(seen).size'), 22);
-  eq(ev('seen.map(function (k) { return GAME_RELICS[k].grade; }).join(",")'), 'epic,epic,epic,epic,epic,epic,rare,rare,rare,rare,rare,rare,rare,common,common,common,common,common,common,common,legend,legend', '에픽 → 아래 등급(희귀·일반) → 위 등급(레전더리)');
-  eq(ev('run.relics.length'), 22);
+  ev('run = Run.create(4); var seen = []; for (var i = 0; i < 32; i++) seen.push(Run.relicDrop([0, 0, 100, 0]).key)');
+  eq(ev('new Set(seen).size'), 32);
+  eq(ev('seen.map(function (k) { return GAME_RELICS[k].grade; }).join(",")'), Array(9).fill('epic').concat(Array(10).fill('rare'), Array(10).fill('common'), Array(3).fill('legend')).join(','), '에픽 → 아래 등급(희귀·일반) → 위 등급(레전더리)');
+  eq(ev('run.relics.length'), 32);
   ev('var g0 = run.gold, last = Run.relicDrop([55, 35, 10, 0])');
   eq(ev('[last.gold, run.gold - g0]'), [100, 100]);
 });
@@ -61,7 +61,7 @@ test('여행자의 지팡이: 방에 들어갈 때 식량 -1 (최소 1). 장의�
   ev('run = Run.create(6); Party.recruit(run.party); run.food = 10; Run.eat()'); eq(ev('run.food'), 7);
   ev('run.relics = ["walkerStaff"]; Run.eat()'); eq(ev('run.food'), 5);
   ev('run.party.members = run.party.members.slice(0, 1); Run.eat()'); eq(ev('run.food'), 4, '최소 1');
-  ev('run = Run.create(6); var M = run.party.members; Party.equipNew(run.party, M[0].key, "hunter"); run.relics = ["walkerStaff", "rustyDrum", "keeperLamp", "rustyShackle", "frostBell", "funeralWeight"]; var d = Run.relicDrop([100, 0, 0, 0])');
+  ev('run = Run.create(6); var M = run.party.members; Party.equipNew(run.party, M[0].key, "hunter"); run.relics = ["walkerStaff", "rustyDrum", "keeperLamp", "rustyShackle", "frostBell", "funeralWeight", "candleStub", "thornKnocker", "tornBanner"]; var d = Run.relicDrop([100, 0, 0, 0])');
   eq(ev('[d.key, run.tongs]'), ['undertakerTongs', true]);
   eq(ev('[Run.tongsRemove(M[0].key, 0).key, M[0].essences.length, run.tongs]'), ['hunter', 0, false]);
   ev('Party.equipNew(run.party, M[0].key, "hunter"); run.rooms = []; var r = Run.addRoom("rest", true); run.inNode = r.id');
