@@ -411,7 +411,12 @@ const Combat = {
       ? (picks || []).map(function (id) { return BattleState.unitById(copy, id); }).filter(function (u) { return u && u.hp > 0; })
       : Combat.autoTargets(copy, c);
     const owner = BattleState.unitById(copy, c.owner), out = {};
-    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c }, Combat.data(c).fx);
+    const full = Combat.needsTarget(copy, c) && Combat.pickCount(copy, c) >= 2 && tl.some(function (u) { return u.side !== owner.side; }) && Combat.spec(copy, c).type !== "allyThenEnemy";
+    const cost = Combat.cost(copy, c);
+    copy.ap -= cost;
+    Combat.lay(copy, c, owner, tl, cost);
+    if (full) c.multi = true; // 여럿을 고르는 카드: 한 명씩 미리 볼 때도 다 고른 것으로 본다 (균형)
+    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Combat.data(c).fx);
     copy.events.forEach(function (e) {
       if (!e.unit) return;
       const o = out[e.unit] || (out[e.unit] = { hp: 0, blocked: 0, shield: 0, heal: 0, lethal: false });
@@ -423,17 +428,9 @@ const Combat = {
     });
     return out;
   },
-  // 카드 쓰기. 성공하면 true
-  // picks: 고른 대상 uid (하나면 숫자, 여럿이면 배열). 고르지 않는 카드는 비워 둔다
-  play: function (st, cardUid, picks) {
-    const c = Combat.card(st, cardUid);
-    if (!c || Combat.cannotPlay(st, c)) return false;
-    const d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
-    if (picks !== undefined && !Array.isArray(picks)) picks = [picks];
-    const tl = Combat.resolveTargets(st, c, picks);
-    if (!tl) return false;
-    const cost = Combat.cost(st, c);
-    st.ap -= cost;
+  // 카드를 내는 순간, 효과가 나오기 전에 바뀌는 것 (장비·특성·유물·상태). 카드 쓰기와 미리보기가 함께 쓴다: 숫자가 어긋나지 않게
+  lay: function (st, c, owner, tl, cost) {
+    const d = Combat.data(c);
     GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
@@ -449,6 +446,19 @@ const Combat = {
     Relic.onPlay(st, cost); // 비뚤어진 저울
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
     Trait.onPlay(st, c, owner); // 타종 +1 (조종의 정수)
+  },
+  // 카드 쓰기. 성공하면 true
+  // picks: 고른 대상 uid (하나면 숫자, 여럿이면 배열). 고르지 않는 카드는 비워 둔다
+  play: function (st, cardUid, picks) {
+    const c = Combat.card(st, cardUid);
+    if (!c || Combat.cannotPlay(st, c)) return false;
+    const d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
+    if (picks !== undefined && !Array.isArray(picks)) picks = [picks];
+    const tl = Combat.resolveTargets(st, c, picks);
+    if (!tl) return false;
+    const cost = Combat.cost(st, c);
+    st.ap -= cost;
+    Combat.lay(st, c, owner, tl, cost);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
     if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, d.fx)) Piles.finishPlay(st);
