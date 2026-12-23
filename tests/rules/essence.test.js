@@ -25,13 +25,13 @@ test('장착 미리보기: 빠지는 기본 카드와 들어오는 카드 수', 
   eq(ev('Party.equipPreview(p, m.key, "devStar")'), { attack: 0, defense: 0, cards: 5 }, '이미 0장이면 더 빠지지 않는다');
 });
 
-test('슬롯은 4개. 가득 차면 장착할 수 없다', () => {
+test('레벨 1의 정수 칸은 3개. 가득 차면 장착할 수 없다', () => {
   const ev = setup();
   ev('["devBlade", "devWall", "devStar", "devCrown"].forEach(function (k) { Party.gain(p, k); Party.equip(p, m.key, 0); }); Party.gain(p, "devBlade")');
-  eq(ev('m.essences.length'), 4);
+  eq(ev('m.essences.length'), 3);
   eq(ev('Party.equipBlock(p, m.key, 0)'), ev('TEXT.party.slotsFull'));
   eq(ev('Party.equip(p, m.key, 0)'), false);
-  eq(ev('p.inv.length'), 1, '보유 칸에 남는다');
+  eq(ev('p.inv.length'), 2, '보유 칸에 남는다');
 });
 
 test('한 대원은 같은 정수를 2개 장착할 수 없다 (다른 대원은 된다)', () => {

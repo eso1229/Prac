@@ -4,7 +4,7 @@
 const Party = {
   // 새 파티: 무작위 이름 2명, 정수 없음
   create: function (seed) {
-    const p = { rng: Rng.make(seed), members: [], inv: [], gear: [], used: { names: [], titles: [] }, nextId: 1 };
+    const p = { rng: Rng.make(seed), members: [], inv: [], gear: [], used: { names: [], titles: [] }, nextId: 1, soul: 0, ups: 0 }; // soul·ups = 혼불과 레벨을 올린 횟수 (level.js)
     for (let i = 0; i < 2; i++) Party.recruit(p, i && Epithet.of(p.members[0]).type === "bad" ? { noBad: true } : null); // 처음 둘이 모두 부정적 수식어이지는 않다
     return p;
   },
@@ -26,7 +26,7 @@ const Party = {
     const o = opt || {}, n = o.name ? { name: o.name, title: o.title } : Party.makeName(p, o.noBad); // 선술집 매물은 이름이 정해져 있다
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
-      essences: [], gear: {} };
+      essences: [], gear: {}, lv: o.lv || 1 };
     (o.essences || []).forEach(function (k) { const e = { key: k, lv: 0 }; m.essences.push(e); Party.addTrait(m, e); });
     p.members.push(m);
     return m;
@@ -52,10 +52,10 @@ const Party = {
     const e = p.inv[invIdx];
     return e ? Party.blockFor(Party.member(p, memberKey), e.key) : TEXT.party.noTarget;
   },
-  // 이 대원에게 이 정수를 새로 장착할 수 없는 이유 (되면 null): 슬롯 4, 같은 정수 1개
+  // 이 대원에게 이 정수를 새로 장착할 수 없는 이유 (되면 null): 레벨에 따른 정수 칸, 같은 정수 1개
   blockFor: function (m, key) {
     if (!m) return TEXT.party.noTarget;
-    if (m.essences.length >= GAME_RULES.slots) return TEXT.party.slotsFull;
+    if (m.essences.length >= Level.slots(m)) return TEXT.party.slotsFull;
     if (Party.has(m, key)) return TEXT.party.sameEssence;
     return null;
   },
@@ -136,7 +136,7 @@ const Party = {
   battleAllies: function (p) {
     return p.members.map(function (m) {
       const g = Gear.total(m);
-      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m), marks: m.marks || [], epi: Epithet.keyOf(m.title) };
+      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m), marks: m.marks || [], epi: Epithet.keyOf(m.title), lv: Level.of(m) };
     });
   },
   // 전투가 끝나면 체력을 그대로 가져온다 (자동 회복 없음). 쓰러진 대원은 사망. 돌려주는 값: 죽은 대원 목록

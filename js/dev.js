@@ -147,6 +147,7 @@ DEV.add("장비 받기 (런)", "보유 첫 장비 강화 +1", function () {
 DEV.add("런", "식량 0", function () { devEnsureRun(); run.food = 0; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 0 (다음 방에서 굶주림)"; });
 DEV.add("런", "식량 +10", function () { devEnsureRun(); run.food = Math.min(ECONOMY.maxFood, run.food + 10); saveRun(); if (!document.getElementById("map").hidden) showMap(); return "식량 " + run.food; });
 DEV.add("런", "골드 +100", function () { devEnsureRun(); run.gold += 100; saveRun(); if (!document.getElementById("map").hidden) showMap(); if (!document.getElementById("town").hidden) showTown(); return "골드 " + run.gold; });
+DEV.add("런", "혼불 +20", function () { devEnsureRun(); run.party.soul = (run.party.soul || 0) + 20; saveRun(); if (!document.getElementById("map").hidden) showMap(); return "혼불 " + run.party.soul; });
 DEV.add("런", "뒤쫓는 것과 마주치기", function () {
   devEnsureRun();
   if (run.inNode || run.pendingReward) return "방을 끝낸 뒤에 됩니다";

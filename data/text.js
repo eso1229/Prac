@@ -185,13 +185,12 @@ const TEXT = {
     inv: function (n, max) { return "보유 정수 " + n + " / " + max; },
     invEmpty: "보유한 정수가 없다.",
     pickMember: "장착할 대원을 누른다",
-    noTarget: "대상이 없다", slotsFull: "슬롯이 가득 찼다", sameEssence: "같은 정수를 이미 장착했다",
+    noTarget: "대상이 없다", slotsFull: "정수 칸이 가득 찼다 (레벨을 올리면 늘어난다)", sameEssence: "같은 정수를 이미 장착했다",
     equipTitle: function (ess, who) { return who + "에게 " + ess; },
     equipChange: function (c) { return "기본 공격 -" + c.attack + " · 기본 방어 -" + c.defense + " · 새 카드 +" + c.cards; },
     noUnequip: "장착하면 해제할 수 없다.",
-    equip: "장착", cancel: "취소", discard: "버리기",
-    discardTitle: function (ess) { return Josa.add(ess, "을") + " 버린다"; },
-    discardNote: "버린 정수는 돌아오지 않는다.",
+    equip: "장착", cancel: "취소", discard: "태우기",
+    discardTitle: function (ess) { return Josa.add(ess, "을") + " 태운다"; },
     merge: "합치기", mergeTitle: function (ess) { return ess + " 합치기"; }, mergeNote: "합칠 곳을 고른다. 그 정수가 강화 +1 되고, 보유 칸의 이 정수는 사라진다.",
     mergeTo: function (who, lv) { return who + " · +" + lv + " → +" + (lv + 1); }, invSlot: "보유 칸", merged: function (ess, lv) { return ess + " +" + lv + "로 강화했다"; },
     release: "방출", releaseTitle: function (name) { return Josa.add(name, "을") + " 내보낸다"; },
@@ -200,6 +199,18 @@ const TEXT = {
     invFull: "보유 칸이 가득 찼다 (20)",
     seeCards: "ⓘ 카드 보기", baseStats: "기본 스탯으로 계산",
     cardList: function (cards) { return cards.map(function (c) { return GAME_CARDS[c.id].name + " ×" + c.n; }).join(", "); },
+  },
+  // 레벨과 혼불 (content/growth.md, data/level.js)
+  level: {
+    soul: "혼불", lv: function (n) { return "레벨 " + n; }, got: function (n) { return "혼불 +" + n; }, ready: " · 레벨을 올릴 수 있다",
+    stat: { atk: "공격력", mag: "마력", def: "방어력" },
+    need: function (c, have) { return "혼불 " + c + "개가 든다 (가진 혼불 " + have + "개)"; },
+    gives: function (hp, a, b) { return "최대 체력이 " + hp + " 늘어난다." + (b > a ? " 정수 칸이 " + b + "개가 된다." : ""); },
+    party: function (hand, ap) { return "원정대: 손패 " + hand + "장, 매 턴 행동력 " + ap + "."; },
+    next: function (x) { return "레벨을 " + x.left + "번 더 올리면 " + (x.what === "hand" ? "손패가 1장" : "행동력이 " + LEVEL_CONFIG.apStep) + " 늘어난다."; },
+    pick: "올릴 능력을 고른다", short: "혼불이 모자라다. 전투에서 이기거나 남는 정수를 태워 모은다.", maxed: "더 오를 레벨이 없다.",
+    done: function (name, lv) { return Josa.add(name, "이") + " 레벨 " + lv + "가 되었다"; },
+    burnNote: function (n) { return "정수는 사라지고 혼불 " + n + "개가 남는다. 되돌릴 수 없다."; },
   },
   // 마을 (content/town.md, 구현 47번)
   town: {
@@ -287,6 +298,7 @@ const TEXT = {
     note: {
       food: { t: "식량", d: function () { return ["새로운 방에 들어갈 때마다 대원 한 명이 1개씩 먹는다. " + ECONOMY.maxFood + "개까지 들 수 있다.", "식량이 없으면 굶주려서 대원 모두 체력을 " + ECONOMY.hunger + " 잃는다."]; } },
       gold: { t: "골드", d: function () { return ["방랑 상인과 마을에서 쓴다. 이벤트에서 쓸 때도 있다."]; } },
+      soul: { t: "혼불", d: function () { return ["전투에서 이기면 얻는다. 보유한 정수를 [정비]에서 태워도 얻는다.", "[정비]에서 대원의 레벨을 올리는 데 쓴다. 레벨이 오르면 체력과 고른 능력치가 늘고, 정수 칸도 늘어난다.", "원정대가 레벨을 여러 번 올리면 손패와 행동력도 늘어난다. 대원이 쓰러져도 줄지 않는다."]; } },
       piece: { t: "지도 조각과 열쇠", d: function () { return ["<b>지도 조각</b> · " + PIECE_CONFIG.need + "개를 모으면 보스방이 열린다. 조각이 있는 곳은 지도에서 빛난다.", "<b>열쇠</b> · 잠긴 방을 다치지 않고 열 수 있다. 전투와 이벤트에서 가끔 얻고, 방랑 상인에게 살 수도 있다."]; } },
       chase: { t: "뒤쫓는 것", d: function () { const C = CHASE_CONFIG, P = function (x) { return Math.round(x * 100) + "%"; }; return ["막에 들어와 방을 " + C.wake + "개 끝내면 깨어나 지도를 돌아다닌다. 붉은 눈이 있는 곳이 지금 자리다.", "방을 하나 끝낼 때마다 한 걸음 움직인다. " + C.sense + "걸음 안으로 들어오면 곧장 쫓아온다. 같은 방에 서면 강한 적과 싸워야 한다. 이기면 큰 보상을 얻고, 적은 방 " + C.rest + "개 동안 흩어진다."].concat(C.near.map(function (s) { return "<b>" + s.within + "걸음 안에 있으면</b> 전투에서 얻는 골드가 " + P(s.gold) + " 늘고 장비도 더 자주 나온다. 대신 적의 공격이 " + P(s.atk) + " 강해진다."; }), ["보스를 쓰러뜨리면 완전히 따돌린다."]); } },
       piece_toll: { t: "지도 조각 · 대가", d: function () { return ["체력이나 골드, 식량을 내놓으면 지도 조각을 얻는다."]; } },

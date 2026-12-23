@@ -7,7 +7,7 @@ const GAME_RULES = {
   // 손패
   handSize: 5, handMax: 10,
   // 파티·정수
-  partyMax: 4, slots: 4, essInvMax: 20,
+  partyMax: 4, essInvMax: 20, // 정수 칸은 레벨마다 다르다 (data/level.js)
   // 기본 카드: 공격·방어 각 4장, 정수 1개당 2장씩 빠짐
   baseAttack: 4, baseDefense: 4, basePerEssence: 2,
   // 적: 아군 1명을 노릴 때 살아 있는 인원별 칸 확률(%, 앞칸부터, GAME_DESIGN.md 3-3), 같은 행동 연속 최대 (3번째는 다시 뽑음)

@@ -11,10 +11,10 @@ function setup(enemies) {
   return ev;
 }
 
-test('막 보정 × 일반 보정: 체력 버림, 공격·마법 반올림 (1막 부푼 시체 75/6/10 → 105/16/26)', () => {
+test('막 보정 × 일반 보정: 체력 버림, 공격·마법 반올림 (1막 부푼 시체 75/6/10 → 112/17/29)', () => {
   const ev = load();
-  eq(ev(`Run.scaled('bloated', 1, 'battle')`), { key: 'bloated', hp: 105, atk: 16, mag: 26 });
-  eq(ev(`Run.scaled('bloated', 1, 'boss')`), { key: 'bloated', hp: 84, atk: 10, mag: 16 }, '보스 전투는 막 보정만');
+  eq(ev(`Run.scaled('bloated', 1, 'battle')`), { key: 'bloated', hp: 112, atk: 17, mag: 29 });
+  eq(ev(`Run.scaled('bloated', 1, 'boss')`), { key: 'bloated', hp: 100, atk: 12, mag: 20 }, '보스 전투는 막 보정 × 1.12');
 });
 
 test('조합표: 1막 처음 3번은 서로 다른 1마리, 4번째는 첫 방 풀, 바로 앞 조합은 다시 안 나온다', () => {

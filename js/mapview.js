@@ -81,7 +81,8 @@ function showHunger(move, died, go) {
 function resBar(food, gold, loss, relics) {
   const T = TEXT.run;
   return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '" data-i="note:food">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
-    '<span class="rb-gold" data-i="note:gold">' + T.goldLabel + " <b>" + gold + "</b></span>" + RelicView.barHtml(relics) + "</div>";
+    '<span class="rb-gold" data-i="note:gold">' + T.goldLabel + " <b>" + gold + "</b></span>" +
+    '<span class="rb-gold rb-soul" data-i="note:soul">' + TEXT.level.soul + " <b>" + ((run && run.party.soul) || 0) + "</b></span>" + RelicView.barHtml(relics) + "</div>";
 }
 
 // 파티·정비 화면 (닫으면 탐색 화면으로)
@@ -121,7 +122,7 @@ function showMap(loss) {
   const camp = document.createElement("button");
   camp.className = "end-turn cstart";
   camp.id = "map-camp";
-  camp.textContent = T.toParty;
+  camp.textContent = T.toParty + (run.party.members.some(function (m) { return Level.can(run.party, m); }) ? TEXT.level.ready : ""); // 레벨을 올릴 수 있다
   camp.onclick = function () { openParty(); };
   root.appendChild(camp);
   if (!document.getElementById("result").hidden) return;

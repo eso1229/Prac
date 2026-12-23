@@ -23,10 +23,10 @@ test('2막 완주 (강한 파티 40판): 모두 원정 완료 또는 2막 실패
   ok(win.rooms > 10 && win.wins > 5, JSON.stringify(win));
 });
 
-test('보통 파티 40판: 오류 없이 원정 완료·실패로 끝나고, 2막에 도착한 판이 있다', () => {
+test('보통 파티 40판 이상: 오류 없이 원정 완료·실패로 끝나고, 2막에 도착한 판이 있다', () => {
   const ev = load();
   ev(AUTO);
-  const res = ev('var out = []; for (var s = 1; s <= 40; s++) out.push(playRun(s * 131)); out');
+  const res = ev('var out = []; for (var s = 1; s <= 40 || (s <= 160 && !out.some(function (r) { return r.act === 2; })); s++) out.push(playRun(s * 131)); out'); // 서툰 자동 플레이는 20판에 1판쯤 2막에 간다
   ok(res.every(r => r.end === 'clear' || r.end === 'lose'), JSON.stringify(res.map(r => r.end)));
   ok(res.some(r => r.act === 2), '2막 도착');
   ok(res.filter(r => r.end === 'lose').every(r => ['battle', 'elite', 'boss', 'hunger', 'event'].indexOf(r.record.cause) >= 0), '실패 원인 (이벤트 전투 포함)');

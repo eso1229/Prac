@@ -41,7 +41,7 @@ function essMemberView(key, pick, okLabel) {
   return '<div class="ess-head">' + essRow("<h3>" + essName(key) + "</h3>", { key: key }, Party.member(party, pick) ? pick : null) + '</div><div class="ptrait">' + T.pickMember + "</div>" +
     party.members.map(function (m) {
       const why = Party.blockFor(m, key), pv = why ? null : Party.equipPreview(party, m.key, key);
-      return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, GAME_RULES.slots) + "</em>", why || P.equipChange(pv), !!why);
+      return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, Level.slots(m)) + "</em>", why || P.equipChange(pv), !!why);
     }).join("") +
     essBtn("rest-go" + (pick === "inv" ? " sel" : ""), ' data-m="inv"', inv, null, party.inv.length >= GAME_RULES.essInvMax) +
     (pick ? '<button class="punequip" id="reward-ok">' + (okLabel || (pick === "inv" ? inv : T.equipOk)) + "</button>" : "") +
@@ -70,7 +70,7 @@ function showReward(note) {
     if (view === "list") {
       h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
         (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
-        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + "</div>" : "") +
+        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + (R.soul ? " · " + TEXT.level.got(R.soul) : "") + "</div>" : "") +
         RelicView.gotHtml(R.relic) +
         (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>"), R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {

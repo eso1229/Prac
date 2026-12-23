@@ -172,7 +172,7 @@ const Run = {
     return {
       title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       scale: Run.scale(n.act, type),
-      allies: Party.battleAllies(run.party), relics: (run.relics || []).slice(),
+      allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
       enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
@@ -245,6 +245,7 @@ const Run = {
     const care = Run.care();
     const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Epithet.traits(m).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
+    const soul = Level.gain(n.chase ? "chase" : type, act); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
     const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
     const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
@@ -255,7 +256,7 @@ const Run = {
     const found = [n.piece === "guard" ? Run.gainPiece(n) : null, type === "boss" ? null : Run.rollKey(type)].filter(Boolean); // 파수꾼의 지도 조각, 열쇠
     if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
     if (run.over === "clear") return { result: "clear", dead: dead, care: care };
-    run.pendingReward = { gold: gold, food: food, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    run.pendingReward = { gold: gold, food: food, soul: soul, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
@@ -396,6 +397,7 @@ const Run = {
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
     run.gold = run.gold || 0; run.wins = run.wins || 0;
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
+    Level.fix(run.party, run.act); // 레벨이 없던 저장 (2026-12-23)
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장
     RunEvent.ev(); // 42번 전 저장
