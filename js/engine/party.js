@@ -1,29 +1,29 @@
 // 파티 (content/party.md): 시작 2명, 최대 4명, 앞칸부터, 영구 사망. 런 상태의 일부이며 화면을 모른다.
 // 파티: { rng, members: [대원], inv: [보유 정수], gear: [보유 장비], used: { names, titles }, nextId }
-// 대원: { key, name(이름), title(별칭), hp, maxHp, atk, def, mag, essences: [{ key, lv }], gear: { 칸: { key, lv } } }  (장비 규칙은 gear.js. maxHp에는 장비 체력이 들어 있다)  (members 순서 = 칸 순서, 1번이 맨 앞)
+// 대원: { key, name(이름), title(별칭 = 수식어, epithet.js), hp, maxHp, atk, def, mag, essences: [{ key, lv }], gear: { 칸: { key, lv } } }  (장비 규칙은 gear.js. maxHp에는 장비 체력이 들어 있다)  (members 순서 = 칸 순서, 1번이 맨 앞)
 const Party = {
   // 새 파티: 무작위 이름 2명, 정수 없음
   create: function (seed) {
     const p = { rng: Rng.make(seed), members: [], inv: [], gear: [], used: { names: [], titles: [] }, nextId: 1 };
-    for (let i = 0; i < 2; i++) Party.recruit(p);
+    for (let i = 0; i < 2; i++) Party.recruit(p, i && Epithet.of(p.members[0]).type === "bad" ? { noBad: true } : null); // 처음 둘이 모두 부정적 수식어이지는 않다
     return p;
   },
   // 한 런 안에서 겹치지 않는 별칭 + 이름 (목록이 바닥나면 겹쳐도 쓴다)
-  makeName: function (p) {
+  makeName: function (p, noBad) {
     const pick = function (list, used) {
       const left = list.filter(function (x) { return used.indexOf(x) < 0; });
       const x = Rng.pick(p.rng, left.length ? left : list);
       used.push(x);
       return x;
     };
-    return { name: pick(NAMES.first, p.used.names), title: pick(NAMES.title, p.used.titles) };
+    return { name: pick(NAMES.first, p.used.names), title: pick(noBad ? NAMES.title.filter(function (t) { return Epithet.of({ title: t }).type !== "bad"; }) : NAMES.title, p.used.titles) };
   },
   fullName: function (m) { return m.title + " " + m.name; },
   // 대원 추가 (최대 partyMax명, 맨 뒤 칸). opt = { essences, hp ... } 영입 대원용. 가득 차면 null
   recruit: function (p, opt) {
     const R = GAME_RULES;
     if (p.members.length >= R.partyMax) return null;
-    const o = opt || {}, n = o.name ? { name: o.name, title: o.title } : Party.makeName(p); // 선술집 매물은 이름이 정해져 있다
+    const o = opt || {}, n = o.name ? { name: o.name, title: o.title } : Party.makeName(p, o.noBad); // 선술집 매물은 이름이 정해져 있다
     const m = { key: "m" + p.nextId++, name: n.name, title: n.title,
       hp: o.hp || R.baseHp, maxHp: o.maxHp || R.baseHp, atk: o.atk || R.baseAtk, def: o.def || R.baseDef, mag: o.mag || R.baseMag,
       essences: [], gear: {} };
@@ -136,7 +136,7 @@ const Party = {
   battleAllies: function (p) {
     return p.members.map(function (m) {
       const g = Gear.total(m);
-      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m), marks: m.marks || [] };
+      return { key: m.key, name: m.name, hp: m.hp, maxHp: m.maxHp, atk: m.atk + g.atk, def: m.def + g.def, mag: m.mag + g.mag, essences: m.essences, gear: Gear.worn(m), marks: m.marks || [], epi: Epithet.keyOf(m.title) };
     });
   },
   // 전투가 끝나면 체력을 그대로 가져온다 (자동 회복 없음). 쓰러진 대원은 사망. 돌려주는 값: 죽은 대원 목록

@@ -29,7 +29,7 @@ function eventMarks(c) {
 function eventLabel(c) {
   const T = TEXT.event;
   return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : ""].filter(Boolean).join(" · ") + "] " : "") +
-    (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + (c.pickNeed && c.pickNeed.stat ? T.needStat(c.pickNeed.stat, c.pickNeed.n) : c.pickNeed && c.pickNeed.has ? GAME_ESSENCES[c.pickNeed.has].name : T.oneMember) + "] " : "") + c.label;
+    (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + (c.pickNeed && c.pickNeed.stat ? T.needStat(c.pickNeed.stat, c.pickNeed.n) : c.pickNeed && c.pickNeed.epi ? TEXT.epi.need[c.pickNeed.epi] : c.pickNeed && c.pickNeed.has ? GAME_ESSENCES[c.pickNeed.has].name : T.oneMember) + "] " : "") + c.label;
 }
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
@@ -37,6 +37,7 @@ function eventScene() {
     sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면
+      if (c.epiKey) return essBtn("ev-choice", ' data-ev="' + i + '"', epiName(EPITHETS[c.epiKey]), epiDesc(EPITHETS[c.epiKey]), false); // 수식어 고르기 장면
       const b = essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why), marks = eventMarks(c);
       return marks.length ? Explain.row(b, "mark", marks.join(",")) : b;
     }).join(""));
@@ -70,9 +71,9 @@ function eventReveal(pop, id) {
 }
 // 대원 1명 고르기 (피를 바친다 등): 살아 있는 대원 버튼 + 뒤로. 정수를 잃는 선택은 고른 뒤 [확인] (U71). pick = 고른 대원 키
 function eventPickMember(i, c, pick) {
-  const T = TEXT.event, ask = (c.fx || []).some(function (f) { return f.op === "remove" || f.op === "loseEss"; });
+  const T = TEXT.event, epi = (c.fx || []).some(function (f) { return /^epi/.test(f.op); }), ask = (c.fx || []).some(function (f) { return f.op === "remove" || f.op === "loseEss"; });
   const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
-    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m), has = Mark.list(m).map(function (it) { return it.key; }), b = essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", ok ? markLine(m) : T.noTarget, !ok); return has.length ? Explain.row(b, "mark", has.join(",")) : b; }).join("") +
+    run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m), has = Mark.list(m).map(function (it) { return it.key; }), b = essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", (ok ? "" : T.noTarget) + (epi && Epithet.of(m) ? (ok ? "" : "<br>") + epiDesc(Epithet.of(m)) : ok ? markLine(m) : ""), !ok); return has.length ? Explain.row(b, "mark", has.join(",")) : b; }).join("") +
     (ask ? '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (pick ? "" : " disabled") + ">" + TEXT.event.pickSure + "</button>" : "") +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
   box.querySelectorAll(".rchoice[data-m]").forEach(function (b) { b.onclick = function () { if (ask) eventPickMember(i, c, b.dataset.m); else eventResult(RunEvent.choose(i, b.dataset.m)); }; });
@@ -126,6 +127,11 @@ function eventBattle() {
   BattleView.open(RunEvent.battleSetup(), Run.battleSeed(), onBattleEnd);
 }
 // 대원의 각인 한 줄 (축복은 초록, 저주는 보라): 이름(남은 지속)
+// 수식어: 색으로 긍정·중립·부정을 나눈 이름, 특성 한 줄 (버튼 안에 쓰는 글이라 키워드를 누를 수 없게 그대로 둔다)
+function epiName(d) { return '<span class="epi-' + d.type + '">' + d.name + "</span>"; }
+function epiDesc(d) { return d.desc; }
+// 대원 이름: 수식어를 누르면 그 특성이 보인다
+function epiFull(m) { const k = Epithet.keyOf(m.title); return k ? '<span class="epi-' + EPITHETS[k].type + ' epi-tap" data-i="epi:' + k + '">' + m.title + "</span> " + m.name : Party.fullName(m); }
 function markLine(m) {
   return Mark.list(m).map(function (it) { const d = Mark.data(it.key); return '<span class="mk-' + d.type + '" data-i="mark:' + it.key + '">' + d.name + "(" + TEXT.event.dur(it.left) + ")</span>"; }).join(" ");
 }

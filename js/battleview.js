@@ -202,6 +202,7 @@ const BattleView = {
     const lines = [TEXT.party.stats(u)].concat(BattleView.intentLines(u), BattleView.gaugeLines(u))
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + Kw.mark(d.passiveDesc)] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
+      .concat(u.epi ? [Explain.epiLine(u.epi)] : [])
       .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + Kw.mark(t.desc); }))
       .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + Kw.mark(GearView.fxHtml(e, g.lv)); }))
       .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + Kw.mark(m.desc); }))

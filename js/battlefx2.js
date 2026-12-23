@@ -91,7 +91,8 @@ Object.assign(BattleFx, {
   TRAIT_OF: { star: "starCycle", atone: "atone", ember: "lastEmber", low_ap: "lowAp", sealed: "sealedName", kill_ap: "killAp", lantern: "lantern", debt: "debt" },
   traitName: function (u, key) {
     const k = (u.ess || []).find(function (x) { const e = GAME_ESSENCES[x]; return e && e.trait && e.trait[key] !== undefined; });
-    return k ? GAME_ESSENCES[k].trait.name : "";
+    const e = Epithet.trait(u.epi);
+    return k ? GAME_ESSENCES[k].trait.name : e && e[key] !== undefined ? EPITHETS[u.epi].name : ""; // 수식어의 특성이면 수식어
   },
   gearName: function (u, key) {
     const g = (u.gear || []).find(function (x) { const d = Gear.data(x.key); return d && ((d.fx && d.fx[key] !== undefined) || (d.up3 && d.up3[key] !== undefined)); });

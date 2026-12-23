@@ -49,6 +49,7 @@
 .p2-tabs { display: flex; gap: 6px; }
 .p2-tab { flex: 1; height: 34px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 14px; }
 .p2-tab.on { border-color: var(--gold); color: var(--gold); font-weight: bold; }
+#codex .p2-tab { font-size: 13px; padding: 0; white-space: nowrap; } #codex .p2-tabs { gap: 4px; }
 .g2-stats { font-size: 11px; color: var(--dim); margin: -2px 0 4px; }
 .p2-slot.g2-empty { font-size: 10px; color: #5a4c3c; text-align: center; line-height: 20px; }
 .g2-up3 { opacity: .55; }

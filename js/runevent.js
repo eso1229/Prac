@@ -63,6 +63,7 @@ const RunEvent = {
     if (need.gearUp && !RunEvent.gearTargets({ up: true }).length) return false;
     if (need.forge && !RunEvent.essTargets({ ess: "equipped", up: true }).length && !RunEvent.gearTargets({ up: true }).length) return false;
     if (need.foe && !Run.chaseAt()) return false;
+    if (need.epi && !p.members.some(function (m) { return (Epithet.of(m) || {}).type === need.epi; })) return false;
     if (need.members && p.members.length < need.members) return false;
     if (need.gold && run.gold < need.gold) return false;
     if (need.food && run.food < need.food) return false;
@@ -129,6 +130,9 @@ const RunEvent = {
   memberOk: function (c, m) {
     if (c.pickNeed === "up") return m.essences.some(function (e) { return EssUp.room(e); });
     if (c.pickNeed === "ess") return m.essences.length > 0;
+    if (c.pickNeed && c.pickNeed.epi) return (Epithet.of(m) || {}).type === c.pickNeed.epi;
+    if (c.pickNeed === "notBad") return (Epithet.of(m) || {}).type !== "bad";
+    if (c.pickNeed === "notFront") return m !== RunEvent.front();
     if (c.pickNeed === "curse") return RunEvent.curses(m).length > 0;
     if (c.pickNeed && c.pickNeed.has) return Party.has(m, c.pickNeed.has);
     if (c.pickNeed && c.pickNeed.stat) return m[c.pickNeed.stat] + Gear.total(m)[c.pickNeed.stat] >= c.pickNeed.n; // 장비까지 더한 능력치
@@ -136,6 +140,7 @@ const RunEvent = {
   },
   // 장비 3개 중 1개 같은 "고르기 장면" (offer = { kind: 'gear', keys })
   offerScene: function (o) {
+    if (o.kind === "epi") return { text: TEXT.epi.offerText, choices: o.keys.map(function (k) { return { label: EPITHETS[k].name, epiKey: k, fx: [{ op: "epi", who: "pick", key: k }] }; }) };
     return { text: TEXT.event.offerText, choices: o.keys.map(function (k) { return { label: GAME_EQUIPMENT[k].name, gearKey: k, fx: [{ op: "gearKey", key: k }] }; }) };
   },
   // 선택지를 고를 수 있나: 값(골드·식량)과 조건. 고를 수 없으면 이유 글, 되면 null
@@ -283,6 +288,12 @@ const RunEvent = {
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
       case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
       case "mem": RunEvent.remember(f.key, f.v); break;
+      case "epi": who().forEach(function (m) { // 수식어 바꾸기: key 그것으로 / turn 오명을 뒤집는다 / type 그 종류에서 무작위 (없으면 아무거나)
+        const old = m.title, d = Epithet.of(m), k = f.key || (f.turn && d && d.turn) || Epithet.roll(run.rng, p, f.type, 1)[0];
+        if (k) { Epithet.set(m, k); L.push(TEXT.epi.changed(old, m.name, EPITHETS[k])); }
+      }); break;
+      case "epiOffer": { const keys = Epithet.roll(run.rng, p, f.type, EPITHET_CONFIG.offer); if (keys.length) ctx.out.offer = { kind: "epi", keys: keys }; break; }
+      case "epiSwap": { const a = RunEvent.front(), b = ctx.pick; if (a && b && a !== b) { const x = a.title; a.title = b.title; b.title = x; L.push(TEXT.epi.swapped(Party.fullName(a), Party.fullName(b))); } break; } // 고른 대원과 맨 앞 대원이 맞바꾼다
       case "karma": RunEvent.deed(f.n, f.t); break;
       case "later": RunEvent.later(f.key, f.in); L.push(T.later); break;
       case "warp": if (Run.inMap(RunEvent.node()) && Run.warpTo(f.to)) { run.map.warp = f.to; L.push(T.warp[f.to]); } break; // 방이 끝나면 그 방으로 옮겨진다
@@ -347,7 +358,7 @@ const RunEvent = {
   battleWon: function (n, st) {
     const b = n.event.battle, out = { lines: [] };
     if (st && st.halfDown) n.event.dirty = true; // 이 이벤트의 전투에서 누가 체력 50% 아래로 내려갔다 (투기장의 정수 조건)
-    (b.fx || []).forEach(function (f) { if (!f.clean || !n.event.dirty) RunEvent.apply(f, { pick: null, rand: null, out: out, lost: [], picks: [] }); });
+    (b.fx || []).forEach(function (f) { if (!f.clean || !n.event.dirty) RunEvent.apply(f, { pick: Party.member(run.party, n.event.who), rand: null, out: out, lost: [], picks: [] }); });
     n.event.battle = null;
     n.event.combo = b.combo;
     if (b.win) n.event.page = b.win;

@@ -54,7 +54,7 @@ const PartyView = {
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
-      '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp +
+      '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + epiFull(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp +
         (PartyView.sel === null && p.members.length > 1 ? ' <button class="p2-release">' + TEXT.party.release + "</button>" : "") + "</span></div>" + // 대원 방출 (구현 51번)
         (Mark.list(m).length ? '<div class="p2-marks">' + markLine(m) + "</div>" : "") + // 각인 (축복·저주, 구현 42번)
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +

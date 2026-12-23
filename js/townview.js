@@ -45,7 +45,7 @@ function showTavern(msg) {
   box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax)) + "</div>" +
     run.tavern.offers.map(function (o, i) {
       const why = Run.hireWhy(i);
-      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '"><div class="tw-oname"><b>' + o.title + " " + o.name + "</b>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
+      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '"><div class="tw-oname"><b>' + epiFull(o) + "</b>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
         '<div class="tw-ostat">' + T.stats(o) + "</div>" +
         '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '"><span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
         '<button class="punequip tw-hire" data-i="' + i + '"' + (why ? " disabled" : "") + ">" + (o.hired ? T.hired : T.hire(o.price)) + "</button></div>";

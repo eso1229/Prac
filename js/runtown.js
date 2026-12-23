@@ -61,7 +61,7 @@ Object.assign(Run, {
   // 영입가 = 40 + 정수 가격 합 × 50% + 능력 점수 × 5, 할인이 있으면 깎는다 (최소 1)
   offerPrice: function (o) {
     const P = TAVERN_CONFIG.price, ess = o.essences.reduce(function (s, k) { return s + SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]; }, 0);
-    const base = Math.round(P.base + ess * P.essPct / 100 + Run.offerScore(o) * P.perScore);
+    const base = Math.round(P.base + ess * P.essPct / 100 + Run.offerScore(o) * P.perScore) + EPITHET_CONFIG.price[(Epithet.of(o) || { type: "zero" }).type]; // 수식어: 긍정 +, 부정 -
     return Math.max(1, Math.round(base * (100 - (o.cut || 0)) / 100));
   },
   // 영입할 수 없는 이유 (되면 null)

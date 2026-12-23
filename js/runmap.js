@@ -84,7 +84,7 @@ Object.assign(Run, {
   // 멀리서(두 칸 앞) 방의 정체가 보일 확률: 기본 + 길잡이·측량사 같은 효과. 지도 한 장(rooms)·측량사의 지도(revealAct)는 꼭 보인다
   sight: function () {
     if (RunEvent.flag("revealAct") || RunEvent.num("rooms")) return 1;
-    return MAP_GRID.sight + (Mark.partySum(run.party, "scout") + RunEvent.num("scout") + run.party.members.reduce(function (s, m) { return s + (Trait.of(m.essences).scout || 0) + (Gear.fxOf(Gear.worn(m)).scout || 0); }, 0)) / 100;
+    return MAP_GRID.sight + (Mark.partySum(run.party, "scout") + RunEvent.num("scout") + run.party.members.reduce(function (s, m) { return s + (Epithet.traits(m).scout || 0) + (Gear.fxOf(Gear.worn(m)).scout || 0); }, 0)) / 100;
   },
   // 방의 정체가 드러난다: 이때 종류를 정한다 (1마리 전투가 끝나기 전에는 엘리트가 없고, 마지막 조각만 남으면 야영지·상인이 늘어난다)
   seeRoom: function (c) {

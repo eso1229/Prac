@@ -57,6 +57,7 @@ const Fx = {
     if (kind === "dmg") {
       p += Mon.dmgPct(src, t, f); // 몬스터 패시브: 비물질·처형자·강령
       p += Trait.dmgPct(src, t, f, card); // 정수 특성: 실체 없음·힘 모으기
+      p += Epithet.dmgPct(src, t, f, card); // 수식어
       if (src && src.mods) p += src.mods.dmgOut || 0;
       if (t && t.mods) p += t.mods.dmgIn || 0;
       p += Status.mod(src, "dmgOut") + Status.mod(t, "dmgIn");
@@ -71,7 +72,7 @@ const Fx = {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
-      if (kind === "shield") p += Trait.podiumShield(src, t); // 지휘대 (2열)
+      if (kind === "shield") p += Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
       if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
     }
     return p;

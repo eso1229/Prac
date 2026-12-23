@@ -26,6 +26,7 @@ const CodexView = {
     enemy: function (k) { const u = Codex.unit(k); return { name: u.name, sub: TEXT.codex.short(u) }; },
     ess: function (k) { const d = GAME_ESSENCES[k]; return { name: d.name, sub: d.trait ? d.trait.name : TEXT.grade[d.grade], grade: d.grade }; },
     event: function (k) { const d = GAME_EVENTS[k]; return { name: d.name, sub: (d.series ? TEXT.codex.part(d.series.part) + " · " : "") + TEXT.codex.tone[d.tone], cls: " tone-" + d.tone }; },
+    epi: function (k) { const d = EPITHETS[k]; return { name: epiName(d), sub: d.desc }; },
     relic: function (k) { const d = GAME_RELICS[k]; return { name: d.name, sub: d.desc, grade: d.grade }; },
     gear: function (k) { const d = GAME_EQUIPMENT[k]; return { name: d.name, sub: TEXT.gear.slot[d.slot] + (d.fxText ? " · " + d.fxText[0][0] : ""), grade: d.grade }; },
   },
@@ -103,6 +104,7 @@ const CodexView = {
       const pool = d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "later" ? T.group.later : d.pool === "common" ? T.poolCommon : T.where(d.pool);
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
+    epi: function (k) { const r = Explain.kinds.epi(k), d = EPITHETS[k]; return { title: r.title, sub: TEXT.epi.type[d.type], lines: r.lines.slice(0, 2).concat(d.turn ? [TEXT.epi.turn(epiName(EPITHETS[d.turn]))] : [], CodexView.words(d.desc).map(Kw.line)) }; },
     relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     gear: function (k) {
       const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [G.statList(d.stats)];

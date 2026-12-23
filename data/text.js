@@ -140,6 +140,8 @@ const TEXT = {
     town: function (key) { return ({ tavernCut: "다음 마을 선술집에서 용병 한 명의 값을 깎아 준다", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
     // 선택지 미리보기 (확실한 거래)
     hint: {
+      epi: function (f) { return TEXT.event.whoText(f.who) + "의 수식어가 " + (f.key ? "'" + EPITHETS[f.key].name + "'" + Josa.pick(EPITHETS[f.key].name, "으로") + " 바뀐다" : f.type ? "무작위 " + TEXT.epi.type[f.type] + " 수식어로 바뀐다" : "무작위로 바뀐다"); },
+      epiOffer: function (f) { return TEXT.epi.type[f.type] + " 수식어 " + EPITHET_CONFIG.offer + "개 가운데 하나를 고른다"; }, epiSwap: function () { return "고른 대원과 맨 앞 대원의 수식어를 맞바꾼다"; },
       piece: function () { return "지도 조각 +1"; }, path: function () { return "가까운 지도 조각 쪽으로 샛길이 열린다"; }, foeGone: function (f) { return TEXT.event.foeGone(f.n); },
       warp: function (f) { return { piece: "가장 가까운 지도 조각 방 앞으로 간다", boss: "보스방에 가까운 방 앞으로 간다", dark: "멀리 떨어진 아무 방 앞으로 간다" }[f.to]; }, chase: function (f) { return "뒤쫓는 것이 " + Math.abs(f.n) + "걸음 " + (f.n > 0 ? "다가온다" : "멀어진다"); },
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
@@ -155,6 +157,14 @@ const TEXT = {
       remove: function (f) { return f.all ? "그 대원이 장착한 정수를 모두 잃는다" : "고른 정수를 잃는다"; }, sell: function () { return "고른 정수를 판다 (골드)"; }, better: function () { return "한 등급 높은 공용 정수"; }, offer: function (f) { return "장비 " + f.n + "개 중 1개"; },
     },
     whoText: function (w) { return w === "pick" ? "고른 대원" : w === "random" ? "무작위 대원" : "전원"; },
+  },
+  // 수식어 (js/engine/epithet.js)
+  epi: {
+    title: "수식어", type: { good: "긍정", zero: "중립", bad: "부정" }, need: { good: "긍정 수식어", zero: "중립 수식어", bad: "부정 수식어" },
+    onlyEvent: "수식어는 이벤트에서만 바뀐다", offerText: "어떤 이름으로 불릴 것인가.",
+    changed: function (old, name, d) { return old + " " + name + " → " + '<span class="epi-' + d.type + '">' + d.name + "</span> " + name + "<small>" + d.desc + "</small>"; },
+    swapped: function (a, b) { return "이제 " + a + ", " + b + "다"; },
+    turn: function (n) { return "오명을 씻으면 " + n + Josa.pick(n.replace(/<[^>]+>/g, ""), "이") + " 된다"; },
   },
   relic: {
     title: "유물", none: "가진 유물이 없다.",
@@ -292,7 +302,7 @@ const TEXT = {
     next: "화면을 누르면 다음", done: "화면을 누르면 시작", skip: "건너뛰기",
   },
   codex: {
-    title: "도감", tab: { enemy: "적", ess: "정수", event: "이벤트", relic: "유물", gear: "아이템" },
+    title: "도감", tab: { enemy: "적", ess: "정수", epi: "수식어", event: "이벤트", relic: "유물", gear: "아이템" },
     group: { normal: function (a) { return a + "막 일반"; }, elite: function (a) { return a + "막 엘리트"; }, boss: function (a) { return a + "막 보스"; }, chase: "뒤쫓는 것", summon: "소환체", eventFoe: "이벤트의 적",
       common: function (g) { return "공용 · " + g; }, unique: function (a) { return a + "막 고유 (엘리트·보스)"; }, eventOnly: "이벤트 전용",
       eventCommon: "공통", eventAct: function (a) { return a + "막"; }, series: function (n) { return "시리즈 · " + n; }, piece: "지도 조각", later: "뒷일" },
