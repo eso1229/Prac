@@ -662,6 +662,7 @@ async function cardNameCheck(page, w, h) {
     fail += await codexCheck(page, w, h);
     fail += await fx2Check(page, w, h);
     fail += await settingsCheck(page, w, h);
+    fail += await require('./screen_explain')(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     await page.close();
     fail += await devCheck(browser, w, h);

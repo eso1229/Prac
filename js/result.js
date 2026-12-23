@@ -69,10 +69,10 @@ function showReward(note) {
     let h = "";
     if (view === "list") {
       h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
-        (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" : "") +
+        (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
         (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + "</div>" : "") +
         RelicView.gotHtml(R.relic) +
-        (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>", R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
+        (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>"), R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
         R.choices.map(function (k, i) {
           const d = GAME_ESSENCES[k];
           return essRow(btn("rflip g-" + d.grade, ' data-id="' + k + '" style="animation-delay:calc(' + i * 0.15 + 's / var(--fx, 1))"', essName(k) + ' <em class="rkind">' + (GAME_ENEMIES[k] ? T.monster : T.common) + "</em>",

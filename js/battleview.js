@@ -196,27 +196,38 @@ const BattleView = {
   // 유닛 상세 (U51·U52·U53 일부): 스탯과 걸린 상태의 설명·남은 턴
   showUnit: function (uid) {
     const u = BattleState.unitById(BattleView.st, uid), T = TEXT.battle;
-    const d = Mon.data(u), acts = Combat.acts(u).filter(function (a) { return a.w > 0; }), total = acts.reduce(function (s, a) { return s + a.w; }, 0);
+    const d = Mon.data(u), acts = u.side === "enemy" && GAME_ENEMIES[u.key] ? Combat.acts(u) : [];
     // 적 상세 (U51): 스탯, 패시브, 행동표(확률), 걸린 상태
     const traits = (u.ess || []).map(function (k) { const e = GAME_ESSENCES[k]; return e && e.trait ? Object.assign({ grade: e.grade }, e.trait) : null; }).filter(Boolean); // 등급 색 (U56)
-    const lines = [TEXT.party.stats(u)]
-      .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + d.passiveDesc] : [])
+    const lines = [TEXT.party.stats(u)].concat(BattleView.intentLines(u), BattleView.gaugeLines(u))
+      .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + Kw.mark(d.passiveDesc)] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
-      .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + t.desc; }))
-      .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + GearView.fxHtml(e, g.lv); }))
-      .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + m.desc; }))
-      .concat(acts.length ? [T.acts + " · " + acts.map(function (a) { return a.name + " " + Math.round(100 * a.w / total) + "%"; }).join(", ")] : [])
+      .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + Kw.mark(t.desc); }))
+      .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + Kw.mark(GearView.fxHtml(e, g.lv)); }))
+      .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + Kw.mark(m.desc); }))
       .concat(Status.list(u).map(function (s) {
-        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + s.data.desc;
-      }));
+        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + Explain.other(s.data.desc, s.data.name);
+      }))
+      .concat(acts.length ? ['<b class="kw-kw">' + T.acts + "</b>" + CodexView.actsHtml(u, u.key, acts)] : []); // 행동마다 효과까지 (도감과 같은 글, 지금 스탯으로)
     BattleView.popup(u.name + (d.boss ? " · " + TEXT.boss.title + (d.phases ? " " + TEXT.boss.phase(u.phase + 1 || 1) : "") : d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
+  },
+
+  // 머리 위 예고 아이콘의 뜻 (어두움이면 가린다)
+  intentLines: function (u) {
+    const T = TEXT.explain, dark = Terrain.dark(BattleView.st);
+    if (u.side !== "enemy" || !u.intent || Status.has(u, "stun")) return [];
+    return ["<b>" + T.intentTitle + "</b> · " + (dark ? T.intentDark : [u.intent, u.intent2].map(function (it) { const a = it && Combat.act(u, it.act); return a ? T.intent[Combat.actKind(a)] + (a.telegraph ? " " + T.intentBig : "") : ""; }).filter(Boolean).join(" / "))];
+  },
+  // 칸 안의 수치 (타종·판결 등)의 뜻
+  gaugeLines: function (u) {
+    return Boss.gauges(u).map(function (x) { return "<b>" + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</b> · " + TEXT.explain.gauge[x.key]; });
   },
 
   // 서약 띠 (적 줄과 아군 줄 사이): 재의 신부의 서약, 서약의 정수를 가진 대원의 서약. 이번 턴에 어겼으면 붉게
   // 잿바람 (턴 제한): 시작 3턴 전부터 알린다
   limitHtml: function (st) {
     const L = Limit.info(st);
-    return L ? '<div class="b2-limit' + (L.left ? "" : " on") + '">' + (L.left ? TEXT.limit.soon(L.left, L.pct) : TEXT.limit.now(L.stage, L.pct)) + "</div>" : "";
+    return L ? '<div class="b2-limit' + (L.left ? "" : " on") + '" data-i="note:limit">' + (L.left ? TEXT.limit.soon(L.left, L.pct) : TEXT.limit.now(L.stage, L.pct)) + "</div>" : "";
   },
   // 지형 (구현 59번): 이 전투의 환경 효과 이름. 누르면 설명
   terrainHtml: function (st) {
@@ -224,12 +235,12 @@ const BattleView = {
   },
   showTerrain: function () {
     const st = BattleView.st;
-    BattleView.popup(TEXT.terrain.title, st.terrain.map(function (k) { const d = GAME_TERRAIN[k]; return '<b class="kw">' + d.name + "</b> · " + d.desc; }));
+    BattleView.popup(TEXT.terrain.title, st.terrain.map(Explain.terrainLine));
   },
   vowHtml: function (st) {
     return Vow.holders(st).map(function (h) {
       const V = Vow.kinds(h), broke = h.vowTurn && h.vowTurn.broke, mine = h.side === "ally";
-      return '<div class="b2-vow' + (mine ? " mine" : "") + (broke ? " broke" : "") + '">' + (mine ? TEXT.boss.vowOf(h.name) : TEXT.boss.vow) + " · " +
+      return '<div class="b2-vow' + (mine ? " mine" : "") + (broke ? " broke" : "") + '" data-i="vow:">' + (mine ? TEXT.boss.vowOf(h.name) : TEXT.boss.vow) + " · " +
         h.vows.map(function (k) { return "<b>" + V[k].name + "</b> " + V[k].short; }).join(" · ") +
         (broke ? ' <span class="b2-vowx">' + TEXT.boss.vowBroke + "</span>" : "") + "</div>";
     }).join("");
@@ -318,10 +329,14 @@ const BattleView = {
   },
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
   showCard: function (uid) {
+    const r = BattleView.cardExplain(uid);
+    if (r) BattleView.popup(r.title, r.lines);
+  },
+  cardExplain: function (uid) {
     const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
-    if (!c) return;
+    if (!c) return null;
     const owner = BattleState.unitById(st, c.owner);
-    BattleView.popup(Combat.data(c).name + " · " + owner.name, CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)));
+    return { title: Combat.data(c).name + " · " + owner.name, lines: CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)) };
   },
   cardHtml: function (c, i, n, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
@@ -493,12 +508,12 @@ const BattleView = {
 
   // 더미 목록 (U7): 덱은 순서를 알 수 없게 이름순으로
   showPile: function (k) {
-    const st = BattleView.st, count = {};
+    const st = BattleView.st, count = {}, one = {}; // one = 그 이름의 카드 하나 (눌러서 설명)
     st[k].forEach(function (c) {
       const key = GAME_CARDS[c.id].name + " · " + BattleState.unitById(st, c.owner).name;
-      count[key] = (count[key] || 0) + 1;
+      count[key] = (count[key] || 0) + 1; one[key] = c.uid;
     });
-    BattleView.popup(TEXT.battle[k] + " " + st[k].length, Object.keys(count).sort().map(function (key) { return key + " ×" + count[key]; }));
+    BattleView.popup(TEXT.battle[k] + " " + st[k].length, Object.keys(count).sort().map(function (key) { return '<span class="b2-prow" data-i="card:' + one[key] + '">' + key + " ×" + count[key] + "</span>"; }));
   },
 
   showLog: function () { BattleView.popup("기록", BattleView.logs.slice(-30).reverse()); },

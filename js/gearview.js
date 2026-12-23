@@ -15,7 +15,8 @@ const GearView = {
   bottomHtml: function () {
     const s = GearView.sel, T = TEXT.gear;
     if (!s) return "";
-    return s.inv !== undefined ? '<button class="g2-discard">' + T.discard + "</button>" : '<button class="g2-unequip">' + T.unequip + "</button>";
+    const it = GearView.selItem();
+    return (it ? Explain.tag("gear", it.key + ":" + (it.lv || 0), TEXT.explain.see, "g2-see") : "") + (s.inv !== undefined ? '<button class="g2-discard">' + T.discard + "</button>" : '<button class="g2-unequip">' + T.unequip + "</button>");
   },
   selItem: function () {
     const p = PartyView.party, s = GearView.sel;

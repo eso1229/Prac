@@ -166,6 +166,8 @@ const SCREENS = [
   ['battle-limit-on', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = []; startNode(r.id); BattleView.st.turn = 28; BattleView.render()'],
   ['battle-terrain', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["dark", "mud"]; startNode(r.id)'],
   ['battle-terrain-pop', 'startNewRun(5); var r = Run.addRoom("battle", true); r.terrain = ["stench", "graveyard"]; startNode(r.id); BattleView.showTerrain()'],
+  ['map-terrain-explain', 'startNewRun(5); showMap(); Explain.open("terrain", "mud,graverob")'],
+  ['battle-unit-bell', 'startNewRun(5); document.querySelectorAll(".explain-pop").forEach(function (e) { e.remove(); }); BattleView.open({ allies: Party.battleAllies(run.party), enemies: [Run.scaled("funeralBell", 1, "boss")] }, 3); BattleView.showUnit(BattleView.st.enemies[0].uid)'],
   ['map-terrain-scout', 'startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout"); run.done = 1; Run.addRoom("battle", true).terrain = ["forage"]; Run.addRoom("elite", true).terrain = []; Run.addRoom("rest", true); showMap(); document.querySelectorAll(".ex-room").forEach(function (b) { b.style.animation = "none"; })'],
   ['room-graverob', 'startNewRun(5); var r = Run.addRoom("battle", true); Run.enter(r.id); r.chest = true; showMap(); showTreasure()'],
   ['battle2-gear2b', 'BattleView.open(DEV_SETUPS.gear2, 3); var s = BattleView.st; s.allies[2].gToll = 2; BattleView.render()'],

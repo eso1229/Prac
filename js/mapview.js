@@ -68,8 +68,8 @@ function showHunger(move, died, go) {
 // 위쪽 고정 바: 식량·골드·유물 줄 (economy.md "화면 표시", U11). loss = 방금 먹은 식량 (U60: "-3"이 떠오른다, 0이면 붉게 깜빡)
 function resBar(food, gold, loss, relics) {
   const T = TEXT.run;
-  return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
-    '<span class="rb-gold">' + T.goldLabel + " <b>" + gold + "</b></span>" + RelicView.barHtml(relics) + "</div>";
+  return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '" data-i="note:food">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
+    '<span class="rb-gold" data-i="note:gold">' + T.goldLabel + " <b>" + gold + "</b></span>" + RelicView.barHtml(relics) + "</div>";
 }
 
 // 파티·정비 화면 (닫으면 탐색 화면으로)
@@ -91,12 +91,12 @@ function showMap(loss) {
       rooms.map(function (r, i) {
         const k = r.piece ? "piece" : r.known ? r.type : "unknown";
         const label = r.type === "boss" ? Run.bossName(r.act) : r.piece ? TEXT.piece.room : r.series ? EVENT_SERIES[GAME_EVENTS[r.series].series.key].name : T.room[k]; // 보스방은 이름을 공개한다 (bosses.md), 시리즈 다음 편은 시리즈 이름
-        const tr = r.piece ? '<em class="ex-terrain">' + TEXT.piece.kind[r.piece] + "</em>" : scout && r.known && TERRAIN_CONFIG.rooms.indexOf(r.type) >= 0 ? '<em class="ex-terrain">' + TEXT.terrain.scout(Run.terrainOf(r).map(function (t) { return GAME_TERRAIN[t].name; })) + "</em>" : ""; // 정밀 정찰 (지형)
-        return '<button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:calc(' + i * 0.18 + 's / var(--fx, 1))"><span class="ex-ic">' + roomIcon(k) + "</span><small>" + label + "</small>" + tr + "</button>";
+        const tr = r.piece ? Explain.tag("note", "piece_" + r.piece, TEXT.piece.kind[r.piece], "ex-terrain") : scout && r.known && TERRAIN_CONFIG.rooms.indexOf(r.type) >= 0 ? (Run.terrainOf(r).length ? Explain.tag("terrain", Run.terrainOf(r).join(","), Run.terrainOf(r).map(function (t) { return GAME_TERRAIN[t].name; }).join("<br>"), "ex-terrain") : '<em class="ex-terrain none">' + TEXT.terrain.none + "</em>") : ""; // 정밀 정찰 (지형). 누르면 방에 들어가지 않고 설명
+        return '<div class="ex-cell' + (r.type === "boss" ? " boss" : "") + '"><button class="ex-room ' + k + '" data-id="' + r.id + '" style="animation-delay:calc(' + i * 0.18 + 's / var(--fx, 1))"><span class="ex-ic">' + roomIcon(k) + "</span><small>" + label + "</small></button>" + tr + "</div>";
       }).join("") + "</div>";
   } else body = '<div class="ex-line">' + T.exploreLine + '</div><button class="end-turn cstart ex-go" id="ex-go">' + T.explore + "</button>";
   root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + Settings.btnHtml() + "</h2>" +
-    '<div class="ex-gauge"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
+    '<div class="ex-gauge" data-i="note:piece"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
     '<div class="ex-box">' + body + "</div>";
   requestAnimationFrame(function () { const f = root.querySelector(".ex-fill"); if (f) f.style.width = pct(run.pieces) + "%"; });
   root.querySelectorAll(".ex-room").forEach(function (b) { b.onclick = function () { startNode(b.dataset.id); }; });

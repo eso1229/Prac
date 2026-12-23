@@ -1,4 +1,4 @@
-// 키워드 표시 (구현 16번, content/ui.md U14·U55): 글 속 키워드를 굵게 하고, 누르면 설명을 보여 준다. 화면 전용.
+// 키워드 표시 (구현 16번, content/ui.md U14·U55): 글 속 키워드를 굵게 한다. 누르면 뜨는 설명은 js/explain.js. 화면 전용.
 // 키워드 목록 = data/keywords.js + 상태 이상 이름(data/game_status.js)
 const Kw = {
   _list: null,
@@ -26,12 +26,6 @@ const Kw = {
   },
   // 설명 한 줄
   line: function (k) { return '<b class="kw-' + k.type + '">' + k.name + "</b> · " + k.desc; },
-  // root 안의 굵은 키워드를 누르면 show(제목, 줄들)
-  bind: function (root, show) {
-    root.querySelectorAll("b.kw").forEach(function (b) {
-      b.onclick = function (ev) { ev.stopPropagation(); const k = Kw.get(b.dataset.kw); if (k) show(k.name, [k.desc]); };
-    });
-  },
   // 길게 누르기 (U14): ms 동안 누르고 있으면 onLong. 그 뒤 따라오는 click은 한 번 막는다
   longPress: function (el, onLong, ms) {
     let timer = null;

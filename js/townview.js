@@ -23,7 +23,7 @@ function showTown() {
 function showBoard() {
   const box = document.getElementById("result"), T = TEXT.town, b = Run.board();
   box.innerHTML = '<div class="popup room"><h3>' + T.fac.board + "</h3>" + (b.note ? '<div class="tw-note">' + b.note + "</div>" : "") +
-    '<div class="ptrait">' + T.nextBoss(run.act, b.name) + "</div>" + (b.hint ? '<div class="ptrait">' + b.hint + "</div>" : "") +
+    '<div class="ptrait">' + T.nextBoss(run.act, b.name) + "</div>" + (b.hint ? '<div class="ptrait">' + Kw.mark(b.hint) + "</div>" : "") +
     '<button class="punequip" id="board-ok">' + TEXT.run.back + "</button></div>";
   box.hidden = false;
   document.getElementById("board-ok").onclick = function () { box.hidden = true; };
@@ -75,8 +75,8 @@ function showSmith(msg, pick) {
   box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.smith + '</h3><div class="ptrait">' + (left ? T.smithText : T.smithUsed) + "</div>" +
     (list.length ? list.map(function (x) {
       const d = Gear.data(x.it.key), lv = x.it.lv || 0, next = Gear.stats(Object.assign({}, x.it, { lv: lv + 1 }));
-      return essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
-        (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(x.it)) + " → " + G.statList(next), !left);
+      return Explain.row(essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
+        (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(x.it)) + " → " + G.statList(next), !left), "gear", x.it.key + ":" + lv);
     }).join("") : '<div class="ptrait">' + T.smithNone + "</div>") +
     (pick ? '<button class="punequip" id="smith-ok"' + (Run.smithWhy(pick) ? " disabled" : "") + ">" + T.smithOk + "</button>" : "") +
     '<div class="cnotice">' + (msg || "") + "</div>" + essBtn("rest-go", ' id="smith-back"', TEXT.run.back) + "</div>";
