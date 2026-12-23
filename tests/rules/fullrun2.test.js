@@ -4,10 +4,12 @@
 'use strict';
 const { load, test, eq, ok } = require('../lib');
 const { AUTO } = require('../autoplay');
+// 흐름을 보는 점검이라 난이도 조정과 상관없도록 적 공격을 고정한다 (fullrun.test.js와 같다)
+const EASY = 'ENEMY_SCALE.act[1].atk = 1.68; ENEMY_SCALE.act[2].atk = 1.75';
 
 test('2막 완주 (강한 파티 40판): 모두 원정 완료 또는 2막 실패로 끝난다. 마을을 거치고, 2막 보스 3종과 2막 방이 모두 나온다', () => {
   const ev = load();
-  ev(AUTO);
+  ev(AUTO); ev(EASY);
   const res = ev('var out = []; for (var s = 1; s <= 40; s++) out.push(playRun(s * 131, {}, true)); out');
   const ends = {}, bosses = {}, types = {};
   res.forEach(r => { ends[r.end + r.act] = (ends[r.end + r.act] || 0) + 1; r.bosses.forEach(b => { bosses[b] = (bosses[b] || 0) + 1; }); Object.keys(r.types).forEach(k => { types[k] = (types[k] || 0) + r.types[k]; }); });
@@ -24,7 +26,7 @@ test('2막 완주 (강한 파티 40판): 모두 원정 완료 또는 2막 실패
 
 test('보통 파티 40판: 오류 없이 원정 완료·실패로 끝나고, 2막에 도착한 판이 있다', () => {
   const ev = load();
-  ev(AUTO);
+  ev(AUTO); ev(EASY);
   const res = ev('var out = []; for (var s = 1; s <= 40; s++) out.push(playRun(s * 131)); out');
   ok(res.every(r => r.end === 'clear' || r.end === 'lose'), JSON.stringify(res.map(r => r.end)));
   ok(res.some(r => r.act === 2), '2막 도착');
