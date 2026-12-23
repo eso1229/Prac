@@ -262,8 +262,10 @@ const Combat = {
     u.intent2 = null;
     list.forEach(function (it, i) {
       if (u.hp <= 0 || st.over || (i > 0 && !Status.canAct(u))) return;
+      const chain = u.nextAct, aim = u.nextTarget; // 첫 행동이 정한 다음 턴 행동 (화형 선고 → 화형)은 두 번째 행동이 지우지 않는다
       u.intent = it;
       Combat.enemyActOne(st, u);
+      if (i > 0 && chain && !u.nextAct) { u.nextAct = chain; u.nextTarget = aim; }
       if (i > 0) Boss.flush(st);
     });
   },

@@ -4,6 +4,7 @@ const { load, test, eq, ok } = require('../lib');
 
 function setup(enemies, deck) {
   const ev = load();
+  ev(`var B0 = { sunStatue: { hp: 165, atk: 20 }, moonStatue: { hp: 165, mag: 20 }, heresyJudge: { hp: 265, mag: 25 }, choirMaster: { hp: 300, mag: 26 } }; Object.keys(B0).forEach(function (k) { Object.assign(GAME_ENEMIES[k], B0[k]); })`); // 규칙만 본다: 밸런스 수치가 바뀌어도 깨지지 않게 고정
   ev(`var st = Combat.begin({ seed: 2, allies: [{ key: 'a', name: '갑' }, { key: 'b', name: '을' }, { key: 'c', name: '병' }], enemies: ${JSON.stringify(enemies.map(k => ({ key: k })))}, deck: ${deck ? 'undefined' : '[]'} });
       var A = st.allies[0], B = st.allies[1], C = st.allies[2], E = st.enemies;
       function act(u, id, target) { u.intent = { act: id, target: target ? target.uid : null }; Combat.enemyAct(st, u); }
@@ -70,8 +71,16 @@ test('죄목을 쓰면 제외된다 (속죄). 판결은 스택마다 재판장 �
   eq(ev('100 - C.hp'), Math.floor(20 * 1.3) + 6);
   ev('Boss.set(st, J, "verdict", 5); act(J, "ledger")');
   eq(ev('Boss.get(J, "verdict")'), 5);
-  ev('J.hp = 70; Boss.advance(st, J)');
+  ev('J.hp = 100; Boss.advance(st, J)');
   eq(ev('[J.phase, Boss.phaseData(J).sinK]'), [1, 1.0]);
+});
+
+test('재판장의 마지막 페이즈(30%): 한 턴에 두 번 행동한다. 첫 행동이 화형 선고면 두 번째 행동 뒤에도 다음 턴은 화형', () => {
+  const ev = setup(['cryptKnight', 'heresyJudge', 'inquisitor']);
+  ev('var J = E[1]; J.hp = Math.floor(J.maxHp * 0.3); Boss.advance(st, J); A.hp = B.hp = C.hp = 100');
+  eq(ev('[J.phase, Boss.actionCount(J)]'), [2, 2]);
+  ev('J.intent = { act: "sentence3" }; J.intent2 = { act: "indict3" }; Combat.enemyAct(st, J); Combat.chooseIntents(st)');
+  eq(ev('[J.intent.act, !!J.intent2]'), ['pyre', true]);
 });
 
 test('성가대장 지휘대: 서 있는 칸의 행동표를 쓴다 (3·4열 자장가 / 2열 진혼곡 / 1열 행진곡). 1열이면 받는 피해 +20%', () => {
