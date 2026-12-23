@@ -241,7 +241,7 @@ const TEXT = {
       trap: { title: "함정 상자", text: function (n) { return "녹슨 바늘이 튀어나온다. (각자 피해 " + n + ", 체력 1은 남는다)"; } },
     }, restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
-    winTitle: "승리", rewardPick: "정수를 하나 고르거나 넘긴다", skip: "넘기기",
+    winTitle: "승리", seeCards: "카드<br>보기", rewardPick: "정수를 하나 고르거나 넘긴다", skip: "넘기기",
     gotFood: function (n) { return "식량 +" + n; },
     gold: function (n, loot) { return "골드 +" + n + (loot ? " · 전투 중 +" + loot : ""); },
     food: "식량", goldLabel: "골드",

@@ -381,6 +381,14 @@ async function essCheck(page, w, h) {
 async function rewardCheck(page, w, h) {
   const bad = [];
   await page.evaluate('startNewRun(4); run.pendingReward = { gold: 100, loot: 0, choices: ["executioner", "hunter", "cook"], remove: true }; showMap(); showReward()');
+  // [카드 보기]: 고르기 전에 특성·카드 설명이 뜨고, 닫으면 보상 창이 그대로 있다
+  await page.click('.ess-see[data-see="hunter"]');
+  const see = await page.evaluate(() => { const e = document.querySelector('#ess-pop .popup'), r = e.getBoundingClientRect(), d = GAME_ESSENCES.hunter; return { t: e.textContent, cards: e.querySelectorAll('.ci-card').length, need: d.cards.length, trait: d.trait.name, out: r.top < 0 || r.bottom > innerHeight, btn: document.querySelector('.ess-see').getBoundingClientRect().height }; });
+  if (see.cards !== see.need || !see.t.includes(see.trait)) bad.push('[카드 보기]에 특성과 카드 설명이 모두 있어야 한다: ' + see.t);
+  if (see.out) bad.push('[카드 보기] 창이 화면을 넘는다');
+  if (see.btn < 44) bad.push('[카드 보기] 단추가 너무 작다: ' + see.btn);
+  await page.click('#ess-pop .ess-close .rchoice');
+  if (await page.evaluate(() => !!document.getElementById('ess-pop') || !document.querySelector('#result .rchoice[data-id="hunter"]'))) bad.push('카드 창을 닫으면 보상 고르기로 돌아와야 한다');
   await page.click('#result .rchoice[data-id="hunter"]');
   const m0 = await page.evaluate(() => run.party.members[0].key);
   await page.click(`#result .rchoice[data-m="${m0}"]`);

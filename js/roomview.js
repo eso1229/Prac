@@ -95,8 +95,8 @@ function showShop() {
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
           const d = GAME_ESSENCES[it.key];
-          return essBtn("g-" + d.grade, ' data-buy="' + i + '"', essName(it.key) + ' <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
-            TEXT.grade[d.grade] + " · " + d.trait.name + " · " + TEXT.party.cardList(d.cards), it.sold || run.gold < it.price);
+          return essRow(essBtn("g-" + d.grade, ' data-buy="' + i + '"', essName(it.key) + ' <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+            TEXT.grade[d.grade] + " · " + d.trait.name + " · " + TEXT.party.cardList(d.cards), it.sold || run.gold < it.price), { key: it.key });
         }).join("") +
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {
