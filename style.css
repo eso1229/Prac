@@ -21,26 +21,27 @@ body {
 .ex-gauge { position: relative; height: 18px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 9px; overflow: hidden; }
 .ex-fill { height: 100%; width: 0; background: linear-gradient(90deg, #6b5222, #d9b45a); transition: width 0.8s ease-out; }
 .ex-gauge span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; color: #e8dcc8; text-shadow: 0 0 3px #000; }
-.ex-box { min-height: 250px; background: #1b1612; border: 1px solid #3a2f25; border-radius: 8px; padding: 12px 8px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
-.ex-line { text-align: center; font-size: 12px; color: #8a7a60; }
-.ex-rooms { display: flex; justify-content: center; gap: 8px; }
-.ex-room { flex: 0 1 76px; height: 108px; border-radius: 8px; background: #2a211b; border: 2px solid #6b5a42; color: #e8dcc8; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 6px; padding: 0; animation: exflip calc(0.4s / var(--fx, 1)) ease-out both; box-shadow: 0 0 8px rgba(217,180,90,0.35); }
-.ex-ic { font-size: 28px; line-height: 1; height: 30px; }
-.ex-ic svg { width: 30px; height: 30px; fill: currentColor; } .ex-ic .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ex-room.boss .ex-ic, .ex-room.boss .ex-ic svg { width: 46px; height: 46px; }
-.ex-room small { font-size: 11px; color: #a89a80; }
-.ex-cell { flex: 0 1 76px; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .ex-cell.boss { flex-basis: 120px; } .ex-cell .ex-room { flex: none; width: 100%; }
-.ex-terrain { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 2px; font-size: 11px; font-style: normal; color: #9ac08a; line-height: 15px; background: #1c2420; border: 1px solid #4f6a58; border-radius: 6px; }
-em.ex-terrain { background: none; border-color: transparent; color: #8a7a60; }
-.ex-room.elite { border-color: #a63a32; } .ex-room.rest { border-color: #4f7fa3; } .ex-room.treasure { border-color: #b8913a; } .ex-room.shop { border-color: #4f8a5a; }
-.ex-room.event { border-color: #8a6fb0; } .ex-room.unknown { border-style: dashed; color: #8a7a60; }
-.ex-room.piece { border-color: #d9b45a; background: #2e2618; } .ex-room.piece .ex-ic { color: #f0cf70; }
 .ex-gauge i { position: absolute; height: 4px; bottom: 0; width: 1px; background: #6b5a42; }
-.ex-room.boss { flex-basis: 120px; height: 130px; border-color: #d9b45a; box-shadow: 0 0 12px rgba(217,180,90,0.6); }
-.ex-room.boss small { color: #d9b45a; font-weight: bold; }
-@keyframes exflip { from { transform: perspective(400px) rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
-.ex-go { align-self: center; width: 70%; }
+.ex-line { text-align: center; font-size: 12px; color: #8a7a60; }
+/* 어둠 속 지도 (js/mapboard.js) */
+.mb-box { position: relative; height: calc(100vh - 262px); min-height: 280px; max-height: 440px; border: 1px solid #3a2f25; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 100%, #2a2018, #100d0b 75%); }
+.mb-map { position: absolute; inset: 4px 2px; }
+.mb-roads { position: absolute; inset: 0; width: 100%; height: 100%; } .mb-roads line { stroke: #4a3c2c; stroke-width: 3; stroke-linecap: round; }
+.mb-roads .near { stroke: #b08a45; } .mb-roads .far { stroke: #3a2f25; } .mb-roads .walked { stroke: #5e4c33; } .mb-roads .cut { stroke-dasharray: 5 6; stroke: #9ac08a; }
+.mb-room { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 42px; padding: 0; border-radius: 8px; border: 2px solid #6b5a42; background: #2a211b; color: #e8dcc8; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.mb-room svg { width: 24px; height: 24px; fill: currentColor; } .mb-room .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mb-room.elite { border-color: #a63a32; } .mb-room.rest { border-color: #4f7fa3; } .mb-room.treasure { border-color: #b8913a; } .mb-room.shop { border-color: #4f8a5a; } .mb-room.event { border-color: #8a6fb0; }
+.mb-room.piece { border-color: #d9b45a; background: #2e2618; color: #f0cf70; } .mb-room.boss { width: 52px; height: 46px; border-color: #a63a32; color: #e0a090; } .mb-room.boss svg { width: 32px; height: 32px; }
+.mb-room.go { box-shadow: 0 0 10px rgba(217,180,90,0.55); } .mb-room.seen { opacity: 0.62; } .mb-room.dim { opacity: 0.4; border-style: dashed; color: #8a7a60; font-size: 15px; width: 36px; height: 34px; }
+.mb-room.goal { background: none; border-color: transparent; opacity: 0.6; animation: mbglow 2.4s ease-in-out infinite alternate; } .mb-room.goal.boss { opacity: 0.75; }
+.mb-room.done { width: 30px; height: 30px; border: none; background: none; } .mb-room.done::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #5e4c33; }
+.mb-room.at::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #f0a040; box-shadow: 0 0 14px 7px rgba(240,160,64,0.5); } .mb-room.at.go svg { display: none; }
+.mb-room.sel { outline: 2px solid #f0e0b0; outline-offset: 1px; opacity: 1; }
+@keyframes mbglow { from { filter: drop-shadow(0 0 1px currentColor); } to { filter: drop-shadow(0 0 7px currentColor); } }
+.mb-info { display: flex; align-items: center; gap: 8px; min-height: 46px; } .mb-txt { flex: 1; min-width: 0; font-size: 12px; color: #a89a80; line-height: 1.4; } .mb-txt b { display: block; font-size: 14px; color: #e8dcc8; } .mb-far { font-size: 12px; color: #8a7a60; padding: 0 6px; }
+.mb-txt .ex-see { width: auto; min-width: 0; min-height: 0; height: auto; margin: 2px 0 0; padding: 3px 8px; font-size: 12px; line-height: 1.3; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mb-btn { flex: none; min-width: 112px; min-height: 44px; padding: 4px 10px; border-radius: 6px; border: 1px solid #6b5a42; background: #2a211b; color: #e8dcc8; font-size: 13px; } .mb-btn.go { border-color: #d9b45a; background: #4a3820; font-size: 14px; }
+.mb-btn small { display: block; font-size: 11px; color: #c0ad88; } .mb-btn small.low { color: #e08070; } .mb-btn:disabled { opacity: 0.45; }
 .party { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .chip { background: #231d18; border: 1px solid #3d5a45; border-radius: 6px; padding: 4px; text-align: center; font-size: 11px; }
 .rest-go { text-align: center; margin: 6px 0 0; }

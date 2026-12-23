@@ -1,0 +1,72 @@
+// 어둠 속 지도 그리기 (2026-12-23): 방과 길, 고른 방의 설명 줄. 규칙은 js/runmap.js, 탐색 화면의 나머지는 js/mapview.js
+const MapBoard = {
+  sel: null, // 고른 방 id
+  // 방이 화면에서 어떻게 보이나: done 다녀온 방 / go 갈 수 있는 방 / seen 정체가 보이는 먼 방 / goal 어둠 속의 조각·보스방 / dim 길만 보이는 방 / 없음(어둠)
+  look: function (c) {
+    if (c.done) return "done";
+    if (run.rooms.indexOf(c) >= 0) return "go";
+    if (c.known && !c.goal) return "seen";
+    if (c.goal) return "goal";
+    return c.to.some(function (i) { return Run.node(i).known; }) ? "dim" : "";
+  },
+  kind: function (c) { return c.goal === "boss" ? "boss" : c.goal === "piece" || c.piece ? "piece" : c.known ? c.type : "unknown"; },
+  name: function (c) {
+    if (c.goal === "boss" || c.type === "boss") return Run.mapDone() ? Run.bossName(c.act) : TEXT.run.room.boss; // 보스 이름은 지도가 완성되면 공개한다 (bosses.md)
+    if (c.series) return EVENT_SERIES[GAME_EVENTS[c.series].series.key].name;
+    return c.goal === "piece" || c.piece ? TEXT.piece.room : TEXT.run.room[MapBoard.kind(c)];
+  },
+  // 자리 (%): 격자 가운데
+  px: function (c) { return (c.x + 0.5 + c.dx / 100) / MAP_GRID.cols * 100; },
+  py: function (c) { return (c.y + 0.5 + c.dy / 100) / MAP_GRID.rows * 100; },
+  spot: function (c) { return "left:" + MapBoard.px(c) + "%;top:" + MapBoard.py(c) + "%"; },
+
+  html: function () {
+    const C = run.map.cells, at = run.inNode && Run.inMap(Run.node(run.inNode)) ? run.inNode : run.map.at, seen = {};
+    let roads = "", rooms = "";
+    C.forEach(function (a) {
+      a.to.forEach(function (i) {
+        const b = Run.node(i), key = [a.id, b.id].sort().join();
+        if (seen[key] || !(a.known || b.known) || (!a.done && !b.done && !(MapBoard.look(a) && MapBoard.look(b)))) return;
+        if ((a.goal === "boss" && !b.known) || (b.goal === "boss" && !a.known) || (a.goal === "piece" && !a.known && !b.known)) return;
+        seen[key] = true;
+        const secret = (a.cut || []).indexOf(b.id) >= 0 || (b.cut || []).indexOf(a.id) >= 0;
+        roads += '<line x1="' + MapBoard.px(a) + '%" y1="' + MapBoard.py(a) + '%" x2="' + MapBoard.px(b) + '%" y2="' + MapBoard.py(b) + '%" class="' + (a.done && b.done ? "walked" : a.done || b.done ? "near" : "far") + (secret ? " cut" : "") + '"/>';
+      });
+      const v = MapBoard.look(a), k = MapBoard.kind(a);
+      if (!v) return;
+      const near = v === "go" ? a.to.map(Run.node).some(function (b) { return b.done; }) : false;
+      rooms += '<button type="button" class="mb-room ' + v + " " + k + (a.id === at ? " at" : "") + (a.id === MapBoard.sel ? " sel" : "") + (near ? " near" : "") + '" data-id="' + a.id + '" style="' + MapBoard.spot(a) + '" aria-label="' + (v === "done" ? TEXT.map.done : MapBoard.name(a)) + '">' +
+        (v === "done" ? "" : roomIcon(k)) + "</button>";
+    });
+    return '<div class="mb-map"><svg class="mb-roads">' + roads + "</svg>" + rooms + "</div>";
+  },
+  // 아래 설명 줄: 고른 방의 이름, 대가·환경, 드는 식량, [들어간다]. 고르지 않았으면 안내와 [멀리 살펴보기]
+  infoHtml: function () {
+    const T = TEXT.map, n = MapBoard.sel && Run.node(MapBoard.sel), v = n && MapBoard.look(n);
+    if (!v || v === "done") {
+      const why = Run.lookWhy();
+      return '<div class="mb-txt">' + (run.rooms.some(function (r) { return r.goal === "boss"; }) ? T.bossOpen : Run.mapDone() ? T.done4 : run.done ? T.line : T.first) + "</div>" +
+        '<button type="button" class="mb-btn" id="mb-look"' + (why ? " disabled" : "") + ">" + T.look + "<small>" + (why === "none" ? T.lookNone : T.food(MAP_GRID.lookFood)) + "</small></button>";
+    }
+    const terr = Run.seesTerrain() && n.known && TERRAIN_CONFIG.rooms.indexOf(n.type) >= 0 && !n.piece ? Run.terrainOf(n) : null;
+    const sub = n.goal === "boss" ? (Run.mapDone() ? T.bossGo : T.bossShut(Run.need() - run.pieces)) :
+      n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
+      !n.known ? T.dark : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
+    const back = v === "go" ? Run.backSteps(n) * MAP_GRID.backFood : 0;
+    return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span>" + sub + "</span></div>" +
+      (v === "go" ? '<button type="button" class="mb-btn go" id="mb-go">' + T.go + "<small" + (run.food <= 0 ? ' class="low">' + T.hungry : run.food < Run.walkFood(n) ? ' class="low">' + T.food(run.food) : ">" + T.food(Run.walkFood(n))) + (back && run.food > 0 ? " " + T.back(back) : "") + "</small></button>" : '<span class="mb-far">' + T.far + "</span>");
+  },
+  bind: function (root) {
+    root.querySelectorAll(".mb-room").forEach(function (b) {
+      b.onclick = function () { const again = MapBoard.sel === b.dataset.id; MapBoard.sel = again || Run.node(b.dataset.id).done ? null : b.dataset.id; MapBoard.draw(root); };
+    });
+    const go = root.querySelector("#mb-go"), look = root.querySelector("#mb-look");
+    if (go) go.onclick = function () { const id = MapBoard.sel; MapBoard.sel = null; startNode(id); };
+    if (look) look.onclick = function () { if (Run.lookFar()) { saveRun(); showMap(MAP_GRID.lookFood); } };
+  },
+  draw: function (root) {
+    root.querySelector(".mb-box").innerHTML = MapBoard.html();
+    root.querySelector(".mb-info").innerHTML = MapBoard.infoHtml();
+    MapBoard.bind(root);
+  },
+};

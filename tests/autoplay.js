@@ -24,10 +24,10 @@ function autoBattle(id, setup) {
   if (!st.over) throw new Error('전투가 80턴 안에 끝나지 않음: ' + id);
   return Run.afterBattle(st);
 }
-// 후보 방 고르기: 지도 조각 방이 있으면 간다 (파수꾼은 두 번에 한 번만), 아니면 돌아가며
+// 갈 방 고르기: 남은 조각을 모두 모으고 보스방까지 가는 길이 가장 짧은 방. 세 번에 한 번은 돌아가며 아무 방
 function pickRoom(ids, step) {
-  var p = ids.find(function (id) { var n = Run.node(id); return n.piece && (n.piece !== 'guard' || step % 2); });
-  return p || ids[step % ids.length];
+  if (step % 3 === 2) return ids[step % ids.length];
+  return ids.slice().sort(function (a, b) { return Run.tourFrom(a) + Run.backSteps(Run.node(a)) - Run.tourFrom(b) - Run.backSteps(Run.node(b)); })[0];
 }
 function takeFirst() {
   var R = run.pendingReward; if (!R) return;

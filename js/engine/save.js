@@ -16,7 +16,7 @@ const SaveData = {
     },
     // v3 탐색도 → v4 지도 조각: 지나온 만큼을 조각 4개로 옮긴다 (막 길이 240 기준)
     3: function (r) {
-      const out = Object.assign({}, r, { pieces: Math.min(4, Math.floor((r.progress || 0) / 60)), since: 0, pieceOpen: false, pieceLast: null, keys: 0 });
+      const out = Object.assign({}, r, { pieces: Math.min(4, Math.floor((r.progress || 0) / 60)), pieceLast: null, keys: 0 });
       delete out.progress;
       return out;
     },

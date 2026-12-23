@@ -109,12 +109,12 @@ const TEXT = {
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
     offerText: "먼지를 걷어 낸 선반 위에 장비가 나란히 놓여 있었다.<br>더 짊어질 수는 없었다. 들고 갈 수 있는 것은 하나뿐이었다.", noWay: "빈손으로 돌아선다",
     flag: { three: "이번 막 남은 일반 전투는 모두 3마리 무리로 나온다", ash: "이번 막 남은 방마다 식량 1개를 더 쓴다", bellCut: "이번 막 장송의 종: 타종이 낮게 시작한다", coffinCut: "이번 막 왕의 묘혈꾼: 빈 관 1개가 적게 시작한다",
-      rooms: function (n) { return "이번 막 탐색 후보 방 +" + n + " (최대 4)"; }, scout: function (n) { return "이번 막 탐색 성공 확률 +" + n + "%p"; },
-      revealAct: "이번 막 남은 탐색에서 후보 방이 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡는다 (처음 2턴 서약 없음, 이기면 늦은 혼서의 정수)",
+      rooms: function () { return "이번 막 동안 두 칸 앞 방까지 모두 보인다"; }, scout: function (n) { return "이번 막 두 칸 앞 방이 보일 확률 +" + n + "%p"; },
+      revealAct: "이번 막의 지도가 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡는다 (처음 2턴 서약 없음, 이기면 늦은 혼서의 정수)",
       brideVeil: function (n) { return "이번 막 재의 신부: 시작 면사포 " + n; } },
     penanceWin: "하웰은 딸의 손을 끝까지 놓지 않았다. 둘은 함께 재가 되었고, 그 자리에 혼서 한 장이 남았다.",
-    seriesGo: function (name, cross) { return "「" + name + "」 이야기가 " + (cross ? "다음 막에서" : "다음 탐색에서") + " 이어진다"; },
-    reveal: "다음 탐색의 후보 방이 모두 드러난다",
+    seriesGo: function (name, cross) { return "「" + name + "」 이야기가 " + (cross ? "다음 막에서" : "다음 방에서") + " 이어진다"; },
+    reveal: "가까운 방들이 모두 드러난다",
     cured: function (name, d) { return name + " 저주 " + d.name + " 지움"; },
     bet: function (d) { return '건 정수: <span class="g-' + d.grade + '">' + d.name + "</span>"; },
     upOk: function (name, lv) { return name + " 강화 성공 (+" + lv + ")"; }, upFail: function (name) { return name + " 강화 실패"; }, upNone: "강화할 정수가 없었다",
@@ -218,8 +218,6 @@ const TEXT = {
     act: function (a, n) { return "막 " + a + " / " + n; },
     battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스" }[type] || ""); },
     toParty: "정비 (원정대·정수)", toMap: "탐색으로",
-    explore: "탐색", 
-    exploreLine: "횃불을 들고 더 깊이 들어간다.", forkLine: "어둠 속에서 길이 갈린다. 안쪽은 보이지 않는다.", bossNear: "지도가 완성됐다. 길 끝에서 무언가가 기다린다.",
     room: { battle: "전투", elite: "엘리트", event: "이벤트", rest: "야영지", treasure: "보물방", shop: "방랑 상인", boss: "보스", unknown: "알 수 없음" },
     invNotice: function (n) { return "장착하지 않은 정수 " + n + "개 · 정비에서 장착"; },
     restTitle: "야영지", campLine: "꺼진 모닥불 자리가 있다. 식량을 풀면 쉴 수 있다.", pass: "그냥 지나간다",
@@ -262,7 +260,7 @@ const TEXT = {
   settings: {
     title: "설정", close: "닫기", saved: "저장됨",
     speed: "연출 속도", shake: "화면 흔들림", text: "설명 창 글자", tips: "첫 전투 안내", tipsAgain: "다시 보기", tipsOn: "다음 전투에 뜬다",
-    note: { speed: "전투·방 카드·이벤트 글", shake: "큰 피해가 날 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
+    note: { speed: "전투·이벤트 글", shake: "큰 피해가 날 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
     opts: { speed: ["1배", "2배", "3배"], shake: ["켬", "끔"], text: ["보통", "크게", "더 크게"] },
   },
   explain: { // 눌러서 보는 설명 (js/explain.js)
@@ -274,7 +272,7 @@ const TEXT = {
     note: {
       food: { t: "식량", d: function () { return ["방에 들어갈 때 살아 있는 대원 1명마다 1개씩 먹는다 (최대 " + ECONOMY.maxFood + "개).", "0개인 채로 방에 들어가면 굶주림: 대원 모두 체력 -" + ECONOMY.hunger + "."]; } },
       gold: { t: "골드", d: function () { return ["방랑 상인과 마을(상점, 선술집, 대장간, 신전)에서 쓴다. 이벤트에서 값으로 내기도 한다."]; } },
-      piece: { t: "지도 조각과 열쇠", d: function () { return ["<b>지도 조각</b> · " + PIECE_CONFIG.need + "개를 모으면 다음 탐색에 보스방이 나온다. 조각을 얻은 지 오래될수록 조각 방이 잘 나온다.", "<b>열쇠</b> · 잠긴 조각 방을 피해 없이 여는 데 쓴다. 전투와 이벤트에서 가끔 얻고, 방랑 상인이 판다."]; } },
+      piece: { t: "지도 조각과 열쇠", d: function () { return ["<b>지도 조각</b> · " + PIECE_CONFIG.need + "개를 모으면 보스방의 문이 열린다. 조각이 있는 곳은 지도에서 빛난다.", "<b>열쇠</b> · 잠긴 조각 방을 피해 없이 여는 데 쓴다. 전투와 이벤트에서 가끔 얻고, 방랑 상인이 판다."]; } },
       piece_toll: { t: "지도 조각 · 대가", d: function () { return ["체력, 골드, 식량 같은 대가를 치르고 지도 조각을 얻는다."]; } },
       piece_lock: { t: "지도 조각 · 잠겨 있다", d: function () { return ["열쇠 1개로 연다. 열쇠가 없으면 다치면서 열거나 지나친다."]; } },
       piece_guard: { t: "지도 조각 · 파수꾼", d: function () { return ["엘리트가 지킨다. 이기면 지도 조각을 얻는다."]; } },
@@ -323,11 +321,18 @@ const TEXT = {
   limit: { soon: function (n, p) { return "재가 몰려온다 · " + n + "턴 뒤부터 매 턴 최대 체력 " + Math.round(p * 100) + "% 피해"; }, // 턴 제한 (잿바람)
     now: function (s, p) { return "<b>잿바람 " + s + "단계</b> · 다음 턴 최대 체력 " + Math.round(p * 100) + "% 피해 (방어막 무시)"; },
     log: function (s, p) { return "잿바람이 숨을 막는다. (최대 체력 " + Math.round(p * 100) + "%)"; } },
+  map: { // 어둠 속 지도 (js/mapboard.js)
+    first: "횃불을 든다. 갈 방을 누른다.", line: "빛이 닿는 곳만 보인다. 갈 방을 누른다.", done4: "지도가 완성됐다. 보스방까지 길을 낸다.", bossOpen: "길 끝에서 무언가가 기다린다.",
+    look: "멀리 살펴보기", lookNone: "더 볼 곳이 없다", go: "들어간다", food: function (n) { return "식량 -" + n; }, back: function (n) { return "(되돌아가기 " + n + ")"; }, hungry: "식량이 없다 · 굶주림",
+    far: "길이 닿지 않는다", dark: "가까이 가야 무엇인지 보인다", done: "다녀온 방",
+    pieceFar: "어둠 속에서 희미하게 빛난다", bossShut: function (n) { return "지도 조각 " + n + "개를 더 모아야 열린다"; }, bossGo: "문이 열려 있다",
+    kind: { battle: "적의 기척이 난다", elite: "강한 적이 버티고 있다", event: "무슨 일이 기다릴지 모른다", rest: "식량을 풀면 쉴 수 있다", treasure: "상자가 하나 놓여 있다", shop: "등불을 든 상인이 있다" },
+  },
   piece: { // 지도 조각 (막의 진행, data/pieces.js)
     gauge: function (v, need, keys) { return "지도 조각 " + Math.min(v, need) + " / " + need + (keys ? " · 열쇠 " + keys : ""); },
-    room: "지도 조각", kind: { toll: "대가", lock: "잠겨 있다", guard: "파수꾼" }, line: "어둠 속에서 지도 조각의 기척이 난다.",
+    room: "지도 조각", kind: { toll: "대가", lock: "잠겨 있다", guard: "파수꾼" },
     got: function (v, need, f) { return "<b>지도 조각 +1</b> (" + v + " / " + need + ")" + (f ? " · 식량 +" + f : ""); }, key: function (n) { return "<b>열쇠 +1</b> (가진 열쇠 " + n + ")"; },
-    soon: "다음 탐색에서 지도 조각 방이 꼭 나온다" },
+    soon: "가장 가까운 지도 조각까지 길이 드러난다" },
   terrain: { label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
     chestLine: "파헤쳐진 무덤 사이에 상자가 하나 있다." },
   fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)

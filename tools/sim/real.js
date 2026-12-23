@@ -106,7 +106,7 @@ function runVal() {
   });
   p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
   var need = n * 5; v += Math.min(run.food, need) * 2.2 + Math.max(0, run.food - need) * 0.7;
-  return v + run.gold * (run.act >= MAP_CONFIG.acts ? 0.06 : 0.11) + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0) + (run.pieceOpen ? 3 : 0);
+  return v + run.gold * (run.act >= MAP_CONFIG.acts ? 0.06 : 0.11) + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0);
 }
 function tidy() { // 정비: 장비 갈아입기, 보유 정수 장착, 합치기
   var p = run.party;
@@ -191,13 +191,20 @@ function doTown(L) {
   var t = Run.smithTargets().filter(function (x) { return x.m && !Run.smithWhy(x.ref); }).sort(function (a, b) { return gearVal(b.it) - gearVal(a.it); })[0]; if (t) Run.smithUp(t.ref);
   L.goldOut = run.gold; Run.leaveTown();
 }
-function roomScore(n, skipped) {
-  var h = avgHp(), al = run.party.members.length;
-  if (n.piece) return skipped >= 4 ? 999 : n.piece === 'guard' ? (h > 0.75 ? 60 : h > 0.6 ? 20 : -20) : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 60 : -10;
+// 갈 방의 점수: 방 자체의 값 - 조각을 모두 모아 보스방까지 가는 길이 길어지는 만큼 (STEP = 한 걸음의 값) - 되돌아가는 식량
+var STEP = 6;
+function roomScore(n) {
+  var h = avgHp(), al = run.party.members.length, len = Run.inMap(n) ? Run.tourFrom(n.id) + 1 + Run.backSteps(n) : 0;
+  return baseScore(n, h, al) - len * STEP;
+}
+function baseScore(n, h, al) {
+  if (n.type === 'boss') return h > 0.7 ? 60 : 20;
+  var weak = run.act === 1 ? Math.max(0, 7 - run.done) * 8 : Math.max(0, 3 - run.done) * 8; // 막의 앞쪽에서는 강한 적을 미룬다
+  if (n.piece) return n.piece === 'guard' ? (h > 0.75 ? 45 : h > 0.6 ? 10 : -30) - weak : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 45 : -10;
   if (!n.known) return 26;
   switch (n.type) {
     case 'rest': return run.food >= MAP_CONFIG.campFood + al ? (1 - h) * 120 - 15 : -50;
-    case 'elite': return h > 0.75 ? 45 : h > 0.6 ? 5 : -40;
+    case 'elite': return (h > 0.75 ? 45 : h > 0.6 ? 5 : -40) - weak;
     case 'battle': return 30 - (1 - h) * 40;
     case 'treasure': return 40;
     case 'shop': return run.gold >= 250 ? 55 : run.gold >= 50 ? 38 : 8;
@@ -206,13 +213,12 @@ function roomScore(n, skipped) {
 }
 function realRun(seed) {
   Run.create(seed); aiRng = Rng.make(seed + 99);
-  var L = { f: {}, c: {}, rooms: { 1: 0, 2: 0 }, starve: { 1: 0, 2: 0 }, boss: {} }, skipped = 0, where = null;
+  var L = { f: {}, c: {}, rooms: { 1: 0, 2: 0 }, starve: { 1: 0, 2: 0 }, boss: {} }, where = null;
   for (var step = 0; step < 200 && !run.over; step++) {
     if (Run.inTown() && realStop) { run.over = 'stop'; break; }
     if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); continue; }
     if (run.pendingReward) { takeReward(); continue; }
-    var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y), skipped) - roomScore(Run.node(x), skipped); })[0], n = Run.node(id);
-    skipped = n.piece ? 0 : ids.some(function (x) { return Run.node(x).piece; }) ? skipped + 1 : skipped;
+    var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y)) - roomScore(Run.node(x)); })[0], n = Run.node(id);
     var hung = Run.enter(id); L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
     where = a + n.type; if (run.over) { where = a + 'starve'; break; }
     if (n.type === 'boss') { L.boss[a] = Run.bossKey(a); L.bossHp = avgHp(); L.bossSize = run.party.members.length; if (doors) doors.push([a, Run.write()]); }

@@ -5,7 +5,7 @@ const { load, test, eq, ok } = require('../lib');
 
 const { AUTO } = require('../autoplay');
 // 여기서는 난이도가 아니라 흐름(보스 → 마을까지 오류 없이)을 본다. 단순한 자동 플레이도 가끔 이기도록 적 공격만 낮춘다
-const EASY = 'ENEMY_SCALE.act[1].atk = 1.4';
+const EASY = 'ENEMY_SCALE.act[1].atk = 1.2';
 
 test('1막 완주: 30판 모두 오류 없이 "2막 도착" 또는 "원정 실패"로 끝난다', () => {
   const ev = load();
@@ -56,7 +56,7 @@ test('이벤트방: 나올 이벤트가 없으면 빈 방. 지나가면 방이 �
 
 test('보스를 쓰러뜨리면 남은 적은 사라지고, 사라진 적은 쓰러뜨린 적 수에 넣지 않는다', () => {
   const ev = load();
-  ev(`Run.create(3); run.pieces = Run.need(); var id = Run.explore()[0]; Run.enter(id);
+  ev(`Run.create(3); Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id);
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
       var others = st.enemies.filter(function (e) { return !Boss.is(e); }).length;
       st.enemies.filter(Boss.is).forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);

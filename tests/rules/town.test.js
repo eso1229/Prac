@@ -4,7 +4,7 @@ const { load, test, eq, ok } = require('../lib');
 
 // 1막 보스를 이긴 상태까지
 function bossWin(ev, seed) {
-  ev(`Run.create(${seed}); Party.recruit(run.party); run.pieces = Run.need(); var id = Run.explore()[0]; Run.enter(id);
+  ev(`Run.create(${seed}); Party.recruit(run.party); Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id);
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id)));
       st.allies[0].hp = 7; st.enemies.filter(Boss.is).forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);
 }
@@ -40,7 +40,7 @@ test('마을은 저장·이어하기에 남고, [출발]하면 2막 탐색(지�
 
 test('마지막 막 보스를 이기면 마을 없이 원정 완료', () => {
   const ev = load();
-  ev(`Run.create(6); run.act = MAP_CONFIG.acts; run.pieces = Run.need(); var id = Run.explore()[0]; Run.enter(id);
+  ev(`Run.create(6); run.act = MAP_CONFIG.acts; Run.nearBoss(); var id = Run.explore()[0]; Run.enter(id);
       var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(st); var r = Run.afterBattle(st);`);
   eq(ev('[r.result, run.over, !!run.town]'), ['clear', 'clear', false]);
 });

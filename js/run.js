@@ -1,6 +1,6 @@
 // 런(한 판)의 진행: 파티, 탐색(방), 이동, 전투 준비와 뒤처리, 보상, 저장. 화면(DOM)을 모른다. 화면은 mapview.js·result.js.
 // 런 상태는 그대로 저장할 수 있다 (난수도 숫자 하나). 저장 형식은 js/engine/save.js (v3).
-// run = { seed, rng, party, act, pieces·since·pieceOpen·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), rooms(지금 후보 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
+// run = { seed, rng, party, act, pieces·pieceLast·keys(지도 조각과 열쇠, js/runpiece.js), map(이번 막의 지도, js/runmap.js), rooms(지금 갈 수 있는 방), room(들어간 방), done(이번 막에 끝낸 방 수), roomNo, bosses(막마다 보스 키),
 //         inNode, pendingReward, over, combos, pick, gearMiss(고유 장비 연속 미드랍 { elite, boss }), relics(유물 키), tongs(장의사의 집게: 제거 대기), ev(이벤트 기록, js/runevent.js), gold, food, wins, log(원정 기록) }
 // 방 = { id, act, type, known(종류가 보이나) }
 let run = null;
@@ -10,7 +10,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 1막 지도 조각 0
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, since: 0, pieceOpen: false, pieceLast: null, keys: 0, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
       inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
@@ -35,21 +35,12 @@ const Run = {
   int: function (a, b) { return Rng.int(run.rng, a, b); },
 
   // ---- 탐색 (content/rooms.md, 수치는 data/map.js) ----
-  // [탐색]: 후보 방을 만든다 (이미 있으면 그대로). 지도 조각을 다 모았으면 보스방 1개. 후보 방 id 목록
+  // 지금 갈 수 있는 방 id 목록. 막에 처음 들어왔으면 지도를 만든다 (js/runmap.js). 보스방이 열렸고 이어져 있으면 맨 앞
   explore: function () {
     if (run.over || run.inNode || run.pendingReward) return [];
     if (!run.rooms.length) {
-      if (Run.mapDone()) Run.addRoom("boss", true);
-      else {
-        const max = Math.max.apply(null, MAP_CONFIG.roomCount.map(function (x) { return x[0]; }));
-        const n = Math.min(max, Rng.weighted(run.rng, MAP_CONFIG.roomCount.map(function (x) { return [x[0], x[1]]; })) + RunEvent.num("rooms")); // 지도 한 장 (측량사): +1, 최대 4
-        const scout = (Mark.partySum(run.party, "scout") + RunEvent.num("scout") + run.party.members.reduce(function (s, m) { return s + (Trait.of(m.essences).scout || 0) + (Gear.fxOf(Gear.worn(m)).scout || 0); }, 0)) / 100; // 길잡이 (각인), 측량사의 줄자, 눈금 (측량사의 정수·쇠줄자)
-        const all = RunEvent.ev().reveal || RunEvent.flag("revealAct"); RunEvent.ev().reveal = false; // 도굴꾼이 길을 알려 줬다: 이번 후보는 모두 공개. 측량사의 지도: 이번 막 내내
-        for (let i = 0; i < n; i++) Run.addRoom(run.done ? Run.rollType() : "battle", all || Run.r() < MAP_CONFIG.reveal + scout);
-        const sk = run.done ? RunEvent.nextSeries() : null; // 시리즈 다음 편: 후보 방 1개가 그 편의 방으로 (종류 공개). 들어가지 않으면 다음 탐색에서 또
-        if (sk) { const r = run.rooms[run.rooms.length - 1]; r.type = "event"; r.known = true; r.series = sk; r.terrain = []; }
-        if (run.done && Run.r() < Run.pieceChance()) Run.makePiece(run.rooms[0]); // 지도 조각 방 (시리즈 방은 맨 뒤라 겹치지 않는다)
-      }
+      if (!run.map || run.map.act !== run.act) Run.makeMap(Math.max(0, Run.need() - run.pieces));
+      Run.mapLook();
     }
     return Run.reachable();
   },
@@ -66,15 +57,24 @@ const Run = {
     runIndex[room.id] = room;
     return room;
   },
+  // 저장에서 읽은 뒤: 지도의 방과 rooms·room이 같은 방을 가리키게 다시 잇는다. 지도가 없던 저장(2026-12-23 전)은 다음 탐색에서 만든다
+  mapLink: function () {
+    if (!run.map && !run.inNode) run.rooms = [];
+    const by = {};
+    if (run.map) run.map.cells.forEach(function (c) { by[c.id] = c; });
+    run.rooms = run.rooms.map(function (r) { return by[r.id] || r; });
+    if (run.room) run.room = by[run.room.id] || run.room;
+    Run.buildIndex();
+  },
   buildIndex: function () {
     runIndex = {};
-    run.rooms.concat(run.room ? [run.room] : []).forEach(function (r) { runIndex[r.id] = r; });
+    run.rooms.concat(run.room ? [run.room] : [], run.map ? run.map.cells : []).forEach(function (r) { runIndex[r.id] = r; });
   },
   node: function (id) { return runIndex[id]; },
   viewAct: function () { return run.act; },
   // 지금 고를 수 있는 방
   reachable: function () { return run.inNode ? [] : run.rooms.map(function (r) { return r.id; }); },
-  // 들어가면 다른 후보는 사라지고, 종류가 드러난다
+  // 들어가면 종류가 드러난다 (갈 수 있는 방은 방을 끝낸 뒤 다시 정한다)
   pickRoom: function (id) {
     const room = runIndex[id];
     if (!room || run.rooms.indexOf(room) < 0) return null;
@@ -86,18 +86,23 @@ const Run = {
   // 칸에 들어간다: 식량을 먹는다 (이어하기로 같은 칸에 다시 들어갈 때는 먹지 않는다). Run.eat의 결과 또는 null
   enter: function (id) {
     if (run.inNode === id) return null;
+    const back = Run.backSteps(runIndex[id]) * MAP_GRID.backFood; // 다녀온 방을 지나 되돌아가는 만큼 더 먹는다
     if (!Run.pickRoom(id)) return null;
     run.inNode = id;
     Run.log().rooms++;
-    return Run.eat();
+    return Run.eat(back);
+  },
+  // 방 하나에 들어갈 때 먹을 식량 (굶주림의 저주·잿길 +, 여행자의 지팡이 -1, 최소 1)
+  eatNeed: function () {
+    const n = run.party.members.length + Mark.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0); // 허기 (각인): +1
+    return Math.max(1, n - (Relic.fxOf(run.relics).walker || 0));
   },
   // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
   // { ate, food, hunger, dead: [대원] }
-  eat: function () {
-    const n = run.party.members.length + Mark.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0), out = { ate: 0, food: run.food, hunger: 0, dead: [] }; // 허기 (각인): +1
+  eat: function (back) {
+    const out = { ate: 0, food: run.food, hunger: 0, dead: [] };
     if (run.food > 0) {
-      const walk = Relic.fxOf(run.relics).walker || 0; // 여행자의 지팡이: -1 (최소 1)
-      out.ate = Math.min(Math.max(1, n - walk), run.food);
+      out.ate = Math.min(Run.eatNeed() + (back || 0), run.food);
       run.food -= out.ate;
     } else {
       out.hunger = ECONOMY.hunger;
@@ -130,15 +135,15 @@ const Run = {
       else { run.act = n.act + 1; Run.pieceReset(); run.done = 0; run.combos = null; Mark.actEnd(run.party); Run.arriveTown(n.act); } // '막 끝까지' 각인이 사라지고 마을로 (js/runtown.js)
       return 0;
     }
-    let step = 0;
-    Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소 (식량), 지름길·미로 (다음 조각 방이 빨리·늦게)
-      const d = GAME_TERRAIN[k];
-      if (d && d.food) run.food = Math.min(ECONOMY.maxFood, run.food + d.food);
-      if (d && d.step) step += d.step;
-    });
-    const g = Run.pieceStep(n, step);
+    if (n.got) run.pieces++;
     run.done++;
-    return g;
+    Run.mapStep(n);
+    Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소·미로 (식량), 지름길 (샛길)
+      const d = GAME_TERRAIN[k];
+      if (d && d.food) run.food = Math.max(0, Math.min(ECONOMY.maxFood, run.food + d.food));
+      if (d && d.path && Run.inMap(n)) Run.openPath(n);
+    });
+    return n.got ? 1 : 0;
   },
   // 깊은 곳 (지도 조각 2개부터): 일반 전투 3마리 확률이 오르고 엘리트는 강화 조합
   deep: function () { return run.pieces >= PIECE_CONFIG.deep; },
@@ -388,7 +393,7 @@ const Run = {
     run.party.members.forEach(function (m) { for (let i = Mark.list(m).length - 1; i >= 0; i--) if (!Mark.data(m.marks[i].key)) Mark.remove(m, i); }); // 지워진 각인 (피의 가호, 2026-12-22)
     run.keys = run.keys || 0;
     if (run.town && !run.tavern) Run.tavernOpen(); // 48번 전 저장: 마을에 선술집 매물이 없다
-    Run.buildIndex();
+    Run.mapLink();
     return true;
   },
 };

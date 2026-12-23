@@ -18,8 +18,8 @@
 | 파일 | 역할 |
 |---|---|
 | `index.html`, `style.css` | 화면 뼈대와 모양 |
-| `data/map.js` | 탐색: 막 수, 후보 방 수·성공 확률, 방 비율·만든 방 목록, 야영지 회복(임시) (구현 28번) |
-| `data/pieces.js`, `js/runpiece.js` | 지도 조각 (막의 진행): 필요한 수·나올 확률·종류·열쇠 확률·식량 `PIECE_CONFIG`, 조각 방 이벤트 5개(pool "piece"), 규칙은 `Run`에 더한다 (`makePiece`·`gainPiece`·`pieceStep`·`rollKey`) |
+| `data/map.js`, `js/runmap.js`, `js/mapboard.js` | 어둠 속 지도 (2026-12-23): 수치 `MAP_CONFIG`(막 수·방 비율)·`MAP_GRID`(격자·막 길이·보이는 확률·식량), 규칙은 `Run`에 더한다 (`makeMap`·`mapLook`·`seeRoom`·`backSteps`·`lookFar`·`nearBoss`), 런의 `run.map`. 그림과 고른 방 설명 줄 `MapBoard`. `run.rooms` = 지금 갈 수 있는 방, `Run.addRoom`은 지도에 없는 방(테스트·개발자 메뉴) |
+| `data/pieces.js`, `js/runpiece.js` | 지도 조각 (막의 진행): 필요한 수·종류·열쇠 확률·식량 `PIECE_CONFIG`, 조각 방 이벤트 5개(pool "piece"), 규칙은 `Run`에 더한다 (`makePiece`·`gainPiece`·`rollKey`) |
 | `js/codex.js`, `js/codexview.js` | 도감 (구현 60번): 자료 묶기 `Codex`(탭별 `groups`, 적의 처음 나오는 곳 `place`·행동표 `tables`·드랍), 화면 `CodexView`. `data/`를 그대로 읽으므로 새 콘텐츠는 저절로 들어간다. 새 적 행동의 효과(op)에 글이 없으면 `TEXT.codex.fx`에 더한다 |
 | `js/townart.js` | 마을 풍경 그림 (구현 61번): `TOWN_ART`(뒤 그림, 건물별 자리 `at`와 SVG), `townScene`. 시설을 더하면 여기에 그림과 자리도 더한다. 색과 움직임은 `style.css`의 `.tw-*` |
 | `js/battlefx2.js` | 전투 연출 다듬기 (구현 62번): `BattleFx`에 붙는 조각·상태 아이콘·발동 이름·승리·빨리 감기. 새 특성·장비 효과가 어떤 때에 발동하면 엔진에서 `Trait.fire`/`GearFx.fire(st, 대원, "값 이름")`을 부른다 (화면이 그 이름을 찾아 띄운다) |
@@ -41,7 +41,7 @@
 | `js/run.js`, `js/runrooms.js` | 런 진행 `Run`(파티, 탐색·방 만들기, 이동·식량, 전투 준비·뒤처리, 보상, 저장) / 전투가 아닌 방(야영지·보물방·방랑 상인, `runrooms.js`가 `Run`에 더한다) (화면을 직접 만지지 않음) |
 | `data/essence_up.js`, `js/engine/essup.js` | 정수 강화 ①②③ 데이터(공용 40종)와 규칙 `EssUp`(강화 카드는 `id~단계` 새 카드, `base` = 원래 id) |
 | (구현 45번) 이벤트 전용 정수 | `data/game_essences.js` 끝(`event: true`, `ESSENCE_GROUPS.event`), 카드는 `data/game_cards.js` 끝, 강화는 `data/essence_up.js` |
-| (구현 46번) 시리즈 | `data/events.js`의 `EVENT_SERIES`와 이벤트의 `series`, 진행은 `RunEvent.series/nextSeries`(런의 `run.ev.series`), 보장 방은 `Run.explore`(방의 `series`) |
+| (구현 46번) 시리즈 | `data/events.js`의 `EVENT_SERIES`와 이벤트의 `series`, 진행은 `RunEvent.series/nextSeries`(런의 `run.ev.series`), 보장 방은 `Run.mapSeries`(방의 `series`) |
 | `js/engine/limit.js` | 턴 제한 (잿바람): `GAME_RULES.turnLimit`의 턴이 지나면 아군 턴 시작마다 최대 체력 피해. 화면 표시는 `Limit.info` |
 | `data/terrain.js`, `js/engine/terrain.js` | 지형 (구현 59번): 설정 `TERRAIN_CONFIG`(붙는 방·개수·테마 55%·함께 안 붙는 짝)과 효과 10개 `GAME_TERRAIN`, 규칙 `Terrain`(추첨 `roll`, 전투 안 효과: 진흙 비용·귀곡성·시취·어두움·돌연변이). 방의 `terrain` 목록은 `Run.addRoom`이 뽑고, 방을 끝낼 때 효과(식량·조각 방 순서·도굴 상자 `n.chest`·공동묘지 `n.grave`)는 `Run.resolve`·`Run.afterBattle` |
 | `data/town.js`, `js/runtown.js`, `js/townview.js` | 마을 (구현 47번~): 시설 목록 `TOWN_CONFIG`·선술집 `TAVERN_CONFIG`, 규칙 `Run.arriveTown/leaveTown/board`·`Run.tavernOpen/hire/refreshTavern`·`Run.townShop/refreshShop`·`Run.smithUp/templeRemove/cureCurse`(런의 `run.town = { act }`, `run.tavern = { offers, refresh }`, `run.townShop`; 마을에서는 `Run.shop()`이 마을 상점이라 방랑 상인의 사기·팔기 함수와 화면 `showShop`을 함께 쓴다), 화면 `showTown/showBoard/showDepart/showTavern` |
@@ -87,6 +87,7 @@
 - 아군 4명 이름·능력치는 임시(가렌, 리아, 토비, 세라). **시작 4명은 임시**이고 2차 2-2단계에서 시작 2명 + 영입으로 바꾼다.
 - 카드 5종(베기, 방패 올리기, 밀치기, 조준 사격, 후퇴), 정수 3종(강철, 매, 철벽), 일반 적 3종 + 엘리트 1종 + 보스 1종(1칸 임시)만 있다.
 - 승리 보상 후보는 정수 종류에서 뽑는데 종류가 3개뿐이라 항상 같은 3개가 나온다.
+- 탐색을 재미있게: 사용자가 A(어둠 속 지도)·C(뒤쫓는 것)·E(길 위의 일)를 골랐다. A는 끝, C → E 순서로 PR 하나씩. 지도가 들어가 자동 플레이 클리어가 약 36%로 내려갔다. C까지 넣고 다시 맞춘다.
 - 난이도는 2026-12-23에 자동 플레이 전체 클리어 약 44%로 맞췄다 (적 공격 1막 ×1.76 · 2막 ×1.84, `content/balance.md` 맨 끝). 사람이 해 보고 다시 맞춘다.
 - **행동력 시스템(확정)**: 최대 100, 매 턴 +40(첫 턴 40), 이월, 카드 비용 0~100(카드마다), 직접 이동은 없다(2026-12-20 삭제, 1차 코드의 이동 버튼은 2차에서 없앤다). 지금 코드는 아직 에너지 3/턴이다 (2차 2-2b단계에서 바꾼다).
 - (구현 44번) 공통 이벤트 21개가 모두 나온다. 막 고유·시리즈 이벤트는 45~46번. 시험 이벤트 3개(`dev: true`)는 개발자 메뉴 "이벤트"에서만 열린다. 마을 연계 표시(`run.ev.town`: 선술집 할인 `tavernCut`, 용병의 동생 `brother`)는 저장만 되고 47번부터 쓴다. (구현 46번) 측량사의 줄자는 한 막에 한 편이라 3편이 3막에 나온다. 지금은 2막까지라 결말(측량사의 정수·쇠줄자·훔친 지도의 정수)은 실제 판에서 얻을 수 없다 (개발자 메뉴 이벤트로는 볼 수 있다). 시리즈 2·3편에는 "떠난다"가 없다 (문서 그대로).

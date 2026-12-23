@@ -54,5 +54,5 @@ const ESSENCE_UP = {
   stolenMap: [{ d: "쇠줄 휘감기 ATK×1.3", c: "chainWhip", i: 0, set: { k: 1.3 } }, { d: "얼어붙은 손 빙결 3", c: "frozenHand", i: 1, set: { n: 3 } }, { d: "지름길 +1장", c: "shortcut", n: 1 }],
   bridalHost: [{ d: "가마 메기 DEF×2.4", c: "carryPalanquin", i: 0, set: { k: 2.4 } }, { d: "짐 지기 1종당 -10% (최대 -40%)", t: { bearer: { per: 10, max: 40 } } }, { d: "늦은 배웅 1종당 MAG×1.9", c: "lateFarewell", i: 0, set: { perOwnDebuff: 1.9 } }],
   lateLetter: [{ d: "대가 75%", t: { sacShare: 0.75 } }, { d: "늦은 참회 최대 ATK×4.0", c: "latePenance", i: 0, set: { plusSac: { k: 0.5, max: 4 } } }, { d: "아버지의 손 비용 15", c: "fatherHand", cost: 15 }],
-  surveyor: [{ d: "탐색 +15%p", t: { scout: 15 } }, { d: "지도 그리기 비용 0", c: "drawMap", cost: 0 }, { d: "줄자 던지기 ATK×1.3", c: "tapeThrow", i: 0, set: { k: 1.3 } }],
+  surveyor: [{ d: "두 칸 앞이 보일 확률 +40%p", t: { scout: 40 } }, { d: "지도 그리기 비용 0", c: "drawMap", cost: 0 }, { d: "줄자 던지기 ATK×1.3", c: "tapeThrow", i: 0, set: { k: 1.3 } }],
 };
