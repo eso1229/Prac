@@ -323,6 +323,11 @@ const TEXT = {
     now: function (s, p) { return "<b>잿바람 " + s + "단계</b> · 다음 턴 체력 " + Math.round(p * 100) + "% 피해"; },
     log: function (s, p) { return "잿바람이 숨을 막는다. (최대 체력 " + Math.round(p * 100) + "%)"; } },
   map: { // 어둠 속 지도 (js/mapboard.js)
+    road: function (r) { // 길 위의 한마디·작은 일 (data/road.js)
+      const f = r.fx || {}, n = function (v) { return (v > 0 ? "+" : "") + v; };
+      const got = [f.food && "식량 " + n(f.food), f.gold && "골드 " + n(f.gold), f.hp && f.who + " 체력 " + n(f.hp), f.chase && (f.chase < 0 ? "뒤쫓는 것이 멀어졌다" : "뒤쫓는 것이 가까워졌다")].filter(Boolean).join(" · ");
+      return (r.who ? "<em>" + r.who + "</em> “" + r.t + "”" : r.t) + (got ? ' <span class="' + (f.food < 0 || f.hp < 0 || f.chase > 0 ? "bad" : "good") + '">' + got + "</span>" : "");
+    },
     first: "횃불을 든다. 갈 방을 누른다.", line: "빛이 닿는 곳만 보인다. 갈 방을 누른다.", done4: "지도가 완성됐다. 보스방까지 길을 낸다.", bossOpen: "길 끝에서 무언가가 기다린다.",
     look: "멀리 살펴보기", lookNone: "더 볼 곳이 없다", go: "들어간다", food: function (n) { return "식량 -" + n; }, back: function (n) { return "(되돌아가기 " + n + ")"; }, hungry: "식량이 없다 · 굶주림",
     far: "길이 닿지 않는다", dark: "가까이 가야 무엇인지 보인다", done: "다녀온 방",

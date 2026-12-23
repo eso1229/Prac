@@ -47,7 +47,8 @@ const MapBoard = {
     const T = TEXT.map, n = MapBoard.sel && Run.node(MapBoard.sel), v = n && MapBoard.look(n);
     if (!v || v === "done") {
       const why = Run.lookWhy();
-      return '<div class="mb-txt">' + (run.rooms.some(function (r) { return r.goal === "boss"; }) ? T.bossOpen : Run.mapDone() ? T.done4 : run.done ? T.line : T.first) + "</div>" +
+      const road = run.road && run.road.at === run.done && run.road.act === run.act && !run.inNode ? run.road.line : null;
+      return '<div class="mb-txt' + (road ? " road" : "") + '">' + (road ? T.road(road) : run.rooms.some(function (r) { return r.goal === "boss"; }) ? T.bossOpen : Run.mapDone() ? T.done4 : run.done ? T.line : T.first) + "</div>" +
         '<button type="button" class="mb-btn" id="mb-look"' + (why ? " disabled" : "") + ">" + T.look + "<small>" + (why === "none" ? T.lookNone : T.food(MAP_GRID.lookFood)) + "</small></button>";
     }
     const terr = Run.seesTerrain() && n.known && TERRAIN_CONFIG.rooms.indexOf(n.type) >= 0 && !n.piece ? Run.terrainOf(n) : null;
