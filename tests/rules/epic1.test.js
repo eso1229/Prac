@@ -80,14 +80,14 @@ test('망령 사냥꾼: 대상의 디버프 1종당 +10%. 은 화살 18 → 디�
   ev('Status.apply(st, E[2], "rage", 2); play("blessedWater", A, [E[2]])'); eq(ev('[E[2].status.brand, Status.has(E[2], "rage")]'), [2, false]);
 });
 
-test('기록관: 턴을 끝낼 때 손패 1장을 골라 보존. 책갈피 = 보존 1장 고르고 뽑기 2. 무거운 책 = 보존 손패 1장당 +0.5. 필사 = 고른 카드의 임시 사본 (주인은 원래 주인)', () => {
+test('기록관: 턴을 끝낼 때 손패 1장을 골라 보존. 책갈피 = 보존 1장 고르고 뽑기 2. 무거운 책 = 보존 손패 1장당 +1.0. 필사 = 고른 카드의 임시 사본 (주인은 원래 주인)', () => {
   const ev = setup(['archivist']);
   ev('filler(20); var k = give("judgment"), o = give("basicDefense"); Combat.endTurn(st)');
   eq(ev('[st.phase, st.pending.kind]'), ['choose', 'keep']);
   ev('Piles.choose(st, [k.uid])'); eq(ev('[st.turn, st.hand.indexOf(k) >= 0, st.hand.indexOf(o) >= 0, st.hand.length]'), [2, true, false, 5]);
   ev('st.hand = []; st.ap = 100; var r1 = give("judgment"); play("bookmark")'); eq(ev('st.pending.kind'), 'retain');
   ev('Piles.choose(st, [r1.uid])'); eq(ev('[r1.retain, st.hand.length]'), [true, 3]);
-  ev('give("basicAttack").retain = true; play("heavyTome")'); eq(ev('1000 - E[0].hp'), 25);
+  ev('give("basicAttack").retain = true; play("heavyTome")'); eq(ev('1000 - E[0].hp'), 27 + 20);
   ev('st.hand = []; var src = give("judgment", B); play("transcribe")'); ev('Piles.choose(st, [src.uid])');
   eq(ev('var t = st.hand[1]; [st.hand.length, t.id, t.temp, t.owner === B.uid, t.by === A.uid]'), [2, 'judgment', true, true, true]);
 });

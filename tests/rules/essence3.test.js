@@ -68,14 +68,14 @@ test('진혼곡: 적 전원 카드를 쓰면 뽑기 (턴당 2번)', () => {
   eq(ev('st.hand.length'), 2);
 });
 
-test('방부: 아군 디버프를 해제하면 수호 2턴, 수의 감기는 디버프가 있으면 방어막 +DEF×0.7', () => {
+test('방부: 아군 디버프를 해제하면 수호 3턴, 수의 감기는 디버프가 있으면 방어막 +DEF×1.5', () => {
   const ev = setup([['embalmer']]);
   ev('Status.apply(st, B, "weak", 2); Status.apply(st, B, "burn", 3); play("emShroud", A, [B])');
-  eq(ev('B.shield'), 25);
+  eq(ev('B.shield'), 22 + 15);
   ev('play("emEmbalm", A, [B])');
-  eq(ev('[Status.has(B, "burn"), Status.has(B, "weak"), B.status.ward]'), [false, true, 2]);
+  eq(ev('[Status.has(B, "burn"), Status.has(B, "weak"), B.status.ward]'), [false, true, 3]);
   ev('play("emShroud", A, [C])');
-  eq(ev('C.shield'), 18);
+  eq(ev('C.shield'), 22);
 });
 
 test('심문: 버프를 가진 적을 공격하면 버프 1종을 빼앗는다 (턴당 2번). 화형대는 디버프 1종당 더 세다', () => {
