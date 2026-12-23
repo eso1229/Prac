@@ -80,6 +80,7 @@ function showReward(note) {
         }).join("") +
         (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', T.skip);
     } else if (view === "member") h = essMemberView(key, pick);
+    else if (view === "skip") h = "<h3>" + T.skipTitle + '</h3><div class="ptrait">' + T.skipAsk + '</div><button class="punequip" id="reward-skip-ok">' + T.skipOk + "</button>" + btn("rest-go", ' id="reward-back"', T.back);
     else h = essRemoveView(pick, T.removeOk);
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
     wire();
@@ -88,7 +89,8 @@ function showReward(note) {
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-id]", function (b) { key = b.dataset.id; pick = null; view = "member"; draw(); });
-    on("#reward-skip", function () { Run.takeReward(null); finish(); });
+    on("#reward-skip", function () { view = "skip"; draw(); }); // 실수로 넘기지 않게 한 번 묻는다
+    on("#reward-skip-ok", function () { Run.takeReward(null); finish(); });
     on("#reward-remove", function () { pick = null; view = "remove"; draw(); });
     on("#reward-back", function () { pick = null; view = "list"; draw(); });
     on(".rchoice[data-m]", function (b) { pick = b.dataset.m; draw(); });
