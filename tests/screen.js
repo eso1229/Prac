@@ -53,7 +53,7 @@ async function battle2Check(page, w, h) {
     const hp1 = await page.evaluate(() => BattleState.unitAt(BattleView.st, 'enemy', 1).hp);
     if (hp1 !== hp0 - 10) bad.push(`공격 뒤 체력 ${hp0} → ${hp1} (10 줄어야 한다)`);
   }
-  // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 한 번 더 탭
+  // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 빛나는 칸을 탭
   await page.evaluate('BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 900, id: "devFan", owner: BattleView.st.allies[0].uid }, { uid: 901, id: "devCleave", owner: BattleView.st.allies[0].uid }); BattleView.render()');
   await idle();
   await page.click('.b2-card[data-uid="900"]');
@@ -65,13 +65,17 @@ async function battle2Check(page, w, h) {
   if (fan.join() !== '9,0,0,9') bad.push(`2명 공격 결과가 이상하다: ${fan}`);
   await page.click('.b2-card[data-uid="901"]');
   if (await page.$$eval('.b2-preview', l => l.length) !== 2) bad.push('휩쓸기 미리보기가 1·2열 두 칸에 떠야 한다');
+  await page.click('.b2-card[data-uid="901"]'); // 카드를 다시 누르면 쓰지 않고 내려놓는다
+  if (!(await page.evaluate(() => BattleView.sel === null && BattleView.st.hand.some(c => c.uid === 901)))) bad.push('카드를 두 번 누르면 쓰이지 않고 내려놓아야 한다');
   await page.click('.b2-card[data-uid="901"]');
-  if (await page.evaluate(() => BattleView.st.hand.some(c => c.uid === 901))) bad.push('한 번 더 탭해도 휩쓸기가 안 쓰인다');
+  if (await page.$$eval('.b2-slot.can', l => l.length) !== 2) bad.push('휩쓸기가 맞힐 1·2열 두 칸이 빛나야 한다');
+  await page.click('.b2-slot.can');
+  if (await page.evaluate(() => BattleView.st.hand.some(c => c.uid === 901))) bad.push('빛나는 칸을 눌러도 휩쓸기가 안 쓰인다');
   await idle();
   // 버리기 고르기 창: 카드 1장 고르고 확인 → 버림 더미로
   await page.evaluate('BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 970, id: "devSift", owner: BattleView.st.allies[0].uid }); BattleView.render()');
   await page.click('.b2-card[data-uid="970"]');
-  await page.click('.b2-card[data-uid="970"]');
+  await page.click('.b2-slot.can');
   await idle();
   if (!(await page.isVisible('.b2-choose'))) bad.push('버리기 고르기 창이 안 뜬다');
   else {
@@ -349,7 +353,7 @@ async function bossCheck(page, w, h) {
   if (!(await page.textContent('.b2-vow')).includes('침묵')) bad.push('서약 띠가 없다');
   if (await page.$$eval('.b2-cvow', l => l.length) !== 1) bad.push('스킬 카드 1장에만 위반 표시가 있어야 한다');
   await page.click('.b2-card[data-uid="760"]');
-  await page.click('.b2-card[data-uid="760"]');
+  await page.click('.b2-slot.can');
   await page.waitForTimeout(100);
   if (!(await page.$('.b2-vow.broke'))) bad.push('어긴 뒤 서약 띠가 붉어져야 한다');
   if (await page.evaluate(() => BattleView.st.allies[0].vowBreaks) !== 1) bad.push('위반 횟수가 1이어야 한다');
@@ -377,7 +381,7 @@ async function essCheck(page, w, h) {
   const r = await page.evaluate(() => { const s = BattleView.st; return [Object.keys(s.allies[1].status).length, s.enemies[3].status.weak || 0]; });
   if (r[0] !== 0 || r[1] !== 2) bad.push('옮기기 결과가 틀렸다: ' + JSON.stringify(r));
   await page.click('.b2-card[data-uid="731"]');
-  await page.click('.b2-card[data-uid="731"]');
+  await page.click('.b2-slot.can');
   await page.waitForTimeout(100);
   await page.click('.b2-card[data-uid="732"]');
   const toast = await page.textContent('.b2-toast');
@@ -408,6 +412,9 @@ async function rewardCheck(page, w, h) {
   await page.evaluate('run.pendingReward = { gold: 100, loot: 0, choices: ["executioner", "hunter", "cook"], remove: true }; showReward()');
   await page.click('#result .rchoice[data-id="hunter"]');
   if (!(await page.isDisabled(`#result .rchoice[data-m="${m0}"]`))) bad.push('같은 정수를 가진 대원은 고를 수 없어야 한다');
+  await page.click('#reward-back');
+  await page.click('#reward-skip'); // 넘기기는 한 번 묻는다. 돌아가면 보상이 그대로 있다
+  if (!(await page.evaluate(() => !!run.pendingReward && !!document.getElementById('reward-skip-ok')))) bad.push('넘기기를 누르면 확인 창이 떠야 한다');
   await page.click('#reward-back');
   await page.click('#reward-remove');
   await page.click('#result .rchoice[data-rm] >> nth=0');
@@ -485,7 +492,7 @@ async function costCheck(page, w, h) {
 async function rare2Check(page, w, h) {
   const bad = [];
   await page.evaluate('BattleView.open(DEV_SETUPS.rare2, 3); var s = BattleView.st, P = s.allies; s.ap = 100; s.deck = []; s.hand = [{ uid: 930, id: "brewPotion", owner: P[2].uid }, { uid: 931, id: "honeBlade", owner: P[1].uid }, { uid: 932, id: "basicAttack", owner: P[0].uid }, { uid: 933, id: "meditate", owner: P[2].uid }]; BattleView.render()');
-  await page.click('.b2-card[data-uid="930"]'); await page.click('.b2-card[data-uid="930"]');
+  await page.click('.b2-card[data-uid="930"]'); await page.click('.b2-slot.can');
   await page.waitForTimeout(200);
   const pot = await page.$$eval('.b2-hand .b2-card.temp .b2-cost', l => l.map(e => e.textContent));
   if (pot.length !== 1 || pot[0] !== '010') bad.push('물약 조제 뒤 임시 물약 1장이 비용 0(원래 10 취소선)으로 보여야 한다: ' + JSON.stringify(pot));
@@ -494,7 +501,7 @@ async function rare2Check(page, w, h) {
   await page.waitForTimeout(200);
   if (!(await page.innerHTML('.b2-card[data-uid="932"] .b2-ctext')).includes('class="up">15')) bad.push('날 갈기 뒤 가렌의 공격 카드가 피해 15(초록)로 보여야 한다');
   const t0 = await page.evaluate(() => BattleView.st.turn);
-  await page.click('.b2-card[data-uid="933"]'); await page.click('.b2-card[data-uid="933"]');
+  await page.click('.b2-card[data-uid="933"]'); await page.click('.b2-slot.can');
   await page.waitForTimeout(300);
   if (await page.evaluate(() => BattleView.st.turn) !== t0 + 1) bad.push('명상을 쓰면 턴이 바로 넘어가야 한다');
   console.log(`  ${bad.length ? '실패' : '통과'}  희귀 2차 (물약·날 갈기·명상) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
@@ -569,6 +576,7 @@ async function actCheck(page, w, h) {
   await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('보스를 이기면 보스 보상 창이 떠야 한다'));
   if (!(await page.textContent('#result')).includes('1막 돌파')) bad.push('보상 창에 "1막 돌파"가 보여야 한다');
   await page.click('#result .rest-go >> text=넘기기').catch(() => bad.push('보상 창에 [넘기기]가 있어야 한다'));
+  await page.click('#reward-skip-ok').catch(() => bad.push('넘기기 확인 창에서 한 번 더 눌러야 한다'));
   if (!(await page.isVisible('#town'))) bad.push('보스 보상 뒤에는 마을 화면');
   else {
     if (await page.evaluate('run.party.members.some(function (m) { return m.hp < m.maxHp; })')) bad.push('마을에 오면 체력 최대');

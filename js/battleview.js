@@ -1,7 +1,7 @@
 // 새 전투 화면 (구현 5번~). 새 엔진(Combat)의 상태를 그리고 입력을 엔진에 넘긴다.
 // 엔진 규칙은 여기서 만들지 않는다. 17번에서 본 게임 흐름과 연결하기 전까지는 개발자 메뉴로 연다.
 // 배치는 content/ui.md: U1(위→아래 순서) U2(마주보기) U3(유닛 칸) U5(손패) U6(행동력) U7(더미) U8(로그) U9(턴 종료) U12(탭-탭) U15(대원 색) U19(못 쓰는 이유) U21(계산된 수치) U32(종류 색)
-// 대상 고르기 (6번): U12 고르지 않는 카드는 한 번 더 탭, U16 카드 주인 칸이 떠오름, U17 예상 수치 미리보기, U18 취소, U20 쓸 행동력 깜빡임
+// 대상 고르기 (6번): U12 어느 카드든 빛나는 칸을 눌러 쓴다, U16 카드 주인 칸이 떠오름, U17 예상 수치 미리보기, U18 취소, U20 쓸 행동력 깜빡임
 const ALLY_COLORS = ["#c9783a", "#5a9bd4", "#7fb069", "#b07cc6"]; // 대원 고유 색 (파티 순서)
 const UNIT_ICONS = { // 그림 대신 단순한 실루엣 (U75)
   ally: '<circle cx="12" cy="7" r="4"/><path d="M4 22c0-6 3.5-10 8-10s8 4 8 10z"/>',
@@ -120,7 +120,7 @@ const BattleView = {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
     const selCard = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
     const choose = selCard && Combat.needsTarget(st, selCard);
-    const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : [];
+    const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : selCard ? BattleView.useSpots(selCard) : [];
     // 미리보기: 고르는 카드는 후보마다 따로(차례대로 고르는 카드는 앞에서 고른 대상과 함께), 고르지 않는 카드는 맞힐 대상 전체
     let prev = {};
     const chain = selCard && Combat.spec(st, selCard).type === "allyThenEnemy" ? BattleView.picks : [];
@@ -459,10 +459,16 @@ const BattleView = {
     const why = Combat.cannotPlay(st, c);
     if (why) { BattleView.cancel(); BattleView.render(); BattleView.toast(why); return; }
     if (BattleView.sel === uid) {
-      if (!Combat.needsTarget(st, c)) { Combat.play(st, uid); BattleView.cancel(); BattleView.refresh(); return; } // 고르지 않는 카드: 한 번 더 탭
-      BattleView.cancel();
+      BattleView.cancel(); // 고른 카드를 다시 누르면 내려놓는다 (실수로 쓰지 않게, 2026-12-23)
     } else { BattleView.sel = uid; BattleView.picks = []; }
     BattleView.render();
+  },
+
+  // 대상을 고르지 않는 카드: 빛나는 칸(맞힐 대상, 무작위면 적 전체, 대상이 없으면 카드 주인) 중 아무 데나 누르면 쓴다
+  useSpots: function (c) {
+    const st = BattleView.st, auto = Combat.autoTargets(st, c);
+    const l = auto.length ? auto : Combat.spec(st, c).type === "enemyRandom" ? BattleState.living(st, "enemy") : [BattleState.unitById(st, c.owner)];
+    return l.map(function (u) { return u.uid; });
   },
 
   // 대상 탭: 고른 순서대로 모으고, 다 고르면 쓴다. 고른 대상을 다시 누르면 빠진다
@@ -477,7 +483,10 @@ const BattleView = {
     }
     if (BattleView.sel === null) { BattleView.showUnit(uid); return; } // 카드를 고르지 않았으면 유닛 상세
     const c = Combat.card(st, BattleView.sel);
-    if (!Combat.needsTarget(st, c)) { BattleView.tapCard(c.uid); return; } // 고르지 않는 카드는 아무 칸이나 눌러도 쓴다
+    if (!Combat.needsTarget(st, c)) {
+      if (BattleView.useSpots(c).indexOf(uid) < 0) return;
+      Combat.play(st, c.uid); BattleView.cancel(); BattleView.refresh(); return;
+    }
     const i = BattleView.picks.indexOf(uid);
     if (i >= 0) { BattleView.picks.splice(i, 1); BattleView.render(); return; }
     if (Combat.targets(st, c, BattleView.picks).indexOf(uid) < 0) return;
