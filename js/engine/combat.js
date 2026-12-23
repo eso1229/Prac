@@ -45,6 +45,7 @@ const Combat = {
     Terrain.begin(st, opt.terrain); // 지형 환경 효과
     Combat.startTurn(st);
     Mark.begin(st); // 동행·역병 (각인)
+    Epithet.begin(st); // 수식어
     Trait.battleStart(st); // 앞선 발 (훔친 지도의 정수)
     const extra = st.allies.reduce(function (n, u) { return n + (Trait.get(u).startDraw || 0); }, 0); // 빠른 발 (전령)
     if (extra) BattleState.draw(st, extra, true);

@@ -64,7 +64,7 @@ test('굶주린 순례자들: 매물 1명 -30%. 용병의 유품: 용병의 동�
   const ev = town(7, 'RunEvent.ev().town = { tavernCut: 30, brother: true };');
   eq(ev('[O[0].brother, O[0].title, O[0].essences.length, O[0].essences.some(function (k) { return GAME_ESSENCES[k].grade === "epic"; }), O[0].cut, O[1].cut, O[2].cut]'),
     [true, '용병의 동생', 2, true, 50, 30, undefined]);
-  eq(ev('O[1].price'), ev('Math.round(Math.round(40 + O[1].essences.reduce(function (s, k) { return s + SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]; }, 0) / 2 + Run.offerScore(O[1]) * 5) * 0.7)'));
+  eq(ev('O[1].price'), ev('Math.round(Math.round(40 + O[1].essences.reduce(function (s, k) { return s + SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]; }, 0) / 2 + Run.offerScore(O[1]) * 5 + EPITHET_CONFIG.price[Epithet.of(O[1]).type]) * 0.7)'));
   ev('Run.refreshTavern()');
   eq(ev('[run.tavern.offers[0] === O[0], run.tavern.offers[1] === O[1]]'), [true, true], '새로고침해도 남는다');
   ev('Run.leaveTown(); run.act = 3; Run.arriveTown(2)');

@@ -1,7 +1,7 @@
 // 이벤트 (구현 42번~, content/events.md). 규칙은 js/runevent.js(이벤트 진행)·js/engine/mark.js(각인). 수치는 여기서만 고친다
 const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
-  linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
+  linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber", "nameStone"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
   trial: { key: "footTrial", act: 2, after: 4 },          // 발자국의 재판: 이 막에서 방을 이만큼 끝내면 지도에 나타난다
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
@@ -63,6 +63,7 @@ const MARK_DATA = {
 //   (조각 방 이벤트, 2026-12-23) mem { key, v? } 원정 내내 남는 기억 (v: null이면 지운다) / chase { n } 뒤쫓는 것이 n걸음 다가온다 (음수면 멀어진다)
 //   (기억과 지도, 2026-12-23, js/runmemory.js) karma { n, t } 좋은 일(+)·나쁜 일(-)과 그 이름 ("~한 일") / later { key, in } 방 in개 뒤에 그 이벤트의 방이 지도에 나온다 (pool: "later")
 //     warp { to: 'piece'|'boss'|'dark' } 방이 끝나면 조각 방 앞·보스방 근처·먼 방 앞으로 옮겨진다 / path {} 조각 쪽으로 샛길 / foeGone { n } 뒤쫓는 것이 방 n개 동안 흩어진다
+//   (수식어, js/engine/epithet.js) epi { who, key | turn | type } 수식어 바꾸기 / epiOffer { type } 그 종류 3개 중 고르기 (다음 장면) / epiSwap {} 고른 대원과 맨 앞 대원이 맞바꾼다. pickNeed { epi: 종류 }·'notBad'·'notFront', need { epi: 종류 }
 //     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess, karma: [최소, 최대], foe, piece } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
 //     pickNeed { stat, n } 능력치가 n 이상(장비 포함)인 대원 / { has: 정수 } 그 정수를 장착한 대원 / 이벤트의 starts: [{ when, page }] 조건이 맞으면 그 장면부터
 //     앞 장면에서 고른 대원은 뒤 장면의 {고른}과 who: 'pick'이 된다
@@ -169,8 +170,8 @@ const GAME_EVENTS = {
   lethe: { name: "망각의 우물", tone: "zero", pool: "common", repeat: 2,
     text: "마른 우물이었다. 돌을 떨어뜨려도 바닥에 닿는 소리가 나지 않았다.<br>대신 목소리가 올라왔다. \"{앞}.\"<br>아무도 가르쳐 준 적 없는 이름이었다. 어머니의 목소리 같기도, 오래전에 묻은 친구의 목소리 같기도 했다.<br>우물 턱에 누군가 손톱으로 글을 긁어 놓았다. 「대답하면 잊는다.」 그 아래에 다른 글씨가 있었다. 「잊고 싶으면 대답하라.」",
     choices: [
-      { label: "이름을 버린다", pick: "member", pickNeed: "ess", fx: [{ op: "remove", all: true }, { op: "maxHp", who: "pick", k: 0.1 }, { op: "mark", who: "pick", key: "pathfinder", dur: "act" }],
-        hint: "고른 대원이 장착한 정수를 모두 잃는다. 대신 최대 체력이 10% 늘고 축복 '길잡이'를 얻는다 (막 끝까지)", text: "\"여기 있다.\" {고른:이} 우물에 대고 대답했다. 목소리가 뚝 그쳤다.<br>돌아선 얼굴이 이상하리만치 맑았다. 무엇을 잊었느냐고 물어도 고개를 갸웃할 뿐이었다. 다만 길은, 눈을 감고도 알 것 같다고 했다." },
+      { label: "이름을 버린다", pick: "member", pickNeed: "ess", fx: [{ op: "remove", all: true }, { op: "epi", who: "pick", key: "nameless" }, { op: "maxHp", who: "pick", k: 0.1 }, { op: "mark", who: "pick", key: "pathfinder", dur: "act" }],
+        hint: "고른 대원이 장착한 정수를 모두 잃고 수식어가 '이름 없는'으로 바뀐다. 대신 최대 체력이 10% 늘고 축복 '길잡이'를 얻는다 (막 끝까지)", text: "\"여기 있다.\" {고른:이} 우물에 대고 대답했다. 목소리가 뚝 그쳤다.<br>돌아선 얼굴이 이상하리만치 맑았다. 무엇을 잊었느냐고 물어도 고개를 갸웃할 뿐이었다. 다만 길은, 눈을 감고도 알 것 같다고 했다." },
       { label: "물을 긷는다", fx: [{ op: "food", n: 3 }], text: "대답 대신 두레박을 내렸다. 한참 만에 찰랑, 하는 소리가 났다.<br>올라온 물은 뜻밖에 맑고 달았다. 부르던 목소리가 못마땅한 듯 잦아들었다." },
     ] },
   essHunter: { name: "이종족 정수 사냥꾼", tone: "zero", pool: "common", repeat: 3,

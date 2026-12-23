@@ -2,13 +2,13 @@
 // 전투 유닛의 u.traits = 장착한 정수 특성을 합친 것 (state.js makeUnit). 최대 체력 특성은 장착할 때 대원에게 더한다 (party.js).
 const Trait = {
   // 정수 목록 → 합친 특성 { 값 이름: 값 } (숫자는 더하고, 묶음은 키마다 더한다)
-  of: function (essences) {
+  // epi = 수식어 키 (epithet.js): 같은 이름의 특성이면 정수 특성에 더한다
+  of: function (essences, epi) {
     const t = {};
-    (essences || []).forEach(function (e) {
-      const tr = EssUp.trait(e); // 강화 반영 (essup.js)
+    (essences || []).map(EssUp.trait).concat(epi ? [Epithet.trait(epi)] : []).forEach(function (tr) { // EssUp.trait = 강화 반영
       if (!tr) return;
       Object.keys(tr).forEach(function (k) {
-        if (k === "name" || k === "desc") return;
+        if (k === "name" || k === "desc" || k === "mods") return;
         const v = tr[k];
         if (typeof v === "number") t[k] = (t[k] || 0) + v;
         else if (k === "statusPlus") { t[k] = Object.assign({}, t[k]); Object.keys(v).forEach(function (s) { t[k][s] = (t[k][s] || 0) + v[s]; }); }

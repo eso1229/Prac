@@ -1,7 +1,7 @@
 // 도감 자료 (구현 60번, content/exploration.md): data/의 내용을 탭 5개로 묶는다. 화면을 모른다 (화면은 js/codexview.js)
 // 묶음 하나 = { title, keys: [키] }. 개발용·임시 자료(data/game_dev.js, game_temp.js, dev 이벤트)는 조합표·정수 묶음에 없어서 빠진다
 const Codex = {
-  TABS: ["enemy", "ess", "event", "relic", "gear"],
+  TABS: ["enemy", "ess", "epi", "event", "relic", "gear"],
   groups: function (tab) { return Codex[tab]().filter(function (g) { return g.keys.length; }); },
   uniq: function (l) { return l.filter(function (k, i) { return k && l.indexOf(k) === i; }); },
 
@@ -88,6 +88,9 @@ const Codex = {
   fromEvents: function (op, key) {
     return Codex.uniq(Codex.events().map(function (k) { let hit = false; Codex.walk(GAME_EVENTS[k], function (f) { if (f.op === op && f.key === key) hit = true; }); return hit ? GAME_EVENTS[k].name : null; }));
   },
+
+  // ---- 수식어 ----
+  epi: function () { return ["good", "zero", "bad"].map(function (t) { return { title: TEXT.epi.type[t], keys: Object.keys(EPITHETS).filter(function (k) { return EPITHETS[k].type === t; }) }; }); },
 
   // ---- 유물·장비 ----
   relic: function () { return REWARD_CONFIG.gradeOrder.map(function (g) { return { title: TEXT.grade[g], keys: Object.keys(GAME_RELICS).filter(function (k) { return GAME_RELICS[k].grade === g; }) }; }); },

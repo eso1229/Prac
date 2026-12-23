@@ -28,6 +28,7 @@ const Explain = {
       const d = GAME_ESSENCES[k];
       return d && { title: Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.party.baseStats, lines: CardInfo.essLines({ key: k, lv: +lv || 0 }, CardInfo.unitOf(null, null)) };
     },
+    epi: function (k) { const d = EPITHETS[k]; return d && { title: epiName(d), sub: TEXT.epi.title + " · " + TEXT.epi.type[d.type], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>", TEXT.epi.onlyEvent] }; },
     note: function (k) { const n = TEXT.explain.note[k]; return n && { title: n.t, lines: n.d().map(function (l) { return Kw.mark(l); }) }; },
     vow: function () { return { title: TEXT.boss.vow, lines: Explain.vowLines(BattleView.st) }; },
     // 전투의 카드 더미: 그 카드 한 장 (uid)
@@ -36,6 +37,7 @@ const Explain = {
   // 다른 낱말만 굵게 (자기 설명 속의 자기 이름은 빼고)
   other: function (html, self) { return Kw.mark(html).split('<b class="kw" data-kw="' + self + '">' + self + "</b>").join(self); },
   terrainLine: function (k) { const d = GAME_TERRAIN[k]; return '<b class="kw">' + d.name + "</b> · " + Kw.mark(d.desc) + '<br><i class="cx-line">' + d.line + "</i>"; },
+  epiLine: function (k) { const d = EPITHETS[k]; return '<b class="epi-' + d.type + '">' + TEXT.epi.title + " · " + d.name + "</b> " + Kw.mark(d.desc); },
   markLine: function (k) { const m = Mark.data(k); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> " + Kw.mark(m.desc); },
   // 장비: 스탯, 특수효과, 3강 효과, 카드, 글, 나온 키워드 설명
   gearLines: function (k, lv) {

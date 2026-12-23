@@ -98,7 +98,7 @@ const Run = {
   },
   // 방 하나에 들어갈 때 먹을 식량 (굶주림의 저주·잿길 +, 여행자의 지팡이 -1, 최소 1)
   eatNeed: function () {
-    const n = run.party.members.length + Mark.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0); // 허기 (각인): +1
+    const n = run.party.members.length + Mark.partySum(run.party, "hunger") + Epithet.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0); // 허기 (각인): +1
     return Math.max(1, n - (Relic.fxOf(run.relics).walker || 0));
   },
   // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
@@ -243,7 +243,7 @@ const Run = {
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care();
-    const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Trait.of(m.essences).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
+    const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Epithet.traits(m).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
     const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다

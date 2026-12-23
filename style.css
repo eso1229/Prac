@@ -112,6 +112,7 @@ body {
 .ev-lines { word-break: keep-all; font-size: 13px; text-align: left; margin: 6px 0 10px; padding: 6px 8px; background: #1a1512; border-radius: 6px; }
 .ev-lines > div { margin: 3px 0; } .ev-lines small { display: block; color: #8a7e6a; font-size: 11px; }
 .rchoice.ev-on { border-color: #d9b56a; background: #2a2218; }
+.epi-good { color: #9fd8a0; } .epi-zero { color: #d8c9a4; } .epi-bad { color: #e39a86; } .epi-tap { text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .mk-bless { color: #8fdc7a; } .mk-curse { color: #d79ae8; }
 .p2-marks { font-size: 11px; margin: 2px 0; }
 

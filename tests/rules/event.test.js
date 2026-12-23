@@ -85,7 +85,7 @@ test('저장에 지워진 각인(피의 가호)이 남아 있으면 읽을 때 �
 
 test('각인 효과: 받는·주는 피해, 받는 회복, 전투 시작 방어막·중독, 첫 턴 손패, 식량(허기), 탐색(길잡이)', () => {
   const ev = newRun();
-  ev(`M[0].marks = [{ key: "steelSkin", left: 3 }, { key: "keenWill", left: 3 }, { key: "company", left: 3 }, { key: "clearMind", left: 3 }];
+  ev(`M[0].title = M[1].title = "시험"; M[0].marks = [{ key: "steelSkin", left: 3 }, { key: "keenWill", left: 3 }, { key: "company", left: 3 }, { key: "clearMind", left: 3 }];
       M[1].marks = [{ key: "graveGrudge", left: 3 }, { key: "dryWound", left: 3 }, { key: "plague", left: 3 }];
       var st = Combat.begin({ seed: 2, allies: Party.battleAllies(run.party), enemies: [{ key: "ghoul" }] }); var A = st.allies[0], B = st.allies[1], E = st.enemies[0];`);
   eq(ev('[A.shield, B.status.poison, st.hand.length]'), [15, 3, 6]);

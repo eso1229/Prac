@@ -2,7 +2,7 @@
 const { load, test, eq, ok } = require('../lib');
 const keys = (ev, tab) => ev(`[].concat.apply([], Codex.groups("${tab}").map(function (g) { return g.keys; }))`);
 
-test('도감: 탭 5개에 겹치는 것이 없고, 개발용·임시 자료가 없다', () => {
+test('도감: 탭 6개에 겹치는 것이 없고, 개발용·임시 자료가 없다', () => {
   const ev = load();
   ev('Codex.TABS').forEach(t => { const l = keys(ev, t); ok(l.length > 20, t); eq(new Set(l).size, l.length, t + ' 겹침'); ok(!l.some(k => /^(dev|temp)/.test(k)), t + ' 개발용'); });
 });
