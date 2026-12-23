@@ -65,8 +65,8 @@ test('외상 장부: 외상을 지면 다음 조각 방에 서기가 와 있고,
 
 test('탈영병: 도와주면 안에서 잠긴 방에서 갚고, 빼앗으면 그 방에서 활을 겨눈다. 끝난 뒤에는 보통 방으로', () => {
   const ev = newRun();
-  ev('piece("pieceSoldier"); RunEvent.choose(at("빵을 내밀고 곁에 앉는다")); var c0 = Run.chase().n; RunEvent.choose(at("나가는 길을 그려 준다"))');
-  eq(ev('[run.pieces, RunEvent.mem("soldier"), Run.chase().n - c0]'), [1, 'kind', 3], '뒤쫓는 것 2걸음 + 방을 끝낸 1걸음');
+  ev('piece("pieceSoldier"); RunEvent.choose(at("빵을 내밀고 곁에 앉는다")); var c0 = Run.chase().left; RunEvent.choose(at("나가는 길을 그려 준다"))');
+  eq(ev('[run.pieces, RunEvent.mem("soldier"), c0 - Run.chase().left]'), [1, 'kind', 2], '뒤쫓는 것이 2방 빨리 깨어난다');
   eq(ev('Run.pickPieceEvent("lock")'), 'pieceInside', '이어지는 이벤트가 먼저');
   ev('piece("pieceInside")');
   eq(ev('RunEvent.node().event.page'), 'friend');

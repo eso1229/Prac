@@ -23,7 +23,7 @@
 | `data/pieces.js`, `js/runpiece.js` | 지도 조각 (막의 진행): 필요한 수·종류·열쇠 확률·식량 `PIECE_CONFIG`, 짧은 조각 방 이벤트 5개(pool "piece"), 규칙은 `Run`에 더한다 (`makePiece`·`pickPieceEvent` 덜 나온 것부터·`gainPiece`·`rollKey`) |
 | `data/pieces2.js` | 장면이 이어지는 조각 방 이벤트 8개 (2026-12-23, `content/events-piece.md`). 앞에서 한 일은 `run.ev.mem`에 남고(효과 `mem`), 선택지 `when`·`once`·`go`(목록)와 이벤트의 `starts`가 그것을 본다 (`js/runevent.js`) |
 | `js/runroad.js`, `data/road.js` | 길 위의 일 (2026-12-23): `Run.roadStep/roadWho/roadFx`, `run.road`, 난수는 런과 따로. 보이는 곳은 `MapBoard.infoHtml`, 글 모양 `TEXT.map.road` |
-| `js/runchase.js` | 뒤쫓는 것 (2026-12-23): `run.chase`, `Run.chaseLevel/chaseFx/chaseStep/chaseRoom/chaseAt`, 수치 `CHASE_CONFIG`(`data/map.js`), 적 `ashStalker`, 창 `showCaught`(`js/mapview.js`) |
+| `js/runchase.js` | 뒤쫓는 것 (2026-12-23): `run.chase`, `Run.chaseAt/chaseDist/chaseMove/chaseMeets/chaseBy/chaseStep/chaseRoom` (깨어나 지도를 돌아다닌다), 수치 `CHASE_CONFIG`(`data/map.js`), 적 `ashStalker`, 창 `showCaught`(`js/mapview.js`) |
 | `js/codex.js`, `js/codexview.js` | 도감 (구현 60번): 자료 묶기 `Codex`(탭별 `groups`, 적의 처음 나오는 곳 `place`·행동표 `tables`·드랍), 화면 `CodexView`. `data/`를 그대로 읽으므로 새 콘텐츠는 저절로 들어간다. 새 적 행동의 효과(op)에 글이 없으면 `TEXT.codex.fx`에 더한다 |
 | `js/townart.js` | 마을 풍경 그림 (구현 61번): `TOWN_ART`(뒤 그림, 건물별 자리 `at`와 SVG), `townScene`. 시설을 더하면 여기에 그림과 자리도 더한다. 색과 움직임은 `style.css`의 `.tw-*` |
 | `js/battlefx2.js` | 전투 연출 다듬기 (구현 62번): `BattleFx`에 붙는 조각·상태 아이콘·발동 이름·승리·빨리 감기. 새 특성·장비 효과가 어떤 때에 발동하면 엔진에서 `Trait.fire`/`GearFx.fire(st, 대원, "값 이름")`을 부른다 (화면이 그 이름을 찾아 띄운다) |
@@ -96,7 +96,7 @@
 - 탐색 제안 가운데 고르지 않은 것: B(단서), D(방 앞의 선택). A(어둠 속 지도)·C(뒤쫓는 것)·E(길 위의 일)는 끝났다.
 
 **밸런스**
-- 자동 플레이(`tools/sim/real.js`)로 전체 클리어 약 42%다 (적 공격 1막 ×1.56 · 2막 ×1.68, `content/balance.md` 맨 끝). 사람이 해 보고 다시 맞춘다.
+- 자동 플레이(`tools/sim/real.js`)로 전체 클리어 약 42%다 (적 공격 1막 ×1.6 · 2막 ×1.72, `content/balance.md` 맨 끝). 사람이 해 보고 다시 맞춘다.
 - `tests/autoplay.js`의 자동 플레이는 오류를 찾는 용도라 서툴다. 그 승률은 밸런스 기준이 아니다.
 
 **알아둘 임시 자료**

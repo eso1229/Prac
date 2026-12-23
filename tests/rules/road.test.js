@@ -35,10 +35,10 @@ test('한마디: 이름과 조사가 채워지고, 규칙에 맞는 대원만 �
 
 test('작은 일: 실제로 바뀐 양만 적는다. 체력 1은 남고, 뒤쫓는 것은 이 일로 따라잡지 않는다', () => {
   const ev = newRun();
-  ev('var m = run.party.members[0]; m.hp = 3; run.food = ECONOMY.maxFood; run.gold = 0; Run.chase().n = CHASE_CONFIG.max - 1');
+  ev('var m = run.party.members[0]; m.hp = 3; run.food = ECONOMY.maxFood; run.gold = 0; Run.explore(); var c = Run.chase(); c.left = 0; c.at = run.map.cells[0].to[0]');
   eq(ev('Run.roadFx({ food: 2 }, m)'), {});
   eq(ev('[Run.roadFx({ gold: 10 }, m), run.gold]'), [{ gold: 10 }, 10]);
   eq(ev('[Run.roadFx({ hurt: 0.05 }, m).hp, m.hp]'), [-2, 1]);
-  eq(ev('[Run.roadFx({ chase: 1 }, m), Run.chase().n]'), [{}, ev('CHASE_CONFIG.max') - 1]);
-  eq(ev('[Run.roadFx({ chase: -2 }, m), Run.chase().n]'), [{ chase: -2 }, ev('CHASE_CONFIG.max') - 3]);
+  eq(ev('[Run.roadFx({ chase: 1 }, m), Run.chaseDist()]'), [{}, 1]);
+  eq(ev('[Run.roadFx({ chase: -2 }, m), Run.chaseDist()]'), [{ chase: -2 }, 3]);
 });

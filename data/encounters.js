@@ -77,6 +77,6 @@ const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
-  act: { 1: { hp: 1.12, atk: 1.56 }, 2: { hp: 1.36, atk: 1.68 } },
+  act: { 1: { hp: 1.12, atk: 1.6 }, 2: { hp: 1.36, atk: 1.72 } },
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1, atk: 1 } },
 };
