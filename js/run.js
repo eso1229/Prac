@@ -142,6 +142,7 @@ const Run = {
     if (n.got) run.pieces++;
     run.last = { chase: !!n.chase, got: !!n.got }; // 방금 끝낸 방 (길 위의 한마디)
     run.done++;
+    RunEvent.dueStep(); // 이벤트의 뒷일 (js/runmemory.js)
     Run.mapStep(n);
     Run.chaseStep(n);
     Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소·미로 (식량), 지름길 (샛길)

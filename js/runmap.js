@@ -1,6 +1,7 @@
 // 어둠 속 지도 (2026-12-23, content/rooms.md "지도"): 막마다 이어진 방들의 지도 한 장. 화면을 모른다 (화면은 js/mapboard.js). 수치는 data/map.js의 MAP_GRID
 // run.map = { act, at: 지금 있는 방, cells: [방] }
 // 지도의 방 = { id, act, x, y, dx, dy(그림의 흔들림), to: [이어진 방 id], type(처음 보일 때 정한다, 그 전에는 null), known 종류가 보이나, done 다녀온 방, luck 멀리서 보일 운, goal: "piece" | "boss", terrain … }
+// run.map.warp = 방이 끝나면 옮겨질 곳, goto = 옮겨져서 바로 들어가야 하는 방 id (이벤트, js/runmemory.js)
 // run.rooms = 지금 갈 수 있는 방 (다녀온 방과 이어진 방). Run.addRoom으로 만든 방은 지도에 없는 방이다 (개발자 메뉴·테스트)
 Object.assign(Run, {
   // ---- 만들기 (막마다 따로 난수를 써서 런 난수는 그대로) ----
@@ -112,16 +113,21 @@ Object.assign(Run, {
       if (RunEvent.flag("revealAct")) M.cells.forEach(Run.seeRoom);
       Run.mapSeries(before);
     }
-    run.rooms = near.filter(function (c) { return !c.done && (c.goal !== "boss" || Run.mapDone()); }).sort(function (a, b) { return (b.goal === "boss") - (a.goal === "boss"); });
+    if (M.goto && Run.node(M.goto) && !Run.node(M.goto).done) { run.rooms = [Run.seeRoom(Run.node(M.goto))]; return; } // 이벤트가 데려온 방 앞이다
+    const D = Run.mapDist(M.cells, M.at, function (c) { return c.done; }); // 옮겨져서 다녀온 방이 두 무리로 갈라지면 이어진 방에만 갈 수 있다
+    run.rooms = near.filter(function (c) { return !c.done && D[c.id] !== undefined && (c.goal !== "boss" || Run.mapDone()); }).sort(function (a, b) { return (b.goal === "boss") - (a.goal === "boss"); });
   },
   // 시리즈 다음 편: 아직 정체를 못 본 가까운 방 하나가 그 편의 방이 된다 (들를 때까지 지도에 남는다)
   mapSeries: function (before) {
-    const M = run.map, sk = RunEvent.nextSeries();
+    const M = run.map;
     M.cells.forEach(function (c) { if (c.series && !c.done && RunEvent.ev().seen[c.series]) c.series = null; }); // 이미 본 편
-    if (!sk || M.cells.some(function (c) { return c.series === sk && !c.done; })) return;
-    const d = Run.mapDist(M.cells, M.at), free = M.cells.filter(function (c) { return !c.done && !c.goal && !c.series; });
-    const by = function (a, b) { return d[a.id] - d[b.id]; }, c = free.filter(function (x) { return before.indexOf(x) < 0; }).sort(by)[0] || free.sort(by)[0];
-    if (c) { c.known = true; c.type = "event"; c.series = sk; c.terrain = []; }
+    const d = Run.mapDist(M.cells, M.at), by = function (a, b) { return d[a.id] - d[b.id]; };
+    [RunEvent.nextSeries()].concat(RunEvent.dueKeys()).forEach(function (sk) { // 시리즈 다음 편, 이벤트의 뒷일
+      if (!sk || M.cells.some(function (c) { return c.series === sk && !c.done; })) return;
+      const free = M.cells.filter(function (c) { return !c.done && !c.goal && !c.series && c.id !== M.goto; });
+      const c = free.filter(function (x) { return before.indexOf(x) < 0; }).sort(by)[0] || free.sort(by)[0];
+      if (c) { c.known = true; c.type = "event"; c.series = sk; c.terrain = []; }
+    });
   },
   // [멀리 살펴보기]: 식량을 써서 지금 있는 방에서 몇 걸음 안을 모두 본다. 새로 볼 것이 없으면 false
   lookWhy: function () {
@@ -159,7 +165,7 @@ Object.assign(Run, {
   inMap: function (n) { return !!(run.map && n && run.map.cells.indexOf(n) >= 0); },
   // 이 방까지 지나야 하는 다녀온 방 수 (바로 옆이면 0). 하나에 식량 backFood
   backSteps: function (n) {
-    if (!Run.inMap(n)) return 0;
+    if (!Run.inMap(n) || run.map.goto === n.id) return 0;
     const at = Run.chaseAt(), ok = function (c) { return c.done && c.id !== at; }; // 뒤쫓는 것이 있는 방은 돌아서 간다 (돌아갈 길이 있으면)
     let d = Run.mapDist(run.map.cells, run.map.at, ok);
     if (d[n.id] === undefined) d = Run.mapDist(run.map.cells, run.map.at, function (c) { return c.done; });
@@ -170,9 +176,27 @@ Object.assign(Run, {
   // 방을 끝냈다: 그 자리에 선다. 조각을 얻지 않고 지나친 조각 방은 그대로 남는다 (다시 갈 수 있다)
   mapStep: function (n) {
     if (!Run.inMap(n)) return;
+    run.map.goto = null;
     if (n.piece && !n.got) { n.event = null; return; }
     n.done = true;
     run.map.at = n.id;
+    if (run.map.warp) Run.warpGo();
+  },
+  // 이벤트가 옮기는 곳: piece 가장 가까운 조각 방 / boss 보스방에 가장 가까운 방 / dark 멀리 있는 아무 방. 갈 곳이 없으면 null
+  warpTo: function (to, from) {
+    if (!run.map || run.map.act !== run.act) return null;
+    const C = run.map.cells, at = from || run.map.at, D = Run.mapDist(C, at), B = Run.mapDist(C, C.find(function (c) { return c.goal === "boss"; }).id);
+    const L = C.filter(function (c) { return !c.done && c.id !== run.inNode && c.id !== at && (to === "piece" ? c.goal === "piece" : !c.goal); });
+    if (to === "piece") return L.sort(function (a, b) { return D[a.id] - D[b.id]; })[0] || null;
+    if (to === "boss") return L.sort(function (a, b) { return B[a.id] - B[b.id]; })[0] || null;
+    const far = L.filter(function (c) { return D[c.id] >= MAP_GRID.warpFar; });
+    return L.length ? Rng.pick(Rng.make((run.seed + run.act * 31 + run.done * 977) >>> 0), far.length ? far : L) : null;
+  },
+  warpGo: function () {
+    const M = run.map, to = M.warp;
+    M.warp = null;
+    const c = Run.warpTo(to);
+    if (c) M.goto = c.id;
   },
   // 보스방 바로 앞으로 (개발자 메뉴·테스트): 조각을 모두 모으고 길을 다 걸은 것으로
   nearBoss: function () {

@@ -100,7 +100,7 @@ const CodexView = {
       Object.keys(d.pages || {}).forEach(function (p) { lines.push('<div class="cx-sub">' + T.page + "</div>" + scene(d.pages[p])); });
       if (foes.length) lines.push(T.foes + Codex.uniq(foes).join(", "));
       marks.forEach(function (m) { const x = MARK_DATA[m]; lines.push('<b class="mk-' + x.type + '">' + TEXT.event.markKind[x.type] + " · " + x.name + "</b> " + Kw.mark(x.desc)); });
-      const pool = d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "common" ? T.poolCommon : T.where(d.pool);
+      const pool = d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "later" ? T.group.later : d.pool === "common" ? T.poolCommon : T.where(d.pool);
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
     relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },

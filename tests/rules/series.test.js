@@ -4,7 +4,7 @@ const { load, test, eq, ok } = require('../lib');
 
 function newRun(seed) {
   const ev = load();
-  ev(`Run.create(${seed || 4}); Party.recruit(run.party); run.gold = 500; run.food = 20; run.done = 1; var M = run.party.members, P = run.party;
+  ev(`EVENT_CONFIG.linked.after = -1; Run.create(${seed || 4}); Party.recruit(run.party); run.gold = 500; run.food = 20; run.done = 1; var M = run.party.members, P = run.party;
       function room(key) { run.rooms = []; var nd = Run.addRoom("event", true); Run.enter(nd.id); nd.event = null; return RunEvent.start(key); }
       function explore() { run.rooms = []; run.inNode = null; return Run.explore().map(Run.node); }
       function seriesRoom() { explore(); return run.map.cells.find(function (r) { return r.series && !r.done; }); }
