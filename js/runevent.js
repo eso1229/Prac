@@ -94,8 +94,12 @@ const RunEvent = {
   scene: function () {
     const n = RunEvent.node(), e = n && n.event, d = e && RunEvent.data(e.key);
     if (!d) return null;
-    if (e.page === "~offer") return RunEvent.offerScene(e.offer);
-    return e.page ? d.pages[e.page] : d;
+    return RunEvent.withExit(e.page === "~offer" ? RunEvent.offerScene(e.offer) : e.page ? d.pages[e.page] : d);
+  },
+  // 고를 수 있는 선택지가 하나도 없을 때만 떠나는 선택지를 붙인다 (방에 갇히지 않게)
+  withExit: function (sc) {
+    if (sc.choices.some(function (c) { return !RunEvent.why(c); })) return sc;
+    return Object.assign({}, sc, { choices: sc.choices.concat([{ label: TEXT.event.noWay, leave: true }]) });
   },
   // 고를 대상 (선택지의 pick). ref = 화면이 돌려주는 이름 ("m:대원:번호" 장착 정수, "inv:번호" 보유 칸, 장비는 "m:대원:칸" / "inv:번호")
   // 정수 { ess: 'equipped'|'inv'|'any', up: 강화할 수 있는 것만, n: 고를 개수 }
@@ -122,7 +126,7 @@ const RunEvent = {
   },
   // 장비 3개 중 1개 같은 "고르기 장면" (offer = { kind: 'gear', keys })
   offerScene: function (o) {
-    return { text: TEXT.event.offerText, choices: o.keys.map(function (k) { return { label: GAME_EQUIPMENT[k].name, gearKey: k, fx: [{ op: "gearKey", key: k }] }; }).concat([{ label: TEXT.event.offerNone, leave: true }]) };
+    return { text: TEXT.event.offerText, choices: o.keys.map(function (k) { return { label: GAME_EQUIPMENT[k].name, gearKey: k, fx: [{ op: "gearKey", key: k }] }; }) };
   },
   // 선택지를 고를 수 있나: 값(골드·식량)과 조건. 고를 수 없으면 이유 글, 되면 null
   why: function (c) {

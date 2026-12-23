@@ -67,7 +67,7 @@ test('정수의 메아리: 보유 2개를 섞으면 높은 쪽보다 한 등급 
 test('잊힌 무기고: 장비 3개 중 1개를 고르는 장면 (이어하기에도 같은 3개), 식량 2로 3개 모두', () => {
   const ev = newRun();
   ev('room("armory"); var o = RunEvent.choose(0)');
-  eq(ev('[o.next, sc().choices.length, !!sc().choices[0].gearKey, sc().choices[3].leave]'), [true, 4, true, true]);
+  eq(ev('[o.next, sc().choices.length, !!sc().choices[0].gearKey, sc().choices.some(function (c) { return c.leave; })]'), [true, 3, true, false]);
   ev('var keys = RunEvent.node().event.offer.keys.slice(); var txt = Run.write(); Run.read(txt); P = run.party; M = P.members');
   eq(ev('RunEvent.node().event.offer.keys'), ev('keys'));
   ev('o = RunEvent.choose(1)');
@@ -92,7 +92,7 @@ test('화덕 장비: 고른 장비 강화 / 사슬의 투기장: 1승 뒤 그만
   eq(ev('[P.inv.length - inv0, P.inv.some(function (e, i) { return i >= inv0 && e.key === "arena"; })]'), [1, false], '첫 전투에서 내려갔다');
 });
 
-test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울: 같은 대원에게 쇠약과 날 선 의지 / 함정형만 떠날 수 없다', () => {
+test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울: 같은 대원에게 쇠약과 날 선 의지 / 셋 다 떠날 수 없다', () => {
   const ev = newRun();
   ev('room("starvingPilgrims"); RunEvent.choose(0, M[2].key)');
   eq(ev('[RunEvent.ev().town.tavernCut, M[2].marks[0].key, M[2].marks[0].left]'), [30, 'clearMind', 'act']);
@@ -100,5 +100,17 @@ test('굶주린 순례자들: 나눠 주면 다음 마을 표시 / 깨진 거울
   eq(ev('[RunEvent.num("scout"), hm]'), [10, 1], '쫓아내면 순례길 지도(탐색 성공 +10%p)와 허기 3전투');
   ev('room("brokenMirror"); RunEvent.choose(1); var who = M.filter(function (m) { return Mark.list(m).some(function (x) { return x.key === "frailty"; }); })');
   eq(ev('[who.length, who[0].marks.some(function (x) { return x.key === "keenWill"; })]'), [1, true]);
-  eq(ev('["brokenMirror", "plaguePit", "starvingPilgrims"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, true]);
+  eq(ev('["brokenMirror", "plaguePit", "starvingPilgrims"].map(function (k) { return GAME_EVENTS[k].choices.some(function (c) { return c.leave; }); })'), [false, false, false]);
+});
+
+test('떠난다: 싸움·정수 상실·도박뿐인 이벤트와 조각 방에만 있다. 가진 것이 없어도 어느 이벤트든 고를 수 있는 선택지가 있다', () => {
+  const ev = newRun();
+  eq(ev('Object.keys(GAME_EVENTS).filter(function (k) { var d = GAME_EVENTS[k]; return !d.dev && d.pool !== "piece" && d.choices.some(function (c) { return c.leave; }); }).sort()'),
+    ['chainArena', 'confessional', 'essHunter', 'penanceWhip', 'pyre', 'skullGambler']);
+  ev('run.gold = 0; run.food = 0; run.keys = 0; P.inv = []; M.forEach(function (m) { m.essences = []; }); room("bloodAltar")');
+  eq(ev('sc().choices.map(function (c) { return !!RunEvent.why(c); })'), [true, true, false], '모두 막히면 떠나는 선택지가 붙는다');
+  eq(ev('[RunEvent.choose(2).done, run.inNode]'), [true, null]);
+  eq(ev(`Object.keys(GAME_EVENTS).filter(function (k) { room(k); var a = sc(); return !a.choices.some(function (c) { return !RunEvent.why(c); }); })`), []);
+  ev('run.gold = 60; room("bloodAltar")');
+  eq(ev('sc().choices.some(function (c) { return c.leave; })'), false, '고를 수 있는 것이 있으면 떠날 수 없다');
 });
