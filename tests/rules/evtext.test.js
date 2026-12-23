@@ -18,17 +18,20 @@ test('이름 넣기: {앞} {고른} {걸린}이 대원 이름과 맞는 조사�
   ok(ev('M.some(function (m) { return out.text.indexOf(Party.fullName(m)) >= 0 && out.lines.join().indexOf(Party.fullName(m)) >= 0; })'), '글의 이름과 피해를 받은 대원이 같다');
 });
 
-test('이벤트 글: 떠나는 것을 뺀 모든 선택지에 결과 글이 있고, {고른}은 대원을 고를 때만, {걸린}은 무작위 대원이 걸릴 때만 쓴다', () => {
+test('이벤트 글: 떠나는 것을 뺀 모든 선택지에 결과 글이 있고, {고른}은 대원을 고를 때(또는 앞 장면에서 골랐을 때)만, {걸린}은 무작위 대원이 걸릴 때만 쓴다', () => {
   const ev = load();
   const bad = ev(`(function () { var bad = [];
     Object.keys(GAME_EVENTS).forEach(function (k) { var d = GAME_EVENTS[k]; if (d.dev) return;
-      [d].concat(Object.keys(d.pages || {}).map(function (p) { return d.pages[p]; })).forEach(function (s) {
-        if (!s.text || /고른|걸린/.test((s.text.match(/\\{[^}]*\\}/g) || []).join())) bad.push(k + " 장면");
+      var root = {}, todo = [null].concat((d.starts || []).map(function (s) { return s.page; })); // root = 대원을 고르지 않고도 닿는 장면
+      while (todo.length) { var p = todo.pop(); if (root[p]) continue; root[p] = 1;
+        (p ? d.pages[p] : d).choices.forEach(function (c) { if (c.pick !== "member") [c].concat(c.roll || []).forEach(function (x) { todo = todo.concat(x.go || []); }); }); }
+      [null].concat(Object.keys(d.pages || {})).forEach(function (pg) { var s = pg ? d.pages[pg] : d, had = !root[pg];
+        if (!s.text || (had ? /걸린/ : /고른|걸린/).test((s.text.match(/\\{[^}]*\\}/g) || []).join())) bad.push(k + " 장면");
         s.choices.forEach(function (c) { if (c.leave) return;
           (c.roll || [c]).forEach(function (x) { var t = x.text || "", tok = (t.match(/\\{[^}]*\\}/g) || []);
             if (!t) bad.push(k + " " + c.label + " 글 없음");
             if (tok.some(function (y) { return !/^\\{(앞|고른|걸린)(:(이|을|은|과|으로))?\\}$/.test(y); })) bad.push(k + " " + c.label + " 표시 " + tok);
-            var mem = c.pick === "member" || (c.pick && c.pick.ess === "equipped");
+            var mem = had || c.pick === "member" || (c.pick && c.pick.ess === "equipped");
             if (/\\{고른/.test(t) && !mem) bad.push(k + " " + c.label + " 고른 대원 없음");
             if (/\\{걸린/.test(t) && !(x.fx || []).some(function (f) { return f.who === "random"; })) bad.push(k + " " + c.label + " 걸린 대원 없음");
           }); }); }); });

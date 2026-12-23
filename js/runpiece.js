@@ -9,7 +9,7 @@ Object.assign(Run, {
   mapDone: function () { return run.pieces >= Run.need(); },
   // 조각 방 종류: 앞에 나온 종류는 빼고, 1마리 전투가 끝나기 전에는 파수꾼이 없다
   rollPiece: function () {
-    const K = PIECE_CONFIG.kinds, solo = Run.soloLeft();
+    const K = PIECE_CONFIG.kinds, solo = Run.soloLeft() || !!RunEvent.mem("debt"); // 빚이 있으면 서기를 만날 방이 나온다
     return Rng.weighted(run.rng, Object.keys(K).filter(function (k) { return k !== run.pieceLast && !(solo && k === "guard"); }).map(function (k) { return [k, K[k]]; }));
   },
   // 방 하나를 조각 방으로 바꾼다 (종류는 늘 보인다, 지형은 없다)
@@ -18,8 +18,17 @@ Object.assign(Run, {
     run.pieceLast = kind;
     room.piece = kind; room.known = true; room.terrain = [];
     room.type = kind === "guard" ? "elite" : "event";
-    if (kind !== "guard") room.pieceEv = Rng.pick(run.rng, PIECE_CONFIG.events[kind]);
+    if (kind !== "guard") room.pieceEv = Run.pickPieceEvent(kind);
     return room;
+  },
+  // 조각 방 이벤트: 이번 원정에 덜 나온 것부터 (E.piece = { 이벤트: 정해진 횟수 }). 앞의 일이 이어지는 이벤트(starts)가 있으면 그것부터
+  pickPieceEvent: function (kind) {
+    const E = RunEvent.ev(), C = E.piece || (E.piece = {}), L = PIECE_CONFIG.events[kind], n = function (k) { return C[k] || 0; };
+    const low = Math.min.apply(null, L.map(n)), fresh = L.filter(function (k) { return n(k) === low; });
+    const next = L.find(function (k) { return (GAME_EVENTS[k].starts || []).some(function (s) { return RunEvent.whenOk(s.when); }); });
+    const key = next || Rng.pick(run.rng, fresh);
+    C[key] = n(key) + 1;
+    return key;
   },
   // 이 방에서 조각을 얻었다 (방이 끝날 때 센다). 화면 글
   gainPiece: function (n) {

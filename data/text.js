@@ -118,7 +118,8 @@ const TEXT = {
     cured: function (name, d) { return name + " 저주 " + d.name + " 지움"; },
     bet: function (d) { return '건 정수: <span class="g-' + d.grade + '">' + d.name + "</span>"; },
     upOk: function (name, lv) { return name + " 강화 성공 (+" + lv + ")"; }, upFail: function (name) { return name + " 강화 실패"; }, upNone: "강화할 정수가 없었다",
-    costGold: function (n) { return "골드 " + n; }, costFood: function (n) { return "식량 " + n; }, costKey: function (n) { return "열쇠 " + n; }, needMembers: function (n) { return "대원 " + n + "명 이상"; }, oneMember: "대원 1명",
+    costGold: function (n) { return "골드 " + n; }, costFood: function (n) { return "식량 " + n; }, costKey: function (n) { return "열쇠 " + n; }, needMembers: function (n) { return "대원 " + n + "명 이상"; }, needStat: function (s, n) { return ({ atk: "공격", def: "방어", mag: "마력" })[s] + " " + n + " 이상"; },
+    chase: function (n) { return "뒤쫓는 것이 " + Math.abs(n) + "걸음 " + (n > 0 ? "다가왔다" : "멀어졌다"); }, oneMember: "대원 1명",
     pickMember: "누가 하는가", toBattle: "싸운다", essTitle: "정수를 하나 고르거나 넘긴다",
     battleTitle: function (name) { return "이벤트 전투 · " + name; },
     markKind: { bless: "축복", curse: "저주" },
@@ -136,7 +137,7 @@ const TEXT = {
     town: function (key) { return ({ tavernCut: "다음 마을 선술집에서 용병 한 명의 값을 깎아 준다", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
     // 선택지 미리보기 (확실한 거래)
     hint: {
-      piece: function () { return "지도 조각 +1"; },
+      piece: function () { return "지도 조각 +1"; }, chase: function (f) { return "뒤쫓는 것이 " + Math.abs(f.n) + "걸음 " + (f.n > 0 ? "다가온다" : "멀어진다"); },
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
       foodPct: function (f) { return "식량 -" + Math.round(f.k * 100) + "%"; },
       hurt: function (f) { return TEXT.event.whoText(f.who) + " 최대 체력의 " + Math.round(f.k * 100) + "%만큼 피해"; },
