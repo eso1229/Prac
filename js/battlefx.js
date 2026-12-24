@@ -4,6 +4,32 @@
 // 나머지 연출(섞기·깨짐·상태 아이콘·승리·발동 표시 등, 구현 62번)은 js/battlefx2.js가 이 묶음에 붙인다
 //                U38 쓰러짐, U41 적 차례 강조·말풍선, U42 턴 배너, U43 큰 피해 화면 흔들림, U47 속도, U73 모션 줄이기
 const BattleFx = {
+  // 판화 타격 문양. 기존 전투 시간이 지나면 화면 갱신과 함께 사라진다.
+  ink: {
+    cut: '<path fill="#8d2e29" d="M3 92l50-57-9 15L99 5 61 52 22 81l16-21zM23 45l17 5-14 1zm28 17 15 17-8-18z"/><path fill="#fff0d6" d="M2 92l46-48-3 7L95 6 62 45l10-6-45 34 16-17zm25-58 15 11-11-4zm30 21 16 5-6 3zM18 56l14-1-8 4zM76 19l-18 15 6-10z"/>',
+    spell: '<path fill="#907198" d="M50 6l7 30 27-17-18 26 31 5-32 6 17 24-28-17-5 33-7-33-27 19 19-26L2 51l32-6-16-23 25 14z"/><path fill="#f2e1ed" fill-rule="evenodd" d="M50 3l9 36 32 11-32 9-9 36-10-36-32-9 32-11zm0 27-7 16-13 4 14 5 6 15 6-15 14-5-13-4zM15 42l6-15 13-9-11 16zm72 15-6 16-16 10 13-15z"/>',
+    guard: '<path fill="#213748" d="M50 10L18 22l5 39 27 27 25-26 6-40z"/><path fill="#c1deec" fill-rule="evenodd" d="M50 8L16 20l5 41 14 17 15 12 17-14 12-17 5-39zm0 8 27 9-4 31-10 15-13 11-13-12-10-14-4-31zM50 24l4 15 15 5-15 3-4 25-5-24-14-4 15-4zM3 26l12 8v6zm93 2L83 44l2-10z"/>',
+    break: '<path fill="#3b5569" d="M38 11L8 21l12 43 21 14-7-22 9-17-11-9zm19 77 28-28 8-37-32-11 6 20-10 11 9 19z"/><path fill="#d2e5ec" d="M42 8L5 20l12 43 25 18-18-22-11-35 25-8zm17 3 35 11-9 41-29 25 22-29 8-32-24-9zm-5-9L33 36l12 7-13 15 16 36-7-34 14-19-12-7zm12 31 6 6-14 13zm-4 34 9-9-6-2zM20 10l10-7-2 8z"/>',
+    heal: '<path fill="#446253" d="M39 20h22v14h16v21H61v17H39V55H22V34h17z"/><path fill="#d7ebcc" d="M46 15h8l1 23 20 2v8l-20 1-2 23h-7l-1-23-21-2v-7l21-2zM17 52l15 11 5 14-13-8zm66 0L67 64l-5 13 14-8zM26 77l17 3 8 8-17-3zm48 0-18 3-6 9 16-4zM23 16l3 7 6 2-6 2-3 7-2-7-6-2 6-2zm57 3 3 8 6 2-7 2-2 6-2-6-7-2 7-2z"/>'
+  },
+  impact: function (el, kind) {
+    const F = BattleFx, host = el && el.querySelector(".b2-figure");
+    if (!host || F.reduce || F.instant || !F.ink[kind]) return;
+    const mark = document.createElement("span");
+    mark.className = "ink-impact";
+    mark.setAttribute("aria-hidden", "true");
+    mark.innerHTML = '<svg viewBox="0 0 100 100">' + F.ink[kind] + '</svg>';
+    host.appendChild(mark);
+    const a = F.anim(mark.firstChild, [
+      {transform:kind === "cut" ? "translate(13%,-14%) scale(.65)" : "scale(.65)",opacity:.9},
+      {transform:"scale(1)",opacity:1,offset:.22},
+      {transform:"scale(1.02)",opacity:.92,offset:.65},
+      {transform:kind === "heal" ? "translateY(-22%)" : "scale(1.18)",opacity:0}
+    ], F.T.hit, "linear");
+    if (a) a.oncancel = a.onfinish = function () { mark.remove(); };
+    else mark.remove();
+  },
+
   busy: false,
   instant: false, // true면 연출 없이 바로 그린다 (화면 점검용)
   speed: 1,       // 1배·2배 (U47). 모션 줄이기 설정이면 처음부터 2배 (U73)
@@ -172,6 +198,8 @@ const BattleFx = {
   damage: function (e, u) {
     const F = BattleFx, el = F.slot(e.unit);
     if (!el || !u) return null;
+    if (e.blocked && e.shield) F.impact(el, "guard");
+    if (!e.blocked && e.hp && (e.kind === "phys" || e.kind === "mag")) F.impact(el, e.kind === "mag" ? "spell" : "cut");
     F.setHp(el, e.left, u.maxHp, e.shield);
     if (e.hp) F.float(e.unit, "-" + e.hp, ["mag", "burn", "poison", "freeze", "fracture"].indexOf(e.kind) >= 0 ? e.kind : "phys", e.hp >= u.maxHp * 0.2);
     if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block");
@@ -201,7 +229,7 @@ const BattleFx = {
     F.setHp(el, e.left, u.maxHp);
     F.float(e.unit, (e.type === "heal" ? "+" : "-") + e.amount, e.type === "heal" ? "heal" : "sac");
     if (e.type === "heal") {
-      F.burst(el, "heal", 6, 700);
+      F.impact(el, "heal"); F.burst(el, "heal", 6, 700);
       F.anim(el, [{ boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }, { boxShadow: "inset 0 -20px 18px -6px rgba(143,220,122,0.55)" }, { boxShadow: "inset 0 0 0 0 rgba(143,220,122,0)" }], 500);
     }
     return F.wait(F.T.hit);
@@ -218,7 +246,7 @@ const BattleFx = {
     } else if (s) s.remove();
     F.shieldMark(el, e.value > 0);
     if (e.broken) { F.shieldBreak(el); F.float(e.unit, TEXT.battle.broken, "block"); return F.wait(F.T.hit); }
-    if (e.amount > 0) { F.float(e.unit, "+" + e.amount, "shield"); return F.wait(F.T.hit); }
+    if (e.amount > 0) { F.impact(el, "guard"); F.float(e.unit, "+" + e.amount, "shield"); return F.wait(F.T.hit); }
     return null;
   },
   // 쓰러짐 (U38): 흑백으로 바래며 가라앉는다 (뒤 칸이 당겨지는 것은 15번)
