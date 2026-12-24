@@ -59,7 +59,7 @@ const CardInfo = {
     else out.push('<div class="ci-up">' + T.upNever + "</div>");
     EssUp.cards(e).forEach(function (c) {
       const cd = GAME_CARDS[c.id];
-      out.push('<div class="ci-card t-' + cd.type + '"><b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, owner, null, null, cd.once ? T.tagOnce : cd.retain ? T.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>");
+      out.push('<div class="ci-card t-' + cd.type + '">' + itemArt("card", c.id) + '<b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, owner, null, null, cd.once ? T.tagOnce : cd.retain ? T.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>");
     });
     return out;
   },

@@ -10,7 +10,7 @@
 
 [전투 상태 3종](../signs/late.png), [정수 문양 14종](../essence/sigils7.png), [고유 장비 15종](../gear/unique3.png)과 [유물 8종](../relic/relic3.png)은 원화까지 완성했다. 게임 연결은 남아 있다.
 
-항목마다의 그림은 각 목록 맨 끝에 "대기"로 넣었다: [공격](cards-attack.md) 25 · [방어](cards-defense.md) 7 · [스킬](cards-skill.md) 14 · [정수](essences.md) 14 · [장비](equipment.md) 15 · [유물](relics.md) 8 · [상태](signs.md) 3 · [이벤트](events.md) 6. 2막 새 이벤트 6개와 전에 빠진 이벤트 5개도 함께 넣었다.
+[3막 카드](../places/README.md) 46장을 기본 게임에 적용했다. [공격](cards-attack.md) 25장, [방어](cards-defense.md) 7장, [스킬](cards-skill.md) 14장이다. [이벤트](events.md) 6건은 제작 대기 중이다.
 
 - **그림체는 지금까지와 같다.** 3막만의 새 화풍을 만들지 않는다. 얼음은 [적 지침](../GPT_ENEMIES.md)의 3막 공통대로 무광의 각진 면으로 그린다.
 - **카드가 모두 파란 얼음으로 보이지 않게 한다.** 얼음이 아닌 소재(이빨, 톱, 천, 실, 깃펜, 봉랍)를 크게 두고, 얼음은 가장자리에만 쓴다.

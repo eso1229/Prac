@@ -18,7 +18,7 @@ const RelicView = {
     el.className = "relic-pop";
     el.innerHTML = '<div class="popup relic-list"><h3>' + T.title + " " + keys.length + "</h3>" + (keys.length ? keys.map(function (k) {
       const d = GAME_RELICS[k];
-      return '<div class="relic-row g-' + d.grade + '"><b>' + d.name + '</b> <span class="g-tag">' + TEXT.grade[d.grade] + "</span><div>" + Kw.mark(d.desc) + "</div><small>" + d.line + "</small></div>";
+      return '<div class="relic-row g-' + d.grade + '">' + itemArt("relic", k) + '<b>' + d.name + '</b> <span class="g-tag">' + TEXT.grade[d.grade] + "</span><div>" + Kw.mark(d.desc) + "</div><small>" + d.line + "</small></div>";
     }).join("") : '<div class="ptrait">' + T.none + "</div>") + '<button class="rchoice rest-go">' + TEXT.party.close + "</button></div>";
     el.onclick = function (ev) { ev.stopPropagation(); el.remove(); };
     document.body.appendChild(el);
@@ -27,7 +27,7 @@ const RelicView = {
   gotHtml: function (r) {
     if (!r) return "";
     const d = r.key && GAME_RELICS[r.key];
-    return '<div class="rgold rgear">' + (d ? TEXT.relic.got('<span class="g-' + d.grade + '">' + d.name + "</span>", Kw.mark(d.desc)) : TEXT.relic.allGold(r.gold)) + "</div>";
+    return '<div class="rgold rgear">' + (d ? itemArt("relic", r.key) + TEXT.relic.got('<span class="g-' + d.grade + '">' + d.name + "</span>", Kw.mark(d.desc)) : TEXT.relic.allGold(r.gold)) + "</div>";
   },
 };
 // 위쪽 바의 유물 줄을 누르면 목록 (지도·전투 어디서나)

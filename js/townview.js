@@ -22,7 +22,7 @@ function showTown() {
 // 게시판: 다음 막 보스와 그 기믹 한 줄
 function showBoard() {
   const box = document.getElementById("result"), T = TEXT.town, b = Run.board();
-  box.innerHTML = '<div class="popup room"><h3>' + T.fac.board + "</h3>" + (b.note ? '<div class="tw-note">' + b.note + "</div>" : "") +
+  box.innerHTML = '<div class="popup room">' + placeArt("board") + "<h3>" + T.fac.board + "</h3>" + (b.note ? '<div class="tw-note">' + b.note + "</div>" : "") +
     '<div class="ptrait">' + T.nextBoss(run.act, b.name) + "</div>" + (b.hint ? '<div class="ptrait">' + Kw.mark(b.hint) + "</div>" : "") +
     '<button class="punequip" id="board-ok">' + TEXT.run.back + "</button></div>";
   box.hidden = false;
@@ -42,7 +42,7 @@ function showDepart() {
 // 선술집 (구현 48번): 매물 4명 (이름·스탯·정수·영입가), 영입, 새로고침. 정수 이름을 누르면 그 정수 설명
 function showTavern(msg) {
   const box = document.getElementById("result"), T = TEXT.town, full = run.party.members.length >= GAME_RULES.partyMax;
-  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax)) + "</div>" +
+  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax)) + "</div>" +
     run.tavern.offers.map(function (o, i) {
       const why = Run.hireWhy(i);
       return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '"><div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
@@ -62,7 +62,7 @@ function showTavern(msg) {
 // 매물 정수 설명 (기본 스탯 기준)
 function showTavernEss(key) {
   const box = document.getElementById("result"), d = GAME_ESSENCES[key];
-  box.innerHTML = '<div class="popup room ci-box"><h3><span class="g-' + d.grade + '">' + d.name + "</span> <small>" + TEXT.grade[d.grade] + "</small></h3>" +
+  box.innerHTML = '<div class="popup room ci-box"><h3>' + itemArt("ess", key) + '<span class="g-' + d.grade + '">' + d.name + "</span> <small>" + TEXT.grade[d.grade] + "</small></h3>" +
     CardInfo.essLines({ key: key, lv: 0 }, CardInfo.unitOf(run.party, null)).map(function (l) { return "<div>" + l + "</div>"; }).join("") +
     '<button class="rchoice rest-go" id="tw-essback">' + TEXT.run.back + "</button></div>";
   box.hidden = false;
@@ -72,10 +72,10 @@ function showTavernEss(key) {
 // 대장간 (구현 50번): 강화할 장비를 고르고 [강화]. 귀환마다 1번, 확정 성공
 function showSmith(msg, pick) {
   const box = document.getElementById("result"), T = TEXT.town, G = TEXT.gear, list = Run.smithTargets(), left = Run.smithLeft();
-  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.smith + '</h3><div class="ptrait">' + (left ? T.smithText : T.smithUsed) + "</div>" +
+  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("smith") + "<h3>" + T.fac.smith + '</h3><div class="ptrait">' + (left ? T.smithText : T.smithUsed) + "</div>" +
     (list.length ? list.map(function (x) {
       const d = Gear.data(x.it.key), lv = x.it.lv || 0, next = Gear.stats(Object.assign({}, x.it, { lv: lv + 1 }));
-      return Explain.row(essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
+      return Explain.row(essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', itemArt("gear", x.it.key) + '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
         (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(x.it)) + " → " + G.statList(next), !left), "gear", x.it.key + ":" + lv);
     }).join("") : '<div class="ptrait">' + T.smithNone + "</div>") +
     (pick ? '<button class="punequip" id="smith-ok"' + (Run.smithWhy(pick) ? " disabled" : "") + ">" + T.smithOk + "</button>" : "") +
@@ -95,7 +95,7 @@ function showSmith(msg, pick) {
 function showTemple(msg) {
   const box = document.getElementById("result"), T = TEXT.town, C = TEMPLE_CONFIG, curses = [];
   run.party.members.forEach(function (m) { Mark.list(m).forEach(function (it, i) { if (Mark.data(it.key).type === "curse") curses.push([m, it, i]); }); });
-  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + "<h3>" + T.fac.temple + '</h3><div class="ex-line">' + T.templeLine + "</div>" +
+  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("temple") + "<h3>" + T.fac.temple + '</h3><div class="ex-line">' + T.templeLine + "</div>" +
     '<div class="shop-h">' + T.removeH(Run.templeLeft(), C.removeMax) + "</div>" + essBtn("", ' id="temple-remove"', T.removeBtn, T.removeNote(Relic.fxOf(run.relics || []).tongs), !Run.templeLeft()) +
     '<div class="shop-h">' + T.curseH(C.cursePrice) + "</div>" +
     (curses.length ? curses.map(function (x) {

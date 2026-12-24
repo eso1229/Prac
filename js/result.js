@@ -34,7 +34,7 @@ document.addEventListener("click", function (ev) {
   const b = ev.target.closest && ev.target.closest(".ess-see");
   if (b) showEssCards({ key: b.dataset.see, lv: +b.dataset.lv }, b.dataset.who || null);
 });
-function essName(k) { const d = GAME_ESSENCES[k]; return '<span class="g-' + d.grade + '">' + d.name + "</span>"; }
+function essName(k) { const d = GAME_ESSENCES[k]; return itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span>"; }
 // 받을 대원 고르기 (U62): 대원 버튼(미리보기, 안 되는 이유) + 보유 칸 + 확인(#reward-ok) + 뒤로(#reward-back). pick = 고른 대원 키 또는 "inv"
 function essMemberView(key, pick, okLabel) {
   const T = TEXT.run, P = TEXT.party, party = run.party, inv = T.toInv(party.inv.length, GAME_RULES.essInvMax);
@@ -68,7 +68,7 @@ function showReward(note) {
   const draw = function () {
     let h = "";
     if (view === "list") {
-      h = "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+      h = (R.src === "chest" ? placeArt("opened") : "") + "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
         (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
         (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + (R.soul ? " · " + TEXT.level.got(R.soul) : "") + "</div>" : "") +
         RelicView.gotHtml(R.relic) +

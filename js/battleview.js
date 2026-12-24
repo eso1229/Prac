@@ -391,7 +391,7 @@ const BattleView = {
     const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
     if (!c) return null;
     const owner = BattleState.unitById(st, c.owner);
-    return { title: Combat.data(c).name + " · " + owner.name, lines: CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)) };
+    return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)) };
   },
   cardHtml: function (c, i, n, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
@@ -403,7 +403,7 @@ const BattleView = {
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
-      '<div class="b2-band"></div>' +
+      '<div class="b2-band"></div>' + itemArt("card", c.id) +
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
@@ -580,9 +580,9 @@ const BattleView = {
     const st = BattleView.st, count = {}, one = {}; // one = 그 이름의 카드 하나 (눌러서 설명)
     st[k].forEach(function (c) {
       const key = GAME_CARDS[c.id].name + " · " + BattleState.unitById(st, c.owner).name;
-      count[key] = (count[key] || 0) + 1; one[key] = c.uid;
+      count[key] = (count[key] || 0) + 1; one[key] = c;
     });
-    BattleView.popup(TEXT.battle[k] + " " + st[k].length, Object.keys(count).sort().map(function (key) { return '<span class="b2-prow" data-i="card:' + one[key] + '">' + key + " ×" + count[key] + "</span>"; }));
+    BattleView.popup(TEXT.battle[k] + " " + st[k].length, Object.keys(count).sort().map(function (key) { return '<span class="b2-prow" data-i="card:' + one[key].uid + '">' + itemArt("card", one[key].id) + key + " ×" + count[key] + "</span>"; }));
   },
 
   showLog: function () { BattleView.popup("기록", BattleView.logs.slice(-30).reverse()); },

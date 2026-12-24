@@ -66,7 +66,7 @@ const PartyView = {
   // 정수 칩 (U56 등급 색)
   chipHtml: function (e, attr, cls, short) { // short = 칸이 5개 이상이라 좁다: "의 정수"를 뺀다
     const d = GAME_ESSENCES[e.key] || { name: e.key, grade: "common" };
-    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
+    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + (short ? "" : itemArt("ess", e.key)) + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
   },
   essInfo: function (key) {
     const d = GAME_ESSENCES[key];
@@ -170,7 +170,7 @@ const PartyView = {
   // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글, 키워드·상태 이상 설명. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
   showEss: function (e, memberKey) { // e = { key, lv }
     const p = PartyView.party, m = memberKey ? Party.member(p, memberKey) : null, d = GAME_ESSENCES[e.key], pop = document.querySelector("#party2 .p2-pop");
-    pop.innerHTML = '<div class="p2-pbox ci-box"><h3><span class="g-' + d.grade + '">' + d.name + (e.lv ? "+" + e.lv : "") + "</span> <small>" + TEXT.grade[d.grade] + (m ? " · " + Party.fullName(m) : " · " + TEXT.party.baseStats) + "</small></h3>" +
+    pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt("ess", e.key) + '<span class="g-' + d.grade + '">' + d.name + (e.lv ? "+" + e.lv : "") + "</span> <small>" + TEXT.grade[d.grade] + (m ? " · " + Party.fullName(m) : " · " + TEXT.party.baseStats) + "</small></h3>" +
       CardInfo.essLines(e, CardInfo.unitOf(p, m)).map(function (l) { return "<div>" + l + "</div>"; }).join("") +
       '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";
     pop.hidden = false;
