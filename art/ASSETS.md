@@ -4,6 +4,10 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
+**[1~3막 남은 그림 보고서](REMAINING.md)** · 미리보기 적용 360개 · 원화만 완성 23개 · 새 그림 필요 329개
+
+**[유물 원화 40종](relic/README.md)** · [도감](relic/relic-codex.png) · [보유 목록](relic/relic-list.png) · [3막 8종](relic/relic3.png)
+
 **고유 장비 원화 45종** · [1막·2막 미리보기와 3막 원화](gear/README.md) · [도감](gear/act1-loot.png) · [정비](gear/gear-bag.png)
 
 **1막 엘리트 3종과 소환물 적용** · [4 대 4 시험](battle/elite-formation.png) · [되살아난 뼈 두 마리](battle/raise-bone.png)
