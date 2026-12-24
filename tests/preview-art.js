@@ -110,6 +110,26 @@ const relicSheets = relics.map((_, i) => {
 });
 assert.ok(!relicSheets[0].equals(relicSheets[1]));
 for (const id of [1, 2, 3]) assert.ok(fs.statSync(path.join(root, 'art/relic/relic' + id + '.png')).size > 0);
+// 정수 문양은 등급이나 도감 정렬 순서가 바뀌어도 같은 키를 사용한다.
+const essArt = JSON.parse(html.match(/const ESSENCE_ART = (\[[^;]+\]);/)[1]);
+const essenceData = html.split('const GAME_ESSENCES = {')[1].split('};')[0];
+const essenceKeys = Array.from(essenceData.matchAll(/^  (\w+): \{ name:/gm), m => m[1]);
+const inventory = fs.readFileSync(path.join(root, 'art/list/essences.md'), 'utf8');
+const applied = Array.from(inventory.matchAll(/^\| 미리보기 적용 \| [^|]+?`(\w+)` \|/gm), m => m[1]);
+assert.equal(essArt.length, 74);
+assert.deepEqual(essArt, applied, '정수 문양 시트 순서');
+assert.deepEqual(essArt.slice().sort(), essenceKeys.sort(), '정수 문양 누락 또는 중복');
+for (const name of ['crystal', ...Array.from({length: 7}, (_, i) => 'sigils' + (i + 1))]) {
+  assert.ok(fs.statSync(path.join(root, 'art/essence', name + '.png')).size > 0, name);
+}
+for (const [part, w, h] of [['before', 128, 128], ['after', 1000, 800]]) {
+  const rule = html.split('.ess-art::' + part + ' {').find(line => /^ [^}]*url\("data:image\/webp/.test(line));
+  const buf = Buffer.from(rule.match(/url\("data:image\/webp;base64,([^"]+)"\)/)[1], 'base64');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(buf.readUInt32LE(4) + 8, buf.length);
+  assert.equal(buf.readUIntLE(24, 3) + 1, w);
+  assert.equal(buf.readUIntLE(27, 3) + 1, h);
+}
 // 실제 대원은 전원 고유한 원화 한 칸을 배정받고, 마지막 칸은 이름 없는 인물용으로 남긴다.
 const roster = JSON.parse(html.match(/const PARTY_ART\s*=\s*(\[[^;]+\]);/)[1]);
 const names = JSON.parse(html.match(/const NAMES\s*=\s*\{\s*first:\s*(\[[^\]]+\])/)[1]);
@@ -174,4 +194,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length}개, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);
+console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length + 2}개, 정수 문양 74종, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);

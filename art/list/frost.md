@@ -8,7 +8,7 @@
 
 ## 카드·정수·장비·유물·이벤트 (2026-12-24)
 
-[고유 장비 15종](../gear/unique3.png)과 [유물 8종](../relic/relic3.png)은 원화까지 완성했다. 게임 연결은 남아 있다.
+[정수 문양 14종](../essence/sigils7.png), [고유 장비 15종](../gear/unique3.png)과 [유물 8종](../relic/relic3.png)은 원화까지 완성했다. 게임 연결은 남아 있다.
 
 항목마다의 그림은 각 목록 맨 끝에 "대기"로 넣었다: [공격](cards-attack.md) 25 · [방어](cards-defense.md) 7 · [스킬](cards-skill.md) 14 · [정수](essences.md) 14 · [장비](equipment.md) 15 · [유물](relics.md) 8 · [상태](signs.md) 3 · [이벤트](events.md) 6. 2막 새 이벤트 6개와 전에 빠진 이벤트 5개도 함께 넣었다.
 
