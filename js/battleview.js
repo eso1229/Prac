@@ -432,7 +432,7 @@ const BattleView = {
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
-      '<div class="b2-band"></div>' + '<span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
+      '<div class="b2-band"></div><span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
