@@ -252,5 +252,26 @@ for (const page of extra) {
 assert.equal(newArt.size, 100);
 require('./event-art');
 const liveCards = JSON.parse(game('JSON.stringify(Object.keys(GAME_CARDS).filter(k => !/^(dev|temp)/.test(k) && !GAME_CARDS[k].base))'));
-assert.deepEqual([...Object.keys(cards), ...catalogArt.card].sort(), liveCards.sort(), '기본 카드 그림 누락');
+// 옛 미리보기와 공유하는 카드는 그림 번호도 유지한다. 이후 막은 기본판의 실제 표로 확인한다.
+const liveArt = JSON.parse(game('JSON.stringify(CARD_ART)'));
+for (const [key, index] of Object.entries(cards)) assert.equal(liveArt[key], index, key);
+assert.deepEqual([...Object.keys(liveArt), ...catalogArt.card].sort(), liveCards.sort(), '기본 카드 그림 누락');
+const liveSheets = JSON.parse(game('JSON.stringify(CARD_SHEETS)'));
+const seenTiles = new Set();
+for (const [key, index] of Object.entries(liveArt)) {
+  const { sheet, start, cols, rows = 3 } = liveSheets.find(s => index >= s.start);
+  const tile = index - start;
+  assert.ok(Number.isInteger(tile) && tile >= 0 && tile < cols * rows, key + ' 그림 범위');
+  const cell = sheet + '/' + tile;
+  assert.ok(!seenTiles.has(cell), key + ' 그림 중복');
+  seenTiles.add(cell);
+  assert.ok(game('itemArt("card", "' + key + '")').includes('img/cards/sheet' + sheet + '.webp'), key);
+}
+for (const { sheet } of liveSheets) {
+  const file = 'img/cards/sheet' + sheet + '.webp';
+  const buf = fs.readFileSync(path.join(root, file));
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP', file);
+  assert.equal(buf.readUInt32LE(4) + 8, buf.length, file);
+}
+console.log('기본 게임 카드 ' + liveCards.length + '종, 카드 그림 파일 ' + liveSheets.length + '장과 개별 그림 ' + catalogArt.card.length + '개 확인');
 console.log('기본 게임과 화랑 추가 그림 100점, 미리보기 장비 33종과 장소 9장 확인');
