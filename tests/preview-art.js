@@ -250,28 +250,7 @@ for (const page of extra) {
   }
 }
 assert.equal(newArt.size, 100);
+require('./event-art');
 const liveCards = JSON.parse(game('JSON.stringify(Object.keys(GAME_CARDS).filter(k => !/^(dev|temp)/.test(k) && !GAME_CARDS[k].base))'));
 assert.deepEqual([...Object.keys(cards), ...catalogArt.card].sort(), liveCards.sort(), '기본 카드 그림 누락');
 console.log('기본 게임과 화랑 추가 그림 100점, 미리보기 장비 33종과 장소 9장 확인');
-
-// 이벤트 제목이 같은 분기도 있으므로 식별자로 연결을 확인한다.
-const eventGallery = JSON.parse(gallery.match(/const eventScenes=(\[.*\]);/)[1]);
-const eventImages = JSON.parse(html.match(/const EVENT_ART = (\{.*\});/)[1]);
-const eventKeys = eventGallery.map(([key]) => key);
-const eventList = fs.readFileSync(path.join(root, 'art/list/events.md'), 'utf8');
-const appliedEvents = Array.from(eventList.matchAll(/^\| 양쪽 적용 \| [^|]+?`(\w+)` \|/gm), m => m[1]);
-assert.equal(eventKeys.length, 20);
-assert.deepEqual(eventKeys, appliedEvents);
-assert.deepEqual(Object.keys(eventImages), eventKeys);
-assert.deepEqual(JSON.parse(game('JSON.stringify(Array.from(EVENT_ART))')), eventKeys);
-assert.equal(new Set(Object.values(eventImages)).size, eventKeys.length);
-assert.equal(game('eventArt("unknown")'), '');
-for (const [id, name] of eventGallery) {
-  assert.equal(game('GAME_EVENTS.' + id + '.name'), name);
-  assert.ok(game('eventArt("' + id + '")').includes('img/events/' + id + '.webp'));
-  const buf = fs.readFileSync(path.join(root, 'img/events', id + '.webp'));
-  assert.equal(buf.toString('ascii', 8, 12), 'WEBP', id);
-  assert.equal(buf.readUInt32LE(4) + 8, buf.length, id);
-  assert.equal(eventImages[id], 'data:image/webp;base64,' + buf.toString('base64'), id);
-}
-console.log('공통 이벤트 20종의 제작표, 화랑, 기본 게임과 미리보기 일치');

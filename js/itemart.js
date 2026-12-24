@@ -39,7 +39,21 @@ const EVENT_ART = new Set([
   "lethe", "starvingPilgrims", "floodedChapel", "brokenMirror", "bloodAltar",
   "armory", "deadTrader", "chainArena", "forge", "skullGambler",
   "essEcho", "mercenaryRelic", "pyre", "essHunter", "wanderJeweler",
-  "nightVigil", "penanceWhip", "rats", "rottenFood", "wildDogs"
+  "nightVigil", "penanceWhip", "rats", "rottenFood", "wildDogs",
+  "bellRope", "halfGrave", "graveRobber", "keeperHut", "confessional",
+  "ashRain", "plaguePit", "bridal1", "bridal2a", "bridal2b",
+  "bridal3a", "bridal3b", "bridal3c", "bridal3d", "survey1",
+  "survey2a", "survey2b", "survey2c", "survey3a", "survey3b",
+  "survey3c", "pieceBlood", "pieceGate", "pieceWall", "pieceChest",
+  "pieceDoor", "pieceScale", "pieceClerk", "pieceDebt", "pieceLibrary",
+  "pieceSoldier", "pieceLevers", "pieceSleeper", "pieceInside", "lift",
+  "mirrorDoor", "mirrorBack", "trapper", "trapperEnd", "pilgrimEnd",
+  "robberHole", "footTrial", "nameMason", "rumorCrow", "namesWell",
+  "washTrial", "nameStone", "stoneAgain", "lampKeeper", "lampAgain",
+  "lastWords", "soulAltar", "masterHall", "sunMoonGate", "emptyDock",
+  "lastRehearsal", "embalmRoom", "bossFuneral", "sleepIncense", "giantFinger",
+  "whiteout", "silentLake", "frozenMarch", "nameDesk", "iceStore",
+  "unkneltHouse", "kneelHour", "nextKings", "headRoom", "claspedRing", "scribeRoom"
 ]);
 function eventArt(key) {
   if (!EVENT_ART.has(key)) return "";

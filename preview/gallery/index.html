@@ -45,6 +45,8 @@ section.landscapes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),
 figure.solo.token img{padding:16%;background:radial-gradient(#46505c,#151921 70%)}
 figure.landscape{height:auto;aspect-ratio:3.04}
 figure.landscape + #close{font-size:21px;min-height:34px;min-width:34px}
+#event-jump{width:100%;margin-top:18px;padding:11px 12px;font:inherit;color:#e5cea9;background:#171a21;border:1px solid #675747}
+main h2{scroll-margin-top:96px}
 </style>
 <header>
 <a href="../">‹ 재의 원정</a>
@@ -243,11 +245,24 @@ collections.forEach((page,i)=>groups.push(page.map(([title,entries])=>[title,ent
   pictures[id]={name,src:"../../img/"+folder+"/"+id+".webp",info:title,folder};
   return id;
 })])));
-const eventScenes=[["lethe","망각의 우물"],["starvingPilgrims","굶주린 순례자들"],["floodedChapel","물에 잠긴 기도실"],["brokenMirror","깨진 거울"],["bloodAltar","피의 제단"],["armory","잊힌 무기고"],["deadTrader","망자의 거래상"],["chainArena","사슬의 투기장"],["forge","꺼지지 않은 화덕"],["skullGambler","해골 도박사"],["essEcho","정수의 메아리"],["mercenaryRelic","쓰러진 용병의 유품"],["pyre","식지 않은 화장로"],["essHunter","이종족 정수 사냥꾼"],["wanderJeweler","떠돌이 세공사"],["nightVigil","밤샘 수련"],["penanceWhip","참회의 채찍"],["rats","쥐 떼"],["rottenFood","썩은 식량"],["wildDogs","굶주린 들개 떼"]];
-groups.push([["여정의 사건",eventScenes.map(([id,name])=>{
-  pictures[id]={name,src:"../../img/events/"+id+".webp",info:"이벤트",folder:"events"};
-  return id;
-})]]);
+const eventScenes=[
+  ["여정의 사건",[["lethe","망각의 우물"],["starvingPilgrims","굶주린 순례자들"],["floodedChapel","물에 잠긴 기도실"],["brokenMirror","깨진 거울"],["bloodAltar","피의 제단"],["armory","잊힌 무기고"],["deadTrader","망자의 거래상"],["chainArena","사슬의 투기장"],["forge","꺼지지 않은 화덕"],["skullGambler","해골 도박사"],["essEcho","정수의 메아리"],["mercenaryRelic","쓰러진 용병의 유품"],["pyre","식지 않은 화장로"],["essHunter","이종족 정수 사냥꾼"],["wanderJeweler","떠돌이 세공사"],["nightVigil","밤샘 수련"],["penanceWhip","참회의 채찍"],["rats","쥐 떼"],["rottenFood","썩은 식량"],["wildDogs","굶주린 들개 떼"]]],
+  ["묘역과 역병",[["bellRope","끊어지지 않는 종줄"],["halfGrave","파다 만 무덤"],["graveRobber","도굴꾼"],["keeperHut","무덤지기의 오두막"],["confessional","시체 사제의 고해소"],["ashRain","재의 비"],["plaguePit","역병 구덩이"]]],
+  ["혼주의 행렬",[["bridal1","빈 가마"],["bridal2a","하객들의 식탁"],["bridal2b","등불 없는 밤"],["bridal3a","문 앞에서"],["bridal3b","문 앞에서"],["bridal3c","혼례에 가는 아버지"],["bridal3d","바퀴 하나 없는 가마"]]],
+  ["측량사의 줄자",[["survey1","길 잃은 측량사"],["survey2a","줄자의 끝"],["survey2b","줄자의 끝"],["survey2c","줄자의 끝"],["survey3a","여백의 이름"],["survey3b","값을 치른 이별"],["survey3c","측량사의 망령"]]],
+  ["지도 조각",[["pieceBlood","피로 그린 지도"],["pieceGate","통행세"],["pieceWall","기억을 먹는 벽"],["pieceChest","잠긴 궤짝"],["pieceDoor","봉인된 문"],["pieceScale","기울어진 저울"],["pieceClerk","외상 장부"],["pieceDebt","빚 독촉"],["pieceLibrary","가라앉은 서고"],["pieceSoldier","탈영병"],["pieceLevers","세 개의 손잡이"],["pieceSleeper","잠든 문지기"],["pieceInside","안에서 잠긴 방"]]],
+  ["다시 만난 인연",[["lift","재 묻은 승강기"],["mirrorDoor","물결치는 거울"],["mirrorBack","거울에서 나온 것"],["trapper","덫 놓는 사냥꾼"],["trapperEnd","사냥꾼의 모닥불"],["pilgrimEnd","순례길의 끝"],["robberHole","도굴꾼의 구멍"],["footTrial","발자국의 재판"]]],
+  ["이름과 소문",[["nameMason","비석 깎는 석공"],["rumorCrow","소문을 파는 까마귀"],["namesWell","이름이 섞이는 우물"],["washTrial","오명을 아는 자들"],["nameStone","제 이름이 적힌 묘비"],["stoneAgain","다시 찾은 묘비"]]],
+  ["혼불과 스승",[["lampKeeper","혼불을 담는 등지기"],["lampAgain","마지막 등잔"],["lastWords","떠나지 못한 혼들"],["soulAltar","혼을 먹는 제단"],["masterHall","죽은 스승의 연무장"]]],
+  ["2막 · 잠들지 않는 납골당",[["sunMoonGate","해의 문, 달의 문"],["emptyDock","비어 있는 피고석"],["lastRehearsal","끝나지 않는 연습"],["embalmRoom","방부실의 선반"],["bossFuneral","쓰러뜨린 것의 장례"],["sleepIncense","졸음을 부르는 향"]]],
+  ["3막 · 서리 내린 심연",[["giantFinger","거인의 손가락"],["whiteout","눈보라"],["silentLake","소리 없는 호수"],["frozenMarch","얼어붙은 행렬"],["nameDesk","이름을 맡기는 책상"],["iceStore","얼음 창고"]]],
+  ["4막 · 무릎 꿇은 도시",[["unkneltHouse","무릎 꿇지 않은 집"],["kneelHour","절하는 시간"],["nextKings","다음 대역들의 방"],["headRoom","머리를 재는 방"],["claspedRing","놓지 못하는 손"],["scribeRoom","말씀을 받아 적는 방"]]]
+];
+groups.push(eventScenes.map(([title,scenes])=>[title,scenes.map(([id,name])=>{
+  const key="event/"+id;
+  pictures[key]={name,src:"../../img/events/"+id+".webp",info:title,folder:"events"};
+  return key;
+})]));
 const tabs=Array.from(document.querySelectorAll("nav button"));
 const main=document.querySelector("main"), modal=document.querySelector("dialog"), frame=modal.querySelector("figure");
 document.body.style.setProperty("--vista","url("+pictures.ashChapel.src+")");
@@ -273,6 +288,19 @@ function display(page){
     note.textContent="3막 적은 원화만 볼 수 있습니다.";
     note.style.marginTop="16px";
     main.append(note);
+  }
+  if(page===7){
+    const jump=document.createElement("select");
+    jump.id="event-jump";
+    jump.setAttribute("aria-label","이벤트 묶음으로 이동");
+    jump.add(new Option("이벤트 "+eventScenes.reduce((n,[,entries])=>n+entries.length,0)+"장 · 묶음으로 이동",""));
+    for(const [title,keys] of groups[page]) jump.add(new Option(title+" ("+keys.length+")",title));
+    jump.onchange=()=>{
+      const heading=Array.from(main.querySelectorAll("h2")).find(h=>h.textContent===jump.value);
+      if(heading)heading.scrollIntoView();
+      jump.selectedIndex=0;
+    };
+    main.append(jump);
   }
   for(const [title,keys] of groups[page]){
     const h=document.createElement("h2"), section=document.createElement("section");
