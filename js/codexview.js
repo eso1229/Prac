@@ -56,7 +56,6 @@ const CodexView = {
       if (f.perDebt) s += T.perDebt(Math.floor(u.mag * f.perDebt));
       if (f.brokenCut) s += T.brokenCut(f.brokenCut);
       if (f.ifHas) s += T.ifHas(f.ifHas);
-      if (f.plusHas) s += T.plusHas(f.plusHas);
       if (f.behind) s += T.behind(f.behind);
       if (f.plusMul) s = s.replace(" X", "×" + f.plusMul);
       if (f.plusGimmick) s += "+" + TEXT.boss.gauge[f.plusGimmick.key] + "×" + f.plusGimmick.mul;

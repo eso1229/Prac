@@ -132,6 +132,7 @@ const Piles = {
   finishPlay: function (st) {
     const c = st.playing, multi = !!(c && c.multi);
     st.playing = null;
+    if (c) { const w = BattleState.unitById(st, c.owner); if (w) Frost.actEnd(st, w); } // 벼린 얼음
     Lake.end(st); // 비친 카드 (3막 보스)
     if (c) { delete c.boost; delete c.free; delete c.multi; const o = BattleState.unitById(st, c.owner); if (o) o.finaleOn = false; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
     if (c) {
