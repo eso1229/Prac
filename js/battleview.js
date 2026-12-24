@@ -63,6 +63,8 @@ const BattleView = {
       else if (e.type === "guard") BattleView.logs.push(T.logGuard(u.name, BattleState.unitById(st, e.target).name, e.amount)); // 호위 (2막)
       else if (e.type === "seize") BattleView.logs.push(T.logSeize(u.name, BattleState.unitById(st, e.from).name, GAME_STATUS[e.key].name)); // 몰수 (2막)
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
+      else if (e.type === "boss_down") BattleView.logs.push(e.line);
+      else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
       else if (e.type === "miss") BattleView.logs.push(u.name + " " + TEXT.boss.miss);
       else if (e.type === "pull_out") BattleView.logs.push(TEXT.boss.pullOut(e.cost) + " · " + u.name + " ↔ " + BattleState.unitById(st, e.other).name);
@@ -180,7 +182,7 @@ const BattleView = {
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
       '<div class="b2-hp">' + u.hp + "/" + u.maxHp + "</div>" +
-      BattleView.gaugeHtml(u) +
+      BattleView.gaugeHtml(u) + BattleView.partsHtml(u) +
       '<div class="b2-status">' + BattleView.statusHtml(u) + "</div>" +
       "</div>";
   },
@@ -263,6 +265,20 @@ const BattleView = {
     return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
       return '<span class="g-' + x.key + (x.max && x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</span>";
     }).join(" · ") + "</div>" : "";
+  },
+  // 거신의 부위 (3막 보스): 남은 겹. 누르면 때릴 부위로 고른다. 대상을 고르는 카드를 들고 누르면 그 부위를 바로 친다
+  partsHtml: function (u) {
+    if (!u.parts) return "";
+    return '<div class="b2-parts">' + Colossus.KEYS.map(function (k) {
+      const v = u.parts[k];
+      return '<button class="b2-part' + (u.aim === k ? " on" : "") + (v ? "" : " broken") + '" data-part="' + k + '" data-boss="' + u.uid + '">' + TEXT.boss.part[k] + "<b>" + (v || TEXT.boss.partBroken) + "</b></button>";
+    }).join("") + "</div>";
+  },
+  tapPart: function (uid, k) {
+    if (BattleFx.busy) return;
+    const st = BattleView.st, c = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
+    Colossus.aim(BattleState.unitById(st, uid), k);
+    if (c && Combat.needsTarget(st, c) && Combat.targets(st, c, BattleView.picks).indexOf(uid) >= 0) BattleView.tapUnit(uid); else BattleView.render();
   },
   // 적 머리 위 예고 (U4): 아이콘 + 예상 피해(방어막 반영 전). 전원 공격은 "전원", 예고형은 "!". 다중 행동은 둘 다
   intentHtml: function (u) {
@@ -421,6 +437,7 @@ const BattleView = {
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
+    el.querySelectorAll(".b2-part").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPart(+b.dataset.boss, b.dataset.part); }; }); // 거신의 부위
     el.querySelectorAll(".b2-slot[data-uid]").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapUnit(+b.dataset.uid); };
     });

@@ -26,7 +26,7 @@ const Status = {
     if (next > cur && Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh[key] = true; }
     Events.emit(st, "status", { unit: u.uid, key: key, from: cur, value: next });
     if (key === "burn") Status.burnSet(u, src ? Math.floor((src.mag || 0) * d.magK) : 0); // 화상 피해 = 건 쪽 MAG × k (더 큰 값)
-    if (key === "burn") Frost.peel(st, u, 1); // 얼음 껍질: 화상에 걸리면 1겹 더 깨진다
+    if (key === "burn") { Frost.peel(st, u, 1); if (u.parts) Colossus.burn(st, u); } // 얼음 껍질: 화상에 걸리면 1겹 더 깨진다
     if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
     if (src) GearFx.onApply(st, src, key); // 성벽
     Relic.onApply(st, src, u, key, cur, next); // 녹슨 북·서리 낀 방울 (유물)

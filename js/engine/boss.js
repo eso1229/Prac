@@ -9,7 +9,7 @@ const Boss = {
   is: function (u) { return !!Mon.data(u).boss; },
   phaseData: function (u) { const d = Mon.data(u); return d.phases ? d.phases[u.phase || 0] : {}; },
   // 한 턴에 고르는 행동 수 (다중 행동)
-  actionCount: function (u) { return Math.max(Boss.phaseData(u).actions || 1, Boss.get(u, "alone") ? 2 : 1); }, // 홀로 남은 성상: 2개
+  actionCount: function (u) { if (u.parts) return Colossus.actions(u); return Math.max(Boss.phaseData(u).actions || 1, Boss.get(u, "alone") ? 2 : 1); }, // 홀로 남은 성상: 2개
   // 기믹 값
   get: function (u, key) { return (u.gimmick && u.gimmick[key]) || 0; },
   set: function (st, u, key, v) {
@@ -53,6 +53,7 @@ const Boss = {
   },
   // 보스가 쓰러지면 남은 동반 적·소환체는 함께 사라진다
   vanishRest: function (st) {
+    st.enemies.forEach(function (u) { const o = Boss.is(u) && Mon.data(u).outro; if (o) Events.emit(st, "boss_down", { unit: u.uid, line: o }); }); // 쓰러질 때 문구 (3막)
     st.enemies.forEach(function (u) {
       if (u.hp <= 0) return;
       u.hp = 0;

@@ -111,6 +111,8 @@ const SCREENS = [
     ' var s = BattleView.st, d = s.enemies[2]; d.gimmick = { grave: 2 }; d.intent = { act: "bury", target: null }; s.enemies[0].openIn = 1; Events.take(s); BattleView.render()'],
   ['battle2-digger2', 'BattleView.open({ title: "1막 · 보스 · 왕의 묘혈꾼", allies: DEV_SETUPS.ess1.allies.slice(0, 3), enemies: GAME_ENEMIES.graveDigger.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
     ' var s = BattleView.st, d = s.enemies[2]; Combat.damage(s, s.allies[0], d, 130, "phys", true); s.phase = "enemy"; Status.apply(s, s.allies[1], "buried", 1); s.phase = "player"; d.gimmick = { grave: 3 }; Events.take(s); BattleView.render()'],
+  ['battle2-colossus', 'BattleView.open({ title: "3막 · 보스 · 얼어붙은 거신", allies: DEV_SETUPS.full.allies, enemies: ["frozenColossus", "frostBreath"].map(function (k) { return Run.scaled(k, 3, "boss"); }), scale: Run.scale(3, "boss") }, 3);' +
+    ' var s = BattleView.st, b = s.enemies[0]; Colossus.peel(s, b, "left", 3); Colossus.aim(b, "heart"); Status.apply(s, b, "burn", 2); Events.take(s); BattleView.render()'],
   ['battle2-bride', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +
     ' var s = BattleView.st, b = s.enemies[1]; b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; BattleView.render()'],
   ['battle2-bride2', 'BattleView.open({ title: "1막 · 보스 · 재의 신부", allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return Run.scaled(k, 1, "boss"); }), scale: Run.scale(1, "boss") }, 3);' +

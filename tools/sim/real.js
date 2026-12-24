@@ -9,7 +9,7 @@
 const { load } = require('../../tests/lib');
 
 const AI = `
-var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, opp: 0.3, owe: 0.5 }; // 전투 판단의 무게
+var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, part: 4, opp: 0.3, owe: 0.5 }; // 전투 판단의 무게
 var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
 function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
 var aiSeed = Rng.make(1);
@@ -27,7 +27,7 @@ function lookEnd(c, seed) {
   var ally = 0; c.allies.forEach(function (u) { ally += u.hp > 0 ? u.hp + W.dead * Math.min(1, 0.4 + u.hp / u.maxHp) + u.shield * 0.15 + statusValue(u) : 0; });
   if (c.over === 'win') return 1000 + ally;
   if (c.over) return -1000;
-  var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; });
+  var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; if (u.parts) Colossus.KEYS.forEach(function (k) { en += u.parts[k] * W.part; }); });
   return ally - en + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
 }
 function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
@@ -36,21 +36,24 @@ function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
   var L = Combat.targets(st, c), k = Combat.pickCount(st, c); if (k <= 1) return L.map(function (x) { return [x]; });
   var out = []; (function go(i, cur) { if (cur.length === k) { out.push(cur); return; } for (var j = i; j < L.length; j++) go(j + 1, cur.concat(L[j])); })(0, []); return out;
 }
+// 거신(3막): 부위도 대상 조합에 넣는다 (p.part)
+function withParts(st, sets) { var b = Colossus.of(st); if (!b) return sets; var o = []; sets.forEach(function (p) { if (!p || p.indexOf(b.uid) < 0) { o.push(p); return; } Colossus.KEYS.forEach(function (k) { var q = p.slice(); q.part = k; o.push(q); }); }); return o; }
+function playP(st, uid, p) { if (p && p.part) Colossus.aim(Colossus.of(st), p.part); return Combat.play(st, uid, p); }
 function bestPlay(st) {
   var seeds = [1, 2].map(function () { return Math.floor(Rng.next(aiSeed) * 1e9); });
   var val = function (f) { var s = 0; seeds.forEach(function (sd) { var c = copyOf(st); s += f(c) === false ? -5000 : lookEnd(c, sd); }); return s / seeds.length; };
   var best = { v: val(function () {}) + 0.5, c: null }, seen = {};
   st.hand.forEach(function (c) {
     var key = c.id + '|' + c.owner + '|' + Combat.cost(st, c); if (seen[key] || Combat.cannotPlay(st, c)) return; seen[key] = 1;
-    pickSets(st, c).forEach(function (p) { var v = val(function (x) { return Combat.play(x, c.uid, p); }); if (v > best.v) best = { v: v, c: c, p: p }; });
+    withParts(st, pickSets(st, c)).forEach(function (p) { var v = val(function (x) { return playP(x, c.uid, p); }); if (v > best.v) best = { v: v, c: c, p: p }; });
   });
   if (SETUP) { // 준비 카드(싼 스킬: 뽑기·강화·행동력): 쓴 다음에 이어 쓸 카드 1장까지 내다본다. 비용만큼은 다른 카드를 못 쓰므로 뺀다
     var done = {}, sd = seeds[0], base = null;
     st.hand.forEach(function (c) {
       var cost = Combat.cost(st, c), key = c.id + '|' + c.owner + '|' + cost; if (done[key] || GAME_CARDS[c.id].type !== 'skill' || cost > 20 || Combat.cannotPlay(st, c)) return; done[key] = 1;
       if (base === null) { base = nextBest(copyOf(st), sd); }
-      pickSets(st, c).slice(0, 3).forEach(function (p) {
-        var x = copyOf(st); if (!Combat.play(x, c.uid, p)) return; autoPending(x); Combat.result(x); if (x.over) return;
+      withParts(st, pickSets(st, c)).slice(0, 3).forEach(function (p) {
+        var x = copyOf(st); if (!playP(x, c.uid, p)) return; autoPending(x); Combat.result(x); if (x.over) return;
         var gain = nextBest(x, sd) - base - cost * W.opp; if (gain > 0.5 && best.v < 900 && gain > (best.setup || 0)) best = { v: best.v, c: c, p: p, setup: gain };
       });
     });
@@ -62,7 +65,7 @@ function nextBest(x, sd) {
   var v = lookEnd(copyOf(x), sd), seen = {};
   x.hand.forEach(function (c) {
     var key = c.id + '|' + c.owner; if (seen[key] || Combat.cannotPlay(x, c)) return; seen[key] = 1;
-    pickSets(x, c).forEach(function (p) { var y = copyOf(x); if (Combat.play(y, c.uid, p)) v = Math.max(v, lookEnd(y, sd)); });
+    withParts(x, pickSets(x, c)).forEach(function (p) { var y = copyOf(x); if (playP(y, c.uid, p)) v = Math.max(v, lookEnd(y, sd)); });
   });
   return v;
 }
@@ -82,7 +85,7 @@ function fight(setup) {
     for (var g = 0; g < 40 && !st.over; g++) {
       choosePending(st); if (st.over) break;
       var b = bestPlay(st); if (!b.c) break;
-      if (!Combat.play(st, b.c.uid, b.p)) break;
+      if (!playP(st, b.c.uid, b.p)) break;
       plays++; choosePending(st); Combat.result(st);
     }
     if (!st.over) { Combat.endTurn(st); choosePending(st); Combat.result(st); }

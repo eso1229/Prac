@@ -179,4 +179,4 @@ GAME_BOSSES.choirMaster = { name: "성가대장", boss: true, hp: 310, atk: 0, d
   ] };
 Object.assign(GAME_ENEMIES, GAME_BOSSES);
 // 막마다 나올 수 있는 보스 (각 같은 확률, 막이 시작될 때 정한다)
-const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["sunStatue", "heresyJudge", "choirMaster"] };
+const BOSS_POOL = { 1: ["funeralBell", "graveDigger", "ashBride"], 2: ["sunStatue", "heresyJudge", "choirMaster"], 3: ["frozenColossus"] };

@@ -362,6 +362,15 @@ async function bossCheck(page, w, h) {
   if (JSON.stringify(pr) !== '[3,2,30]') bad.push('끌어내기 결과가 틀렸다: ' + JSON.stringify(pr));
   await page.click('.b2-pull');
   if (!(await page.textContent('.b2-toast')).includes('이미')) bad.push('두 번째 끌어내기에 이유가 떠야 한다');
+  // 거신의 부위 (3막): 단추로 고르고, 카드를 들고 누르면 그 부위를 바로 친다
+  await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [{ key: "frozenColossus" }] }, 3); var s = BattleView.st; s.hand = [{ uid: 770, id: "basicAttack", owner: s.allies[0].uid }]; Events.take(s); BattleView.render()');
+  await page.click('.b2-part[data-part="right"]');
+  if (await page.evaluate(() => BattleView.st.enemies[0].aim) !== 'right' || !(await page.$('.b2-part.on[data-part="right"]'))) bad.push('부위 단추로 때릴 부위를 고를 수 있어야 한다');
+  await page.click('.b2-card[data-uid="770"]');
+  await page.click('.b2-part[data-part="heart"]');
+  await page.waitForTimeout(100);
+  const pt = await page.evaluate(() => BattleView.st.enemies[0].parts);
+  if (JSON.stringify(pt) !== '{"left":3,"right":3,"heart":2}') bad.push('카드를 들고 심장을 누르면 심장이 1겹 깨져야 한다: ' + JSON.stringify(pt));
   // 서약: 어기는 카드에 "위반" 표시, 쓰면 서약 띠가 붉어지고 그 대원이 피해
   await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return { key: k }; }) }, 3); var s = BattleView.st, b = s.enemies[1];' +
     ' b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; s.ap = 100; s.hand = [{ uid: 760, id: "keeperCry", owner: s.allies[0].uid }, { uid: 761, id: "shieldUp", owner: s.allies[0].uid }]; BattleView.render()');

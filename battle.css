@@ -148,6 +148,11 @@
 .b2-slot.boss { border-color: #a3271c; box-shadow: inset 0 0 0 1px #5a1a14, 0 0 8px rgba(163,39,28,0.45); }
 .b2-slot.big .b2-icon { width: 38px; height: 38px; }
 .b2-gauge { font-size: 10px; line-height: 13px; color: #d9c7a6; white-space: nowrap; overflow: hidden; }
+.b2-parts { display: flex; gap: 3px; margin-top: 3px; }
+.b2-part { flex: 1; min-width: 0; height: 26px; padding: 0; font-size: 10px; border-radius: 4px; border: 1px solid #4d6d85; background: #17232c; color: #a9cfe6; white-space: nowrap; }
+.b2-part b { margin-left: 3px; }
+.b2-part.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.b2-part.broken { color: #ff8a6a; border-color: #7a3a2c; background: #2a1815; }
 .b2-gauge .full { color: #ff6a5a; font-weight: bold; }
 .b2-banner.boss { color: #ffd9a0; border-color: var(--blood); white-space: normal; width: 92%; text-align: center; padding: 10px 12px; font-size: 20px; }
 .b2-banner.boss small { display: block; margin-top: 6px; font-size: 12px; font-weight: normal; letter-spacing: 0; color: var(--text); }
