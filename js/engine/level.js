@@ -10,8 +10,10 @@ const Level = {
   // 다음 레벨에 드는 혼불 (최대 레벨이면 null)
   cost: function (m) { return Level.of(m) >= Level.max() ? null : LEVEL_CONFIG.cost[Level.of(m) - 1]; },
   can: function (p, m) { const c = Level.cost(m); return c !== null && (p.soul || 0) >= c; },
-  // 레벨 1을 올릴 때 붙는 능력치 (선술집 매물도 이것을 쓴다)
-  grow: function (m, stat) { m.lv = Level.of(m) + 1; m.maxHp += LEVEL_CONFIG.hp; m.hp += LEVEL_CONFIG.hp; m[stat] += LEVEL_CONFIG.stat; },
+  // 레벨 lv가 될 때 오르는 양 { hp, stat } (7부터 더 크다)
+  gives: function (lv) { const C = LEVEL_CONFIG; return lv >= C.high.from ? C.high : C; },
+  // 레벨 1을 올릴 때 붙는 능력치
+  grow: function (m, stat) { m.lv = Level.of(m) + 1; const g = Level.gives(m.lv); m.maxHp += g.hp; m.hp += g.hp; m[stat] += g.stat; },
   // 혼불을 써서 레벨을 올린다. stat = atk | mag | def. 성공하면 true
   up: function (p, key, stat) {
     const m = Party.member(p, key);

@@ -44,5 +44,5 @@ test('레벨 +1: 고른 대원의 가장 높은 능력치와 체력이 오르고
   ev('RunEvent.choose(0)');
   eq(ev('[m.lv, m.mag, m.maxHp - b, P.ups, P.soul]'), [2, 32, 8, 1, 0]);
   ev('m.lv = Level.max(); room("lampAgain"); RunEvent.choose(0, m.key)');
-  eq(ev('[m.lv, P.ups, P.soul]'), [6, 1, 6]);
+  eq(ev('[m.lv, P.ups, P.soul]'), [8, 1, 6]);
 });

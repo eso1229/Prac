@@ -226,7 +226,7 @@ const TEXT = {
     next: function (x) { return "레벨을 " + x.left + "번 더 올리면 " + (x.what === "hand" ? "손패가 1장" : "행동력이 " + LEVEL_CONFIG.apStep) + " 늘어난다."; },
     pick: "올릴 능력을 고른다", short: "혼불이 모자라다. 전투에서 이기거나 남는 정수를 태워 모은다.", maxed: "더 오를 레벨이 없다.",
     done: function (name, lv) { return Josa.add(name, "이") + " 레벨 " + lv + "가 되었다"; },
-    up: function (name, lv, s) { return name + " 레벨 " + lv + "<small>최대 체력 +" + LEVEL_CONFIG.hp + ", " + TEXT.level.stat[s] + " +" + LEVEL_CONFIG.stat + "</small>"; }, // 이벤트로 올랐을 때
+    up: function (name, lv, s) { return name + " 레벨 " + lv + "<small>최대 체력 +" + Level.gives(lv).hp + ", " + TEXT.level.stat[s] + " +" + Level.gives(lv).stat + "</small>"; }, // 이벤트로 올랐을 때
     burnNote: function (n) { return "정수는 사라지고 혼불 " + n + "개가 남는다. 되돌릴 수 없다."; },
   },
   // 마을 (content/town.md, 구현 47번)
