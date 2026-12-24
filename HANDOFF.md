@@ -42,7 +42,7 @@
 | `data/game_temp.js` | 옛 프로토타입 보스 1·정수 5 (키 `temp...`). 나오지 않지만 옛 저장을 위해 남겼다 |
 | `data/encounters.js`, `js/engine/monster.js` | 막별 적 조합표(1막·2막)·막 보정, 몬스터 규칙(패시브·조건 행동·되살리기, 2막 호위·피해 상한·광신·빈틈 노리기 등) (구현 18번~) |
 | `data/game_enemies3.js`, `js/engine/frost.js` | 3막 적 데이터와 얼음 규칙 `Frost` (2026-12-24): 얼음 껍질·서리(언 카드 `c.ice`)·벼린 얼음, 빙결을 쓰는 적 |
-| `data/game_bosses3.js`, `js/engine/boss3.js` | 3막 보스 데이터와 규칙: `Colossus`(얼어붙은 거신의 부위 `u.parts`·고른 부위 `u.aim`) |
+| `data/game_bosses3.js`, `js/engine/boss3.js` | 3막 보스 데이터와 규칙: `Colossus`(얼어붙은 거신의 부위 `u.parts`·고른 부위 `u.aim`), `Lake`(거울 호수의 여인의 비치는 카드 `u.lake`) |
 | `data/game_bosses.js`, `js/engine/boss.js` | 보스 데이터(페이즈별 행동표, 기믹 수치, 막별 후보 `BOSS_POOL`)와 보스 규칙(큰 보스·페이즈·다중 행동·기절 내성·기믹 훅) (구현 21번~) |
 | `data/game_essences.js`, `js/engine/trait.js` | 정수 데이터(특성·카드 목록, 몬스터 정수 키 = 몬스터 키)와 특성 규칙 (구현 20번~) |
 | `js/engine/vow.js` | 서약 판정 (재의 신부와 서약의 정수가 함께 쓴다, 서약 종류는 `data/game_bosses.js` `GAME_VOWS`) (구현 24번~) |

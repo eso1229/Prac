@@ -55,3 +55,65 @@ const Colossus = {
   // 천장 무너뜨리기: 깨진 부위 하나마다 피해가 줄어든다
   dmgPct: function (src, f) { return f && f.brokenCut ? -f.brokenCut * Colossus.broken(src) : 0; },
 };
+
+// ---- 거울 호수의 여인: 비치는 카드 ----
+// 유닛: u.lake { nums: [이번 턴에 비칠 순서], played: 이번 턴에 쓴 장수, got: [비친 카드 { n, id, by, kind, value }], hist: [지난 턴 숫자들], twice: 다음 턴에 두 개 }
+// 비치는 카드를 쓰는 동안 st.lakeCard에 그 카드가 준 피해·방어막·회복을 모은다
+const Lake = {
+  of: function (st) { return BattleState.living(st, "enemy").find(function (u) { return Mon.data(u).lake; }) || null; },
+  // 아군 턴 시작: 숫자를 띄운다. 같은 숫자는 세 번 이어지지 않는다. 2페이즈와 깊은 비침 다음 턴에는 두 개 (서로 다르다)
+  reveal: function (st, u) {
+    const d = Mon.data(u).lake, old = u.lake || { hist: [] }, nums = [];
+    for (let i = 0; i < (old.twice || Boss.phaseData(u).twoNums ? 2 : 1); i++) {
+      const pool = d.nums.filter(function (x) { return nums.indexOf(x[0]) < 0 && !(old.hist.length >= 2 && old.hist.slice(-2).every(function (l) { return l.indexOf(x[0]) >= 0; })); });
+      nums.push(Rng.weighted(st.rng, pool));
+    }
+    nums.sort();
+    u.lake = { nums: nums, played: 0, got: [], hist: old.hist.concat([nums]).slice(-2), twice: false };
+    Events.emit(st, "lake", { unit: u.uid, nums: nums });
+  },
+  // 다음에 쓸 카드가 비치는가 (화면)
+  next: function (u) { return u.lake.nums.indexOf(u.lake.played + 1) >= 0; },
+  // 카드를 쓰기 시작할 때 (Combat.play) / 카드가 준 것 모으기 (피해·방어막·회복) / 카드가 끝났을 때 (Piles.finishPlay)
+  begin: function (st, c) {
+    const u = Lake.of(st);
+    if (!u || !u.lake) return;
+    u.lake.played++;
+    st.lakeCard = u.lake.nums.indexOf(u.lake.played) >= 0 ? { n: u.lake.played, id: c.id, by: c.owner, dmg: {}, guard: 0 } : null;
+  },
+  note: function (st, t, kind, n) {
+    const k = st.lakeCard;
+    if (!k || n <= 0) return;
+    if (kind === "dmg" && t.side === "enemy") k.dmg[t.uid] = (k.dmg[t.uid] || 0) + n;
+    if (kind === "guard" && t.side === "ally") k.guard += n;
+  },
+  end: function (st) {
+    const k = st.lakeCard, u = Lake.of(st);
+    st.lakeCard = null;
+    if (!k || !u) return;
+    const d = Mon.data(u).lake, hits = Object.keys(k.dmg).map(function (id) { return k.dmg[id]; }), type = GAME_CARDS[k.id].type;
+    const o = { n: k.n, id: k.id, by: k.by, kind: hits.length || type === "attack" ? "attack" : type === "defense" ? "defense" : "skill" }, by = BattleState.unitById(st, k.by);
+    o.value = o.kind === "attack" ? Math.min(Math.max.apply(null, hits.concat(0)), Lake.cap(u, by)) : o.kind === "defense" ? Math.min(k.guard, d.shieldMax) : d.frost;
+    u.lake.got.push(o);
+    Events.emit(st, "reflect", { unit: u.uid, id: o.id, kind: o.kind, value: o.value });
+  },
+  // 한 대원이 한 턴에 되돌려 받는 피해의 한도
+  cap: function (u, by) { return Math.floor(by.maxHp * Mon.data(u).lake.cap); },
+  // 적 턴 시작: 비친 카드를 되돌려 준다
+  strike: function (st) {
+    const u = Lake.of(st), took = {};
+    if (!u || !u.lake) return;
+    u.lake.got.forEach(function (o) {
+      const by = BattleState.unitById(st, o.by);
+      if (o.value <= 0 || (o.kind === "attack" && (!by || by.hp <= 0))) return;
+      Events.emit(st, "reflect_back", { unit: u.uid, target: o.kind === "attack" ? by.uid : null, kind: o.kind, value: o.value });
+      if (o.kind === "attack") {
+        const n = Math.min(o.value, Lake.cap(u, by) - (took[by.uid] || 0));
+        took[by.uid] = (took[by.uid] || 0) + n;
+        if (n > 0) Combat.damage(st, null, by, n, "mag");
+      } else if (o.kind === "defense") Combat.gainShield(st, u, o.value);
+      else BattleState.living(st, "ally").forEach(function (a) { Status.apply(st, a, "frost", o.value, u); });
+    });
+    u.lake = Object.assign({}, u.lake, { nums: [], got: [] });
+  },
+};

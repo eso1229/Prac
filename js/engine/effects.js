@@ -357,6 +357,8 @@ const Fx = {
         if (f.ifHas && (t.status[f.ifHas.key] || 0) < f.ifHas.n) return; // 덮치기 (3막): 대상에게 그 상태가 n 이상일 때만
         Status.apply(st, t, f.key, Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
       }); break;
+      case "lakeTwice": owner.lake = Object.assign({ hist: [], nums: [], got: [], played: 0 }, owner.lake, { twice: true }); break; // 깊은 비침 (거울 호수의 여인)
+      case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)
@@ -452,6 +454,7 @@ const Fx = {
     if (!scaled) n = Fx.healIn(u, n);
     const got = Math.min(n, u.maxHp - u.hp);
     u.hp += got;
+    Lake.note(st, u, "guard", got);
     Events.emit(st, "heal", { unit: u.uid, amount: got, left: u.hp });
     if (n > got) Relic.onOverheal(st, u, n - got); // 묘지기의 등잔
     return got;

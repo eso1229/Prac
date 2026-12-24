@@ -33,5 +33,24 @@ const GAME_BOSSES3 = {
       { id: "brace", name: "천장을 짚는다", w: 0, target: "none", kind: "charge", next: "ceiling", fx: [] },
       { id: "ceiling", name: "천장 무너뜨리기", w: 0, target: "allyAll", telegraph: true, kind: "attack", fx: [{ op: "dmg", stat: "atk", k: 1.0, brokenCut: 25 }] },
     ] },
+  // 거울 호수의 여인 — 카드를 쓰는 순서. 기믹: 비치는 카드
+  //   lake { nums: [[순서, 무게]...], cap: 한 대원이 한 턴에 되돌려 받는 피해 (최대 체력의 비율), shieldMax: 되돌아오는 방어막의 한도, frost: 스킬이 비치면 서리 }   twoNums = 숫자가 늘 두 개
+  mirrorLady: { name: "거울 호수의 여인", boss: true, hp: 300, atk: 0, def: 6, mag: 32, gimmick: "lake", lake: { nums: [[1, 20], [2, 30], [3, 30], [4, 20]], cap: 0.4, shieldMax: 60, frost: 2 },
+    intro: "호수에 원정대가 비쳤다. 비친 쪽이 먼저 움직였다.", outro: "호수 밑에서 왕의 얼굴이 떠올랐다가 녹았다. 얼굴 아래에는 몸이 없었다. 빈자리만 사람 모양이었다.", lineup: ["snowHound", "mirrorLady", "breathThief"],
+    boardNote: "물에 젖었다가 마른 종이. '세어라. 몇 번째인지 세어라.'", boardHint: "턴마다 호수에 숫자가 뜬다. 그 순서로 쓴 카드가 비쳐서 우리에게 돌아온다.",
+    passiveName: "비치는 카드", passiveDesc: "아군 턴이 시작될 때 호수에 숫자가 뜬다. 그 턴에 그 순서로 쓴 카드가 비치고, 적의 턴이 시작되면 되돌아온다. 공격은 적 하나에게 준 가장 큰 피해를 쓴 대원이 받는다 (최대 체력의 40%까지, 방어막으로 막을 수 있다). 방어는 준 방어막과 회복만큼 여인이 방어막을 얻는다 (최대 60). 스킬은 서리 2가 된다. 그 순서까지 쓰지 않으면 아무 일도 없다",
+    phases: [
+      { below: 1, acts: [
+        { id: "ripple", name: "물결", w: 35, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "status", key: "freeze", n: 1 }] },
+        { id: "beckon", name: "부르는 손", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "status", key: "freeze", n: 1 }] },
+        { id: "sink", name: "가라앉기", w: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 0.5 }] },
+        { id: "deepLake", name: "깊은 비침", w: 15, target: "self", kind: "charge", fx: [{ op: "lakeTwice" }] },
+      ] },
+      { below: 0.5, line: "호수에 금이 갔다. 얼굴이 둘로 늘었다.", twoNums: true, enter: [{ op: "lakeTwo" }], acts: [
+        { id: "ripple2", name: "물결", w: 35, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }, { op: "status", key: "freeze", n: 1 }] },
+        { id: "beckon2", name: "부르는 손", w: 40, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "freeze", n: 1 }] },
+        { id: "shards", name: "깨진 조각", w: 25, target: "none", kind: "attack", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4, randomHits: 3 }] },
+      ] },
+    ] },
 };
 Object.assign(GAME_ENEMIES, GAME_BOSSES3);
