@@ -6,7 +6,7 @@ const Level = {
   max: function () { return LEVEL_CONFIG.slots.length; },
   slotsAt: function (lv) { return LEVEL_CONFIG.slots[Math.min(lv, LEVEL_CONFIG.slots.length) - 1]; },
   // 이 대원의 정수 칸
-  slots: function (m) { return Level.slotsAt(Level.of(m)); },
+  slots: function (m) { return Level.slotsAt(Level.of(m)) + (m.seat || 0); },
   // 다음 레벨에 드는 혼불 (최대 레벨이면 null)
   cost: function (m) { return Level.of(m) >= Level.max() ? null : LEVEL_CONFIG.cost[Level.of(m) - 1]; },
   can: function (p, m) { const c = Level.cost(m); return c !== null && (p.soul || 0) >= c; },

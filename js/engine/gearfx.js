@@ -20,7 +20,7 @@ const GearFx = {
     if (t && g.alone && t.alone) p -= g.alone; // 순교자의 흉갑
     if (t && g.magGuard && f && f.kind === "mag") p += g.magGuard; // 종지기의 귀
     if (t && g.aoeGuard && src && src.aoeAct) p += g.aoeGuard; // 종탑의 사슬옷: 아군 전원을 노리는 적 행동
-    if (!src || (t && !foe)) return p + GearFx2.dmgPct(src, t, f, card) + GearFx3.dmgPct(src, t, f, card);
+    if (!src || (t && !foe)) return p + GearFx2.dmgPct(src, t, f, card) + GearFx3.dmgPct(src, t, f, card) + GearFx4.dmgPct(src, t, f, card);
     if (s.execute && t && t.hp / t.maxHp <= s.execute.below) p += s.execute.pct; // 처형인의 도끼
     if (s.buriedAlive && t && Status.has(t, "stun")) p += s.buriedAlive; // 묘혈꾼의 삽
     if (s.veilPower && (src.status.veil || 0) >= s.veilPower.at) p += s.veilPower.pct; // 재의 면사포
@@ -30,7 +30,7 @@ const GearFx = {
     if (s.lateTurn && (src.bTurn || 0) >= s.lateTurn.from) p += s.lateTurn.pct; // 해 뜨기 전의 칼
     if (src.stillPct && f && f.kind === "mag" && d && d.type === "attack" && !src.magUsed) p += src.stillPct; // 정적의 홀
     if (s.retort && f && f.counter) p += s.retort; // 맹세한 자의 장화: 반격
-    return p + GearFx2.dmgPct(src, t, f, card) + GearFx3.dmgPct(src, t, f, card); // 2막·3막 고유 장비
+    return p + GearFx2.dmgPct(src, t, f, card) + GearFx3.dmgPct(src, t, f, card) + GearFx4.dmgPct(src, t, f, card); // 2막·3막 고유 장비
   },
   // 방어막 %: 뿌리 (재생 중이면 이 대원의 방어 카드)
   shieldPct: function (src, card) {
@@ -49,7 +49,7 @@ const GearFx = {
   // 손패 수 (넘치는 손): 쓰는 카드도 센다. 피해 계산 직전과 화면이 적어 둔다
   noteHand: function (st, u) { if (u && GearFx.get(u).fullHand) u.handN = st.hand.length + (st.playing ? 1 : 0); },
   // 거는 상태의 지속 +n: 맹세한 자의 장화 3강 (반격)
-  statusPlus: function (src, key) { return key === "counter" && src ? GearFx.get(src).counterPlus || 0 : 0; },
+  statusPlus: function (src, key) { return !src ? 0 : key === "counter" ? GearFx.get(src).counterPlus || 0 : key === "burn" ? GearFx.get(src).keepLit || 0 : 0; },
   // 걸리지 않는 상태: 굳은 발 (골절·탈진)
   immune: function (u, key) { const s = GearFx.get(u).sureFoot; return !!(s && s.indexOf(key) >= 0); },
   // 받는 기절·묻힘 지속 -n: 흙을 털고
@@ -65,7 +65,7 @@ const GearFx = {
     const g = GearFx.get(owner);
     if (g.dawnFree && st.turn === 1 && !owner.dawnUsed && d.type === "attack") return 0;
     if (g.emptyRoom && d.target === "enemyAll" && Trait.isMag(d)) cost = Math.max(0, cost - g.emptyRoom);
-    return Math.max(0, cost - GearFx2.costCut(st, owner, d) - GearFx3.costCut(owner, d)); // 2막 고유 장비
+    return Math.max(0, cost - GearFx2.costCut(st, owner, d) - GearFx3.costCut(owner, d) - GearFx4.costCut(st, owner, d)); // 2막 고유 장비
   },
 
   // ---- 전투 흐름 ----
@@ -87,6 +87,7 @@ const GearFx = {
     GearFx.refreshAlone(st);
     GearFx2.refresh(st); // 화음
     GearFx3.begin(st); // 언 자세
+    GearFx4.begin(st); // 4막 고유 장비
   },
   // 고립 (순교자의 흉갑): 살아 있는 아군이 1명이면 그 대원에게 표시 (아군이 쓰러질 때마다 다시 센다)
   refreshAlone: function (st) {
@@ -115,6 +116,7 @@ const GearFx = {
     });
     GearFx2.turnStart(st); // 2막 고유 장비
     ap += GearFx3.turnStart(st); // 선금
+    GearFx4.turnStart(st); // 4막 고유 장비
     return ap;
   },
   // 아군 턴 시작 뽑기 뒤: 빈손 (손패가 max장 이하면 n장 더)
@@ -145,6 +147,7 @@ const GearFx = {
       }
     });
     GearFx2.turnEnd(st); // 차오름·묵비권
+    GearFx4.turnEnd(st); // 4막 고유 장비
     GearFx3.turnEnd(st); // 녹는 물
   },
   // 적 턴 시작: 버틴 만큼을 새로 센다
@@ -191,6 +194,7 @@ const GearFx = {
     const s = GearFx.get(owner), g = GearFx.get(t), mag = f && f.kind === "mag";
     if (owner.side === t.side) return;
     GearFx3.onHit(st, owner, t, n, pre, f); // 3막 고유 장비
+    GearFx4.onHit(st, owner, t); // 손짓
     if (g.spearCounter && pre.shield > 0 && owner.hp > 0 && t.hp > 0) { // 수문장의 장창
       Events.emit(st, "gear_fx", { unit: t.uid, fx: "spearCounter", target: owner.uid });
       Combat.damage(st, t, owner, Fx.calc(t, owner, { op: "dmg", kind: "phys", stat: "atk", k: g.spearCounter }), "phys");
@@ -240,6 +244,7 @@ const GearFx = {
   // 유닛이 쓰러질 때 (앞칸 채우기 전): 불씨 (화상 걸린 적 → 옆 칸 적에게 화상), 고립 다시 세기
   onDeath: function (st, t) {
     if (t.side === "ally") { GearFx.refreshAlone(st); GearFx2.onAllyDeath(st, t); return; }
+    GearFx4.onDeath(st, t); // 덧댄 자리
     GearFx.allies(st).forEach(function (u) { const k = GearFx.get(u).deathHeal; if (k) { GearFx.fire(st, u, "deathHeal"); Fx.heal(st, u, Math.floor(u.maxHp * k)); } }); // 강령술사의 수의
     if (!Status.has(t, "burn")) return;
     GearFx.allies(st).forEach(function (u) {
@@ -249,6 +254,7 @@ const GearFx = {
   },
   // 이 대원이 적을 쓰러뜨렸을 때 (Trait.onKill): 다음 목 (행동력, 턴당 n번)
   onKill: function (st, owner) {
+    GearFx4.onKill(st, owner); // 뒷날
     const k = GearFx.get(owner).killAp;
     if (!k || (owner.killApN || 0) >= k.perTurn) return;
     owner.killApN = (owner.killApN || 0) + 1;

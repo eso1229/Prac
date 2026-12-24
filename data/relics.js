@@ -107,5 +107,24 @@ Object.assign(GAME_RELICS, {
   endlessScroll: { name: "끝이 없는 두루마리", grade: "epic", from: 2, fx: { scroll: { at: 4, n: 2 } },
     desc: "턴마다 네 번째 카드를 쓰면 카드를 2장 뽑는다", line: "다 펼쳤다고 생각할 때마다 한 뼘이 더 나온다." },
 });
+// 4막부터 나오는 유물 8 (4막 구현 5번, content/relics.md). 규칙은 js/engine/relic4.js
+Object.assign(GAME_RELICS, {
+  breadTicket: { name: "빵 배급표", grade: "common", from: 4, fx: { quickFood: { turn: 5, n: 4 } },
+    desc: "전투에서 5턴 안에 이기면 식량을 4 얻는다", line: "번호는 있는데 줄이 없다." },
+  barefootDirt: { name: "맨발의 흙", grade: "common", from: 4, fx: { restGuard: 0.8 },
+    desc: "턴이 끝날 때, 그 턴에 카드를 쓰지 않은 대원은 방어력의 80%만큼 방어막을 얻는다", line: "털어도 발자국 모양으로 남는다." },
+  wornCushion: { name: "무릎 닳은 방석", grade: "rare", from: 4, fx: { halfDraw: { below: 0.5, draw: 1, ap: 10 } },
+    desc: "대원의 체력이 처음으로 절반 아래로 떨어지면 카드를 1장 뽑고 행동력을 10 얻는다 (대원마다 전투에 1번). 적 턴이면 다음 턴에 얻는다", line: "꿇은 자리마다 솜이 빠졌다." },
+  upsideCrest: { name: "거꾸로 단 문장", grade: "rare", from: 4, fx: { allTypes: 10 },
+    desc: "한 턴에 공격, 방어, 스킬 카드를 모두 쓰면 행동력을 10 얻는다 (한 턴에 1번)", line: "뒤집어 달면 누구의 것인지 아무도 모른다." },
+  kingsFootprint: { name: "왕의 발자국", grade: "epic", from: 4, fx: { march: { turns: [4, 8], ap: 20, draw: 2 } },
+    desc: "전투의 네 번째 턴과 여덟 번째 턴이 시작될 때 행동력을 20 얻고 카드를 2장 더 뽑는다", line: "왼발과 오른발의 크기가 다르다." },
+  earBox: { name: "귀가 달린 상자", grade: "epic", from: 4, fx: { fadeHit: 0.8 },
+    desc: "적에게 걸린 디버프가 사라질 때마다 그 적에게 마법 피해를 준다. 피해는 원정대에서 가장 높은 마력의 80%다", line: "열어 두면 옆방의 말이 들어 있다." },
+  doffedCrown: { name: "벗어 둔 왕관", grade: "legend", from: 4, fx: { bigCut: { cost: 30, n: 15 } },
+    desc: "턴마다 처음 쓰는 비용 30 이상 카드의 비용이 15 줄어든다", line: "벗은 자리에 머리카락 한 올이 남아 있다." },
+  emptyThrone: { name: "빈 왕좌", grade: "legend", from: 4, fx: { seat: { n: 1, draw: 1 } },
+    desc: "대원 모두의 정수 칸이 1개 늘어난다. 나중에 들어온 대원도 받는다. 턴마다 카드를 1장 더 뽑는다", line: "앉은 사람은 많았는데 앉은 자국이 없다." },
+});
 // 무리: 등급별로 뽑는다
 const RELIC_GROUPS = { all: Object.keys(GAME_RELICS) };

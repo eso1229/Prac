@@ -31,7 +31,7 @@ const BattleState = {
       def: u.def === undefined ? GAME_RULES.baseDef : u.def,
       mag: u.mag === undefined ? GAME_RULES.baseMag : u.mag,
       shield: 0, status: {}, size: u.size || 1, // size 2 = 큰 보스 (pos와 pos+1 두 칸)
-      ess: (u.essences || []).map(function (e) { return typeof e === "string" ? e : e.key; }), epi: u.epi || null, lv: u.lv || 1, traits: Trait.of(u.essences, u.epi), // 장착한 정수와 합친 특성 (trait.js)
+      ess: (u.essences || []).map(function (e) { return typeof e === "string" ? e : e.key; }), epi: u.epi || null, lv: u.lv || 1, seat: u.seat || 0, traits: Trait.of(u.essences, u.epi), // 장착한 정수와 합친 특성 (trait.js)
       gear: (u.gear || []).map(function (g) { return typeof g === "string" ? { key: g, lv: 0 } : g; }), gfx: Gear.fxOf(u.gear), // 착용 장비와 합친 특수효과 (gearfx.js)
       marks: (u.marks || []).slice(), mods: Epithet.mods(Mark.mods(u.marks), u.epi), mfx: Mark.fxOf(u.marks), // 각인 (mark.js): 받는·주는 피해, 받는 회복 %, 전투 시작 효과
       gimmick: u.gimmick ? Object.assign({}, u.gimmick) : undefined, // 보스 기믹 시작값 (끊어지지 않는 종줄: 타종 -2)

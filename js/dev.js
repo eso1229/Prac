@@ -138,6 +138,10 @@ DEV.add("장비 받기 (런)", "3막 고유 모두", function () { // 3막 구�
   devEnsureRun(); const got = GEAR_GROUPS.act3.filter(function (k) { return Gear.gain(run.party, k); });
   saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act3.length ? " · " + TEXT.gear.full : "");
 });
+DEV.add("장비 받기 (런)", "4막 고유 모두", function () { // 4막 구현 5번
+  devEnsureRun(); const got = GEAR_GROUPS.act4.filter(function (k) { return Gear.gain(run.party, k); });
+  saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act4.length ? " · " + TEXT.gear.full : "");
+});
 RELIC_GROUPS.all.forEach(function (k) { // 유물 (39번~)
   DEV.add("유물 받기 (런)", GAME_RELICS[k].name, function () {
     devEnsureRun(); if (run.relics.indexOf(k) >= 0) return "이미 가졌다";

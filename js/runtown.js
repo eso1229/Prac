@@ -82,6 +82,7 @@ Object.assign(Run, {
     o.hired = true;
     const m = Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences, lv: o.lv || (o.essences.length > Level.slotsAt(1) ? 2 : 1) }); // 레벨이 없던 저장의 매물
     Relic.partyHp(run.relics || [], run.party.members); // 거신의 손톱
+    Relic4.seats(run.relics || [], run.party.members); // 빈 왕좌
     return m;
   },
   // 새로고침: 15 → 30 → 45… 남은 일반 매물을 다시 뽑는다 (영입한 자리·용병의 동생·할인 매물은 그대로)

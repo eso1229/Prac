@@ -68,13 +68,15 @@ const Relic = {
   apTurn: function (st) {
     const R = Relic.fx(st), e = R.essAp, n = e ? Math.floor(BattleState.living(st, "ally").reduce(function (a, u) { return a + (u.ess || []).length; }, 0) / e.per) * e.ap : 0;
     if (n) Relic.emit(st, "boneNecklace");
-    return ((R.deed || {}).ap || 0) + n;
+    const m = Relic4.march(st); // 왕의 발자국
+    if (m) Relic.emit(st, "kingsFootprint");
+    return ((R.deed || {}).ap || 0) + n + (m ? m.ap : 0);
   },
   // 턴 시작 뽑기 +n: 실밥 터진 장부 (뽑을 더미가 두꺼우면)
   handTurn: function (st) {
     const t = Relic.fx(st).thickDraw, n = t ? Math.min(t.max, Math.floor(st.deck.length / t.per)) : 0;
     if (n) Relic.emit(st, "looseLedger");
-    return n;
+    return n + ((Relic.fx(st).seat || {}).draw || 0) + (Relic4.march(st) || { draw: 0 }).draw; // 빈 왕좌, 왕의 발자국
   },
   // 비용 -n: 금 간 손거울 (이 턴의 세 번째 카드)
   costCut: function (st) { return st.turnPlays === 2 ? Relic.fx(st).thirdCut || 0 : 0; },
@@ -238,10 +240,12 @@ const Relic = {
   onSacrifice: function (st, owner, n) {
     const k = Relic.fx(st).bloodBowl, s = k ? Math.floor(n * k) : 0;
     if (s > 0 && owner.side === "ally" && owner.hp > 0) { Relic.emit(st, "bloodBowl"); Combat.gainShield(st, owner, s); }
+    Relic4.onLoss(st, owner); // 무릎 닳은 방석
   },
   // 카드를 쓸 때 (비용을 낸 뒤): 비뚤어진 저울 (이번 턴 처음 쓰는 비용 0 카드), 공성추의 쇠머리 (행동력 40 이상)
   onPlay: function (st, cost) {
     const R = Relic.fx(st);
+    Relic4.onPlay(st); // 벗어 둔 왕관, 거꾸로 단 문장
     if (R.cup && st.playing) { // 돌려 마신 잔: 이 턴에 카드를 쓴 대원
       st.rc.cupBy = st.rc.cupBy || [];
       if (st.rc.cupBy.indexOf(st.playing.owner) < 0) { st.rc.cupBy.push(st.playing.owner); if (st.rc.cupBy.length === R.cup.who) { Relic.emit(st, "sharedCup"); Fx.addAp(st, R.cup.ap); } }

@@ -112,6 +112,7 @@ const Combat = {
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     GearFx.turnEnd(st); // 남은 기도·고요
+    Relic4.turnEnd(st); // 맨발의 흙
     Boss.handEnd(st); // 죄목 처벌 (손패를 버리기 전)
     if (Combat.result(st)) return;
     Frost.countLeft(st); // 온기 도둑 (3막): 남긴 언 카드
@@ -337,7 +338,7 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -488,6 +489,7 @@ const Combat = {
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
     st.turnUids = (st.turnUids || []).concat(c.uid);
     GearFx3.lay(st, c, owner, d); // 3막 고유 장비
+    GearFx4.lay(st, c, owner, d, tl); // 4막 고유 장비
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
@@ -551,6 +553,8 @@ const Combat = {
     GearFx3.onDamage(st, t); // 첫 울음 (얼음 배내옷)
     Trait3.onDamage(st, src, t, hpLoss); // 산파·근위 (3막 정수)
     Trait4.onDamage(st, src, t); // 이번 턴에 맞은 적 (4막 정수)
+    GearFx4.onDamage(st, src, t, hpLoss); // 채워진 자리·놀란 어깨 (4막 고유 장비)
+    if (hpLoss > 0) Relic4.onLoss(st, t); // 무릎 닳은 방석
     Host.afterDamage(st, t, hpLoss); // 내주지 않은 반쪽 (4막 엘리트)
     Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
@@ -586,6 +590,7 @@ const Combat = {
     if (st.over) return st.over;
     Host.recount(st); // 모인 비밀 (4막)
     Trait4.recount(st);
+    GearFx4.recount(st);
     if (st.allies.some(function (u) { return u.hp < u.maxHp * 0.5; })) st.halfDown = true; // 사슬의 투기장: 누가 체력 50% 아래로 내려갔나
     if (Boss.allDown(st)) { Boss.vanishRest(st); st.over = "win"; } // 보스가 쓰러지면 승리, 남은 적은 사라진다
     else if (!BattleState.living(st, "enemy").length) st.over = "win";

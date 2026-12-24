@@ -150,7 +150,7 @@ const PartyView = {
   askLevel: function (memberKey) {
     const p = PartyView.party, L = TEXT.level, m = Party.member(p, memberKey), c = Level.cost(m), lv = Level.of(m), pop = document.querySelector("#party2 .p2-pop"), can = Level.can(p, m), nx = Level.next(p), g = Level.party(p);
     pop.innerHTML = '<div class="p2-pbox"><h3>' + Party.fullName(m) + " · " + L.lv(lv) + (c === null ? "" : " → " + (lv + 1)) + "</h3><p>" + TEXT.party.stats(m) + "</p>" +
-      (c === null ? "<p>" + L.maxed + "</p>" : "<p>" + L.need(c, p.soul || 0) + "</p><p>" + L.gives(Level.gives(lv + 1).hp, Level.slotsAt(lv), Level.slotsAt(lv + 1)) + "</p>") +
+      (c === null ? "<p>" + L.maxed + "</p>" : "<p>" + L.need(c, p.soul || 0) + "</p><p>" + L.gives(Level.gives(lv + 1).hp, Level.slotsAt(lv) + (m.seat || 0), Level.slotsAt(lv + 1) + (m.seat || 0)) + "</p>") +
       "<p>" + L.party(GAME_RULES.handSize + g.hand, GAME_RULES.apGain + g.ap) + (nx ? " " + L.next(nx) : "") + "</p>" +
       (c === null ? "" : "<p>" + (can ? L.pick : L.short) + '</p><div class="p2-pbtns">' + Level.STATS.map(function (s) { return '<button class="p2-ok p2-stat" data-s="' + s + '"' + (can ? "" : " disabled") + ">" + L.stat[s] + " +" + Level.gives(lv + 1).stat + "</button>"; }).join("") + "</div>") +
       '<div class="p2-pbtns"><button class="p2-no">' + (c === null ? TEXT.party.close : TEXT.party.cancel) + "</button></div></div>";
