@@ -60,3 +60,8 @@ test('이어지는 장면: 여덟 번째 왕, 빈 작업실, 열세 번째 사�
   ev('room("headRoom"); pick("견습에게 달아나라고 한다"); pick("관을 모두 부순다")'); eq(ev('[RunEvent.karma(), P.soul]'), [1, 10]);
   ev('var h = M[0].maxHp; room("claspedRing"); pick("비어 있는 손을 잡는다", M[0].key); pick("한 번만 더 숨을 맞춘다")'); eq(ev('[Level.of(M[0]), M[0].maxHp < h + 8]'), [2, true]);
 });
+
+test('모든 이벤트: 장면마다 글이 다르다 (갈라진 장면에 다른 장면의 글이 들어가지 않는다)', () => {
+  const ev = load();
+  eq(ev(`Object.keys(GAME_EVENTS).filter(function (k) { var d = GAME_EVENTS[k], t = [d.text].concat(Object.keys(d.pages || {}).map(function (p) { return d.pages[p].text; })).filter(Boolean); return t.some(function (x, i) { return t.indexOf(x) !== i; }); })`), []);
+});
