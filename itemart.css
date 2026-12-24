@@ -9,6 +9,7 @@
 .place-art.opened { object-fit:contain; background:#090c12; }
 
 .item-art { width:24px; height:auto; aspect-ratio:1; margin-right:4px; vertical-align:middle; pointer-events:none; filter:drop-shadow(0 1px 1px #0009); }
+.cx-h { z-index:1; }
 .cx-cell:has(.item-art) { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; }
 .cx-cell .item-art { grid-row:span 2; width:clamp(32px,10vw,48px); }
 .cx-cell:has(.item-art) b { white-space:normal; word-break:keep-all; line-height:1.25; }
@@ -112,6 +113,7 @@ button.ev-more {
 }
 
 /* 3막 전용 원화는 정수 4×4, 상태 3×1이다. */
+.ess-art.token-sigil::after { background:var(--mark) center / contain no-repeat; }
 .ess-art.city-sigil::after { background-image:url("img/items/city-sigils.webp"); background-size:400% 400%; }
 .ess-art.frost-sigil::after { background-image:url("img/items/frost-sigils.webp"); background-size:400% 400%; }
 .sign-art.frost-sign { background-image:url("img/items/frost-signs.webp"); background-size:300% 100%; }
