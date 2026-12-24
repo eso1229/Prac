@@ -130,6 +130,27 @@ for (const [part, w, h] of [['before', 128, 128], ['after', 1000, 800]]) {
   assert.equal(buf.readUIntLE(24, 3) + 1, w);
   assert.equal(buf.readUIntLE(27, 3) + 1, h);
 }
+// 전투 상태와 각인은 이름이 겹쳐도 각자 키로 연결한다. 한 장에 상태 26칸, 각인 11칸 순이다.
+const statusArt = JSON.parse(html.match(/const STATUS_ART = (\[[^;]+\]);/)[1]);
+const markArt = JSON.parse(html.match(/const MARK_ART = (\[[^;]+\]);/)[1]);
+const signList = fs.readFileSync(path.join(root, 'art/list/signs.md'), 'utf8');
+const appliedSigns = Array.from(signList.matchAll(/^\| 미리보기 적용 \| [^|]+?`(\w+)` \|/gm), m => m[1]);
+assert.deepEqual([...statusArt, ...markArt], appliedSigns, '상태·각인 문양 순서');
+const signKeys = name => Array.from(html.split('const ' + name + ' = {')[1].split('};')[0]
+  .matchAll(/^  (\w+): \{ name:/gm), m => m[1]);
+const effects = signKeys('GAME_STATUS').concat(Array.from(html.matchAll(/^GAME_STATUS\.(\w+) = \{ name:/gm), m => m[1]));
+assert.equal(statusArt.length, 26);
+assert.equal(markArt.length, 11);
+assert.deepEqual(statusArt.slice().sort(), effects.sort(), '전투 상태 누락');
+assert.deepEqual(markArt.slice().sort(), signKeys('MARK_DATA').sort(), '각인 누락');
+for (const sheet of ['first', 'status', 'late', 'marks']) {
+  assert.ok(fs.statSync(path.join(root, 'art/signs', sheet + '.png')).size > 0, sheet);
+}
+const signs = Buffer.from(html.split('.sign-art {')[1].match(/url\("data:image\/webp;base64,([^"]+)"\)/)[1], 'base64');
+assert.equal(signs.toString('ascii', 8, 12), 'WEBP');
+assert.equal(signs.readUInt32LE(4) + 8, signs.length);
+assert.equal(signs.readUIntLE(24, 3) + 1, 640);
+assert.equal(signs.readUIntLE(27, 3) + 1, 400);
 // 실제 대원은 전원 고유한 원화 한 칸을 배정받고, 마지막 칸은 이름 없는 인물용으로 남긴다.
 const roster = JSON.parse(html.match(/const PARTY_ART\s*=\s*(\[[^;]+\]);/)[1]);
 const names = JSON.parse(html.match(/const NAMES\s*=\s*\{\s*first:\s*(\[[^\]]+\])/)[1]);
@@ -194,4 +215,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length + 2}개, 정수 문양 74종, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);
+console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length + 3}개, 전투 상태 26종과 각인 11종, 정수 문양 74종, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);
