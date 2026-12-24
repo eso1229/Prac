@@ -171,10 +171,13 @@ const Run = {
     else if (type === "elite") keys = Run.pickElite(n);
     else keys = Run.bossLineup(n.act);
     if (type === "boss" && Run.bossKey(n.act) === "graveDigger" && RunEvent.flag("coffinCut")) keys.splice(keys.indexOf("coffin"), 1); // 파다 만 무덤: 빈 관 1개 적게
+    const drop = function (flag, boss, key) { if (type === "boss" && Run.bossKey(n.act) === boss && RunEvent.flag(flag)) keys.splice(keys.indexOf(key), 1); }; // 2막 이벤트의 표시: 함께 서는 적 하나가 없다
+    drop("knightGone", "heresyJudge", "cryptKnight"); drop("choirHush", "choirMaster", "choirWraith");
     const bell = type === "boss" && RunEvent.flag("bellCut") ? EVENT_CONFIG.bellToll : 0; // 끊어지지 않는 종줄: 타종이 낮게 시작
     const veil = type === "boss" ? RunEvent.flagVal("brideVeil") : undefined, penance = type === "boss" && RunEvent.flag("penance"); // 혼주의 행렬: 재의 신부 시작 면사포, 참회한 아버지 (처음 2턴 서약 없음)
     const bride = function (e) { if (veil !== undefined) e.gimmick = Object.assign(e.gimmick || {}, { veilStart: veil }); if (penance) e.gimmick = Object.assign(e.gimmick || {}, { vowDelay: EVENT_CONFIG.penanceTurns }); return e; };
-    const act3 = function (e) { // 3막 이벤트의 표시 (거인의 손가락, 소리 없는 호수)
+    const byFlag = function (e) { // 2막(해의 문, 달의 문)·3막(거인의 손가락, 소리 없는 호수) 이벤트의 표시
+      if ((e.key === "sunStatue" || e.key === "moonStatue") && RunEvent.flag("statueCrack")) { e.maxHp = e.hp; e.hp = Math.floor(e.hp * (1 - EVENT_CONFIG.act2.statue)); }
       if (e.key === "frozenColossus" && RunEvent.flag("giantArm")) e.gimmick = { arm: EVENT_CONFIG.act3.arm };
       if (e.key === "mirrorLady" && RunEvent.flag("lakeStill")) e.gimmick = { still: EVENT_CONFIG.act3.still };
       return e;
@@ -185,7 +188,7 @@ const Run = {
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : type === "boss" ? act3(e) : e; }),
+      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : type === "boss" ? byFlag(e) : e; }),
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },

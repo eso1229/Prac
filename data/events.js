@@ -6,6 +6,8 @@ const EVENT_CONFIG = {
   // 3막 (content/events-act3.md): recall = 방 after개를 끝내면 앞 막의 기억(mem)과 이어지는 이벤트 하나가 지도에 나온다
   //   debt = 이름을 맡기는 책상의 빚 1~3: 그 막 보스 전투를 시작할 때 전원이 잃는 최대 체력 비율 (서리 계약자면 debtLate번째 아군 턴), arm = 거신 왼팔의 껍질, still = 여인의 숫자가 안 뜨는 턴 수
   act3: { recall: { act: 3, after: 3, keys: { mirror: "silentLake", pilgrim: "frozenMarch" } }, debt: [0.15, 0.35, 0.6], debtLate: 3, arm: 1, still: 2 },
+  // 2막 (content/events-act2.md): statue = 두 성상이 시작할 때 모자라는 체력 비율 (statueCrack)
+  act2: { statue: 0.2 },
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
@@ -61,14 +63,14 @@ const MARK_DATA = {
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   (구현 46번) series { key, route?, end? } 시리즈를 시작·이어 간다 (route = 갈래, end = 끝) / flag의 n: 값이 있는 표시, add: true면 더한다
-//     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지, giantArm·lakeStill·debt3 3막 이벤트)
+//     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지, giantArm·lakeStill·debt3 3막 이벤트, statueCrack·knightGone·choirHush 2막 이벤트)
 //   piece {} 지도 조각 1개 / pieceSoon {} 가장 가까운 조각까지 길이 드러난다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   (조각 방 이벤트, 2026-12-23) mem { key, v? } 원정 내내 남는 기억 (v: null이면 지운다) / chase { n } 뒤쫓는 것이 n걸음 다가온다 (음수면 멀어진다)
 //   (기억과 지도, 2026-12-23, js/runmemory.js) karma { n, t } 좋은 일(+)·나쁜 일(-)과 그 이름 ("~한 일") / later { key, in } 방 in개 뒤에 그 이벤트의 방이 지도에 나온다 (pool: "later")
 //     warp { to: 'piece'|'boss'|'dark' } 방이 끝나면 조각 방 앞·보스방 근처·먼 방 앞으로 옮겨진다 / path {} 조각 쪽으로 샛길 / foeGone { n } 뒤쫓는 것이 방 n개 동안 흩어진다
 //   (수식어, js/engine/epithet.js) epi { who, key | turn | type } 수식어 바꾸기 / epiOffer { type } 그 종류 3개 중 고르기 (다음 장면) / epiSwap {} 고른 대원과 맨 앞 대원이 맞바꾼다. pickNeed { epi: 종류 }·'notBad'·'notFront', need { epi: 종류 }
-//     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess, karma: [최소, 최대], foe, piece } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
+//     선택지의 when: 조건이 맞을 때만 보인다 { mem, v?, act, more, ess, karma: [최소, 최대], foe, piece, boss: [막, 보스 키] } / once: true 한 번 고르면 사라진다 / go가 목록이면 그중 한 장면 / roll의 결과마다 go를 따로 둘 수 있다
 //     pickNeed { stat, n } 능력치가 n 이상(장비 포함)인 대원 / { has: 정수 } 그 정수를 장착한 대원 / 이벤트의 starts: [{ when, page }] 조건이 맞으면 그 장면부터
 //     앞 장면에서 고른 대원은 뒤 장면의 {고른}과 who: 'pick'이 된다
 //   who = 'pick'(고른 대원) | 'random'(무작위 살아 있는 대원) | 'all'(살아 있는 대원 전원)
