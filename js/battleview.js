@@ -72,6 +72,8 @@ const BattleView = {
       else if (e.type === "boss_down") BattleView.logs.push(e.line);
       else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "possess") BattleView.logs.push(TEXT.host.logPossess(u.name)); // 4막
+      else if (e.type === "unpossess") BattleView.logs.push(TEXT.host.logUnpossess(u.name));
+      else if (e.type === "sewn") BattleView.logs.push(TEXT.host.logSewn(u.name, e.name));
       else if (e.type === "martyr") BattleView.logs.push(TEXT.host.logMartyr(u.name));
       else if (e.type === "host" && (e.why === "offer" || e.why === "hollow")) BattleView.logs.push(TEXT.host.logHasten(u.name, e.value));
       else if (e.type === "whisper_hit") BattleView.logs.push(TEXT.host.logWhisper(u.name, BattleState.unitById(st, e.target).name));
@@ -223,7 +225,8 @@ const BattleView = {
         return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + Explain.other(s.data.desc, s.data.name);
       }))
       .concat(acts.length ? ['<b class="kw-kw">' + T.acts + "</b>" + CodexView.actsHtml(u, u.key, acts)] : [])
-      .concat(u.host > 0 ? ['<b class="kw-kw">' + TEXT.host.demonTable + "</b>" + CodexView.actsHtml(Object.assign({}, u, { demon: true }), u.key, d.demonActs)] : []); // 행동마다 효과까지 (도감과 같은 글, 지금 스탯으로)
+      .concat(u.host > 0 || u.face ? ['<b class="kw-kw">' + (u.demon ? TEXT.host.personTable : TEXT.host.demonTable) + "</b>" + CodexView.actsHtml(Object.assign({}, u, { demon: !u.demon }), u.key, u.demon ? d.acts : d.demonActs)] : [])
+      .concat(u.sewn ? ['<b class="kw-kw">' + d.passiveName + "</b>" + CodexView.actsHtml(u, u.key, u.sewn.map(function (id) { return Combat.act(u, id); }))] : []); // 행동마다 효과까지 (도감과 같은 글, 지금 스탯으로)
     BattleView.popup(u.name + (d.boss ? " · " + TEXT.boss.title + (d.phases ? " " + TEXT.boss.phase(u.phase + 1 || 1) : "") : d.elite ? " · " + T.elite : u.summon ? " · " + T.summoned : ""), lines);
   },
 

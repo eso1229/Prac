@@ -47,6 +47,7 @@ const Mon = {
     if (n.foeBuff && !Combat.aimable(st).some(Mon.hasBuff)) return false; // 몰수: 버프를 가진 아군이 있어야
     if (n.foeStatus && !Combat.aimable(st).some(function (x) { return (x.status[n.foeStatus.key] || 0) >= n.foeStatus.n; })) return false; // 깨뜨리기·들이마시기 (3막): 그 상태가 n 이상인 아군이 있어야
     if (n.debts && !Pact.count(u)) return false; // 작은 글씨 (서리 계약자): 갚지 않은 계약이 있어야
+    if (n.whisperSum && Host.sum(st) < n.whisperSum) return false; // 비밀 낭독 (4막): 속삭임의 합
     if (n.person && !Host.farthest(st, u)) return false; // 살 베어 바치기 (4막): 아직 변하지 않은 다른 사람이 있어야
     if (n.part && !Colossus.whole(u, n.part)) return false; // 거신 (3막): 그 부위가 성해야
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;

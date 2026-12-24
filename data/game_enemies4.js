@@ -4,6 +4,8 @@
 //   passive.dropGuard  변하는 순간 방어막과 도발이 사라진다   passive.haze  이번 턴에 카드를 쓰지 않은 대원에게 속삭임 1   passive.throne k  다른 적이 변할 때마다 방어막 방어력×k
 //   passive.hollow { dmgIn, pass }  받는 피해 +%, 쓰러지면 깃듦이 가장 많이 남은 사람의 깃듦 -pass
 //   효과의 hasten { n } 대상의 깃듦을 앞당긴다, mend { k } 대상이 제 최대 체력의 k만큼 회복   대상 enemyHost 깃듦이 가장 많이 남은 다른 사람, allyWhisper 속삭임이 가장 많은 아군   need.person 다른 사람이 있을 때만
+//   엘리트: passive.face { turns, humanIn, demonIn, out, back }  적 턴 turns번마다 사람과 악마(demonActs)를 오간다. 아군 턴 한 번에 최대 체력의 back을 잃으면 사람으로 돌아온다
+//   passive.secrets { per, max }  속삭임의 합마다 주는 피해 +per%   passive.sew { max }  쓰러진 적의 기술(extraActs의 from)을 꿰맨다   need.whisperSum 속삭임의 합   효과의 hush 모든 속삭임 지움
 Object.assign(GAME_ENEMIES, {
   kneeler: { name: "무릎 꿇은 백성", hp: 50, atk: 14, def: 0, mag: 0, host: 3,
     acts: [
@@ -76,5 +78,43 @@ Object.assign(GAME_ENEMIES, {
       { id: "lurchClaw", name: "휘청이며 할퀴기", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6, hits: 2 }] },
       { id: "hurlBody", name: "몸 내던지기", w: 35, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.4 }, { op: "sacrifice", k: 0.1 }] },
       { id: "borrowedVoice", name: "빌린 목소리", w: 20, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "whisper", n: 1 }] },
+    ] },
+  // ---- 엘리트 (content/enemies-act4-elite.md) ----
+  twoFaced: { name: "두 얼굴의 기사", hp: 115, atk: 20, def: 14, mag: 0, elite: true,
+    passive: { face: { turns: 2, humanIn: -40, demonIn: 40, out: 30, back: 0.35 } }, passiveName: "내주지 않은 반쪽",
+    passiveDesc: "적 턴 두 번마다 사람과 악마를 오간다. 사람일 때는 받는 피해가 40% 줄고, 악마일 때는 받는 피해가 40%, 주는 피해가 30% 늘어난다. 악마일 때 아군 턴 한 번에 최대 체력의 35%를 잃으면 곧바로 사람으로 돌아오고, 하려던 행동은 사라진다",
+    acts: [
+      { id: "repeatOath", name: "맹세 되뇌기", w: 45, target: "self", kind: "defense", fx: [{ op: "shield", stat: "def", k: 3.0 }, { op: "status", key: "taunt", n: 1 }] },
+      { id: "hesitantBlade", name: "망설이는 칼", w: 55, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1 }] },
+    ],
+    demonActs: [
+      { id: "smilingFace", name: "웃는 얼굴", w: 55, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.2 }, { op: "status", key: "weak", n: 1 }] },
+      { id: "cutBothWays", name: "양쪽으로 베기", w: 45, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.6 }] },
+    ] },
+  secretKeeper: { name: "비밀을 듣는 자", hp: 92, atk: 0, def: 4, mag: 15, elite: true,
+    passive: { secrets: { per: 10, max: 80 } }, passiveName: "모인 비밀", passiveDesc: "아군에게 쌓인 속삭임을 모두 더한 수마다 주는 피해가 10%씩 늘어난다 (최대 80%)",
+    acts: [
+      { id: "leanIn", name: "귀 기울이기", w: 40, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.35 }, { op: "status", key: "whisper", n: 1 }] },
+      { id: "earWhisper", name: "귓속말", w: 35, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "whisper", n: 1 }] },
+      { id: "patShoulder", name: "어깨 토닥이기", w: 25, target: "enemyLow", kind: "defense", fx: [{ op: "shield", stat: "def", k: 5.0 }] },
+      { id: "reciteSecrets", name: "비밀 낭독", w: 0, prefer: { p: 0.6, need: { whisperSum: 5 } }, target: "allyAll", telegraph: true, fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.6 }, { op: "hush" }] },
+    ] },
+  fleshTailor: { name: "살을 꿰매는 재봉사", hp: 88, atk: 14, def: 4, mag: 0, elite: true,
+    passive: { sew: { max: 2 } }, passiveName: "남는 조각", passiveDesc: "다른 적이 쓰러지면 그 적의 기술을 하나 꿰매 붙인다 (2개까지). 꿰맨 기술이 있으면 한 턴에 두 번 움직인다",
+    acts: [
+      { id: "thickNeedle", name: "굵은 바늘", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }, { op: "status", key: "fracture", n: 1 }] },
+      { id: "threadSweep", name: "실로 훑기", w: 30, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.45 }] },
+      { id: "sewUp", name: "꿰매 주기", w: 25, target: "enemyLow", kind: "buff", fx: [{ op: "mend", k: 0.15 }] },
+    ],
+    // 꿰맨 기술: 원래 기술의 70% (재봉사의 공격력으로 계산한 값)
+    extraActs: [
+      { id: "sewKneeler", from: "kneeler", name: "백성의 이빨", target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.42, hits: 2 }] },
+      { id: "sewKnight", from: "crestKnight", name: "기사의 칼", target: "none", kind: "attack", fx: [{ op: "dmg", stat: "atk", k: 0.49, randomHits: 2 }] },
+      { id: "sewBarber", from: "bloodBarber", name: "이발사의 입", target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.7, drain: 0.4 }] },
+      { id: "sewPilgrim", from: "barefootPilgrim", name: "순례자의 상처", target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.35 }] },
+      { id: "sewPreacher", from: "mutePreacher", name: "설교자의 혀", target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.77 }, { op: "status", key: "whisper", n: 1 }] },
+      { id: "sewCenser", from: "censerBearer", name: "향로지기의 손", target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "whisper", n: 1 }] },
+      { id: "sewThrone", from: "throneBearer", name: "가마꾼의 어깨", target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 1.12 }] },
+      { id: "sewHollow", from: "hollowBody", name: "빈 몸의 무게", target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.98 }, { op: "sacrifice", k: 0.1 }] },
     ] },
 });
