@@ -355,3 +355,12 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .b2-hand .b2-card.t-skill {--role:var(--skl)}
 #battle2 .b2-end {padding:0}
 .b2-figure .b2-icon {fill:#e0d6c0;filter:drop-shadow(1px 2px 2px #101118)}
+/* 작은 화면의 저장 안내와 4인 정비 */
+:is(#town,#map):not([hidden]) ~ #save-mark {top:30px;pointer-events:none}
+#map-camp {letter-spacing:-.45px;font-size:13px;padding-inline:29px}
+#map-camp::after {background-size:18px 19px,18px 19px}
+.b2-int.k-dark {font-size:11px}
+.p2-info:empty {display:none}
+.p2-members:has(.p2-slots>:nth-child(5)) .p2-hpbar {margin:2px 0 3px;height:4px}
+.p2-members:has(.p2-slots>:nth-child(5)) .p2-release {margin-left:3px;padding-block:2px}
+.p2-members:has(.p2-slots>:nth-child(5)) .p2-slots > * {height:21px;line-height:19px}

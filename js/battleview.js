@@ -197,10 +197,11 @@ const BattleView = {
       (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
-      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") + "</div>" +
+      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") +
+        (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
-      (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + grave + mark +
+      grave + mark +
       (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
       '<div class="b2-figure">' + battleFigure(u) + "</div>" +
