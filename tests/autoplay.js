@@ -126,10 +126,10 @@ function autoTown() {
   return used;
 }
 // 원정 끝까지 한 판 (strong = 세게): { end: 'clear' | 'lose' | 'stuck', act, town: [쓴 시설], bosses, rooms, saved }
-// strong = 대원을 세게 (2막 내용을 끝까지 지나가 보려고: 체력 ×4, 스탯 ×3)
+// strong = 대원을 세게 (3막까지 지나가 보려고)
 function playRun(seed, events, strong) {
   Run.create(seed); events = events || {};
-  if (strong) run.party.members.forEach(function (m) { m.maxHp *= 4; m.hp = m.maxHp; m.atk *= 3; m.def *= 3; m.mag *= 3; });
+  if (strong) run.party.members.forEach(function (m) { m.maxHp *= 7; m.hp = m.maxHp; m.atk *= 6; m.def *= 4; m.mag *= 6; /* 3막까지 지나갈 만큼 (2026-12-24) */ });
   var town = null, bosses = [], saved = true, types = {};
   for (var step = 0; step < 160 && !run.over; step++) {
     if (Run.inTown()) { town = autoTown(); continue; }

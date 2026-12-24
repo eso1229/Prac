@@ -14,9 +14,14 @@ const Run = {
       inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
-    for (let a = 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(run.rng, pool) : pool[0]); }
+    Run.pickBosses(run.rng);
     Run.buildIndex();
     return run;
+  },
+  // 아직 보스가 정해지지 않은 막마다 하나 (막이 늘어나기 전의 저장도 이어서 할 수 있다)
+  pickBosses: function (rng) {
+    run.bosses = run.bosses || [];
+    for (let a = run.bosses.length + 1; a <= MAP_CONFIG.acts; a++) { const pool = BOSS_POOL[a] || BOSS_POOL[1]; run.bosses.push(pool.length > 1 ? Rng.pick(rng, pool) : pool[0]); }
   },
   r: function () { return Rng.next(run.rng); },
   // 원정 기록 (U66): 들어간 방 수, 쓰러뜨린 적, 카드별 쓴 횟수, 잃은 대원 이름, 실패 원인('hunger' 또는 방 종류). 옛 저장에 없으면 만든다
@@ -202,7 +207,7 @@ const Run = {
   },
   // 막 보정 × 종류 보정 배율 { hp, atk } (전투 중에 바뀌어 나오는 적도 이 배율을 쓴다: Combat.begin의 scale)
   scale: function (act, type) {
-    const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = S.kind[type] || S.kind.battle;
+    const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = (a.kind && a.kind[type]) || S.kind[type] || S.kind.battle; // 막마다 다른 종류 보정 (3막 보스)
     return { hp: a.hp * k.hp, atk: a.atk * k.atk };
   },
   // 엘리트 조합: 3종 중 하나(같은 확률), 지도 조각 2개부터 강화 조합. 같은 칸은 이어하기에도 같은 조합
@@ -406,6 +411,7 @@ const Run = {
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
     run.gold = run.gold || 0; run.wins = run.wins || 0;
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
+    if (run.bosses && run.bosses.length) Run.pickBosses(Rng.make((run.seed + 7331) >>> 0)); // 2막까지만 있던 때의 저장 (2026-12-24)
     Level.fix(run.party, run.act); // 레벨이 없던 저장 (2026-12-23)
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장

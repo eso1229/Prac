@@ -58,7 +58,7 @@ test('거신 2페이즈: 부위가 3겹까지 다시 얼고 천장을 짚는다 
   ev('Combat.endTurn(st)');
   eq(ev('[lost(), E[0].intent.act, E[0].intent2]'), [[0, 0, 0], 'ceiling', null]);
   ev('E[0].parts.left = 0; E[0].parts.heart = 0; Combat.enemyAct(st, E[0])');
-  eq(ev('lost()'), [23, 23, 23]);
+  eq(ev('lost()'), [25, 25, 25]);
 });
 
 test('거신: 언 맥박은 성한 부위만 +1(최대 3), 얼음 기둥은 3·4열(없으면 맨 뒤), 쓰러질 때 문구', () => {
@@ -66,9 +66,9 @@ test('거신: 언 맥박은 성한 부위만 +1(최대 3), 얼음 기둥은 3·4
   ev('E[0].parts = { left: 0, right: 1, heart: 3 }; act(E[0], "pulse")');
   eq(ev('E[0].parts'), { left: 0, right: 2, heart: 3 });
   ev('act(E[0], "pillar")');
-  eq(ev('lost()'), [0, 0, 32]);
+  eq(ev('lost()'), [0, 0, 35]);
   ev('C.hp = 0; act(E[0], "pillar")');
-  eq(ev('lost()'), [0, 32, 200]);
+  eq(ev('lost()'), [0, 35, 200]);
   ev('E[0].hp = 0; Combat.result(st)');
   ok(ev('st.over === "win" && st.events.some(function (e) { return e.type === "boss_down" && e.line; })'));
 });
