@@ -76,7 +76,7 @@ Object.assign(Run, {
   },
   // 유물 진열: 안 가진 유물 1개 { key, price, sold } (다 가졌으면 null)
   shopRelic: function (act) {
-    const k = Relic.roll(run.rng, Run.chestGrades("relic", act), run.relics || []);
+    const k = Relic.roll(run.rng, Run.chestGrades("relic", act), run.relics || [], act);
     return k ? { key: k, price: SHOP_CONFIG.relicPrice[GAME_RELICS[k].grade], sold: false } : null;
   },
   buyRelic: function () {

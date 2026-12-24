@@ -80,7 +80,9 @@ Object.assign(Run, {
     const o = run.tavern.offers[i];
     run.gold -= o.price;
     o.hired = true;
-    return Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences, lv: o.lv || (o.essences.length > Level.slotsAt(1) ? 2 : 1) }); // 레벨이 없던 저장의 매물
+    const m = Party.recruit(run.party, { name: o.name, title: o.title, hp: o.hp, maxHp: o.hp, atk: o.atk, def: o.def, mag: o.mag, essences: o.essences, lv: o.lv || (o.essences.length > Level.slotsAt(1) ? 2 : 1) }); // 레벨이 없던 저장의 매물
+    Relic.partyHp(run.relics || [], run.party.members); // 거신의 손톱
+    return m;
   },
   // 새로고침: 15 → 30 → 45… 남은 일반 매물을 다시 뽑는다 (영입한 자리·용병의 동생·할인 매물은 그대로)
   refreshPrice: function () { const R = TAVERN_CONFIG.refresh; return R.base + R.step * (run.tavern ? run.tavern.refresh : 0); },
