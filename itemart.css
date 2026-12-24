@@ -112,6 +112,7 @@ button.ev-more {
 }
 
 /* 3막 전용 원화는 정수 4×4, 상태 3×1이다. */
+.ess-art.city-sigil::after { background-image:url("img/items/city-sigils.webp"); background-size:400% 400%; }
 .ess-art.frost-sigil::after { background-image:url("img/items/frost-sigils.webp"); background-size:400% 400%; }
 .sign-art.frost-sign { background-image:url("img/items/frost-signs.webp"); background-size:300% 100%; }
 .item-art.enemy-art { object-fit:contain; }
