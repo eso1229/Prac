@@ -1,6 +1,6 @@
 # 재의 원정 · 1막 보스와 공용 정수 카드
 
-[2막 정수 카드 47종](act2.md) · [게임 미리보기](https://eso1229.github.io/Prac/preview/) · [전투 손패](boss-hand.png) · [재의 입맞춤 상세](ash-kiss.png)
+[이벤트·생성 카드 26종](event-cards.png) · [2막 정수 카드 47종](act2.md) · [게임 미리보기](https://eso1229.github.io/Prac/preview/) · [전투 손패](boss-hand.png) · [재의 입맞춤 상세](ash-kiss.png)
 
 그림 아래 선은 공격이면 붉은색, 방어면 파란색, 스킬이면 초록색이다. 전투에서 카드를 길게 누르면 효과와 수치를 확인할 수 있다.
 
