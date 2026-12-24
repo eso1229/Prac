@@ -354,6 +354,7 @@ const TEXT = {
       sins: function (f) { return "죄목 카드 " + f.n + "장을 " + (f.where === "hand" ? "손패에" : "덱에") + " 넣는다"; }, cure: function (f) { return GAME_STATUS[f.key].name + " 지움"; },
       gimmick: function (f) { return f.key === "grave" ? "" : TEXT.boss.gauge[f.key] + (f.set !== undefined ? " " + f.set + "으로" : " +" + f.add); } },
     drop: "주는 것", words: "낱말", page: "이어지는 장면", foes: "나오는 적: ", baseNote: "막과 적의 종류에 따라 실제 수치는 더 높을 수 있다.",
+    fromAct: function (a) { return a + "막부터 나온다"; },
     src: { label: "얻는 곳: ", common: "전투 보상, 상자, 상점, 선술집", foe: function (n) { return n; }, event: function (l) { return "이벤트" + (l.length ? " 「" + l.join("」, 「") + "」" : ""); }, gear: "일반 전투, 상자, 상점" },
     sell: function (g) { return "판매가 " + g + "골드"; },
   },

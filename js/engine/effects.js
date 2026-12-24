@@ -194,6 +194,7 @@ const Fx = {
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), Math.floor(lost * (f.drainToK || 1))); // 생명 흡수
+            if (n > 0) Relic.onCardHit(st, ctx, owner, t); // 사냥개의 목줄
             GearFx.onHit(st, owner, t, n, pre, f, lost); // 남은 힘·깨뜨림·전류·독가시
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
@@ -368,7 +369,7 @@ const Fx = {
       case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
       case "breakShell": tl.forEach(function (t) { if (t.hp > 0 && Status.has(t, "iceShell")) Status.remove(st, t, "iceShell"); }); break; // 내려찍기 (거신의 정수)
       case "nextAtkCut": st.nextAtkCut = (st.nextAtkCut || 0) + f.n; Events.emit(st, "next_cut", { unit: owner.uid, n: st.nextAtkCut, attack: true }); break; // 흰 발자국
-      case "echoMark": Trait.fire(st, owner, "thirdEcho"); break; // 비침
+      case "echoMark": if (f.relic) Relic.emit(st, f.relic); else Trait.fire(st, owner, "thirdEcho"); break; // 비침
       case "echoNext": owner.echoNext = true; break;
       case "debt": Trait3.addDebt(st, owner, f); break; // 계약의 정수
       case "settle": {

@@ -79,7 +79,7 @@ const Combat = {
     Relic.turnStart(st); // 약초 주머니
     Trait3.turnStart(st); // 갚을 날 (계약의 정수), 흐트러짐 없이: 방어막이 사라진 뒤라 갚으며 얻은 방어막은 남는다
     const before = st.ap;
-    let gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    let gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st) + Relic.apTurn(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     if (st.pactAp) gain = Math.max(0, gain + st.pactAp); // 빌린 불의 대가 (서리 계약자)
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
@@ -316,7 +316,7 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },

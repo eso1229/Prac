@@ -13,11 +13,16 @@ const Relic = {
 
   // ---- 얻기 ----
   // 등급 확률표 w로 등급을 정하고, 가지지 않은 유물 중 무작위. 그 등급이 다 떨어지면 아래 등급부터, 그래도 없으면 위 등급. 모두 가졌으면 null
-  roll: function (rng, w, owned) {
+  // act = 지금 막: from이 더 뒤인 유물은 나오지 않고, from이 바로 이 막인 유물은 newMul배로 넣는다
+  roll: function (rng, w, owned, act) {
     const order = ["common", "rare", "epic", "legend"];
     let r = Rng.next(rng) * w.reduce(function (a, b) { return a + b; }, 0), gi = 0;
     while (gi < w.length - 1 && r >= w[gi]) { r -= w[gi]; gi++; }
-    const left = function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === order[g] && owned.indexOf(k) < 0; }); };
+    const left = function (g) { 
+      const l = RELIC_GROUPS.all.filter(function (k) { const d = GAME_RELICS[k]; return d.grade === order[g] && owned.indexOf(k) < 0 && (d.from || 1) <= (act || 1); });
+      const fresh = l.filter(function (k) { return GAME_RELICS[k].from && GAME_RELICS[k].from === act; });
+      return Array(RELIC_CONFIG.newMul - 1).fill(fresh).reduce(function (a, b) { return a.concat(b); }, l);
+    };
     const tries = [];
     for (let g = gi; g >= 0; g--) tries.push(g);
     for (let g = gi + 1; g < order.length; g++) tries.push(g);
@@ -39,8 +44,12 @@ const Relic = {
     st.rfx = Relic.fxOf(st.relics);
     st.rc = {};
     const R = st.rfx;
-    if (R.gloves || R.wallShard) st.allies.forEach(function (u) { u.rout = { gloves: R.gloves, wall: R.wallShard }; }); // 피해 %는 유닛만 보고 계산한다 (Relic.outPct)
+    if (R.gloves || R.wallShard || R.burnFreeze) st.allies.forEach(function (u) { u.rout = { gloves: R.gloves, wall: R.wallShard, both: R.burnFreeze }; }); // 피해 %는 유닛만 보고 계산한다 (Relic.outPct)
     if (R.apMax) st.apMax += R.apMax; // 종지기의 모래시계
+    if (R.deed) { // 이름 없는 계약서
+      Relic.emit(st, "namelessDeed");
+      BattleState.living(st, "ally").forEach(function (u) { const n = Math.min(u.hp - 1, Math.floor(u.maxHp * R.deed.hurt)); if (n > 0) { u.hp -= n; Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp }); } });
+    }
     if (R.startWard) { Relic.emit(st, "oldVestment"); BattleState.living(st, "ally").forEach(function (u) { Status.apply(st, u, "ward", R.startWard); }); }
   },
   // 아군 턴 시작 (행동력 받기 전): 횟수 세기를 지우고, 약초 주머니 (아군 전용 디버프 1종)
@@ -54,6 +63,33 @@ const Relic = {
     if (!k) return;
     Relic.emit(st, "herbPouch");
     A.forEach(function (u) { Status.remove(st, u, k); });
+  },
+  apTurn: function (st) { return (Relic.fx(st).deed || {}).ap || 0; }, // 이름 없는 계약서
+  // 비용 -n: 금 간 손거울 (이 턴의 세 번째 카드)
+  costCut: function (st) { return st.turnPlays === 2 ? Relic.fx(st).thirdCut || 0 : 0; },
+  // 대원의 빙결이 0이 되었을 때 (Status): 녹지 않는 열쇠
+  onThaw: function (st, u) {
+    const k = Relic.fx(st).thawShield;
+    if (k && u.side === "ally" && u.hp > 0 && Relic.count(st, "thaw", k.perTurn)) { Relic.emit(st, "meltlessKey"); Combat.gainShield(st, u, k.n); }
+  },
+  // 카드의 타격 하나 뒤 (Fx dmg): 사냥개의 목줄. ctx.hitN = 이 카드가 대상마다 때린 횟수
+  onCardHit: function (st, ctx, owner, t) {
+    const l = Relic.fx(st).leash;
+    if (!l || !ctx.card || owner.side !== "ally" || t.side !== "enemy") return;
+    ctx.hitN = ctx.hitN || {};
+    ctx.hitN[t.uid] = (ctx.hitN[t.uid] || 0) + 1;
+    if (ctx.hitN[t.uid] === l.hits && t.hp > 0 && Relic.count(st, "leash", l.perTurn)) { Relic.emit(st, "houndLeash"); Status.apply(st, t, "weak", l.n, owner); }
+  },
+  // 깨진 호수: 이 턴의 첫 공격 카드가 한 번 더 나갈 힘 (Trait3.echo)
+  firstEcho: function (st, d) {
+    if (d.type !== "attack" || st.atkTurn === st.turn) return 0;
+    st.atkTurn = st.turn;
+    return Relic.fx(st).firstEcho || 0;
+  },
+  // 최대 체력 +15% (거신의 손톱): 얻을 때와 대원이 들어올 때, 대원마다 한 번 (run.js·runtown.js)
+  partyHp: function (list, members) {
+    const k = Relic.fxOf(list).partyHp;
+    if (k) members.forEach(function (m) { if (m.nail) return; m.nail = Math.floor(m.maxHp * k); m.maxHp += m.nail; m.hp += m.nail; });
   },
   keepShield: function (st) { return Relic.fx(st).keepShield || 0; }, // 빗장 걸린 문짝
   // 카드가 효과·특성으로 버려질 때 (Piles.discardCard): 장례 종의 추
@@ -111,7 +147,8 @@ const Relic = {
   outPct: function (src, t) {
     const r = src && src.rout;
     if (!r) return 0;
-    return (r.gloves && t && t.side === "enemy" && Status.debuffs(t).length >= r.gloves.min ? r.gloves.pct : 0) + (r.wall && src.shield > 0 ? r.wall : 0);
+    return (r.gloves && t && t.side === "enemy" && Status.debuffs(t).length >= r.gloves.min ? r.gloves.pct : 0) + (r.wall && src.shield > 0 ? r.wall : 0) +
+      (r.both && t && t.side === "enemy" && Status.has(t, "burn") && Status.has(t, "freeze") ? r.both : 0); // 얼음 속의 불씨
   },
   // 반격했을 때 (Status.counter): 가시 돋친 문고리
   onCounter: function (st, u) {
@@ -193,6 +230,7 @@ const Relic = {
   },
   // 카드를 쓸 때 (비용을 낸 뒤): 비뚤어진 저울 (이번 턴 처음 쓰는 비용 0 카드), 공성추의 쇠머리 (행동력 40 이상)
   onPlay: function (st, cost) {
+    if (Relic.fx(st).thirdCut && st.turnPlays === 3 && st.playing && GAME_CARDS[st.playing.id].cost > 0) Relic.emit(st, "crackedMirror");
     const z = Relic.fx(st).zeroDraw, b = Relic.fx(st).bigDraw;
     if (b && cost >= b.cost && Relic.count(st, "bigDraw", b.perTurn)) { Relic.emit(st, "ramHead"); Piles.draw(st, b.n); }
     if (z && cost === 0 && Relic.count(st, "zeroDraw", 1)) { Relic.emit(st, "crookedScale"); Piles.draw(st, z); }

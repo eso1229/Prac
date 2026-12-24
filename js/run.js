@@ -245,7 +245,7 @@ const Run = {
     const care = Run.care();
     const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Epithet.traits(m).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
-    const soul = Level.gain(n.chase ? "chase" : type, act); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
+    const soul = Level.gain(n.chase ? "chase" : type, act) + (Relic.fxOf(run.relics || []).winSoul || 0); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
     const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
     const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
@@ -335,13 +335,14 @@ const Run = {
   // 등급 확률표 w로 유물 1개를 얻는다. { key } 또는 모두 가졌으면 { gold }. 장의사의 집게면 제거 대기
   relicDrop: function (w) {
     run.relics = run.relics || [];
-    const key = Relic.roll(run.rng, w, run.relics);
+    const key = Relic.roll(run.rng, w, run.relics, run.act);
     if (!key) { run.gold += RELIC_CONFIG.allGold; return { gold: RELIC_CONFIG.allGold }; }
     Run.gainRelic(key);
     return { key: key };
   },
   gainRelic: function (key) {
     run.relics = (run.relics || []).concat(key);
+    Relic.partyHp(run.relics, run.party.members); // 거신의 손톱
     if (GAME_RELICS[key].fx.tongs) run.tongs = true;
   },
   // 장의사의 집게: 얻을 때 장착 정수 1개 제거 (무료, 넘길 수 있다). memberKey가 없으면 넘기기. 제거한 정수 또는 null(넘김)

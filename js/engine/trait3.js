@@ -102,8 +102,10 @@ const Trait3 = {
   // 카드 효과 목록 뒤에 절반짜리 피해·방어막·회복을 붙인다 (Combat.play, 미리보기)
   echo: function (st, c, u) {
     const list = GAME_CARDS[c.id].fx, on = Trait3.echoes(st, c, u, st.turnPlays);
+    const lake = Relic.firstEcho(st, GAME_CARDS[c.id]); // 깨진 호수 (유물): 이 턴의 첫 공격 카드, 피해만. 비침과는 따로 한 번씩
+    const again = function (mark, ok, k) { return [mark].concat(list.filter(ok).map(function (f) { return Object.assign({}, f, { echo: k }); })); };
     u.echoNext = false;
-    return on ? list.concat([{ op: "echoMark" }], list.filter(Trait3.canEcho).map(function (f) { return Object.assign({}, f, { echo: 0.5 }); })) : list;
+    return list.concat(on ? again({ op: "echoMark" }, Trait3.canEcho, 0.5) : [], lake ? again({ op: "echoMark", relic: "brokenLake" }, function (f) { return f.op === "dmg"; }, lake) : []);
   },
 
   // ---- 대가 (계약의 정수): st.debts = [{ id, kind, n, left: 남은 턴, owner }] ----

@@ -116,7 +116,7 @@ const CodexView = {
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
     epi: function (k) { const r = Explain.kinds.epi(k), d = EPITHETS[k]; return { title: r.title, sub: TEXT.epi.type[d.type], lines: r.lines.slice(0, 2).concat(d.turn ? [TEXT.epi.turn(epiName(EPITHETS[d.turn]))] : [], CodexView.words(d.desc).map(Kw.line)) }; },
-    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
+    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + (d.from ? " · " + TEXT.codex.fromAct(d.from) : ""), lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     gear: function (k) {
       const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [G.statList(d.stats)];
       (d.fxText || []).forEach(function (x) { out.push(CodexView.head(x[0]) + Kw.mark(x[1])); });

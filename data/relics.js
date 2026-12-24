@@ -76,5 +76,25 @@ const GAME_RELICS = {
   wornPrayer: { name: "닳은 기도서", grade: "legend", fx: { prayer: { ap: 20, heal: 0.05 } },
     desc: "버린 카드를 다시 섞을 때마다 행동력을 20 얻고, 아군 전원이 최대 체력의 5%를 회복한다", line: "끝까지 넘기면 처음부터 다시 읽는다." },
 };
+// 3막부터 나오는 유물 8 (3막 구현 5번, content/relics.md). from = 이 막부터 뽑는 풀에 들어온다. 그 막에서는 다른 유물보다 newMul배 잘 뽑힌다
+RELIC_CONFIG.newMul = 2;
+Object.assign(GAME_RELICS, {
+  meltlessKey: { name: "녹지 않는 열쇠", grade: "common", from: 3, fx: { thawShield: { n: 8, perTurn: 2 } },
+    desc: "대원의 빙결이 0이 되면 그 대원이 방어막을 8 얻는다 (한 턴에 2번까지)", line: "잠긴 것은 문이 아니라 손이었다." },
+  houndLeash: { name: "사냥개의 목줄", grade: "common", from: 3, fx: { leash: { hits: 2, n: 1, perTurn: 2 } },
+    desc: "카드 한 장으로 같은 적을 2번 이상 때리면 그 적에게 약화를 1턴 건다 (한 턴에 2번까지)", line: "이름표에는 물린 자국뿐이다." },
+  crackedMirror: { name: "금 간 손거울", grade: "rare", from: 3, fx: { thirdCut: 10 },
+    desc: "턴마다 세 번째로 쓰는 카드의 비용이 10 줄어든다", line: "세 번 들여다보면 다른 얼굴이 나온다." },
+  lastingWick: { name: "꺼지지 않는 심지", grade: "rare", from: 3, fx: { winSoul: 1 },
+    desc: "전투에서 이길 때마다 혼불을 1 더 얻는다", line: "주인이 바뀔 때마다 조금씩 길어진다." },
+  colossusNail: { name: "거신의 손톱", grade: "epic", from: 3, fx: { partyHp: 0.15 },
+    desc: "대원 모두의 최대 체력이 15% 늘어난다. 나중에 들어온 대원도 받는다", line: "사람 키만 하다. 가장 작은 조각이다." },
+  emberInIce: { name: "얼음 속의 불씨", grade: "epic", from: 3, fx: { burnFreeze: 25 },
+    desc: "화상과 빙결에 함께 걸린 적에게 아군이 주는 피해가 25% 늘어난다", line: "꺼지지도 녹이지도 못했다." },
+  namelessDeed: { name: "이름 없는 계약서", grade: "legend", from: 3, fx: { deed: { ap: 10, hurt: 0.06 } },
+    desc: "턴마다 행동력을 10 더 받는다. 대신 전투를 시작할 때 대원 모두 최대 체력의 6%를 잃는다 (쓰러지지는 않는다)", line: "서명할 자리에 이미 누군가의 이름이 있다." },
+  brokenLake: { name: "깨진 호수", grade: "legend", from: 3, fx: { firstEcho: 0.5 },
+    desc: "턴마다 처음 쓰는 공격 카드가 절반의 피해로 한 번 더 나간다. 상태 이상은 되풀이하지 않는다", line: "조각마다 다른 날이 비친다." },
+});
 // 무리: 등급별로 뽑는다
 const RELIC_GROUPS = { all: Object.keys(GAME_RELICS) };
