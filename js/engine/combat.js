@@ -125,6 +125,8 @@ const Combat = {
     st.phase = "enemy";
     Combat.enemyTurn(st);
     if (Combat.result(st)) return;
+    Terrain.turnEnd(st); // 고드름 (지형)
+    if (Combat.result(st)) return;
     Combat.startTurn(st);
   },
   // 적 턴: ① 적 방어막 사라짐 → ② 지속 피해·회복 → ③ 1번 칸 적부터 예고한 행동 (기절이면 건너뜀) → 적 턴 끝: 지속 턴 감소

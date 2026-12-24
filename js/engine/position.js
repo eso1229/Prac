@@ -14,7 +14,7 @@ const Pos = {
   // dir: +1 = 뒤로(밀기), -1 = 앞으로(당기기). 움직인 칸 수를 돌려준다
   shift: function (st, u, dir, n) {
     let moved = 0;
-    if (!Pos.movable(u)) return 0; // 큰 보스·묻힘은 밀기·당기기로 움직이지 않는다
+    if (!Pos.movable(u) || Terrain.still(st)) return 0; // 큰 보스·묻힘은 밀기·당기기로 움직이지 않는다
     for (let i = 0; i < n && u.hp > 0; i++) {
       const o = BattleState.unitAt(st, u.side, u.pos + dir);
       if (!o || !Pos.movable(o)) break; // 그런 유닛과는 자리를 바꾸지 않는다
@@ -27,7 +27,7 @@ const Pos = {
   },
   // 같은 편 두 유닛의 자리를 바꾼다
   swap: function (st, a, b) {
-    if (!a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0 || !Pos.movable(a) || !Pos.movable(b)) return false;
+    if (Terrain.still(st) || !a || !b || a === b || a.side !== b.side || a.hp <= 0 || b.hp <= 0 || !Pos.movable(a) || !Pos.movable(b)) return false;
     const p = a.pos;
     Pos.setPos(st, a, b.pos, "swap");
     Pos.setPos(st, b, p, "swap");
@@ -37,7 +37,7 @@ const Pos = {
   movable: function (u) { return (u.size || 1) === 1 && !Status.has(u, "buried"); },
   // 맨 앞(1번 칸)으로 끼어든다: 앞에 있던 유닛은 1칸씩 뒤로 (묘혈꾼 2페이즈)
   toFront: function (st, u) {
-    if (u.hp <= 0 || u.pos === 1) return;
+    if (u.hp <= 0 || u.pos === 1 || Terrain.still(st)) return;
     const from = u.pos;
     BattleState.living(st, u.side).filter(function (x) { return x !== u && x.pos < from; }).reverse()
       .forEach(function (x) { Pos.setPos(st, x, x.pos + (u.size || 1), "insert"); });

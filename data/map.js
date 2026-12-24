@@ -1,7 +1,7 @@
 // 탐색 (content/rooms.md): 막마다 어둠 속 지도 한 장(js/runmap.js)을 걸으며 지도 조각(data/pieces.js)을 모두 모으면 보스방이 열린다. 수치는 여기서 고친다
 // 방 종류: battle(전투) / elite(엘리트) / event(이벤트방) / rest(야영지) / treasure(보물방) / shop(방랑 상인) / boss(보스)
 const MAP_CONFIG = {
-  acts: 2,                       // 막 수 (제작은 2막까지. 마지막 막 보스를 쓰러뜨리면 원정 완료)
+  acts: 3,                       // 막 수 (제작은 3막까지, 2026-12-24. 마지막 막 보스를 쓰러뜨리면 원정 완료)
   typeWeights: { battle: 42, elite: 8, event: 10, rest: 12, treasure: 18, shop: 10 }, // 방 비율 (막의 첫 방은 전투만)
   ready: ["battle", "elite", "event", "rest", "treasure", "shop"], // 지도에 나오는 방
   restNearBoss: 2,               // 마지막 지도 조각만 남으면 야영지 비율 2배
@@ -32,7 +32,7 @@ const CHASE_CONFIG = {
     { within: 1, gold: 0.4, gear: 0.1, atk: 0.08 },
   ],
   enemy: "ashStalker",           // 엘리트 보정과 엘리트 보상
-  act: { 1: 1, 2: 1.3 },         // 막마다 추적자의 체력·공격에 더 곱하는 값 (혼자 싸우므로)
+  act: { 1: 1, 2: 1.3, 3: 1.4 },         // 막마다 추적자의 체력·공격에 더 곱하는 값 (혼자 싸우므로)
   rest: 8, up: 0.15,             // 물리치면 흩어졌다가 방 8개 뒤에 다시 깨어나고, 다음에는 모든 스탯 +15%씩
 };
 // 보물방 상자 (rooms.md "보물방과 상자"): 열기 전에는 종류를 모른다. 열거나 지나칠 수 있다

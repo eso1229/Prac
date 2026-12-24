@@ -13,7 +13,7 @@ const GEAR_CONFIG = {
   price: { common: 40, rare: 80, epic: 140, legend: 240 }, // 등급 기준 상점 가격
   actMul: { 2: 1.25, 3: 1.5 },               // 막 보정: 2막에서 얻은 공용 장비 스탯 ×1.25, 3막은 ×1.5 (반올림)
   // 일반 전투 드랍 (equipment-common.md "드랍"): 이기면 35%로 공용 장비 1개. 등급 확률(일반/희귀/에픽/레전더리 %)은 막 번호로, 없으면 가장 큰 막
-  drop: { battle: 0.35, grades: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4] } },
+  drop: { battle: 0.35, grades: { 1: [60, 30, 9, 1], 2: [45, 35, 16, 4], 3: [30, 38, 25, 7] } },
   // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 확률, 연속 미드랍마다 +miss, 드랍되면 그 몬스터의 고유 장비 중 등급 가중치로
   unique: { elite: { chance: 0.5, w: { rare: 2, epic: 1 } }, boss: { chance: 0.8, w: { epic: 2, legend: 1 } }, miss: 0.1 },
 };

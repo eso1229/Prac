@@ -174,6 +174,7 @@ const Status = {
       Object.keys(u.status).forEach(function (k) {
         const d = GAME_STATUS[k];
         if (!d || d.stack === "amount" || d.noDecay || (u.fresh && u.fresh[k]) || !(u.status[k] > 0)) return;
+        if (k === "freeze" && Terrain.has(st, "blizzard")) return; // 눈보라 (지형)
         if (k === "freeze" && u.freezeHold) { delete u.freezeHold; return; } // 혹한 (서리 술사): 이번 한 번 줄지 않는다
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });

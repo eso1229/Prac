@@ -101,3 +101,27 @@ test('정밀 정찰: terrainScout 특성이 있으면 들어가기 전에 지형
   ev('GAME_ESSENCES.devScout = { name: "시험 정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout")');
   eq(ev('Run.seesTerrain()'), true);
 });
+
+// ---- 얼음 지형 4 (3막, 2026-12-24) ----
+test('3막 얼음 지형: 3막에서만 뽑힌다. 눈보라는 빙결이 줄지 않고, 빙판길은 아무도 자리를 못 옮긴다', () => {
+  const ev = load();
+  const seen = a => ev(`var s = {}; for (var i = 0; i < 600; i++) Terrain.roll(Rng.make(i + 1), ${a}, "battle").forEach(function (k) { s[GAME_TERRAIN[k].group] = 1; }); Object.keys(s).sort()`);
+  eq([seen(2), seen(3)], [['common', 'undead'], ['common', 'ice']]);
+  ev('function mk(t) { return Combat.begin({ seed: 2, allies: [{ key: "a", name: "갑" }, { key: "b", name: "을" }], enemies: [{ key: "cursedXbow", hp: 900 }, { key: "cursedXbow", hp: 900 }], deck: [], terrain: t }); }');
+  const left = t => ev(`var st = mk(${JSON.stringify(t)}); st.allies[0].status.freeze = 3; st.enemies[0].status.freeze = 3; Status.turnEnd(st, "ally"); Status.turnEnd(st, "enemy"); [st.allies[0].status.freeze, st.enemies[0].status.freeze]`);
+  eq([left(['blizzard']), left([])], [[3, 3], [2, 2]]);
+  eq(ev('st = mk(["iceRoad"]); var A = st.allies, E = st.enemies; [Pos.swap(st, A[0], A[1]), Pos.shift(st, E[0], 1, 1)].concat((Pos.toFront(st, A[1]), Mon.toBack(st, E[0]), [A[0].pos, A[1].pos, E[0].pos]))'), [false, 0, 1, 2, 1]);
+});
+
+test('고드름: 3턴마다 턴이 끝날 때 모두 피해 10 (방어막 무시). 낚시 장소: 방을 끝내면 식량 +8', () => {
+  const ev = load();
+  ev('var st = Combat.begin({ seed: 2, allies: [{ key: "a", name: "갑" }], enemies: [{ key: "cursedXbow", hp: 900 }], deck: [], terrain: ["icicle"] }), h = []; for (var i = 0; i < 4; i++) { st.enemies.forEach(function (u) { u.intent = null; }); st.allies[0].shield = 50; Combat.endTurn(st); h.push([st.allies[0].hp, st.enemies[0].hp]); }');
+  eq(ev('h'), [[100, 900], [100, 900], [90, 890], [90, 890]]);
+  ev('Run.create(4); run.food = 10; var n = Run.addRoom("battle", true); n.terrain = ["iceFishing"]; Run.enter(n.id); var f = run.food; Run.resolve()'); eq(ev('run.food - f'), 8);
+});
+
+test('2막까지만 있던 저장: 이어 하면 3막 보스가 정해지고, 다시 읽어도 같다', () => {
+  const ev = load();
+  ev('Run.create(4); run.bosses.length = 2; var b = run.bosses.slice(), t = Run.write(); Run.read(t); var x = run.bosses.slice(); Run.read(t)');
+  eq(ev('[x.length, x[0] === b[0], BOSS_POOL[3].indexOf(x[2]) >= 0, x[2] === run.bosses[2]]'), [3, true, true, true]);
+});

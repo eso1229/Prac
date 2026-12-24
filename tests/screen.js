@@ -591,27 +591,34 @@ async function epic1Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
-// 2막 끝 (구현 58번): 2막 보스방 → 2막 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 2막) → 새 원정은 1막
+// 마지막 막 끝 (구현 58번, 3막 구현 7번): 2막 보스를 이기면 마을. 3막 보스방 → 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 3막) → 새 원정은 1막
 async function act2Check(page, w, h) {
   const bad = [];
+  const win = 'var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()';
   await page.evaluate('startNewRun(7); run.act = 2; run.bosses[1] = "heresyJudge"; Run.nearBoss(); showMap()');
   await page.click('#map .mb-room.go.boss');
-  if (!(await page.textContent('#map')).includes('이단 재판장')) bad.push('2막 보스방에 보스 이름이 보여야 한다');
   await page.click('#mb-go');
-  if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 2막 보스 전투');
-  else if (!(await page.evaluate('BattleView.st.enemies.some(function (e) { return e.key === "heresyJudge"; })'))) bad.push('2막 보스 전투에 이단 재판장');
-  await page.evaluate('var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
+  await page.evaluate(win);
   await page.click('.b2-close');
-  if (!(await page.isVisible('#new-run-btn'))) bad.push('2막 보스를 이기면 원정 완료 창');
+  if (await page.isVisible('#new-run-btn') || !(await page.evaluate('hasSave() && run.act === 3'))) bad.push('2막 보스를 이기면 원정이 끝나지 않고 3막으로 이어져야 한다');
+  await page.evaluate('startNewRun(7); run.act = 3; run.bosses[2] = "mirrorLady"; Run.nearBoss(); showMap()');
+  await page.click('#map .mb-room.go.boss');
+  if (!(await page.textContent('#map')).includes('거울 호수의 여인')) bad.push('3막 보스방에 보스 이름이 보여야 한다');
+  await page.click('#mb-go');
+  if (!(await page.isVisible('#battle2'))) bad.push('보스방을 누르면 3막 보스 전투');
+  else if (!(await page.evaluate('BattleView.st.enemies.some(function (e) { return e.key === "mirrorLady"; })'))) bad.push('3막 보스 전투에 거울 호수의 여인');
+  await page.evaluate(win);
+  await page.click('.b2-close');
+  if (!(await page.isVisible('#new-run-btn'))) bad.push('3막 보스를 이기면 원정 완료 창');
   else {
     const t = await page.textContent('#result');
-    if (!t.includes('원정 완료') || !t.includes('2막')) bad.push('원정 완료 창에 제목과 기록(도달한 막 2막)');
+    if (!t.includes('원정 완료') || !t.includes('3막')) bad.push('원정 완료 창에 제목과 기록(도달한 막 3막)');
     if (t.includes('실패 원인')) bad.push('원정 완료에는 실패 원인이 없다');
     if (await page.evaluate(() => hasSave())) bad.push('원정이 끝나면 저장이 지워져야 한다');
     await page.click('#new-run-btn');
     if (!(await page.isVisible('#map')) || await page.evaluate(() => run.act) !== 1) bad.push('[새 원정 시작]을 누르면 1막 지도로');
   }
-  console.log(`  ${bad.length ? '실패' : '통과'}  2막 끝 (2막 보스 → 원정 완료) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  console.log(`  ${bad.length ? '실패' : '통과'}  마지막 막 끝 (2막 보스 → 3막, 3막 보스 → 원정 완료) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }
 

@@ -66,6 +66,8 @@ test('지도 조각을 다 모으고 보스방에 닿으면 들어갈 수 있다
   eq(ev('[run.act, run.pieces, run.keys, run.done, run.over, run.map]'), [2, 0, 2, 0, null, null]);
   ok(ev(`Run.explore().every(function (id) { return Run.node(id).type === 'battle'; })`), '2막 첫 방은 전투');
   ev('Run.nearBoss(); finish(Run.explore()[0])');
+  eq(ev('[run.act, run.over]'), [3, null]);
+  ev('Run.nearBoss(); finish(Run.explore()[0])');
   eq(ev('run.over'), 'clear');
 });
 

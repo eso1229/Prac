@@ -39,6 +39,13 @@ const Terrain = {
       if (n > 0) Combat.damage(st, null, u, n, "stench", true);
     });
   },
+  // 고드름 (3막): every턴마다 적의 차례까지 끝난 뒤 모두 피해, 방어막 무시
+  turnEnd: function (st) {
+    const d = GAME_TERRAIN.icicle;
+    if (!Terrain.has(st, "icicle") || st.turn % d.every) return;
+    BattleState.living(st, "ally").concat(BattleState.living(st, "enemy")).forEach(function (u) { if (u.hp > 0) Combat.damage(st, null, u, d.dmg, "icicle", true); });
+  },
+  still: function (st) { return Terrain.has(st, "iceRoad"); }, // 빙판길 (3막): 아무도 자리를 옮기지 못한다 (Pos, Mon.toBack)
   // 어두움: 적의 행동 표시를 가린다 (화면이 묻는다)
   dark: function (st) { return Terrain.has(st, "dark"); },
   // 돌연변이: 전투 재료의 적 스탯 × (1 + stat). e = Run.scaled의 결과

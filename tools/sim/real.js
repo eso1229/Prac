@@ -1,6 +1,7 @@
 // 진짜 게임 코드(js/, data/)를 신중한 사람처럼 자동으로 플레이해 난이도를 잰다 (구현 64번). 개발용, 게임에 들어가지 않는다.
 // 사용: node tools/sim/real.js [판 수] [씨앗]      실험: REAL_SET='ENEMY_SCALE.act[1].atk = 1.3' node tools/sim/real.js 200 1
 // 보스만: DOORS=파일 node tools/sim/real.js 300 1 (보스방 앞 파티를 파일에 저장) → node tools/sim/real.js boss 파일 '실험 1' '실험 2' … (같은 파티로 보스마다 승률)
+// 3막만: 위의 DOORS=파일이 3막을 시작하는 저장도 '파일.act3'에 남긴다 → node tools/sim/real.js act3 파일.act3 [한 저장을 몇 번] (같은 파티로 3막만, 실험은 REAL_SET)
 // 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력). 유물 키를 적으면 유물 1개를 더 준다
 // 전투: 쓸 수 있는 카드·대상마다 상태를 복사해 "쓰고 턴을 끝내 본" 결과를 견줘 가장 좋은 것을 쓴다. 난수는 따로 뽑아 앞일을 훔쳐보지 않는다.
 //   싼 스킬(뽑기·강화·행동력)은 이어 쓸 카드 1장까지 내다본다. 예전 방식은 REAL_SET='SETUP = false'
@@ -10,7 +11,7 @@ const { load } = require('../../tests/lib');
 
 const AI = `
 var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, part: 4, opp: 0.3, owe: 0.5 }; // 전투 판단의 무게
-var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null; // realStop: 1막까지만 (REAL_SET='realStop = true')
+var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null, gates = []; // realStop: 1막까지만 (REAL_SET='realStop = true')
 function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
 var aiSeed = Rng.make(1);
 function autoPending(st) { for (var g = 0; g < 20 && st.pending; g++) if (!Piles.choose(st, st.pending.options.slice(0, Piles.chooseCount(st)))) throw new Error('고르기 실패 ' + st.pending.kind); }
@@ -212,7 +213,7 @@ function doTown(L) {
   buyStuff(run.party.members.length * 6 + 4);
   for (g = 0; g < 3; g++) { var b = null, now = trial(function () { return 0; }); run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { var v = trial(function () { return Run.templeRemove(m.key, i) ? 0 : null; }); if (v > now + 2 && (!b || v > b.v)) b = { v: v, a: [m.key, i] }; }); }); if (!b) break; Run.templeRemove(b.a[0], b.a[1]); tidy(); }
   var t = Run.smithTargets().filter(function (x) { return x.m && !Run.smithWhy(x.ref); }).sort(function (a, b) { return gearVal(b.it) - gearVal(a.it); })[0]; if (t) Run.smithUp(t.ref);
-  L.goldOut = run.gold; Run.leaveTown();
+  L.goldOut = run.gold; L.town[run.act] = [L.sizeIn, L.sizeOut, L.goldIn, L.goldOut, L.ess1, L.food1, L.sizeOut ? run.party.members.reduce(function (s, m) { return s + Level.of(m); }, 0) / L.sizeOut : 0]; Run.leaveTown();
 }
 // 갈 방의 점수: 방 자체의 값 - 조각을 모두 모아 보스방까지 가는 길이 길어지는 만큼 (STEP = 한 걸음의 값) - 되돌아가는 식량
 var STEP = 6;
@@ -235,12 +236,12 @@ function baseScore(n, h, al) {
     default: return 32;
   }
 }
-function realRun(seed) {
-  Run.create(seed); aiRng = Rng.make(seed + 99);
-  var L = { f: {}, c: {}, rooms: { 1: 0, 2: 0 }, starve: { 1: 0, 2: 0 }, boss: {} }, where = null;
+function realRun(seed, saved) { // saved = 이 저장에서 이어서 (3막만)
+  if (saved) Run.read(saved); else Run.create(seed); aiRng = Rng.make(seed + 99);
+  var L = { f: {}, c: {}, rooms: { 1: 0, 2: 0, 3: 0 }, starve: { 1: 0, 2: 0, 3: 0 }, town: {}, boss: {} }, where = null;
   for (var step = 0; step < 200 && !run.over; step++) {
     if (Run.inTown() && realStop) { run.over = 'stop'; break; }
-    if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); continue; }
+    if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); if (doors && run.act === 3) gates.push(Run.write()); continue; }
     if (run.pendingReward) { takeReward(); continue; }
     var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y)) - roomScore(Run.node(x)); })[0], n = Run.node(id);
     var hung = Run.enter(id); if (n.chase) L.f[a + 'chase'] = L.f[a + 'chase'] || { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }; else L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
@@ -288,17 +289,17 @@ function play(N, seed) {
   if (process.env.DOORS) ev('doors = []');
   const out = [], errs = [];
   for (let i = 0; i < N; i++) { const s = seed + i * 7919; try { out.push(JSON.parse(ev(`realRun(${s})`))); } catch (e) { errs.push(s + ': ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' | ')); } }
-  return { out, errs, doors: process.env.DOORS ? JSON.parse(ev('JSON.stringify(doors)')) : [] };
+  return { out, errs, doors: process.env.DOORS ? JSON.parse(ev('JSON.stringify(doors)')) : [], gates: JSON.parse(ev('JSON.stringify(gates)')) };
 }
 function report(res, errs) {
   const N = res.length, pct = x => (100 * x).toFixed(1) + '%', avg = (l, f) => l.length ? l.reduce((s, r) => s + f(r), 0) / l.length : 0, o = [];
-  const A = res.filter(r => r.act >= 2), C = A.filter(r => r.end === 'clear');
-  o.push(`판 ${N} · 1막 클리어 ${pct(A.length / N)} · 2막 클리어(1막 클리어 중) ${pct(C.length / (A.length || 1))} · 전체 ${pct(C.length / N)} · 오류 ${errs.length}`);
-  o.push(`방 수: 1막 ${avg(A, r => r.rooms[1]).toFixed(1)} · 2막 ${avg(C, r => r.rooms[2]).toFixed(1)} · 굶주림 겪은 판: 1막 ${pct(avg(res, r => r.starve[1] ? 1 : 0))} · 2막 ${pct(avg(A, r => r.starve[2] ? 1 : 0))}`);
-  o.push(`마을: 도착 ${avg(A, r => r.sizeIn).toFixed(2)}명 → 출발 ${avg(A, r => r.sizeOut).toFixed(2)}명 · 골드 ${avg(A, r => r.goldIn).toFixed(0)} → ${avg(A, r => r.goldOut).toFixed(0)} · 정수 ${avg(A, r => r.ess1).toFixed(1)} · 식량 ${avg(A, r => r.food1).toFixed(1)}`);
-  for (const a of [1, 2]) { const F = {}; for (const r of res) for (const [k, v] of Object.entries(r.f)) if (k[0] == a) { const f = F[k] || (F[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }); for (const x in v) f[x] += v[x]; }
+  const M = 3, at = a => res.filter(r => r.act >= a), past = a => a < M ? at(a + 1) : res.filter(r => r.end === 'clear');
+  o.push(`판 ${N} · ` + [1, 2, 3].map(a => `${a}막 돌파 ${pct(past(a).length / (at(a).length || 1))} (${past(a).length}/${at(a).length})`).join(' · ') + ` · 2막까지 ${pct(past(2).length / N)} · 전체 ${pct(past(M).length / N)} · 오류 ${errs.length}`);
+  o.push('방 수: ' + [1, 2, 3].map(a => `${a}막 ${avg(past(a), r => r.rooms[a]).toFixed(1)}`).join(' · ') + ' · 굶주림: ' + [1, 2, 3].map(a => `${a}막 ${pct(avg(at(a), r => r.starve[a] ? 1 : 0))}`).join(' · '));
+  for (const a of [2, 3]) { const T = res.filter(r => r.town && r.town[a]).map(r => r.town[a]), v = (i, d) => avg(T, t => t[i]).toFixed(d); o.push(`${a - 1}막 뒤 마을: ${v(0, 2)}명 → ${v(1, 2)}명 · 골드 ${v(2, 0)} → ${v(3, 0)} · 정수 ${v(4, 1)} · 식량 ${v(5, 1)} · 레벨 ${v(6, 1)}`); }
+  for (const a of [1, 2, 3]) { const F = {}; for (const r of res) for (const [k, v] of Object.entries(r.f)) if (k[0] == a) { const f = F[k] || (F[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }); for (const x in v) f[x] += v[x]; }
     o.push(`${a}막 전투: ` + Object.entries(F).map(([k, f]) => `${k.slice(1)} ${f.n}회 승률 ${pct(f.win / f.n)}·${(f.t / f.n).toFixed(1)}턴·체력 -${pct(f.lost / f.n)}·사망 ${(f.dead / f.n).toFixed(2)}`).join(' / ')); }
-  for (const a of [1, 2]) { const B = {}; for (const r of res) if (r.boss[a]) { const b = B[r.boss[a]] || (B[r.boss[a]] = [0, 0]); b[0]++; if (a === 1 ? r.act >= 2 : r.end === 'clear') b[1]++; } o.push(`${a}막 보스: ` + Object.entries(B).map(([k, b]) => `${k} ${b[1]}/${b[0]} ${pct(b[1] / b[0])}`).join(', ')); }
+  for (const a of [1, 2, 3]) { const B = {}; for (const r of res) if (r.boss[a]) { const b = B[r.boss[a]] || (B[r.boss[a]] = [0, 0]); b[0]++; if (a < M ? r.act > a : r.end === 'clear') b[1]++; } o.push(`${a}막 보스: ` + Object.entries(B).map(([k, b]) => `${k} ${b[1]}/${b[0]} ${pct(b[1] / b[0])}`).join(', ')); }
   const w = {}; for (const r of res) if (r.where) w[r.where] = (w[r.where] || 0) + 1; o.push('패배 위치: ' + Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v / N)}`).join(', '));
   const K = {}; for (const r of res) for (const [k, v] of Object.entries(r.c)) { const c = K[k] || (K[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0 }); for (const x in v) c[x] += v[x]; }
   if (process.env.COMBO) for (const [k, c] of Object.entries(K).filter(x => x[1].n >= 5).sort((a, b) => b[1].lost / b[1].n - a[1].lost / a[1].n)) o.push(`  ${k.padEnd(40)} ${c.n}회 승률 ${pct(c.win / c.n)} ${(c.t / c.n).toFixed(1)}턴 체력 -${pct(c.lost / c.n)} 사망 ${(c.dead / c.n).toFixed(2)}`);
@@ -326,7 +327,13 @@ async function bossMode(file, sets) {
 }
 if (require.main === module) {
   const a = process.argv.slice(2);
-  if (a[0] === 'boss') bossMode(a[1], a.slice(2));
+  if (a[0] === 'act3part') { // 저장마다 3막을 이어서 한다. 되풀이마다 전투의 난수가 달라지게 run.seed를 바꾼다 (지도는 3막 첫 방에서 만들어진다)
+    const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET);
+    const L = JSON.parse(require('fs').readFileSync(a[1], 'utf8')), out = [], errs = [];
+    for (let k = 0; k < +a[3]; k++) L.forEach((t, i) => { if (i % CPU !== +a[2]) return; try { out.push(JSON.parse(ev(`realRun(${i * 97 + k * 13 + 5}, ${JSON.stringify(k ? t.replace(/"seed":(\d+)/, (m, n) => `"seed":${(+n + k * 7919) >>> 0}`) : t)})`))); } catch (e) { errs.push(i + ': ' + e.message); } });
+    process.stdout.write(JSON.stringify({ out, errs }));
+  } else if (a[0] === 'act3') Promise.all(Array.from({ length: CPU }, (_, i) => child(['act3part', a[1], i, a[2] || 1]))).then(L => console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)).split('\n').filter(l => !/^[12]막|마을/.test(l)).join('\n')));
+  else if (a[0] === 'boss') bossMode(a[1], a.slice(2));
   else if (a[0] === 'ess') essMode(a[1], a[2]);
   else if (a[0] === 'bosspart' || a[0] === 'esspart') {
     const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET);
@@ -337,6 +344,7 @@ if (require.main === module) {
     const N = +a[0] || 100, seed = +a[1] || 1;
     Promise.all(Array.from({ length: CPU }, (_, i) => child([Math.floor(N / CPU) + (i < N % CPU ? 1 : 0), seed + i * 1000003, 'part']))).then(L => {
       if (process.env.DOORS) require('fs').writeFileSync(process.env.DOORS, JSON.stringify(L.flatMap(x => x.doors)));
+      if (process.env.DOORS) require('fs').writeFileSync(process.env.DOORS + '.act3', JSON.stringify(L.flatMap(x => x.gates)));
       console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)));
     });
   }

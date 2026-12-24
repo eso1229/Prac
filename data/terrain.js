@@ -5,7 +5,7 @@ const TERRAIN_CONFIG = {
   count: [[0, 40], [1, 40], [2, 20]],  // [개수, 확률 %]
   themePct: 55,                        // 테마 지형을 고를 확률 % (나머지는 공용)
   apart: [["shortcut", "maze"]],       // 함께 붙지 않는 짝
-  theme: { 1: "undead", 2: "undead", 3: "ice" }, // 막마다 테마 (3막 얼음 지형은 3막을 만들 때 넣는다)
+  theme: { 1: "undead", 2: "undead", 3: "ice" }, // 막마다 테마
 };
 // group: common(공용) | 테마 이름. line = 전투가 시작될 때 기록에 남는 글
 const GAME_TERRAIN = {
@@ -18,5 +18,9 @@ const GAME_TERRAIN = {
   stench: { name: "시취", group: "undead", pct: 0.01, desc: "턴마다 아군 전원이 최대 체력의 1%만큼 피해를 입는다. 방어막으로 막을 수 없다", line: "썩은 냄새가 코를 찌른다." },
   graveyard: { name: "공동묘지", group: "undead", desc: "전투에서 이기면 이어서 한 번 더 싸운다. 보상도 두 번 받는다", line: "무덤이 끝없이 이어진다." },
   graverob: { name: "도굴 가능", group: "undead", desc: "방을 끝내면 보물상자를 하나 연다", line: "파헤쳐진 무덤 사이로 무언가 반짝인다." },
+  blizzard: { name: "눈보라", group: "ice", desc: "아군과 적 모두 빙결이 저절로 줄어들지 않는다", line: "눈보라가 몰아친다." },
+  iceRoad: { name: "빙판길", group: "ice", desc: "아군도 적도 자리를 옮길 수 없다. 밀기, 당기기, 자리 교환이 모두 듣지 않는다", line: "발밑이 얼어붙었다." },
+  icicle: { name: "고드름", group: "ice", every: 3, dmg: 10, desc: "3턴마다 턴이 끝날 때 아군과 적 모두 피해를 10 입는다. 방어막으로 막을 수 없다", line: "천장에서 물방울이 떨어진다. 똑. 똑." },
+  iceFishing: { name: "낚시 장소", group: "ice", food: 8, desc: "방을 끝내면 식량을 8개 얻는다", line: "얼음 구멍 아래로 은빛이 지나간다." },
   wail: { name: "귀곡성", group: "undead", ap: -10, desc: "첫 턴에 받는 행동력이 10 줄어든다", line: "어딘가에서 울음소리가 들린다." },
 };

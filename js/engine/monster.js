@@ -216,7 +216,7 @@ const Mon = {
   // 맨 뒤 칸으로 물러난다 (뒤에 있던 유닛은 1칸씩 앞으로, 선회)
   toBack: function (st, u) {
     const L = BattleState.living(st, u.side), last = L[L.length - 1];
-    if (u.hp <= 0 || u === last || (u.size || 1) > 1) return;
+    if (u.hp <= 0 || u === last || (u.size || 1) > 1 || Terrain.still(st)) return;
     const from = u.pos, end = last.pos + (last.size || 1) - 1;
     L.filter(function (x) { return x.pos > from; }).forEach(function (x) { Pos.setPos(st, x, x.pos - 1, "insert"); });
     Pos.setPos(st, u, end, "insert");
