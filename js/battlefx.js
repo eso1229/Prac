@@ -128,7 +128,12 @@ const BattleFx = {
       case "debt_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 계약의 정수
       case "pact_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 서리 계약자
       case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
-      case "possess": return F.bubbleAt(e.unit, TEXT.host.possess); // 4막
+      case "possess": {
+        // 턴 전체를 다시 그리기 전, 깃듦 말풍선과 같은 순간에 바꾼다.
+        const slot = F.slot(e.unit), art = slot && slot.querySelector(".b2-art");
+        if (art) art.src = enemyFigureSrc(art.dataset.foe, true);
+        return F.bubbleAt(e.unit, TEXT.host.possess);
+      }
       case "crown": return F.bubbleAt(e.unit, TEXT.host.crown); // 4막 보스
       case "rite": return F.bubbleAt(e.unit, TEXT.host.rite);
       case "rite_stop": return F.bubbleAt(e.unit, TEXT.host.riteStop);

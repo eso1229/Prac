@@ -15,6 +15,10 @@
 #battle2[data-scene="twinHall"] { --scene: url("img/scene/twinHall.webp"); }
 #battle2[data-scene="court"] { --scene: url("img/scene/court.webp"); }
 #battle2[data-scene="choir"] { --scene: url("img/scene/choir.webp"); }
+#battle2[data-scene="kneelingCity"] { --scene: url("img/scene/kneelingCity.webp"); }
+#battle2[data-scene="kneelingCity"] .b2-art { width: 105%; }
+#battle2[data-scene="kneelingCity"] .b2-art[data-foe="throneBearer"] { width: 125%; }
+#battle2[data-scene="kneelingCity"] .b2-art[src$="/kneeler.webp"] { width: 84%; height: 82%; }
 .b2-top { color: #ece7dd; text-shadow: 0 1px 2px #000; align-items: center; }
 .b2-top .b2-speed { color: var(--text); background: #15181a; border-radius: 2px; }
 .b2-row { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-rows: minmax(0,1fr); }

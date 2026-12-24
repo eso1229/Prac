@@ -167,7 +167,12 @@ function partyPortrait(name) {
 }
 
 const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frostChild", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
-const ENEMY_ART = new Set([...FROST_ENEMIES, "graveKeeper", "ghoul", "ashBride",
+const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher"];
+const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody"];
+// 전장만 공유하는 적은 전용 그림이 생길 때까지 기본 아이콘을 쓴다.
+const CITY_STAGE = [...CITY_ENEMIES, "twoFaced", "secretKeeper", "fleshTailor",
+  "standIn", "crownPriest", "mergedCrowd", "fallenPerson"];
+const ENEMY_ART = new Set([...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
   "gatekeeper", "executioner", "necromancer", "risenBone",
   "ashStalker", "cryptKnight", "bonePile", "skelSpear", "bloodZealot",
@@ -179,6 +184,7 @@ const ENEMY_ART = new Set([...FROST_ENEMIES, "graveKeeper", "ghoul", "ashBride",
 // 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
 function battleScene(enemies) {
   const keys = enemies.map(u => u.key);
+  if (keys.some(k => CITY_STAGE.includes(k))) return "kneelingCity";
   if (keys.includes("frozenColossus")) return "iceBearer";
   if (keys.includes("mirrorLady")) return "mirrorLake";
   if (keys.includes("frostBroker")) return "brokerRoom";
@@ -199,10 +205,14 @@ function battleScene(enemies) {
   return "ashCemetery";
 }
 
+function enemyFigureSrc(key, demon) {
+  return "img/enemy/" + key + (demon && CITY_HOSTS.includes(key) ? "Demon" : "") + ".webp";
+}
+
 function battleFigure(u) {
   if (u.side === "ally") return partyPortrait(u.name);
   if (ENEMY_ART.has(u.key)) {
-    return '<img class="b2-art" data-foe="' + u.key + '" src="img/enemy/' + u.key + '.webp" alt="" draggable="false">';
+    return '<img class="b2-art" data-foe="' + u.key + '" src="' + enemyFigureSrc(u.key, u.demon) + '" alt="" draggable="false">';
   }
   return '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS.enemy + "</svg>";
 }
