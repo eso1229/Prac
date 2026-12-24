@@ -286,13 +286,22 @@ const MARK_ART = [
   "steelSkin", "company", "keenWill", "clearMind", "pathfinder", "graveGrudge",
   "frailty", "plague", "dimEyes", "hungerMark", "dryWound"
 ];
+// 작은 상태 칸에서도 모양이 다른 귀, 핏방울, 그릇.
+const CITY_SIGNS = {
+  whisper: '<path fill="#efd0fb" d="M4 10C2 1 15-2 18 6c2 6-6 9-6 13-2 6-10 3-9-3l3 1c0 3 3 3 4 0 1-4 7-8 5-11C12 1 6 5 7 10z"/><path fill="#d9a6ec" d="M7 13c0-10 9-8 6-3l-4 5zm12-9 4-3-2 5zm0 6 5 2-5 1z"/>',
+  bled: '<path fill="#eb7063" d="M12 1C10 7 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-14Z"/><path fill="#ffe1b4" d="m10 10-1 6 3 4c-6-1-6-6-2-10Z"/>',
+  vessel: '<path fill="#eed8a5" d="M1 10h22q-1 7-9 8v2l5 1v2H5v-2l5-1v-2q-8-1-9-8Z"/><path fill="#ec8c7c" d="M4 2l5 3 3-5 3 5 5-3-2 6H6Z"/>'
+};
 function signArt(key, mark = false, label = "") {
+  const access = label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"';
+  if (!mark && CITY_SIGNS[key]) {
+    return '<svg ' + access + ' class="sign-art city-sign" data-sign="' + key + '" viewBox="0 0 24 24">' + CITY_SIGNS[key] + '</svg>';
+  }
   const frost = !mark && FROST_STATUS.includes(key);
   const pos = (mark ? MARK_ART : frost ? FROST_STATUS : STATUS_ART).indexOf(key);
   if (pos < 0) return "";
   const i = mark ? STATUS_ART.length + pos : pos;
   const x = frost ? i * 50 : i % 8 * 100 / 7, y = frost ? 0 : Math.floor(i / 8) * 25;
-  const access = label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"';
   return '<span ' + access + ' class="sign-art' + (frost ? ' frost-sign' : '') + '" data-sign="' + key + '" style="background-position:' +
     x + '% ' + y + '%"></span>';
 }
