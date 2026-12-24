@@ -75,6 +75,7 @@ const Fx = {
     } else {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
+      p += GearFx4.supportPct(src, t, card); // 손을 얹는 띠
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
       if (kind === "shield") p += GearFx3.shieldPct(src, t) + Trait4.shieldPct(src, t, card) + Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
       if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
@@ -176,6 +177,7 @@ const Fx = {
         ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
         Trait.aura(st, owner); // 쇠약 (저주 직조사)
         Trait4.recount(st); // 모인 비밀 (4막 정수)
+        GearFx4.recount(st); // 도금한 왕관
         GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
         tl.forEach(function (t) {
           const had = Status.has(t, "shock"), pre0 = GearFx.before(st, t); // 도체: 맞기 전에 감전이 있었나, 장비: 맞기 전 모습
@@ -186,6 +188,7 @@ const Fx = {
             const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (more && h === hits - 1) n = Math.floor(n * more);
+            n = GearFx4.layer(ctx, owner, t, n); // 겹친 소매 (4막 고유 장비)
             if (h === 0) n += Trait3.body(ctx, owner, t, f) + Trait4.shedHit(ctx, owner, t, f); // 거신의 몸, 벗어 던진 방패
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
@@ -239,7 +242,7 @@ const Fx = {
       case "heal":
         tl.forEach(function (t) {
           if (t.hp <= 0) return;
-          const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true), lost = st.siphoned || 0; // lost = 사혈로 빼앗긴 양
+          const n = Fx.healIn(t, Fx.calc(owner, t, f, ctx.card)), got = Fx.heal(st, t, n, true), lost = st.siphoned || 0; // lost = 사혈로 빼앗긴 양
           GearFx2.onHeal(st, owner, t); // 대주교의 홀: 축성
           Relic.onHealCard(st, owner, t, got); // 수혈 바늘 (유물)
           const o = Trait.get(owner).overflow && n - lost > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜

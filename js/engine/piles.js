@@ -146,6 +146,7 @@ const Piles = {
     }
     if (c) Trait4.afterPlay(st, c, BattleState.unitById(st, c.owner)); // 피 냄새, 소리 없는 말, 이어 꿰매기 (4막 정수)
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c, st); // 이번 턴 첫 공격 표시
+    if (c) { GearFx4.afterPlay(st); GearFx4.afterCard(c); } // 모두의 손 (4막 고유 장비)
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
     if (st.endAfter) { st.endAfter = false; if (!st.over) Combat.endTurn(st); } // 명상: 아군 턴을 바로 끝낸다

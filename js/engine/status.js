@@ -33,6 +33,7 @@ const Status = {
     if (key === "burn") { Frost.peel(st, u, 1); if (u.parts) Colossus.burn(st, u); } // 얼음 껍질: 화상에 걸리면 1겹 더 깨진다
     if (src) Trait.onApply(src, u, key); // 불붙은 화살촉
     if (src) GearFx.onApply(st, src, key); // 성벽
+    GearFx4.onApply(st, src, u, key); // 들은 말
     Relic.onApply(st, src, u, key, cur, next); // 녹슨 북·서리 낀 방울 (유물)
     Status.afterStack(st, u, key);
     return true;
@@ -138,6 +139,7 @@ const Status = {
     if (key === "freeze") delete u.freezeHold;
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
     if (key === "freeze") Relic.onThaw(st, u); // 녹지 않는 열쇠 (유물)
+    Relic4.onFade(st, u, key); // 귀가 달린 상자
     if (key === "iceShell") Frost.shellGone(st, u); // 얼어 있던 적이 깨어난다 (3막)
   },
 
@@ -179,7 +181,7 @@ const Status = {
         if (k === "freeze" && u.freezeHold) { delete u.freezeHold; return; } // 혹한 (서리 술사): 이번 한 번 줄지 않는다
         u.status[k]--;
         Events.emit(st, "status", { unit: u.uid, key: k, from: u.status[k] + 1, value: u.status[k], tick: true });
-        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") { delete u.burnExtra; delete u.burnDmg; } if (k === "regen") delete u.regenRate; if (k === "freeze") Relic.onThaw(st, u); if (k === "stun") Boss.onStunEnd(st, u); }
+        if (u.status[k] <= 0) { delete u.status[k]; if (k === "burn") { delete u.burnExtra; delete u.burnDmg; } if (k === "regen") delete u.regenRate; Relic4.onFade(st, u, k); if (k === "freeze") Relic.onThaw(st, u); if (k === "stun") Boss.onStunEnd(st, u); }
       });
       u.fresh = {};
     });

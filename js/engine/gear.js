@@ -70,9 +70,9 @@ const Gear = {
   // 체력 스탯 반영: sign +1 착용(최대·현재 체력 +), -1 벗기(최대 체력 -, 현재는 새 최대치까지, 최소 1)
   hpChange: function (m, item, sign) {
     let n = Gear.stats(item).hp || 0;
-    const k = ((Gear.data(item.key) || {}).fx || {}).hpPct; // 느린 박동 (언 심장): 낄 때의 최대 체력에 비례. 늘린 만큼을 적어 두었다가 벗을 때 뺀다
-    if (k && sign > 0) { item.hpAdd = Math.floor((m.maxHp + n) * k); n += item.hpAdd; }
-    if (k && sign < 0) { n += item.hpAdd || 0; delete item.hpAdd; }
+    const fx = (Gear.data(item.key) || {}).fx || {}, k = (fx.hpPct || 0) + (fx.hpEss || 0) * (m.essences || []).length; // 느린 박동 (언 심장): 낄 때의 최대 체력에 비례. 늘린 만큼을 적어 두었다가 벗을 때 뺀다
+    if (k && sign > 0) { item.hpAdd = Math.floor((m.maxHp + n) * k + 1e-9); n += item.hpAdd; }
+    if (sign < 0) { n += item.hpAdd || 0; delete item.hpAdd; }
     if (!n) return;
     m.maxHp += sign * n;
     if (sign > 0) m.hp += n; else m.hp = Math.max(1, Math.min(m.hp, m.maxHp));
