@@ -93,3 +93,9 @@ h3 .item-art { display:block; width:clamp(52px,10dvh,88px); margin:0 auto 4px; }
 .ess-art.frost-sigil::after { background-image:url("img/items/frost-sigils.webp"); background-size:400% 400%; }
 .sign-art.frost-sign { background-image:url("img/items/frost-signs.webp"); background-size:300% 100%; }
 .item-art.enemy-art { object-fit:contain; }
+
+.sign-art.city-sign { background:none; height:auto; }
+.b2-st.danger { background:#671e20; border-color:#ff9d81; color:#fff2dc; }
+.b2-st.caution { background:#503815; border-color:#f3c768; color:#ffde94; }
+.b2-st:is(.danger,.caution) b { font:bold 13px/1 serif; padding-inline:1px; }
+.b2-risk { color:#ffae87; }

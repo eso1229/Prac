@@ -228,10 +228,32 @@ const BattleView = {
     return (signArt(key, false, d.name) || d.mark) + "<small>" + value + "</small>";
   },
 
+  // 먼저 풀어야 하는 상태가 +N 안으로 들어가지 않게 표시 순서만 바꾼다.
+  statusRows: function (u) {
+    const st = BattleView.st, rows = Status.list(u);
+    if (u.side !== "ally") return rows;
+    rows.forEach(function (s) {
+      if (s.key === "vessel") s.warning = "턴 종료 시 그릇 발동";
+      if (s.key === "whisper") {
+        if (s.value >= Host.CFG.burstAt) s.warning = "턴 종료 시 속삭임 발동";
+        else if (s.value === Host.CFG.burstAt - 1 && u.playedOn !== st.turn &&
+          !Status.has(u, "ward") && !GearFx.immune(u, "whisper") &&
+          BattleState.living(st, "enemy").some(e => Mon.passive(e).haze)) {
+          s.warning = "쉬면 향 연기로 속삭임 발동";
+          s.pending = true;
+        }
+      }
+    });
+    const rank = s => s.warning ? 0 : s.key === "stun" ? 1 : s.key === "whisper" || s.key === "bled" ? 2 : 3;
+    return rows.sort((a, b) => rank(a) - rank(b));
+  },
+
   statusHtml: function (u) {
-    const l = Status.list(u), show = l.length > 3 ? 2 : 3;
+    const l = BattleView.statusRows(u), show = l.length > 3 ? 2 : 3;
     return l.slice(0, show).map(function (s) {
-      return '<span class="b2-st ' + s.data.type + '" data-k="' + s.key + '">' + BattleView.statusContent(s.key, s.value) + "</span>";
+      const cls = s.pending ? " caution" : s.warning ? " danger" : "";
+      const mark = s.warning ? '<b title="' + s.warning + '">!</b>' : "";
+      return '<span class="b2-st ' + s.data.type + cls + '" data-k="' + s.key + '">' + mark + BattleView.statusContent(s.key, s.value) + "</span>";
     }).join("") + (l.length > show ? '<span class="b2-st more">+' + (l.length - show) + "</span>" : "");
   },
 
@@ -241,14 +263,16 @@ const BattleView = {
     const d = Mon.data(u), acts = u.side === "enemy" && GAME_ENEMIES[u.key] ? Combat.acts(u) : [];
     // 적 상세 (U51): 스탯, 패시브, 행동표(확률), 걸린 상태
     const traits = (u.ess || []).map(function (k) { const e = GAME_ESSENCES[k]; return e && e.trait ? Object.assign({ grade: e.grade }, e.trait) : null; }).filter(Boolean); // 등급 색 (U56)
-    const lines = [TEXT.party.stats(u)].concat(BattleView.intentLines(u), BattleView.gaugeLines(u))
+    const statuses = BattleView.statusRows(u);
+    const warnings = statuses.filter(s => s.warning).map(s => '<b class="b2-risk">! ' + s.warning + '</b>');
+    const lines = [TEXT.party.stats(u)].concat(warnings, BattleView.intentLines(u), BattleView.gaugeLines(u))
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + Kw.mark(d.passiveDesc)] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
       .concat(u.epi ? [Explain.epiLine(u.epi)] : [])
       .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + Kw.mark(t.desc); }))
       .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + Kw.mark(GearView.fxHtml(e, g.lv)); }))
       .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + signArt(it.key, true) + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + Kw.mark(m.desc); }))
-      .concat(Status.list(u).map(function (s) {
+      .concat(statuses.map(function (s) {
         return '<b class="' + s.data.type + '">' + signArt(s.key) + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + Explain.other(s.data.desc, s.data.name);
       }))
       .concat(acts.length ? ['<b class="kw-kw">' + T.acts + "</b>" + CodexView.actsHtml(u, u.key, acts)] : [])
