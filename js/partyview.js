@@ -50,7 +50,7 @@ const PartyView = {
     const slots = [];
     for (let s = 0; s < Math.max(Level.slots(m), m.essences.length); s++) {
       const e = m.essences[s];
-      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "", Level.slots(m) > 4) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
+      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "", true) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + partyPortrait(m.name) + "<b>" + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</b></div>" +
@@ -64,9 +64,9 @@ const PartyView = {
   },
 
   // 정수 칩 (U56 등급 색)
-  chipHtml: function (e, attr, cls, short) { // short = 칸이 5개 이상이라 좁다: "의 정수"를 뺀다
+  chipHtml: function (e, attr, cls, short) { // 장착 칸은 접미사를 줄이고, 보유 목록은 전체 이름을 표시한다.
     const d = GAME_ESSENCES[e.key] || { name: e.key, grade: "common" };
-    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + (short ? "" : itemArt("ess", e.key)) + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
+    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + itemArt("ess", e.key) + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
   },
   essInfo: function (key) {
     const d = GAME_ESSENCES[key];
