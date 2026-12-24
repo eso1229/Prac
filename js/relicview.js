@@ -1,9 +1,9 @@
 // 유물 화면 (구현 39번): 위쪽 바의 유물 줄, 누르면 보유 유물 목록, 장의사의 집게(얻을 때 정수 제거). 규칙은 js/engine/relic.js·js/run.js
 const RelicView = {
   // 위쪽 바에 넣을 유물 줄: 등급 색 글자 하나씩 (6개를 넘으면 +n). 없으면 빈 글
-  barHtml: function (keys) {
+  barHtml: function (keys, max) { // max = 보여 줄 개수 (전투 위쪽 줄은 좁아서 적게)
     if (!keys || !keys.length) return "";
-    const show = 6;
+    const show = max || 6;
     return '<button class="rb-relics" type="button" aria-label="' + TEXT.relic.title + '">' + keys.slice(0, show).map(function (k) {
       const d = GAME_RELICS[k];
       return d ? '<span class="rb-relic g-' + d.grade + '">' + d.name.charAt(0) + "</span>" : "";
