@@ -153,6 +153,7 @@ const Run = {
     Run.terrainOf(n).forEach(function (k) { // 지형: 채집 장소·미로 (식량), 지름길 (샛길)
       const d = GAME_TERRAIN[k];
       if (d && d.food) run.food = Math.max(0, Math.min(ECONOMY.maxFood, run.food + d.food));
+      if (d && d.gold) run.gold += d.gold; // 버려진 장터 (4막)
       if (d && d.path && Run.inMap(n)) Run.openPath(n);
     });
     return n.got ? 1 : 0;

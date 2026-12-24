@@ -106,7 +106,7 @@ test('정밀 정찰: terrainScout 특성이 있으면 들어가기 전에 지형
 test('3막 얼음 지형: 3막에서만 뽑힌다. 눈보라는 빙결이 줄지 않고, 빙판길은 아무도 자리를 못 옮긴다', () => {
   const ev = load();
   const seen = a => ev(`var s = {}; for (var i = 0; i < 600; i++) Terrain.roll(Rng.make(i + 1), ${a}, "battle").forEach(function (k) { s[GAME_TERRAIN[k].group] = 1; }); Object.keys(s).sort()`);
-  eq([seen(2), seen(3)], [['common', 'undead'], ['common', 'ice']]);
+  eq([seen(2), seen(3), seen(4)], [['common', 'undead'], ['common', 'ice'], ['city', 'common']]);
   ev('function mk(t) { return Combat.begin({ seed: 2, allies: [{ key: "a", name: "갑" }, { key: "b", name: "을" }], enemies: [{ key: "cursedXbow", hp: 900 }, { key: "cursedXbow", hp: 900 }], deck: [], terrain: t }); }');
   const left = t => ev(`var st = mk(${JSON.stringify(t)}); st.allies[0].status.freeze = 3; st.enemies[0].status.freeze = 3; Status.turnEnd(st, "ally"); Status.turnEnd(st, "enemy"); [st.allies[0].status.freeze, st.enemies[0].status.freeze]`);
   eq([left(['blizzard']), left([])], [[3, 3], [2, 2]]);
@@ -123,5 +123,15 @@ test('고드름: 3턴마다 턴이 끝날 때 모두 피해 10 (방어막 무시
 test('2막까지만 있던 저장: 이어 하면 3막 보스가 정해지고, 다시 읽어도 같다', () => {
   const ev = load();
   ev('Run.create(4); run.bosses.length = 2; var b = run.bosses.slice(), t = Run.write(); Run.read(t); var x = run.bosses.slice(); Run.read(t)');
-  eq(ev('[x.length, x[0] === b[0], BOSS_POOL[3].indexOf(x[2]) >= 0, x[2] === run.bosses[2]]'), [3, true, true, true]);
+  eq(ev('[x.length, x[0] === b[0], BOSS_POOL[3].indexOf(x[2]) >= 0, x[2] === run.bosses[2]]'), [4, true, true, true]);
+});
+
+// ---- 도시 지형 4 (4막, 2026-12-24) ----
+test('4막 도시 지형: 기도는 3턴마다 대원 모두 속삭임 1, 제단은 깃듦이 1 빨리, 장터는 골드 40, 숨은 주민은 식량 8', () => {
+  const ev = load();
+  ev('function mk(t) { return Combat.begin({ seed: 2, allies: [{ key: "a", name: "갑" }, { key: "b", name: "을" }], enemies: [{ key: "kneeler", hp: 900, atk: 0 }, { key: "hollowBody", hp: 900, atk: 0 }], deck: [], terrain: t }); }');
+  eq(ev('[mk([]).enemies.map(function (u) { return u.host || 0; }), mk(["stainedAltar"]).enemies.map(function (u) { return u.host || 0; })]'), [[3, 0], [2, 0]]);
+  ev('var st = mk(["prayer"]), h = []; for (var i = 0; i < 4; i++) { st.enemies.forEach(function (u) { u.intent = null; }); Combat.endTurn(st); h.push(st.allies.map(function (u) { return u.status.whisper || 0; })); }');
+  eq(ev('h'), [[0, 0], [0, 0], [1, 1], [1, 1]]);
+  ev('Run.create(4); run.food = 10; run.gold = 5; var n = Run.addRoom("battle", true); n.terrain = ["market", "hiddenFolk"]; Run.enter(n.id); var f = run.food; Run.resolve()'); eq(ev('[run.gold, run.food - f]'), [45, 8]);
 });

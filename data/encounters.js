@@ -98,7 +98,7 @@ const GAME_ENCOUNTERS = {
       { id: "frostMidwife", name: "서리 산파", base: ["iceGorger", "frostMidwife"], strong: ["iceGorger", "frostBreath", "frostMidwife"] }, // 네 번째 칸은 서리 아이의 자리
     ],
   },
-  // 4막 (content/enemies-act4-combos.md). 도발하는 적과 가마꾼을 앞에, 돕는 적을 뒤에 세운다. 4막은 아직 열리지 않았다 (MAP_CONFIG.acts)
+  // 4막 (content/enemies-act4-combos.md). 도발하는 적과 가마꾼을 앞에, 돕는 적을 뒤에 세운다.
   4: {
     first: [
       { id: "gateLine", name: "성문 앞의 줄", w: 40, enemies: ["crestKnight", "kneeler"] },
@@ -137,6 +137,6 @@ const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
   act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } },
-    4: { hp: 3.6, atk: 3.4, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // 4막은 흉내 낸 전투로 어림한 값 (열 때 다시 잰다). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
+    4: { hp: 4.1, atk: 4.0, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // 4막은 4막에 들어오는 원정대로 끝까지 돌려 맞춘 값 (돌파 약 70%). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1.12, atk: 1.12 } },
 };

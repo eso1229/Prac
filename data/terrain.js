@@ -5,7 +5,7 @@ const TERRAIN_CONFIG = {
   count: [[0, 40], [1, 40], [2, 20]],  // [개수, 확률 %]
   themePct: 55,                        // 테마 지형을 고를 확률 % (나머지는 공용)
   apart: [["shortcut", "maze"]],       // 함께 붙지 않는 짝
-  theme: { 1: "undead", 2: "undead", 3: "ice" }, // 막마다 테마
+  theme: { 1: "undead", 2: "undead", 3: "ice", 4: "city" }, // 막마다 테마
 };
 // group: common(공용) | 테마 이름. line = 전투가 시작될 때 기록에 남는 글
 const GAME_TERRAIN = {
@@ -22,5 +22,9 @@ const GAME_TERRAIN = {
   iceRoad: { name: "빙판길", group: "ice", desc: "아군도 적도 자리를 옮길 수 없다. 밀기, 당기기, 자리 교환이 모두 듣지 않는다", line: "발밑이 얼어붙었다." },
   icicle: { name: "고드름", group: "ice", every: 3, dmg: 10, desc: "3턴마다 턴이 끝날 때 아군과 적 모두 피해를 10 입는다. 방어막으로 막을 수 없다", line: "천장에서 물방울이 떨어진다. 똑. 똑." },
   iceFishing: { name: "낚시 장소", group: "ice", food: 8, desc: "방을 끝내면 식량을 8개 얻는다", line: "얼음 구멍 아래로 은빛이 지나간다." },
+  prayer: { name: "끊이지 않는 기도", group: "city", every: 3, n: 1, desc: "3턴마다 턴이 끝날 때 대원 모두에게 속삭임이 1 쌓인다", line: "벽 너머에서 기도 소리가 그치지 않는다." },
+  stainedAltar: { name: "피 묻은 제단", group: "city", host: 1, desc: "사람인 적의 깃듦이 1턴 빨리 온다", line: "제단의 피가 아직 마르지 않았다." },
+  market: { name: "버려진 장터", group: "city", gold: 40, desc: "방을 끝내면 골드를 40 얻는다", line: "좌판마다 동전이 그대로 놓여 있다." },
+  hiddenFolk: { name: "숨은 주민", group: "city", food: 8, desc: "방을 끝내면 식량을 8개 얻는다", line: "닫힌 창 뒤에서 누군가 이쪽을 보고 있다." },
   wail: { name: "귀곡성", group: "undead", ap: -10, desc: "첫 턴에 받는 행동력이 10 줄어든다", line: "어딘가에서 울음소리가 들린다." },
 };
