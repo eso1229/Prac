@@ -98,15 +98,41 @@ const GAME_ENCOUNTERS = {
       { id: "frostMidwife", name: "서리 산파", base: ["iceGorger", "frostMidwife"], strong: ["iceGorger", "frostBreath", "frostMidwife"] }, // 네 번째 칸은 서리 아이의 자리
     ],
   },
+  // 4막 (content/enemies-act4-combos.md). 도발하는 적과 가마꾼을 앞에, 돕는 적을 뒤에 세운다. 4막은 아직 열리지 않았다 (MAP_CONFIG.acts)
+  4: {
+    first: [
+      { id: "gateLine", name: "성문 앞의 줄", w: 40, enemies: ["crestKnight", "kneeler"] },
+      { id: "emptyThrone", name: "빈 왕좌", w: 35, enemies: ["throneBearer", "kneeler"] },
+      { id: "closedBarber", name: "문 닫은 이발소", w: 25, enemies: ["hollowBody", "bloodBarber"] },
+    ],
+    two: [
+      { id: "hurriedKnee", name: "앞당긴 무릎", w: 22, enemies: ["crestKnight", "barefootPilgrim"] },
+      { id: "badBlood", name: "나쁜 피", w: 20, enemies: ["barefootPilgrim", "bloodBarber"] },
+      { id: "throneShade", name: "왕좌의 그늘", w: 20, enemies: ["throneBearer", "bloodBarber"] },
+      { id: "smokeLine", name: "연기 속의 줄", w: 20, enemies: ["kneeler", "censerBearer"] },
+      { id: "borrowedVoice", name: "빌린 목소리", w: 18, enemies: ["hollowBody", "mutePreacher"] },
+    ],
+    three: [
+      { id: "crownMarch", name: "대관 행렬", w: 16, enemies: ["crestKnight", "throneBearer", "barefootPilgrim"] },
+      { id: "kneelTogether", name: "한꺼번에 무릎 꿇기", w: 15, enemies: ["crestKnight", "kneeler", "barefootPilgrim"] },
+      { id: "silentSermon", name: "소리 없는 설교", w: 15, enemies: ["crestKnight", "kneeler", "mutePreacher"] },
+      { id: "roomToLend", name: "빌려 줄 자리", w: 14, enemies: ["hollowBody", "bloodBarber", "kneeler"] },
+      { id: "fillThrone", name: "빈 왕좌를 채우는 것", w: 15, enemies: ["throneBearer", "hollowBody", "kneeler"] },
+      { id: "smokeThrone", name: "향 연기 속의 왕좌", w: 15, enemies: ["throneBearer", "censerBearer", "bloodBarber"] },
+      { id: "threeWhispers", name: "세 가지 귓속말", w: 10, enemies: ["hollowBody", "censerBearer", "mutePreacher"] },
+    ],
+    elite: [], // 4막 구현 2번
+  },
 };
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 지도 조각 2개부터 deep(PIECE_CONFIG.deep) (엘리트는 강화 조합)
 const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.5, soloFights: 3,
-  act: { 3: { threeChance: 0.6, threeChanceDeep: 0.75 } } }; // 막마다 다른 값 // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
+  act: { 3: { threeChance: 0.6, threeChanceDeep: 0.75 }, 4: { threeChance: 0.6, threeChanceDeep: 0.75 } } }; // 막마다 다른 값 // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
-  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
+  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } },
+    4: { hp: 3.6, atk: 3.4, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // 4막은 흉내 낸 전투로 어림한 값 (열 때 다시 잰다). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1.12, atk: 1.12 } },
 };

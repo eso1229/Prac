@@ -49,6 +49,7 @@
 //   to: 'twin' = 짝 성상 (없으면 자신)   stepBack {} 쓰는 유닛이 뒤 칸과 자리를 바꾼다   summon의 countAs = 그 행동 id의 사용 횟수에 넣는다
 //   (3막 적, js/engine/frost.js) status의 ifHas { key, n } = 대상에게 그 상태가 n 이상일 때만, plusHas 키 = 이미 걸려 있으면 +1   dmg의 shieldMul = 방어막을 그 배로 깎는다   inhale { key, n, heal }
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
+//   (4막 적, js/engine/host.js) hasten { n } 대상의 깃듦을 앞당긴다   mend { k } 대상이 제 최대 체력의 k만큼 회복
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
@@ -232,11 +233,11 @@ const Fx = {
       case "heal":
         tl.forEach(function (t) {
           if (t.hp <= 0) return;
-          const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true);
+          const n = Fx.healIn(t, Fx.calc(owner, t, f)), got = Fx.heal(st, t, n, true), lost = st.siphoned || 0; // lost = 사혈로 빼앗긴 양
           GearFx2.onHeal(st, owner, t); // 대주교의 홀: 축성
           Relic.onHealCard(st, owner, t, got); // 수혈 바늘 (유물)
-          const o = Trait.get(owner).overflow && n > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜
-          if (o) { Events.emit(st, "overflow", { unit: owner.uid, target: o.uid }); Fx.heal(st, o, n - got); }
+          const o = Trait.get(owner).overflow && n - lost > got ? Mon.lowest(BattleState.living(st, owner.side).filter(function (u) { return u !== t; })) : null; // 넘치는 은혜
+          if (o) { Events.emit(st, "overflow", { unit: owner.uid, target: o.uid }); Fx.heal(st, o, n - lost - got); }
         });
         break;
       case "sacrifice": {
@@ -363,7 +364,8 @@ const Fx = {
       case "status": tl.forEach(function (t) {
         if (f.ifHas && (t.status[f.ifHas.key] || 0) < f.ifHas.n) return; // 덮치기 (3막): 대상에게 그 상태가 n 이상일 때만
         if (f.max && (t.status[f.key] || 0) >= f.max) return; // 얼음 인장 (3막): 여기까지만
-        Status.apply(st, t, f.key, f.max ? Math.min(f.n, f.max - (t.status[f.key] || 0)) : Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
+        const got = Status.apply(st, t, f.key, f.max ? Math.min(f.n, f.max - (t.status[f.key] || 0)) : Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
+        if (got && f.key === "bled") t.bledBy = owner.uid; // 사혈 (4막): 건 적이 가로챈다
       }); break;
       case "lakeTwice": owner.lake = Object.assign({ hist: [], nums: [], got: [], played: 0 }, owner.lake, { twice: true }); break; // 깊은 비침 (거울 호수의 여인)
       case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
@@ -383,6 +385,8 @@ const Fx = {
       case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
+      case "hasten": tl.forEach(function (t) { Host.hasten(st, t, f.n, "offer"); }); break; // 살 베어 바치기 (4막)
+      case "mend": tl.forEach(function (t) { Fx.heal(st, t, Math.floor(t.maxHp * f.k)); }); break; // 붕대 감기 (4막): 대상 최대 체력의 k
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)
       case "cleanse": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cleanse(st, t); Trait.embalm(st, owner, t, b); }); break; // 방부: 해제하면 수호
       case "cure": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); Trait.embalm(st, owner, t, b); }); break;
@@ -474,6 +478,8 @@ const Fx = {
   heal: function (st, u, n, scaled) {
     if (!u || u.hp <= 0 || n <= 0) return 0;
     if (!scaled) n = Fx.healIn(u, n);
+    st.siphoned = Host.siphon(st, u, n); // 사혈 (4막): 절반을 빼앗긴다
+    n -= st.siphoned;
     const got = Math.min(n, u.maxHp - u.hp);
     u.hp += got;
     Lake.note(st, u, "guard", got);

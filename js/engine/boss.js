@@ -104,6 +104,7 @@ const Boss = {
     if (u.openIn) return [{ key: "open", value: u.openIn }];
     const h = Boss.gimmicks[Mon.data(u).gimmick], fr = Frost.gauges(u);
     if (fr.length) return fr; // 3막 엘리트
+    if (u.host > 0 || u.demon) return Host.gauges(u); // 깃듦까지 (4막)
     return h && h.gauges ? h.gauges(u) : [];
   },
 

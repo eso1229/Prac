@@ -19,6 +19,7 @@
 //   reliquary 'key'  성물함: 자기 소환체 key가 있으면 체력이 1 아래로 내려가지 않는다 (납골당 대주교)
 //   necro { dmgIn }  자기 소환체가 하나라도 있으면 받는 피해 dmgIn% (강령). 쓰러지면 소환체도 모두 쓰러진다(onDeath killSummons)
 //   3막 패시브(coldHide·aim 'frozen'·ignoreTaunt·warmth)는 data/game_enemies3.js와 js/engine/frost.js
+//   4막(host·demonActs, passive의 dropGuard·haze·throne·hollow)은 data/game_enemies4.js와 js/engine/host.js
 // 몬스터 데이터의 elite: true = 엘리트(칸에 표시), summon: true = 소환체(막 보정 없음, 되살리지 않음, 드랍 없음)
 // 행동의 limit n = 전투당 n번 (once는 1번). need의 notBack = 자기편 맨 뒤가 아닐 때, 2막 (구현 53번)
 // 행동의 조건: need { noGimmick: 보스 기믹 값이 0일 때만 | vowBreaks: 서약을 어긴 대원이 있을 때 | notSelf: 상태 키 | dead | debuffs | slot(빈 칸) + maxSummons | summon(소환체 있음) }, 맞지 않으면 alt(다른 행동 id). once = 전투당 1번
@@ -46,6 +47,7 @@ const Mon = {
     if (n.foeBuff && !Combat.aimable(st).some(Mon.hasBuff)) return false; // 몰수: 버프를 가진 아군이 있어야
     if (n.foeStatus && !Combat.aimable(st).some(function (x) { return (x.status[n.foeStatus.key] || 0) >= n.foeStatus.n; })) return false; // 깨뜨리기·들이마시기 (3막): 그 상태가 n 이상인 아군이 있어야
     if (n.debts && !Pact.count(u)) return false; // 작은 글씨 (서리 계약자): 갚지 않은 계약이 있어야
+    if (n.person && !Host.farthest(st, u)) return false; // 살 베어 바치기 (4막): 아직 변하지 않은 다른 사람이 있어야
     if (n.part && !Colossus.whole(u, n.part)) return false; // 거신 (3막): 그 부위가 성해야
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
@@ -61,6 +63,7 @@ const Mon = {
   onDeath: function (st, u) {
     const p = Mon.passive(u);
     if (p.onDeath) Fx.run(st, { owner: u, targets: [], kills: 0, noWait: true }, p.onDeath);
+    Host.onDeath(st, u); // 순교·빈집 (4막)
   },
   // 되살리기: 가장 최근에 쓰러진 적을 최대 체력 k로 맨 뒤 빈 칸에 (상태·방어막은 없이)
   revive: function (st, owner, k) {
@@ -130,6 +133,7 @@ const Mon = {
     const o = Mon.passive(u).opensInto;
     if (o) u.openIn = o.turns;
     Frost.prepare(u); // 언 자세·눈발 (3막 엘리트)
+    Host.prepare(u); // 깃듦 (4막)
     const ss = Mon.data(u).startStatus; // 처음부터 걸린 상태 (재의 신부의 면사포 3)
     if (ss) Object.keys(ss).forEach(function (k) { u.status[k] = ss[k]; });
     const vs = u.gimmick && u.gimmick.veilStart; // 혼주의 행렬: 재의 신부 시작 면사포를 바꾼다 (0이면 없음)
@@ -240,6 +244,7 @@ const Mon = {
     const vd = Mon.data(src).verdict; // 판결 (이단 재판장): 스택마다 주는 피해 +per%
     if (vd) p += vd.per * Math.min(vd.max, Boss.get(src, "verdict"));
     if (src) p += Frost.dmgPct(src) + Colossus.dmgPct(src, f);
+    p += Host.dmgPct(src, t); // 악마가 된 적·빈 몸 (4막)
     p += Pact.dmgPct(src, t); // 칼을 빌린다·빗장을 푼다 (서리 계약자) // 흐트러짐 없이·눈발 (3막 엘리트)
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;

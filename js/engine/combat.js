@@ -121,6 +121,8 @@ const Combat = {
     if (Combat.result(st)) return;
     Status.turnEnd(st, "ally");
     Trait.turnEnd(st);
+    Host.allyTurnEnd(st); // 향 연기, 속삭임 (4막)
+    if (Combat.result(st)) return;
     Boss.allyTurnEnd(st); // 종 멈추기 등
     st.phase = "enemy";
     Combat.enemyTurn(st);
@@ -154,6 +156,7 @@ const Combat = {
     if (Combat.result(st)) return;
     Boss.enemyTurnEnd(st); // 타종 +1 등
     Frost.enemyTurnEnd(st); // 눈발 (3막)
+    Host.enemyTurnEnd(st); // 깃듦 -1, 다 되면 악마로 변한다 (4막)
     GearFx.enemyTurnEnd(st); // 망루
     Status.turnEnd(st, "enemy");
   },
@@ -164,13 +167,14 @@ const Combat = {
     const d = GAME_ENEMIES[u.key];
     if (!d) return [];
     if (d.posActs) return d.posActs[Math.min(u.pos, Math.max.apply(null, Object.keys(d.posActs).map(Number)))] || []; // 지휘대 (성가대장): 서 있는 칸의 행동표 (마지막 표는 그 뒤 칸 모두)
+    if (u.demon && d.demonActs) return d.demonActs; // 악마가 된 적 (4막)
     return d.phases ? d.phases[u.phase || 0].acts : (d.acts || []);
   },
   // id로 행동 찾기 (보스는 모든 페이즈와 기믹 행동에서. 이미 공개한 행동은 페이즈가 바뀌어도 그대로 한다)
   act: function (u, id) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return null;
-    let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []).concat(d.extraActs || []) : (d.acts || []);
+    let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []).concat(d.extraActs || []) : (d.acts || []).concat(d.demonActs || []);
     if (d.posActs) Object.keys(d.posActs).forEach(function (k) { all = all.concat(d.posActs[k]); });
     return all.find(function (a) { return a.id === id; }) || null;
   },
@@ -275,6 +279,8 @@ const Combat = {
         const l = BattleState.living(st, "enemy").filter(function (x) { return x !== u && !x.summon; }).sort(function (a, b) { return (a.status.iceShell || 0) - (b.status.iceShell || 0) || a.pos - b.pos; });
         return [l[0] || u];
       }
+      case "enemyHost": { const t = Host.farthest(st, u); return t ? [t] : []; } // 살 베어 바치기 (4막): 깃듦이 가장 많이 남은 다른 사람
+      case "allyWhisper": return [Host.mostWhispered(st)]; // 소리 없는 말 (4막)
       case "enemyDebuffed": { // 방부 처리: 디버프가 가장 많은 적 (같으면 앞 칸)
         const t = BattleState.living(st, "enemy").slice().sort(function (a, b) { return Status.debuffs(b).length - Status.debuffs(a).length || a.pos - b.pos; })[0];
         return t ? [t] : [];
@@ -479,6 +485,7 @@ const Combat = {
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
+    Host.onPlay(st, owner); // 속삭임 -1 (4막)
     Relic.onPlay(st, cost); // 비뚤어진 저울
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
     Trait.onPlay(st, c, owner); // 타종 +1 (조종의 정수)
