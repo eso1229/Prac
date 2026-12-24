@@ -11,6 +11,7 @@ const Trait = {
         if (k === "name" || k === "desc" || k === "mods") return;
         const v = tr[k];
         if (typeof v === "number") t[k] = (t[k] || 0) + v;
+        else if (k === "perEss") t[k] = Object.assign({}, t[k], v); // 마부(ap)와 이야기꾼(hand)을 함께 끼울 수 있다
         else if (k === "statusPlus") { t[k] = Object.assign({}, t[k]); Object.keys(v).forEach(function (s) { t[k][s] = (t[k][s] || 0) + v[s]; }); }
         else if (k === "statusStat" || k === "vs") { // 상태마다 묶음: 같은 상태면 계수·%를 더한다
           t[k] = Object.assign({}, t[k]);
@@ -119,8 +120,12 @@ const Trait = {
   },
   // ---- 레전더리 (구현 35번) ----
   sumLiving: function (st, key) { return BattleState.living(st, "ally").reduce(function (n, u) { return n + (Trait.get(u)[key] || 0); }, 0); },
-  apPlus: function (st) { return Trait.sumLiving(st, "apPlus"); }, // 지휘 (옛 기사단장)
-  handSize: function (st) { return Trait.sumLiving(st, "handSize"); }, // 예견 (재의 예언자)
+  apPlus: function (st) { return Trait.sumLiving(st, "apPlus") + Trait.perEss(st, "ap"); }, // 지휘 (옛 기사단장), 가득 실은 마차 (마부)
+  handSize: function (st) { return Trait.sumLiving(st, "handSize") + Trait.perEss(st, "hand"); }, // 예견 (재의 예언자), 긴 이야기 (이야기꾼)
+  // 장착한 정수 per개마다 +n (key = ap / hand)
+  perEss: function (st, key) {
+    return BattleState.living(st, "ally").reduce(function (a, u) { const p = (Trait.get(u).perEss || {})[key]; return a + (p ? Math.floor((u.ess || []).length / p.per) * p.n : 0); }, 0);
+  },
   // 빌린 시간 (시간 도둑): 행동력 빚 최대 (살아 있는 도둑 중 가장 큰 값)
   debt: function (st) { return BattleState.living(st, "ally").reduce(function (n, u) { return Math.max(n, Trait.get(u).debt || 0); }, 0); },
   debtCheck: function (st) {

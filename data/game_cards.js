@@ -354,6 +354,13 @@ Object.assign(GAME_CARDS, {
   stoppedMoment: { name: "멈춘 순간", type: "skill", cost: 20, target: "enemyAny", once: true, fx: [{ op: "status", key: "stun", n: 1 }] },
   timeBlade: { name: "시간의 칼날", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.5, perPlayed: 0.4 }] },
   turnBack: { name: "되돌림", type: "skill", cost: 10, target: "ally", fx: [{ op: "cure", keys: ["exhaust", "despair", "fracture"] }, { op: "draw", n: 1 }] },
+  // 행동력·뽑기 정수 2종 (content/essences-list-10.md)
+  pullReins: { name: "고삐 당기기", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }, { op: "discard", n: 1 }] },
+  wheelRam: { name: "바퀴로 치기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }] },
+  nightHaste: { name: "밤길 재촉", type: "skill", cost: 10, target: "none", fx: [{ op: "reserve", n: 15 }] },
+  nextTale: { name: "이야기 잇기", type: "skill", cost: 5, target: "none", fx: [{ op: "draw", n: 3 }] },
+  sharpTongue: { name: "혀끝의 칼", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.2, perPlayed: 0.4 }] },
+  hushedCrowd: { name: "숨죽인 청중", type: "skill", cost: 15, target: "enemyAll", fx: [{ op: "status", key: "weak", n: 1 }, { op: "draw", n: 1 }] },
   layHands: { name: "손을 얹다", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.8 }, { op: "status", key: "regen", n: 2 }] },
   guardLight: { name: "수호의 빛", type: "skill", cost: 30, target: "allyAll", fx: [{ op: "status", key: "ward", n: 2 }, { op: "shield", stat: "def", k: 0.6 }] },
   bearBurden: { name: "짐을 지다", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "takeDebuffs" }] },

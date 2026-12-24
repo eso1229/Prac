@@ -33,6 +33,7 @@ const ESSENCE_UP = {
   drummer: [{ d: "'진군 북'의 비용이 5로 줄어든다", c: "marchDrum", cost: 5 }, { d: "아군에게 거는 버프가 2턴 더 오래간다", t: { buffPlus: 2 } }, { d: "'결전의 북' 카드를 1장 더 받는다", c: "warDrum", n: 1 }],
   silentMonk: [{ d: "'명상'의 비축이 15로 늘어난다", c: "meditate", i: 0, set: { n: 15 } }, { d: "'묵언'으로 받는 행동력이 15로 늘어난다", t: { quiet: { max: 2, reserve: 15 } } }, { d: "'묵직한 일격'의 피해가 공격력의 380%로 늘어난다", c: "heavyBlow", i: 0, set: { k: 3.8 } }],
   moneyChanger: [{ d: "'금화 뿌리기'에 드는 골드가 9로 줄어든다", c: "scatterCoins", i: 0, set: { n: -9 } }, { d: "전투에서 이길 때 얻는 골드가 12로 늘어난다", t: { winGold: 12 } }, { d: "'동전 주머니'의 피해가 공격력의 180%로 늘어난다", c: "coinPurse", i: 0, set: { k: 1.8 } }],
+  coachman: [{ d: "'바퀴로 치기'의 피해가 공격력의 210%로 늘어난다", c: "wheelRam", i: 0, set: { k: 2.1 } }, { d: "'밤길 재촉'의 비용이 5로 줄어든다", c: "nightHaste", cost: 5 }, { d: "정수 2개마다 행동력을 5 더 받는다", t: { perEss: { ap: { per: 2, n: 5 } } } }],
   // ---- 에픽 ----
   bloodKnight: [{ d: "'피의 일격'의 피해가 공격력의 260%로 늘어난다", c: "bloodStrike", i: 1, set: { k: 2.6 } }, { d: "'피의 갈망'이 체력 60% 이하부터 발동한다", t: { lowHp: { below: 0.6, dmgOut: 30, healIn: 30 } } }, { d: "'피의 서약' 카드를 1장 더 받는다", c: "bloodOath", n: 1 }],
   tactician: [{ d: "'작전 회의'로 카드를 3장 뽑는다", c: "warCouncil", i: 0, set: { n: 3 } }, { d: "'다음 수'로 카드를 3장까지 더 뽑는다", t: { handPlus: { per: 20, max: 3 } } }, { d: "'명령'의 비용이 10으로 줄어든다", c: "command", cost: 10 }],
@@ -43,6 +44,7 @@ const ESSENCE_UP = {
   duelist: [{ d: "'찌르고 빠지기'의 피해가 공격력의 220%로 늘어난다", c: "thrustRetreat", i: 1, set: { k: 2.2 } }, { d: "같은 적을 이어서 공격할 때마다 피해가 20%씩 늘어난다", t: { duel: { per: 20, max: 3 } } }, { d: "'결판'의 비용이 40으로 줄어든다", c: "showdown", cost: 40 }],
   ashMage: [{ d: "'마력탄'의 피해가 마력의 160%로 늘어난다", c: "manaShot", i: 0, set: { k: 1.6 } }, { d: "'여파'로 받는 행동력이 15로 늘어난다", t: { aftermath: { cost: 30, reserve: 15 } } }, { d: "'재 폭풍'의 비용이 40으로 줄어든다", c: "ashStorm", cost: 40 }],
   astrologer: [{ d: "'유성'의 피해가 마력의 160%로 늘어난다", c: "meteor", i: 0, set: { k: 1.6 } }, { d: "3턴마다 받는 행동력이 30으로 늘어난다", t: { starCycle: { every: 3, ap: 30 } } }, { d: "'별자리 읽기' 카드를 1장 더 받는다", c: "readStars", n: 1 }],
+  storyteller: [{ d: "'혀끝의 칼'의 피해가 마력의 280%로 늘어난다", c: "sharpTongue", i: 0, set: { k: 2.8 } }, { d: "'이야기 잇기'의 비용이 0으로 줄어든다", c: "nextTale", cost: 0 }, { d: "정수 2개마다 카드를 1장 더 뽑는다", t: { perEss: { hand: { per: 2, n: 1 } } } }],
   // ---- 레전더리 ----
   oldCommander: [{ d: "'기사단의 검'의 피해가 공격력의 240%로 늘어난다", c: "knightSword", i: 0, set: { k: 2.4 } }, { d: "'진격 명령'의 비용이 20으로 줄어든다", c: "advanceOrder", cost: 20 }, { d: "턴마다 더 받는 행동력이 15로 늘어난다", t: { apPlus: 15 } }],
   ashProphet: [{ d: "'예지'로 카드를 4장까지 본다", c: "foresight", i: 0, set: { n: 4 } }, { d: "'재의 비'의 비용이 30으로 줄어든다", c: "ashRain", cost: 30 }, { d: "턴마다 카드를 2장 더 뽑는다", t: { handSize: 2 } }],
