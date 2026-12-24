@@ -39,7 +39,7 @@ h3{font-weight:normal;margin:14px 0 5px;font-size:20px}
 #meta{padding-bottom:10px}
 nav {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
 nav button {grid-column:span 3;min-height:41px;font-size:14px}
-nav button:nth-child(n+5){grid-column:span 4}
+nav button:nth-child(n+5){font-size:clamp(11px,3.15vw,14px);word-break:keep-all}
 section.landscapes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .landscapes img{aspect-ratio:3.04;object-fit:cover;padding:0}
 figure.solo.token img{padding:16%;background:radial-gradient(#46505c,#151921 70%)}
@@ -54,6 +54,7 @@ figure.landscape + #close{font-size:21px;min-height:34px;min-width:34px}
 <nav aria-label="그림 분류">
 <button aria-pressed="true">1막</button><button aria-pressed="false">2막</button><button aria-pressed="false">3막</button><button aria-pressed="false">전장</button>
 <button aria-pressed="false">장비·정수·유물</button><button aria-pressed="false">3막 카드</button><button aria-pressed="false">마을·탐험</button>
+<button aria-pressed="false">이벤트</button>
 </nav>
 <main></main>
 <dialog aria-labelledby="title">
@@ -242,6 +243,11 @@ collections.forEach((page,i)=>groups.push(page.map(([title,entries])=>[title,ent
   pictures[id]={name,src:"../../img/"+folder+"/"+id+".webp",info:title,folder};
   return id;
 })])));
+const eventScenes=[["lethe","망각의 우물"],["starvingPilgrims","굶주린 순례자들"],["floodedChapel","물에 잠긴 기도실"],["brokenMirror","깨진 거울"],["bloodAltar","피의 제단"],["armory","잊힌 무기고"],["deadTrader","망자의 거래상"],["chainArena","사슬의 투기장"],["forge","꺼지지 않은 화덕"],["skullGambler","해골 도박사"],["essEcho","정수의 메아리"],["mercenaryRelic","쓰러진 용병의 유품"],["pyre","식지 않은 화장로"],["essHunter","이종족 정수 사냥꾼"],["wanderJeweler","떠돌이 세공사"],["nightVigil","밤샘 수련"],["penanceWhip","참회의 채찍"],["rats","쥐 떼"],["rottenFood","썩은 식량"],["wildDogs","굶주린 들개 떼"]];
+groups.push([["여정의 사건",eventScenes.map(([id,name])=>{
+  pictures[id]={name,src:"../../img/events/"+id+".webp",info:"이벤트",folder:"events"};
+  return id;
+})]]);
 const tabs=Array.from(document.querySelectorAll("nav button"));
 const main=document.querySelector("main"), modal=document.querySelector("dialog"), frame=modal.querySelector("figure");
 document.body.style.setProperty("--vista","url("+pictures.ashChapel.src+")");
@@ -251,7 +257,7 @@ function show(i){
   const item=pictures[list[index]];
   frame.classList.toggle("solo",!item.place);
   frame.classList.toggle("token",item.folder==="tokens");
-  frame.classList.toggle("landscape",item.folder==="places");
+  frame.classList.toggle("landscape",item.folder==="places" || item.folder==="events");
   frame.style.backgroundImage=item.place?"linear-gradient(#07111c11,#06080b33),url("+pictures[item.place].src+")":"none";
   frame.querySelector("img").src=item.src;
   document.querySelector("#title").textContent=item.name;
@@ -271,7 +277,7 @@ function display(page){
   for(const [title,keys] of groups[page]){
     const h=document.createElement("h2"), section=document.createElement("section");
     h.textContent=title;
-    if(page===6)section.className="landscapes";
+    if(page===6 || page===7)section.className="landscapes";
     if(page===3)section.className="places";
     for(const k of keys){
       const item=pictures[k],b=document.createElement("button"),img=new Image(),pos=list.push(k)-1;
@@ -284,7 +290,7 @@ function display(page){
   }
   window.scrollTo(0,0);
 }
-const routes=["act1","act2","act3","battle","items","cards","places"];
+const routes=["act1","act2","act3","battle","items","cards","places","events"];
 function navigate(){display(Math.max(0,routes.indexOf(location.hash.slice(1))))}
 tabs.forEach((b,i)=>b.onclick=()=>{location.hash=routes[i]});
 window.addEventListener("hashchange",navigate);

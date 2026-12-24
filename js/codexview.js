@@ -108,7 +108,7 @@ const CodexView = {
           return '<div class="cx-act"><b>' + eventLabel(c) + "</b>" + (hint ? "<div>" + hint + "</div>" : "") + "</div>";
         }).join("");
       };
-      const lines = [scene(d)];
+      const lines = [eventArt(k) + scene(d)];
       Object.keys(d.pages || {}).forEach(function (p) { lines.push('<div class="cx-sub">' + T.page + "</div>" + scene(d.pages[p])); });
       if (foes.length) lines.push(T.foes + Codex.uniq(foes).join(", "));
       marks.forEach(function (m) { const x = MARK_DATA[m]; lines.push('<b class="mk-' + x.type + '">' + TEXT.event.markKind[x.type] + " · " + x.name + "</b> " + Kw.mark(x.desc)); });

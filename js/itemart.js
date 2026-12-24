@@ -34,3 +34,14 @@ function itemArt(kind, key) {
 function placeArt(key) {
   return '<img class="place-art ' + key + '" alt="" src="img/places/' + key + '.webp">';
 }
+
+const EVENT_ART = new Set([
+  "lethe", "starvingPilgrims", "floodedChapel", "brokenMirror", "bloodAltar",
+  "armory", "deadTrader", "chainArena", "forge", "skullGambler",
+  "essEcho", "mercenaryRelic", "pyre", "essHunter", "wanderJeweler",
+  "nightVigil", "penanceWhip", "rats", "rottenFood", "wildDogs"
+]);
+function eventArt(key) {
+  if (!EVENT_ART.has(key)) return "";
+  return '<img class="ev-art" alt="" width="816" height="268" src="img/events/' + key + '.webp">';
+}
