@@ -13,7 +13,7 @@ const CodexView = {
       '<div class="cx-list">' + Codex.groups(V.tab).map(function (g) {
         return '<div class="cx-h">' + g.title + " <small>" + g.keys.length + '</small></div><div class="cx-grid">' + g.keys.map(function (k) {
           const c = V.cell[V.tab](k);
-          return '<button class="cx-cell' + (c.grade ? " g-" + c.grade : "") + (c.cls || "") + '" data-key="' + k + '"><b>' + c.name + "</b><small>" + c.sub + "</small></button>";
+          return '<button class="cx-cell' + (c.grade ? " g-" + c.grade : "") + (c.cls || "") + '" data-key="' + k + '">' + itemArt(V.tab, k) + '<b>' + c.name + "</b><small>" + c.sub + "</small></button>";
         }).join("") + "</div>";
       }).join("") + "</div>" +
       '<div class="p2-bottom"><button class="cx-close">' + TEXT.party.close + '</button></div><div class="p2-pop" hidden></div>';
@@ -33,7 +33,7 @@ const CodexView = {
   // 설명 창
   show: function (key) {
     const pop = document.querySelector("#codex .p2-pop"), r = CodexView.detail[CodexView.tab](key);
-    pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + r.title + " <small>" + r.sub + "</small></h3>" + r.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") +
+    pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt(CodexView.tab, key) + r.title + " <small>" + r.sub + "</small></h3>" + r.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") +
       '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";
     pop.hidden = false;
     pop.onclick = function (ev) { if (ev.target === pop || ev.target.closest(".p2-no")) pop.hidden = true; }; // 글을 읽다 눌러도 닫히지 않는다

@@ -12,7 +12,7 @@ function roomDone(box) { saveRun(); box.hidden = true; showMap(); }
 // 야영지: 식량 3을 써서 쉬거나, 그냥 지나간다
 function showCamp() {
   const T = TEXT.run, cost = MAP_CONFIG.campFood, can = run.food >= cost;
-  const box = roomPopup("<h3>" + T.restTitle + '</h3><div class="ex-line">' + T.campLine + '</div><div class="ptrait">' + T.campText(cost, Math.round(Run.restRate() * 100)) + "</div>" +
+  const box = roomPopup(placeArt("camp") + "<h3>" + T.restTitle + '</h3><div class="ex-line">' + T.campLine + '</div><div class="ptrait">' + T.campText(cost, Math.round(Run.restRate() * 100)) + "</div>" +
     '<button class="punequip" id="camp-rest"' + (can ? "" : " disabled") + ">" + T.campRest(cost) + "</button>" + (can ? "" : '<div class="cnotice">' + TEXT.battle.noFood + "</div>") +
     (Relic.has(run.relics, "censer") ? '<button class="rchoice" id="camp-censer">' + TEXT.relic.censerBtn + "<small>" + TEXT.relic.censerNote + "</small></button>" : "") +
     '<button class="rchoice rest-go" id="camp-pass">' + T.pass + "</button>");
@@ -38,7 +38,7 @@ function showCenser() {
 // 쉰 뒤: 회복 결과, [정비] [탐색으로]
 function showRest(healed) {
   const T = TEXT.run;
-  const box = roomPopup("<h3>" + T.restTitle + '</h3><div class="ptrait">' + T.restText(Math.round(Run.restRate() * 100), healed) + "</div>" +
+  const box = roomPopup(placeArt("camp") + "<h3>" + T.restTitle + '</h3><div class="ptrait">' + T.restText(Math.round(Run.restRate() * 100), healed) + "</div>" +
     '<button class="punequip" id="rest-camp">' + T.toParty + '</button><button class="rchoice rest-go" id="rest-go">' + T.toMap + "</button>");
   document.getElementById("rest-camp").onclick = function () { box.hidden = true; openParty(); };
   document.getElementById("rest-go").onclick = function () { box.hidden = true; };
@@ -48,7 +48,7 @@ function showRest(healed) {
 function showTreasure() {
   const T = TEXT.run;
   const n = Run.node(run.inNode), dig = n && n.chest; // 도굴 가능 (지형): 전투 방의 상자
-  const box = roomPopup("<h3>" + (dig ? GAME_TERRAIN.graverob.name : T.room.treasure) + '</h3><div class="ex-line">' + (dig ? TEXT.terrain.chestLine : T.chestLine) + '</div><div class="chest-ic">▣</div>' +
+  const box = roomPopup(placeArt("chest") + "<h3>" + (dig ? GAME_TERRAIN.graverob.name : T.room.treasure) + '</h3><div class="ex-line">' + (dig ? TEXT.terrain.chestLine : T.chestLine) + '</div>' +
     '<button class="punequip" id="chest-open">' + T.chestOpen + '</button><button class="rchoice rest-go" id="chest-pass">' + T.pass + "</button>");
   document.getElementById("chest-pass").onclick = function () { Run.passChest(); roomDone(box); };
   document.getElementById("chest-open").onclick = function () {
@@ -58,7 +58,7 @@ function showTreasure() {
     showMap();
     if (r.kind === "essence") { showReward(); return; }
     const C = T.chest[r.kind];
-    const b2 = roomPopup("<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
+    const b2 = roomPopup(placeArt("opened") + "<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
       (r.kind === "relic" ? RelicView.gotHtml(r.relic) : r.kind === "equip" ? '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + r.grade + '">' + Gear.data(r.gear.key).name + "</span>"), r.gear.got) +
         "<small>" + G2line(r.gear.key) + "</small></div>" : '<div class="ptrait' + (r.kind === "trap" ? " hunger" : "") + '">' + C.text(r.dmg) + "</div>") +
       '<button class="punequip" id="chest-ok">' + T.go + "</button>");
@@ -76,7 +76,7 @@ function gearSellView(pick) {
   return "<h3>" + G.sellH + '</h3><div class="ptrait">' + G.sellNote + "</div>" +
     (list.length ? list.map(function (g, i) {
       const d = Gear.data(g.key);
-      return Explain.row(essBtn((pick === i ? "sel " : "") + "g-" + d.grade, ' data-sell="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + (g.lv ? "+" + g.lv : "") + '</span> <em class="rkind">' + TEXT.run.shop.price(Gear.sellPrice(g)) + "</em>",
+      return Explain.row(essBtn((pick === i ? "sel " : "") + "g-" + d.grade, ' data-sell="' + i + '"', itemArt("gear", g.key) + '<span class="g-' + d.grade + '">' + d.name + (g.lv ? "+" + g.lv : "") + '</span> <em class="rkind">' + TEXT.run.shop.price(Gear.sellPrice(g)) + "</em>",
         TEXT.grade[d.grade] + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(g))), "gear", g.key + ":" + (g.lv || 0));
     }).join("") : '<div class="ptrait">' + G.sellNone + "</div>") +
     (pick !== null && list[pick] ? '<button class="punequip" id="reward-ok">' + G.sellOk(Gear.sellPrice(list[pick])) + "</button>" : "") +
@@ -91,7 +91,7 @@ function showShop() {
     let h;
     if (view === "list") {
       const fp = Run.foodPrice(), room = ECONOMY.maxFood - run.food;
-      h = "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
+      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
           const d = GAME_ESSENCES[it.key];
@@ -101,10 +101,10 @@ function showShop() {
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {
           const d = Gear.data(it.key);
-          return Explain.row(essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+          return Explain.row(essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', itemArt("gear", it.key) + '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
             G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price), "gear", it.key);
         }).join("") +
-        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
+        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', itemArt("relic", sh.relic.key) + '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
           TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price), "relic", sh.relic.key) : "") +
         (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' <em class="rkind">' + (sh.key ? S.sold : S.price(SHOP_CONFIG.keyPrice)) + "</em>", S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
         '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +

@@ -1,0 +1,36 @@
+// 화면 전용. 도감 분류와 키를 함께 확인해 동명의 적이나 정수에 다른 그림을 쓰지 않는다.
+const ITEM_ART = {
+  gear: new Set([
+    "rustySword", "ironHelm", "quiltedArmor", "greaves", "oakStaff", "clothHood",
+    "leatherVest", "leatherPants", "rustyDagger", "whetstone", "throwingKnives", "scorchedHood",
+    "monkBeads", "raggedCloak", "chainShirt", "pilgrimShoes", "herbBelt", "gamblerPants",
+    "heavyBlade", "witchStaff", "frostCrown", "rodHelm", "thornArmor", "martyrPlate",
+    "knightGreaves", "stokerBoots", "dawnBlade", "stillScepter", "citadelHelm", "lifeTreeArmor",
+    "oathBoots", "surveyorTape", "doorShield"
+  ]),
+  relic: new Set([
+    "looseLedger", "sharedCup", "boneNecklace", "endlessScroll"
+  ]),
+  ess: new Set([
+    "coachman", "storyteller"
+  ]),
+  card: new Set([
+    "wheelRam", "sharpTongue", "pullReins", "nightHaste", "nextTale", "hushedCrowd",
+    "fwRam", "igStomp", "igHowl", "shBite", "shPounce", "gbSaw",
+    "gbShatter", "gbHook", "itThrow", "itSplit", "itPick", "fbBreath",
+    "fbRime", "icKnife", "btTouch", "btChoke", "fcSpear", "bhArrow",
+    "bhStorm", "fmCut", "coSlam", "coSweep", "mlWave", "mlHand",
+    "brBlade", "fwWrap", "icCoat", "fcGate", "fcOath", "fmCatch",
+    "coHold", "mlShield", "fwStand", "igInhale", "shHowl", "fbSnap",
+    "icTrim", "icHone", "btSteal", "bhTrack", "fmFirst", "coPulse",
+    "mlDeep", "brFire", "brHand", "brErase"
+  ])
+};
+function itemArt(kind, key) {
+  if (kind === "card") key = EssUp.baseId(key);
+  if (!ITEM_ART[kind]?.has(key)) return "";
+  return '<img class="item-art" alt="" src="img/tokens/' + key + '.webp">';
+}
+function placeArt(key) {
+  return '<img class="place-art ' + key + '" alt="" src="img/places/' + key + '.webp">';
+}

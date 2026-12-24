@@ -216,3 +216,40 @@ assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
 console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length + 3}개, 전투 상태 26종과 각인 11종, 정수 문양 74종, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);
+// 기본 게임과 화랑에서 키별로 읽는 장비, 유물, 정수, 카드와 장소 그림.
+const game = require('./lib').load();
+game(fs.readFileSync(path.join(root, 'js/itemart.js'), 'utf8'));
+const catalogArt = JSON.parse(game('JSON.stringify(Object.fromEntries(Object.entries(ITEM_ART).map(([k,set]) => [k,[...set]])))'));
+const extra = JSON.parse(gallery.split('const collections=')[1].split(';')[0]);
+const keys = page => page.flatMap(([, rows]) => rows.map(([id]) => id));
+assert.deepEqual(extra.map(page => keys(page).length), [45, 46, 9]);
+assert.deepEqual(keys(extra[1]), catalogArt.card.slice(6));
+assert.deepEqual([...keys(extra[0]), ...keys(extra[1])].sort(), Object.values(catalogArt).flat().sort());
+const common = JSON.parse(html.match(/const COMMON_GEAR_ART = (\{.*\});/)[1]);
+const places = JSON.parse(html.match(/const PLACE_ART = (\{.*\});/)[1]);
+assert.deepEqual(Object.keys(common), catalogArt.gear);
+assert.deepEqual(Object.keys(places), keys(extra[2]));
+const games = { gear: 'GAME_EQUIPMENT', relic: 'GAME_RELICS', ess: 'GAME_ESSENCES', card: 'GAME_CARDS' };
+const namesByKey = Object.fromEntries(extra.flat().flatMap(([, rows]) => rows));
+for (const [kind, list] of Object.entries(catalogArt)) {
+  for (const id of list) {
+    assert.equal(game(games[kind] + '.' + id + '.name'), namesByKey[id], id);
+    assert.ok(game('itemArt("' + kind + '", "' + id + '")').includes('img/tokens/' + id + '.webp'));
+  }
+}
+const newArt = new Set();
+for (const page of extra) {
+  for (const id of keys(page)) {
+    const folder = page === extra[2] ? 'places' : 'tokens';
+    const buf = fs.readFileSync(path.join(root, 'img', folder, id + '.webp'));
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', id);
+    assert.equal(buf.readUInt32LE(4) + 8, buf.length, id);
+    const url = 'data:image/webp;base64,' + buf.toString('base64');
+    if (common[id] || places[id]) assert.equal(common[id] || places[id], url, id);
+    newArt.add(url);
+  }
+}
+assert.equal(newArt.size, 100);
+const liveCards = JSON.parse(game('JSON.stringify(Object.keys(GAME_CARDS).filter(k => !/^(dev|temp)/.test(k) && !GAME_CARDS[k].base))'));
+assert.deepEqual([...Object.keys(cards), ...catalogArt.card].sort(), liveCards.sort(), '기본 카드 그림 누락');
+console.log('기본 게임과 화랑 추가 그림 100점, 미리보기 장비 33종과 장소 9장 확인');

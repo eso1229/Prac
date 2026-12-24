@@ -45,7 +45,7 @@ const GearView = {
   // 장비 칩 (등급 색, 강화 +n)
   chipHtml: function (g, attr, cls) {
     const d = Gear.data(g.key) || { name: g.key, grade: "common" };
-    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + d.name + (g.lv ? "+" + g.lv : "") + "</span>";
+    return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + itemArt("gear", g.key) + d.name + (g.lv ? "+" + g.lv : "") + "</span>";
   },
   // 장비 설명: 이름(등급) · 칸 · 스탯 · 카드 · 글
   info: function (g) {

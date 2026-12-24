@@ -9,7 +9,7 @@ const Explain = {
     return html.replace(/<span class="(g-\w+)">([^<]+)<\/span>/g, function (all, g, name) {
       const base = name.replace(/\+\d+$/, ""), lv = name.slice(base.length + 1), of = function (o) { return Object.keys(o).find(function (k) { return o[k].name === base; }); };
       const e = of(GAME_ESSENCES), q = of(GAME_EQUIPMENT), r = of(GAME_RELICS), k = e ? "ess:" + e : q ? "gear:" + q : r ? "relic:" + r : "";
-      return k ? '<span class="' + g + ' ex-name" data-i="' + k + (lv ? ":" + lv : "") + '">' + name + "</span>" : all;
+      return k ? '<span class="' + g + ' ex-name" data-i="' + k + (lv ? ":" + lv : "") + '">' + itemArt(e ? "ess" : q ? "gear" : "relic", e || q || r) + name + "</span>" : all;
     });
   },
   gradeName: function (d, lv) { return '<span class="g-' + d.grade + '">' + d.name + (+lv ? "+" + lv : "") + "</span>"; },
@@ -18,15 +18,15 @@ const Explain = {
   kinds: {
     word: function (k) { const w = Kw.get(k); return w && { title: w.name, lines: [Explain.other(w.desc, w.name)] }; },
     terrain: function (k) { const l = k.split(",").filter(function (x) { return GAME_TERRAIN[x]; }); return l.length && { title: TEXT.terrain.title, lines: l.map(function (x) { return Explain.terrainLine(x); }) }; },
-    relic: function (k) { const d = GAME_RELICS[k]; return d && { title: Explain.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.relic.title, lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
+    relic: function (k) { const d = GAME_RELICS[k]; return d && { title: itemArt("relic", k) + Explain.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.relic.title, lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     mark: function (k) { const l = k.split(",").filter(function (x) { return Mark.data(x); }); return l.length && { title: TEXT.event.markKind[Mark.data(l[0]).type], lines: l.map(function (x) { return Explain.markLine(x); }) }; },
     gear: function (k, lv) {
       const d = GAME_EQUIPMENT[k];
-      return d && { title: Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.gear.slot[d.slot], lines: Explain.gearLines(k, lv) };
+      return d && { title: itemArt("gear", k) + Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.gear.slot[d.slot], lines: Explain.gearLines(k, lv) };
     },
     ess: function (k, lv) {
       const d = GAME_ESSENCES[k];
-      return d && { title: Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.party.baseStats, lines: CardInfo.essLines({ key: k, lv: +lv || 0 }, CardInfo.unitOf(null, null)) };
+      return d && { title: itemArt("ess", k) + Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.party.baseStats, lines: CardInfo.essLines({ key: k, lv: +lv || 0 }, CardInfo.unitOf(null, null)) };
     },
     epi: function (k) { const d = EPITHETS[k]; return d && { title: epiName(d), sub: TEXT.epi.title + " · " + TEXT.epi.type[d.type], lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>", TEXT.epi.onlyEvent] }; },
     note: function (k) { const n = TEXT.explain.note[k]; return n && { title: n.t, lines: n.d().map(function (l) { return Kw.mark(l); }) }; },

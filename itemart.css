@@ -1,0 +1,29 @@
+/* 장소의 풍경은 클릭을 받지 않는다. 바깥 창의 스크롤과 배율은 유지한다. */
+.place-art {
+  display:block; width:100%; height:auto; max-height:16vh; max-height:16dvh;
+  object-fit:cover; margin:0 auto 9px; pointer-events:none;
+  border-block:1px solid #876e50; box-shadow:0 3px 8px #0006;
+  mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent);
+}
+.place-art.camp { object-position:center 74%; }
+.place-art.opened { object-fit:contain; background:#090c12; }
+
+.item-art { width:24px; height:auto; aspect-ratio:1; margin-right:4px; vertical-align:middle; pointer-events:none; filter:drop-shadow(0 1px 1px #0009); }
+.cx-cell:has(.item-art) { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; }
+.cx-cell .item-art { grid-row:span 2; width:clamp(32px,10vw,48px); }
+.cx-cell:has(.item-art) b { white-space:normal; word-break:keep-all; line-height:1.25; }
+h3 .item-art { display:block; width:clamp(52px,10dvh,88px); margin:0 auto 4px; }
+.ci-card .item-art { float:left; width:40px; margin-right:8px; }
+.ci-card:has(.item-art) { display:flow-root; }
+.p2-chip .item-art { width:16px; margin-right:1px; }
+.rchoice .item-art, .relic-row .item-art { width:32px; }
+.b2-card > .item-art { position:absolute; width:46px; left:50%; top:48%; transform:translate(-50%,-50%); margin:0; opacity:.14; filter:none; }
+.b2-card:has(.item-art) .b2-ctext { position:relative; }
+/* 남는 세로 공간에서만 카드 그림을 펼쳐 설명과 수치 자리를 보존한다. */
+@supports (container-type:size) {
+  .b2-hand:has(.item-art) { flex-grow:1; container:hand / size; }
+  @container hand (min-height: 180px) {
+    .b2-card:has(> .item-art) { height:144px; }
+    .b2-card > .item-art { position:static; display:block; width:38px; margin:0 auto; opacity:1; transform:none; }
+  }
+}
