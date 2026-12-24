@@ -6,7 +6,7 @@
 
 **미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
 
-**미리보기 카드 전용 그림 183종 적용 완료** · [1막 일반 23종](battle/act1-cards.png) · [엘리트 11종](battle/elite-cards.png) · [보스와 공용 정수 146종](battle/cards.md) · [손패 예시](battle/boss-hand.png)
+**미리보기 카드 전용 그림 229종 적용 완료** · [2막 정수 47종](battle/act2.md) · [1막 일반 23종](battle/act1-cards.png) · [엘리트 11종](battle/elite-cards.png) · [보스와 공용 정수 146종](battle/cards.md) · [손패 예시](battle/act2-hand.png)
 
 <a name="start"></a>
 ## 첫 작업 · 한 화면에서 함께 검수할 14종

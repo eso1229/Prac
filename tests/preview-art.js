@@ -17,7 +17,9 @@ const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::befor
   ['cards8', '.b2-etch.cards-8::before'],
   ['cards9', '.b2-etch.cards-9::before'],
   ['cards10', '.b2-etch.cards-10::before'],
-  ['cards11', '.b2-etch.cards-11::before']];
+  ['cards11', '.b2-etch.cards-11::before'],
+  ['cards12', '.b2-etch.cards-12::before'],
+  ['cards13', '.b2-etch.cards-13::before']];
 for (const [key, selector] of assets) {
   const rule = html.split(selector + ' {').slice(1).map(s => s.split('}')[0]).find(s => s.includes('data:image/webp'));
   assert.ok(rule, key);
@@ -70,9 +72,17 @@ const order = ['bite', 'shieldUp', 'boneBreak', 'burst', 'crush', 'basicAttack',
   'knightSword', 'lastOrder', 'foresight', 'fateTwist', 'ashRain', 'rewind',
   'stolenBreath', 'sandFlip', 'stoppedMoment', 'timeBlade', 'turnBack',
   'layHands', 'guardLight', 'bearBurden', 'saintsMarch', 'lastMiracle',
-  'potionVital', 'potionVitalUp', 'potionAwaken', 'potionCatalyst', 'restBeat'];
+  'potionVital', 'potionVitalUp', 'potionAwaken', 'potionCatalyst', 'restBeat',
+  'kgRampart', 'kgCleave', 'kgMarch', null, 'bpShards', 'bpRestack',
+  'spThrust', 'spJavelin', 'spTrip', 'zlFrenzy', 'zlLash', 'zlMartyr',
+  'rqRequiem', 'rqLyric', 'rqHigh', 'xbBolt', 'xbApBolt', 'xbMark',
+  'emEmbalm', 'emShroud', 'emOil', 'iqAccuse', 'iqConfess', 'iqStake',
+  'cmChallenge', 'cmCharge', 'cmOath', 'cmSword', 'rdLance', 'rdTrample',
+  'rdWheel', 'abRelic', 'abExcom', 'abConsecrate', 'abRelics', 'smSunMoon',
+  'smNoon', 'smEclipse', 'smShield', 'jdRecord', 'jdInterrogate', 'jdPyre',
+  'jdClose', 'cdBaton', 'cdTempo', 'cdChorus', 'cdFinale'];
 order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); });
-assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 11);
+assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 13);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log('미리보기 원화와 내장 그림 23개, 대원 30명과 카드 183종 확인');
+console.log('미리보기 원화와 내장 그림 25개, 대원 30명과 카드 229종 확인');
