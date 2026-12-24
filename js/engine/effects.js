@@ -80,7 +80,7 @@ const Fx = {
   },
   base: function (u, f) {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
-    const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
+    const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perDebt ? f.perDebt * Pact.count(u) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
     const vd = f.perVerdictK ? f.perVerdictK * (u.verdictN || 0) : 0; // 심문·화형 (판결의 정수): 판결 1당
     const ally = vd + (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
     const lp = f.perLostPct && u.maxHp ? Math.min(f.perLostPct.max, Math.floor((1 - u.hp / u.maxHp) / f.perLostPct.per + 1e-9) * f.perLostPct.k) : 0; // 순교의 일격
@@ -355,10 +355,13 @@ const Fx = {
         break;
       case "status": tl.forEach(function (t) {
         if (f.ifHas && (t.status[f.ifHas.key] || 0) < f.ifHas.n) return; // 덮치기 (3막): 대상에게 그 상태가 n 이상일 때만
-        Status.apply(st, t, f.key, Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
+        if (f.max && (t.status[f.key] || 0) >= f.max) return; // 얼음 인장 (3막): 여기까지만
+        Status.apply(st, t, f.key, f.max ? Math.min(f.n, f.max - (t.status[f.key] || 0)) : Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
       }); break;
       case "lakeTwice": owner.lake = Object.assign({ hist: [], nums: [], got: [], played: 0 }, owner.lake, { twice: true }); break; // 깊은 비침 (거울 호수의 여인)
       case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
+      case "pactHurry": Pact.hurry(st, owner); break; // 작은 글씨 (서리 계약자)
+      case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)

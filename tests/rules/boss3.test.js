@@ -109,3 +109,58 @@ test('여인: 비친 방어는 여인의 방어막(최대 60), 스킬은 서리 
   ev('E[0].shield = 0; Lake.reveal(st, E[0]); E[0].lake.nums = [4]; Lake.strike(st)');
   eq(ev('[lost(), E[0].shield]'), [[0, 0, 0], 0]);
 });
+
+test('계약자: 턴마다 거래 하나. 받으면 바로 얻고 적은 턴 뒤에 갚는다. 갚지 않은 거래는 다시 안 나오고 3개까지', () => {
+  const ev = setup(['frostBroker'], Array.from({ length: 12 }, () => card('basicAttack', 'a')));
+  ok(ev('!!E[0].pact.offer'));
+  ev('E[0].pact.offer = { key: "fire", mul: 1 }; st.ap = 40; var r = Pact.take(st)');
+  eq(ev('[r, st.ap, Pact.take(st), E[0].pact.debts]'), [true, 70, false, [{ key: 'fire', mul: 1, left: 2 }]]);
+  ev('st.ap = 0; Combat.endTurn(st)');
+  eq(ev('[st.ap, E[0].pact.debts[0].left, E[0].pact.taken]'), [40, 1, false]);
+  ok(ev('(function () { for (var i = 0; i < 100; i++) { Pact.offer(st, E[0]); if (E[0].pact.offer.key === "fire") return false; } return true; })()'));
+  ev('st.ap = 0; Combat.endTurn(st)');
+  eq(ev('[st.ap, E[0].pact.debts.length]'), [10, 0], '40 - 30');
+  ev('E[0].pact.debts = [{ key: "fire", mul: 1, left: 9 }, { key: "hand", mul: 1, left: 9 }, { key: "name", mul: 1, left: 9 }]; Pact.offer(st, E[0])');
+  eq(ev('[E[0].pact.offer, Pact.canTake(st)]'), [null, false]);
+});
+
+test('계약자의 거래마다: 뽑기·피해·회복·디버프 지우기·받는 피해', () => {
+  const ev = setup(['frostBroker'], Array.from({ length: 12 }, () => card('basicAttack', 'a')));
+  ev('function take(k, mul) { E[0].pact = { offer: { key: k, mul: mul || 1 }, taken: false, debts: [] }; Pact.take(st); }; var h = st.hand.length; take("hand")');
+  eq(ev('st.hand.length - h'), 3);
+  ev('take("blade")');
+  eq(ev('[Mon.dmgPct(A, E[0], {}), Mon.dmgPct(E[0], A, {})]'), [40, 0]);
+  ev('take("bolt")');
+  eq(ev('Mon.dmgPct(B, E[0], {})'), 90);
+  ev('Boss.allyTurnEnd(st)');
+  eq(ev('Mon.dmgPct(B, E[0], {})'), 0, '턴이 끝나면 사라진다');
+  ev('A.hp = 100; take("blood")');
+  eq(ev('A.hp'), 140);
+  ev('Status.apply(st, A, "weak", 2); Status.apply(st, B, "freeze", 2); take("name")');
+  eq(ev('[A.status.weak || 0, B.status.freeze || 0]'), [0, 0]);
+});
+
+test('계약자의 대가: 서리·약화·빙결·피해(방어막으로 막고 1은 남는다)·껍질과 격앙. 2페이즈는 1.5배, 뽑기·서리·껍질은 그대로', () => {
+  const ev = setup(['frostBroker']);
+  ev('function pay(k, mul) { E[0].pact = { offer: null, debts: [{ key: k, mul: mul || 1, left: 1 }] }; Pact.due(st); }; pay("hand", 1.5); pay("blade"); pay("name")');
+  eq(ev('[A.status.frost, B.status.weak, C.status.freeze]'), [3, 2, 3]);
+  ev('A.status = {}; A.shield = 20; B.hp = 10; pay("blood")');
+  eq(ev('[A.hp, A.shield, B.hp, C.hp]'), [170, 0, 1, 150]);
+  ev('pay("bolt")');
+  eq(ev('[E[0].status.iceShell, E[0].status.rage]'), [3, 2]);
+  eq(ev('[Pact.amount({ ap: -30 }, 1.5), Pact.amount({ hurt: 0.25 }, 1.5), Pact.amount({ draw: 3 }, 1.5), Pact.amount({ freeze: 3 }, 1.5)]'), [{ ap: -45 }, { hurt: 0.375 }, { draw: 3 }, { freeze: 4 }]);
+  ev('E[0].phase = 1; E[0].pact.debts = []; Pact.offer(st, E[0])');
+  eq(ev('E[0].pact.offer.mul'), 1.5);
+});
+
+test('독촉은 계약마다 세지고, 작은 글씨는 계약이 있을 때만 1턴 당긴다. 얼음 인장은 3겹까지', () => {
+  const ev = setup(['frostBroker']);
+  ev('E[0].pact.debts = [{ key: "fire", mul: 1, left: 2 }, { key: "blood", mul: 1, left: 1 }]; act(E[0], "demand", A)');
+  eq(ev('lost().reduce(function (a, b) { return a + b; })'), 49);
+  ev('act(E[0], "finePrint")');
+  eq(ev('E[0].pact.debts.map(function (x) { return x.left; })'), [1, 1]);
+  ev('E[0].pact.debts = []');
+  eq(ev('Mon.resolve(st, E[0], Combat.act(E[0], "finePrint")).id'), 'coldSnap');
+  ev('act(E[0], "iceSeal"); act(E[0], "iceSeal")');
+  eq(ev('E[0].status.iceShell'), 3);
+});

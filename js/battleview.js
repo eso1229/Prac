@@ -65,6 +65,7 @@ const BattleView = {
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
       else if (e.type === "lake") BattleView.logs.push(TEXT.boss.lake + " · " + TEXT.boss.lakeNums(e.nums));
       else if (e.type === "reflect_back") BattleView.logs.push(u.name + " · " + TEXT.boss.reflectBack);
+      else if (e.type === "pact_offer" || e.type === "pact_take" || e.type === "pact_pay") BattleView.logs.push(Pact.deal(u, e.key).name + (e.type === "pact_offer" ? "?" : " · " + (e.type === "pact_take" ? TEXT.boss.pactTaken : TEXT.boss.pactPay)));
       else if (e.type === "boss_down") BattleView.logs.push(e.line);
       else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
@@ -143,7 +144,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -257,6 +258,13 @@ const BattleView = {
     const next = Lake.next(u);
     return '<div class="b2-vow b2-lake' + (next ? " broke" : "") + '" data-uid="' + u.uid + '">' + T.lake + " · <b>" + T.lakeNums(l.nums) + "</b> · " + (next ? '<span class="b2-vowx">' + T.lakeNext + "</span>" : T.lakeNow(l.played)) +
       l.got.map(function (o) { return "<br>" + T.lakeGot(GAME_CARDS[o.id].name, o.kind, o.value, BattleState.unitById(st, o.by).name); }).join("") + "</div>";
+  },
+  // 거래 띠 (서리 계약자): 이번 턴 거래와 [받는다] 단추, 갚을 날
+  pactHtml: function (st) {
+    const u = Pact.of(st), T = TEXT.boss, p = u && u.pact;
+    if (!p) return "";
+    const o = p.offer, line = p.taken ? T.pactTaken : o ? CodexView.dealText(Pact.deal(u, o.key), o.mul) + ' <button class="b2-take">' + T.pactTake + "</button>" : T.pactFull;
+    return '<div class="b2-vow b2-pact">' + line + (p.debts.length ? "<br>" + T.pactDue + " · " + p.debts.map(function (x) { const d = Pact.deal(u, x.key); return d.name.split(" ")[0].replace(/[을를]$/, "") + " <b>" + T.pactLeft(x.left) + "</b>"; }).join(" · ") : "") + "</div>";
   },
   // 대원이 표시한 묘혈 칸: { 적 칸 번호: [대원...] } (큰 적은 앞 칸에 모은다)
   graveMarks: function (st) {
@@ -447,6 +455,8 @@ const BattleView = {
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
+    const tk = el.querySelector(".b2-take");
+    if (tk) tk.onclick = function (ev) { ev.stopPropagation(); if (BattleFx.busy || !Pact.take(st)) return; BattleView.cancel(); BattleView.refresh(); }; // 거래를 받는다
     const lk = el.querySelector(".b2-lake");
     if (lk) lk.onclick = function (ev) { ev.stopPropagation(); if (!BattleFx.busy) BattleView.showUnit(+lk.dataset.uid); }; // 호수 띠: 여인의 설명
     el.querySelectorAll(".b2-part").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPart(+b.dataset.boss, b.dataset.part); }; }); // 거신의 부위

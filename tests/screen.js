@@ -371,6 +371,11 @@ async function bossCheck(page, w, h) {
   await page.waitForTimeout(100);
   const pt = await page.evaluate(() => BattleView.st.enemies[0].parts);
   if (JSON.stringify(pt) !== '{"left":3,"right":3,"heart":2}') bad.push('카드를 들고 심장을 누르면 심장이 1겹 깨져야 한다: ' + JSON.stringify(pt));
+  // 거래 (3막 서리 계약자): [받는다]를 누르면 바로 얻고 갚을 날이 적힌다
+  await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: [{ key: "frostBroker" }] }, 3); var s = BattleView.st; s.ap = 40; s.enemies[0].pact.offer = { key: "fire", mul: 1 }; Events.take(s); BattleView.render()');
+  await page.click('.b2-take');
+  await page.waitForTimeout(100);
+  if (await page.evaluate(() => BattleView.st.ap) !== 70 || await page.$('.b2-take') || !(await page.textContent('.b2-pact')).includes('불 2턴 뒤')) bad.push('거래를 받으면 행동력 +30, 단추가 사라지고 갚을 날이 보여야 한다');
   // 서약: 어기는 카드에 "위반" 표시, 쓰면 서약 띠가 붉어지고 그 대원이 피해
   await page.evaluate('BattleView.open({ allies: DEV_SETUPS.ess1.allies.slice(0, 2), enemies: GAME_ENEMIES.ashBride.lineup.map(function (k) { return { key: k }; }) }, 3); var s = BattleView.st, b = s.enemies[1];' +
     ' b.vows = ["silence"]; b.vowTurn = { attack: 0, cost: 0, broke: 0 }; s.ap = 100; s.hand = [{ uid: 760, id: "keeperCry", owner: s.allies[0].uid }, { uid: 761, id: "shieldUp", owner: s.allies[0].uid }]; BattleView.render()');

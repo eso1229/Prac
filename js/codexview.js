@@ -52,6 +52,8 @@ const CodexView = {
       if (!s) return "";
       if (f.ignoreShield) s += T.ignoreShield;
       if (f.shieldMul) s += T.shieldMul;
+      if (f.op === "status" && f.max) s += " (최대 " + f.max + "겹)";
+      if (f.perDebt) s += T.perDebt(Math.floor(u.mag * f.perDebt));
       if (f.brokenCut) s += T.brokenCut(f.brokenCut);
       if (f.ifHas) s += T.ifHas(f.ifHas);
       if (f.plusHas) s += T.plusHas(f.plusHas);
@@ -60,6 +62,11 @@ const CodexView = {
       if (f.plusGimmick) s += "+" + TEXT.boss.gauge[f.plusGimmick.key] + "×" + f.plusGimmick.mul;
       return s + (T.to[f.to] || "");
     }).filter(Boolean).join(", ");
+  },
+  // 거래 한 줄 (서리 계약자): 이름, 얻는 것 → n턴 뒤 대가. 도감과 전투 화면이 함께 쓴다
+  dealText: function (d, mul) {
+    const B = TEXT.boss, list = function (o, T) { const a = Pact.amount(o, mul); return Object.keys(a).map(function (k) { return T[k](a[k]); }).join(", "); };
+    return "<b>" + d.name + "</b> " + Kw.mark(list(d.gain, B.pactGain) + " → " + B.pactLeft(d.days) + " " + list(d.pay, B.pactCost));
   },
   // 행동표 하나: 이름, 확률(확률로 안 나오면 연계·대신·특별), 대상, 효과, 다음 행동
   actsHtml: function (u, key, acts) {
@@ -78,6 +85,7 @@ const CodexView = {
       if (d.intro) out.push('<i class="cx-line">' + d.intro + "</i>");
       if (d.passiveName) out.push(V.head(TEXT.battle.passive + " · " + d.passiveName) + Kw.mark(d.passiveDesc));
       if (d.vows) out.push(V.head(TEXT.boss.vowKinds) + Object.keys(d.vows).map(function (v) { return d.vows[v].name + " (" + d.vows[v].desc + ")"; }).join(", "));
+      if (d.pact) out.push(V.head(TEXT.boss.pactDeals) + d.pact.deals.map(function (x) { return "<br>" + CodexView.dealText(x, 1); }).join("")); // 서리 계약자
       Codex.tables(k).forEach(function (t) {
         out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<i class="cx-line">' + t.line + "</i>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(u, k, t.acts));
       });

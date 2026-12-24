@@ -117,3 +117,72 @@ const Lake = {
     u.lake = Object.assign({}, u.lake, { nums: [], got: [] });
   },
 };
+
+// ---- 서리 계약자: 거래와 갚을 날 ----
+// 유닛: u.pact { offer: { key, mul } | null, taken: 이번 턴에 받았나, debts: [{ key, mul, left }] }. left = 남은 아군 턴 시작 수
+// 대원: a.pactDmg 이번 턴 주는 피해 +%, 계약자: u.pactOpen 이번 턴 받는 피해 +%, st.pactAp 이번 턴에 얻는 행동력에서 뺄 값
+const Pact = {
+  FIXED: { draw: 1, frost: 1, shell: 1, cleanse: 1 }, // 2페이즈에도 커지지 않는 것
+  of: function (st) { return BattleState.living(st, "enemy").find(function (u) { return Mon.data(u).pact; }) || null; },
+  deal: function (u, key) { return Mon.data(u).pact.deals.find(function (d) { return d.key === key; }); },
+  count: function (u) { return u.pact ? u.pact.debts.length : 0; },
+  // 얻는 것·대가의 실제 값 (비율이 아닌 값은 소수점을 버린다)
+  amount: function (o, mul) {
+    const r = {};
+    Object.keys(o).forEach(function (k) { const v = o[k] * (Pact.FIXED[k] ? 1 : mul); r[k] = v < 1 && v > 0 ? Math.round(v * 1000) / 1000 : Math.trunc(v); });
+    return r;
+  },
+  // 아군 턴 시작 (행동 공개 뒤): 새 거래. 갚지 않은 거래와 같은 것은 나오지 않는다
+  offer: function (st, u) {
+    const p = u.pact = u.pact || { debts: [] }, d = Mon.data(u).pact;
+    const pool = d.deals.filter(function (x) { return !p.debts.some(function (y) { return y.key === x.key; }); });
+    p.taken = false;
+    p.offer = p.debts.length < d.max && pool.length ? { key: Rng.pick(st.rng, pool).key, mul: Boss.phaseData(u).dealMul || 1 } : null;
+    if (p.offer) Events.emit(st, "pact_offer", { unit: u.uid, key: p.offer.key });
+  },
+  canTake: function (st) { const u = Pact.of(st); return !!(u && u.pact && u.pact.offer && !u.pact.taken && st.phase === "player" && !st.pending && !st.over); },
+  // 거래를 받는다: 바로 얻고, 갚을 날을 적는다
+  take: function (st) {
+    if (!Pact.canTake(st)) return false;
+    const u = Pact.of(st), o = u.pact.offer, d = Pact.deal(u, o.key), g = Pact.amount(d.gain, o.mul), A = BattleState.living(st, "ally");
+    u.pact.taken = true;
+    u.pact.debts.push({ key: o.key, mul: o.mul, left: d.days });
+    Events.emit(st, "pact_take", { unit: u.uid, key: o.key });
+    if (g.ap) { const from = st.ap; st.ap = Math.min(st.apMax, st.ap + g.ap); Events.emit(st, "ap", { from: from, to: st.ap, gain: g.ap, reserve: 0 }); }
+    if (g.draw) BattleState.draw(st, g.draw);
+    if (g.dmg) A.forEach(function (a) { a.pactDmg = g.dmg; });
+    if (g.heal) A.forEach(function (a) { Fx.heal(st, a, Math.floor(a.maxHp * g.heal)); });
+    if (g.cleanse) A.forEach(function (a) { Status.debuffs(a).forEach(function (k) { Status.remove(st, a, k); }); });
+    if (g.open) u.pactOpen = g.open;
+    return true;
+  },
+  // 아군 턴 시작 (방어막이 사라지기 전): 갚을 날이 하루 다가오고, 된 것은 대가를 치른다
+  due: function (st) {
+    const u = Pact.of(st);
+    st.pactAp = 0;
+    if (!u || !u.pact) return;
+    u.pact.debts.forEach(function (x) { x.left--; });
+    const now = u.pact.debts.filter(function (x) { return x.left <= 0; });
+    u.pact.debts = u.pact.debts.filter(function (x) { return x.left > 0; });
+    now.forEach(function (x) {
+      const c = Pact.amount(Pact.deal(u, x.key).pay, x.mul);
+      Events.emit(st, "pact_pay", { unit: u.uid, key: x.key });
+      if (c.ap) st.pactAp += c.ap;
+      BattleState.living(st, "ally").forEach(function (a) {
+        if (c.hurt) Combat.damage(st, null, a, Math.min(Math.floor(a.maxHp * c.hurt), a.shield + a.hp - 1), "mag"); // 1은 남는다
+        ["frost", "weak", "freeze"].forEach(function (k) { if (c[k] && a.hp > 0) Status.apply(st, a, k, c[k], u); });
+      });
+      if (c.shell > (u.status.iceShell || 0)) Status.apply(st, u, "iceShell", c.shell - (u.status.iceShell || 0), u); // 모두 합쳐 3겹까지
+      if (c.rage) Status.apply(st, u, "rage", c.rage, u);
+    });
+  },
+  // 작은 글씨: 갚을 날이 모두 1턴 당겨진다 (다음 아군 턴보다 빨라지지는 않는다)
+  hurry: function (st, u) { if (u.pact) u.pact.debts.forEach(function (x) { x.left = Math.max(1, x.left - 1); }); },
+  // 아군 턴 끝: 받지 않은 거래와 이번 턴 효과가 사라진다
+  close: function (st, u) {
+    if (u.pact) u.pact.offer = null;
+    delete u.pactOpen;
+    st.allies.forEach(function (a) { delete a.pactDmg; });
+  },
+  dmgPct: function (src, t) { return ((src && src.pactDmg) || 0) + ((t && t.pactOpen) || 0); },
+};

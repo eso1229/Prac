@@ -202,6 +202,7 @@ const Boss = {
 
   gimmicks: {
     // 해와 달의 성상: 아군 턴 끝에 두 성상의 체력 비율 차이가 balance를 넘으면 낮은 쪽이 회복해 차이를 balance로
+    pact: { allyTurnStart: function (st, u) { Pact.offer(st, u); }, allyTurnEnd: function (st, u) { Pact.close(st, u); } }, // 서리 계약자 (boss3.js)
     lake: { allyTurnStart: function (st, u) { Lake.reveal(st, u); } }, // 거울 호수의 여인 (boss3.js)
     twin: {
       allyTurnEnd: function (st, u) {

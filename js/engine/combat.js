@@ -65,6 +65,7 @@ const Combat = {
     st.exileAsked = false; // 판결 (판결의 정수)
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
+    Pact.due(st); // 갚을 날 (서리 계약자): 방어막이 사라지기 전
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u, Relic.keepShield(st)); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다, 빗장 걸린 문짝 30%
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
@@ -76,7 +77,9 @@ const Combat = {
     Limit.turnStart(st); // 잿바람 (턴 제한)
     if (Combat.result(st)) return;
     Relic.turnStart(st); // 약초 주머니
-    const before = st.ap, gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    const before = st.ap;
+    let gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
+    if (st.pactAp) gain = Math.max(0, gain + st.pactAp); // 빌린 불의 대가 (서리 계약자)
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
