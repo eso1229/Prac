@@ -78,11 +78,11 @@ function showHunger(move, died, go) {
 }
 
 // 위쪽 고정 바: 식량·골드·유물 줄 (economy.md "화면 표시", U11). loss = 방금 먹은 식량 (U60: "-3"이 떠오른다, 0이면 붉게 깜빡)
-function resBar(food, gold, loss, relics) {
+function resBar(food, gold, loss, relics, maxRelics) {
   const T = TEXT.run;
   return '<div class="resbar"><span class="rb-food' + (food <= 0 ? " empty" : "") + '" data-i="note:food">' + T.food + " <b>" + food + "</b>" + (loss ? '<span class="rb-loss">-' + loss + "</span>" : "") + "</span>" +
     '<span class="rb-gold" data-i="note:gold">' + T.goldLabel + " <b>" + gold + "</b></span>" +
-    '<span class="rb-gold rb-soul" data-i="note:soul">' + TEXT.level.soul + " <b>" + ((run && run.party.soul) || 0) + "</b></span>" + RelicView.barHtml(relics) + "</div>";
+    '<span class="rb-gold rb-soul" data-i="note:soul">' + TEXT.level.soul + " <b>" + ((run && run.party.soul) || 0) + "</b></span>" + RelicView.barHtml(relics, maxRelics) + "</div>";
 }
 
 // 파티·정비 화면 (닫으면 탐색 화면으로)

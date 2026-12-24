@@ -7,7 +7,7 @@
   display: flex; flex-direction: column; padding: 4px 8px 8px; gap: 4px; position: relative; overflow: hidden;
   user-select: none; -webkit-user-select: none;
 }
-.b2-top > span:last-child { white-space: nowrap; flex: none; }
+.b2-top > span:last-child { white-space: nowrap; flex: none; margin-left: 8px; }
 .b2-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); height: 18px; padding-left: 36px; }
 .b2-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: start; }
 /* 대치: 1번 칸이 가운데 선에 가장 가깝다 */
@@ -34,12 +34,15 @@
 .b2-shield { position: absolute; right: -4px; top: -7px; min-width: 18px; height: 18px; line-height: 18px; padding: 0 3px; font-size: 10px; font-weight: bold;
   color: #fff; background: var(--shield); border-radius: 9px 9px 9px 2px; }
 .b2-hp { font-size: 11px; margin-top: 2px; }
+.b2-name.long { font-size: 10px; letter-spacing: -0.8px; line-height: 16px; } /* 7글자 이상 (서리 껍질 파수꾼) */
+.b2-name.long.x { font-size: 9px; letter-spacing: -1px; }
 .b2-log { font-size: 12px; color: var(--gold); text-align: center; min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .b2-hand { display: flex; justify-content: center; align-items: flex-end; height: 122px; margin-top: auto; padding-top: 12px; }
 .b2-card { position: relative; flex: 0 0 64px; height: 106px; margin-left: 4px; border-radius: 6px; background: var(--paper); color: var(--ink);
   border: 2px solid var(--atk); padding: 8px 3px 3px; text-align: center; transition: transform 0.12s; }
 .b2-card:first-child { margin-left: 0; }
 .b2-card { min-width: 0; } /* 긴 이름이 카드를 넓히지 않게 */
+.b2-cname.long.x { font-size: 9px; letter-spacing: -1.4px; }
 .b2-cname.long { font-size: 10px; letter-spacing: -1.3px; } /* 6글자 이상 이름 (보존식 만들기) */
 .b2-card.t-defense { border-color: var(--def); }
 .b2-card.t-skill { border-color: var(--skl); }
@@ -154,6 +157,7 @@
 .b2-part b { margin-left: 3px; }
 .b2-part.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .b2-part.broken { color: #ff8a6a; border-color: #7a3a2c; background: #2a1815; }
+.b2-gauge.two { font-size: 9px; letter-spacing: -0.7px; } /* 수치 두 개 (타종·종추) */
 .b2-gauge .full { color: #ff6a5a; font-weight: bold; }
 .b2-banner.boss { color: #ffd9a0; border-color: var(--blood); white-space: normal; width: 92%; text-align: center; padding: 10px 12px; font-size: 20px; }
 .b2-banner.boss small { display: block; margin-top: 6px; font-size: 12px; font-weight: normal; letter-spacing: 0; color: var(--text); }

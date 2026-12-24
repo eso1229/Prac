@@ -591,6 +591,30 @@ async function epic1Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 붐비는 3막 전투 (2026-12-24): 유물 9개, 골드 세 자리, 대원 4명, 긴 적 이름. 위쪽 줄이 꺾이거나 이름과 수치가 잘리면 안 된다
+async function crowdedCheck(page, w, h) {
+  const bad = await page.evaluate(() => {
+    const out = [];
+    startNewRun(5); while (run.party.members.length < 4) Party.recruit(run.party);
+    run.act = 3; run.gold = 332; run.food = 23; run.party.soul = 22; run.relics = Object.keys(GAME_RELICS).slice(0, 9);
+    const m = run.party.members[2]; Party.equipNew(run.party, m.key, 'funeralBell'); Gear.gain(run.party, 'bellMace', 0, 1); Gear.equip(run.party, m.key, 0);
+    ['frozenCaptain', 'blizzardHunter', 'frostMidwife'].forEach(function (k) {
+      const n = Run.addRoom('elite', true), st = Run.battleSetup(n.id);
+      st.enemies = GAME_ENCOUNTERS[3].elite.find(function (e) { return e.id === k; }).strong.map(function (q) { return Run.scaled(q, 3, 'elite'); });
+      BattleView.open(st, 3);
+      document.querySelectorAll('#battle2 .b2-name, #battle2 .b2-gauge').forEach(function (e) { if (e.scrollWidth > e.clientWidth) out.push(k + ': 잘림 ' + e.textContent); });
+      const top = document.querySelector('.b2-top .resbar'), turn = document.querySelector('.b2-top > span:last-child').getBoundingClientRect();
+      if (top.offsetHeight > 21 || top.lastElementChild.getBoundingClientRect().right > turn.left) out.push(k + ': 위쪽 줄이 꺾이거나 겹친다');
+    });
+    const e = document.querySelector('.b2-hand .b2-cname'), names = {};
+    Object.keys(GAME_CARDS).forEach(function (k) { names[GAME_CARDS[k].name.replace(/\+$/, '') + '+'] = 1; });
+    Object.keys(names).forEach(function (n) { e.className = 'b2-cname' + (n.length > 5 ? ' long' : '') + (n.length > 7 ? ' x' : ''); e.textContent = n; if (e.scrollWidth > e.clientWidth) out.push('카드 이름 잘림 ' + n); });
+    return out;
+  });
+  console.log(`  ${bad.length ? '실패' : '통과'}  붐비는 3막 전투 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  return bad.length ? 1 : 0;
+}
+
 // 마지막 막 끝 (구현 58번, 3막 구현 7번): 2막 보스를 이기면 마을. 3막 보스방 → 보스 전투(보스 이름) → 이기면 원정 완료 창(기록, 도달 3막) → 새 원정은 1막
 async function act2Check(page, w, h) {
   const bad = [];
@@ -729,6 +753,7 @@ async function cardNameCheck(page, w, h) {
     fail += await shopCheck(page, w, h);
     fail += await actCheck(page, w, h);
     fail += await act2Check(page, w, h);
+    fail += await crowdedCheck(page, w, h);
     fail += await costCheck(page, w, h);
     fail += await rare2Check(page, w, h);
     fail += await epic1Check(page, w, h);

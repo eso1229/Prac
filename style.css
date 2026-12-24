@@ -42,7 +42,7 @@ body {
 .mb-chase span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; color: #c8b8a0; text-shadow: 0 0 3px #000; } .mb-chase.lv2 span { color: #ffd8c8; }
 .mb-foe { position: absolute; pointer-events: none; z-index: 2; transform: translate(-50%, -105%); width: 34px; height: 30px; padding: 0; border: none; border-radius: 50%; background: radial-gradient(#1a0c0a 40%, transparent 72%); display: flex; align-items: center; justify-content: center; gap: 6px; }
 .mb-foe i { width: 6px; height: 6px; border-radius: 50%; background: #ff5038; box-shadow: 0 0 8px 3px rgba(255,80,56,0.7); animation: mbblink 3s infinite; } .mb-foe.hunt i { background: #ffb040; box-shadow: 0 0 10px 5px rgba(255,80,40,0.9); } .mb-txt .foe { color: #ff9a80; } @keyframes mbblink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
-.mb-info { display: flex; align-items: center; gap: 8px; min-height: 46px; } .mb-txt { flex: 1; min-width: 0; font-size: 12px; color: #a89a80; line-height: 1.4; } .mb-txt b { display: block; font-size: 14px; color: #e8dcc8; } .mb-far { font-size: 12px; color: #8a7a60; padding: 0 6px; }
+.mb-info { display: flex; align-items: center; gap: 8px; min-height: 46px; } .mb-txt { flex: 1; min-width: 0; font-size: 12px; color: #a89a80; line-height: 1.25; } .mb-txt b { display: block; font-size: 14px; color: #e8dcc8; } .mb-far { font-size: 12px; color: #8a7a60; padding: 0 6px; }
 .mb-txt.road { color: #d8c8ac; line-height: 1.35; animation: mbroad 0.6s; } .mb-txt.road em { font-style: normal; font-weight: bold; color: #d9b45a; } .mb-txt.road .good { color: #8fbf7a; } .mb-txt.road .bad { color: #e08070; } @keyframes mbroad { from { opacity: 0; transform: translateY(4px); } }
 .mb-txt .ex-see { width: auto; min-width: 0; min-height: 0; height: auto; margin: 2px 0 0; padding: 3px 8px; font-size: 12px; line-height: 1.3; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .mb-btn { flex: none; min-width: 112px; min-height: 44px; padding: 4px 10px; border-radius: 6px; border: 1px solid #6b5a42; background: #2a211b; color: #e8dcc8; font-size: 13px; } .mb-btn.go { border-color: #d9b45a; background: #4a3820; font-size: 14px; }
@@ -74,7 +74,7 @@ body {
 .rkind { font-style: normal; font-size: 11px; color: #a89a80; margin-left: 4px; }
 /* 식량·골드 바 (구현 27번, U60): 지도·전투 위쪽 */
 .resbar { display: flex; justify-content: center; gap: 14px; font-size: 12px; color: #a89a80; position: sticky; top: 0; z-index: 2; }
-.resbar b { color: #e8dcc8; }
+.resbar b { color: #e8dcc8; } .resbar > * { white-space: nowrap; flex: none; }
 .rb-food, .rb-gold { position: relative; }
 .rb-gold b { color: #d9b45a; }
 .rb-food.empty b { color: #d0463a; animation: rbblink 1s steps(2) infinite; }

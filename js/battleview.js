@@ -122,7 +122,7 @@ const BattleView = {
   res: function () {
     const st = BattleView.st, g = (typeof run !== "undefined" && run ? run.gold || 0 : st.purse || 0) + (st.gold || 0), loss = BattleView.setup.foodLoss;
     BattleView.setup.foodLoss = 0;
-    return resBar(st.food || 0, g, loss, st.relics);
+    return resBar(st.food || 0, g, loss, st.relics, 2);
   },
   render: function () {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
@@ -184,7 +184,7 @@ const BattleView = {
       (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
       '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS[side] + "</svg>" +
-      '<div class="b2-name">' + u.name + "</div>" +
+      '<div class="b2-name' + (u.name.length > 6 ? " long" : "") + (u.name.replace(/ /g, "").length > 7 ? " x" : "") + '">' + u.name + "</div>" +
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
       '<div class="b2-hp">' + u.hp + "/" + u.maxHp + "</div>" +
@@ -288,7 +288,7 @@ const BattleView = {
   // 기믹 수치 (bosses.md "기믹 표시"): 칸 안에 늘 보인다. 예) 타종 2/4 · 멈춤 12/30, 대원의 타종 3/7
   gaugeHtml: function (u) {
     const g = Boss.gauges(u);
-    return g.length ? '<div class="b2-gauge">' + g.map(function (x) {
+    return g.length ? '<div class="b2-gauge' + (g.length > 1 ? " two" : "") + '">' + g.map(function (x) {
       return '<span class="g-' + x.key + (x.max && x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</span>";
     }).join(" · ") + "</div>" : "";
   },
@@ -407,7 +407,7 @@ const BattleView = {
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
-      '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + '">' + d.name + "</div>" +
+      '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + (d.name.length > 7 ? " x" : "") + '">' + d.name + "</div>" +
       '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 18 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 5줄 (칸에 따라 다른 카드의 대상은 설명 창에서)
       '<div class="b2-ctarget">' + (d.target === "byPos" ? "" : BattleView.targetLabel(d)) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
