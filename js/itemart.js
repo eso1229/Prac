@@ -26,11 +26,11 @@ const ITEM_ART = {
     "mlDeep", "brFire", "brHand", "brErase"
   ])
 };
-function itemArt(kind, key) {
-  if (kind === "enemy" && ENEMY_ART.has(key)) return '<img class="item-art enemy-art" alt="" src="img/enemy/' + key + '.webp">';
+function itemArt(kind, key, deferEnemy) {
+  if (kind === "enemy" && ENEMY_ART.has(key)) return '<img class="item-art enemy-art" alt="" ' + (deferEnemy ? 'data-src' : 'src') + '="img/enemy/' + key + '.webp">';
   if (kind === "card") key = EssUp.baseId(key);
   if (kind === "card" && CARD_ART[key] !== undefined) return cardArt(CARD_ART[key]);
-  if (kind === "ess" && (ESSENCE_ART.includes(key) || FROST_ESSENCES.includes(key) || CITY_ESSENCES.includes(key))) return essenceArt(key);
+  if (kind === "ess") return essenceArt(key);
   if (kind === "gear" || kind === "relic") {
     const art = sheetItem(kind, key);
     if (art) return art;
@@ -281,12 +281,14 @@ const ESSENCE_ART = [
   "lateLetter", "surveyor"
 ];
 function essenceArt(k) {
+  const token = ITEM_ART.ess.has(k);
   const frost = FROST_ESSENCES.includes(k), city = CITY_ESSENCES.includes(k);
   const cols = frost || city ? 4 : 10, rows = frost || city ? 4 : 8;
   const i = (city ? CITY_ESSENCES : frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
-  if (i < 0) return "";
-  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (city ? ' city-sigil' : frost ? ' frost-sigil' : '') + '" data-essence="' + k +
-    '" style="--mark:' + (i % cols * 100 / (cols - 1)) + '% ' + (Math.floor(i / cols) * 100 / (rows - 1)) + '%"></span>';
+  if (i < 0 && !token) return "";
+  const mark = token ? 'url(img/tokens/' + k + '.webp)' : (i % cols * 100 / (cols - 1)) + '% ' + (Math.floor(i / cols) * 100 / (rows - 1)) + '%';
+  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (token ? ' token-sigil' : city ? ' city-sigil' : frost ? ' frost-sigil' : '') + '" data-essence="' + k +
+    '" style="--mark:' + mark + '"></span>';
 }
 
 const FROST_STATUS = ["iceShell", "frost", "honed"];

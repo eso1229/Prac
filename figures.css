@@ -50,6 +50,8 @@
 .b2-figure .b2-icon { max-height:100%; position: absolute; fill: #bdb6a9; width: 42px; height: 42px; }
 .b2-art, .b2-figure .b2-portrait { position: absolute; bottom: 0; height: 100%; left: 50%; transform: translateX(-50%); }
 .b2-art { width: 142%; object-fit: contain; object-position: center bottom; filter: drop-shadow(1px 2px 1px #0605079c); }
+/* 긴 화면에서 바깥쪽 활과 무기가 화면 끝에 붙지 않게 한다. */
+.b2-art:is([data-foe="archer"], [data-foe="crusher"]) { width:110%; }
 .b2-art[data-foe="ghoul"] { width: 106%; }
 .b2-art[data-foe="bloated"] { width: 102%; }
 .b2-art[data-foe="weeper"] { width: 120%; }

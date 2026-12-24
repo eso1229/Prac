@@ -6,20 +6,40 @@ const CodexView = {
     CodexView.from = ["map", "town"].find(function (id) { return !document.getElementById(id).hidden; }) || "title";
     CodexView.tab = "enemy"; showScreen("codex"); CodexView.render();
   },
+  // 다른 탭과 상세창은 바로 그린다. 적 목록에서만 다음 두 줄까지 미리 읽는다.
+  observer: null,
+  stopImages: function () {
+    if (CodexView.observer) CodexView.observer.disconnect();
+    CodexView.observer = null;
+  },
   render: function () {
     const el = document.getElementById("codex"), T = TEXT.codex, V = CodexView;
+    V.stopImages();
+    const defer = V.tab === "enemy" && typeof IntersectionObserver === "function";
     el.innerHTML = '<div class="p2-top"><span>' + T.title + "</span></div>" +
       '<div class="p2-tabs">' + Codex.TABS.map(function (t) { return '<button class="p2-tab' + (t === V.tab ? " on" : "") + '" data-tab="' + t + '">' + T.tab[t] + "</button>"; }).join("") + "</div>" +
       '<div class="cx-list">' + Codex.groups(V.tab).map(function (g) {
         return '<div class="cx-h">' + g.title + " <small>" + g.keys.length + '</small></div><div class="cx-grid">' + g.keys.map(function (k) {
           const c = V.cell[V.tab](k);
-          return '<button class="cx-cell' + (c.grade ? " g-" + c.grade : "") + (c.cls || "") + '" data-key="' + k + '">' + itemArt(V.tab, k) + '<b>' + c.name + "</b><small>" + c.sub + "</small></button>";
+          return '<button class="cx-cell' + (c.grade ? " g-" + c.grade : "") + (c.cls || "") + '" data-key="' + k + '">' + itemArt(V.tab, k, defer) + '<b>' + c.name + "</b><small>" + c.sub + "</small></button>";
         }).join("") + "</div>";
       }).join("") + "</div>" +
       '<div class="p2-bottom"><button class="cx-close">' + TEXT.party.close + '</button></div><div class="p2-pop" hidden></div>';
+    if (defer) {
+      const list = el.querySelector(".cx-list");
+      V.observer = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting || !entry.target.isConnected) return;
+          const img = entry.target;
+          img.src = img.dataset.src;
+          observer.unobserve(img);
+        });
+      }, { root: list, rootMargin: "140px 0px" });
+      list.querySelectorAll("img[data-src]").forEach(img => V.observer.observe(img));
+    }
     el.querySelectorAll(".p2-tab").forEach(function (b) { b.onclick = function () { V.tab = b.dataset.tab; V.render(); }; });
     el.querySelectorAll(".cx-cell").forEach(function (b) { b.onclick = function () { V.show(b.dataset.key); }; });
-    el.querySelector(".cx-close").onclick = function () { if (CodexView.from === "title") showTitle(); else showScreen(CodexView.from); };
+    el.querySelector(".cx-close").onclick = function () { V.stopImages(); if (CodexView.from === "title") showTitle(); else showScreen(CodexView.from); };
   },
   // 목록의 칸: 이름과 한 줄
   cell: {
