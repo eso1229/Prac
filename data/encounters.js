@@ -121,7 +121,11 @@ const GAME_ENCOUNTERS = {
       { id: "smokeThrone", name: "향 연기 속의 왕좌", w: 15, enemies: ["throneBearer", "censerBearer", "bloodBarber"] },
       { id: "threeWhispers", name: "세 가지 귓속말", w: 10, enemies: ["hollowBody", "censerBearer", "mutePreacher"] },
     ],
-    elite: [], // 4막 구현 2번
+    elite: [
+      { id: "twoFaced", name: "두 얼굴의 기사", base: ["twoFaced", "bloodBarber"], strong: ["twoFaced", "barefootPilgrim", "bloodBarber"] },
+      { id: "secretKeeper", name: "비밀을 듣는 자", base: ["hollowBody", "secretKeeper"], strong: ["hollowBody", "censerBearer", "secretKeeper"] },
+      { id: "fleshTailor", name: "살을 꿰매는 재봉사", base: ["kneeler", "fleshTailor"], strong: ["throneBearer", "kneeler", "fleshTailor"] },
+    ],
   },
 };
 

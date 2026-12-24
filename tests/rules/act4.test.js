@@ -138,3 +138,51 @@ test('4막 조합마다 자동 전투가 끝까지 간다', () => {
     if (!st.over) out.push(c.id); }); }); return out; })()`);
   eq(bad, []);
 });
+
+// ---- 엘리트 (4막 구현 2번, content/enemies-act4-elite.md) ----
+test('두 얼굴의 기사: 사람은 받는 피해 -40%, 적 턴 두 번 뒤 악마(+40%, 주는 피해 +30%), 다시 두 번 뒤 사람', () => {
+  const ev = setup(['twoFaced', 'bloodBarber']);
+  eq(ev('[E[0].face, !!E[0].demon, Mon.dmgPct(A, E[0]), Mon.dmgPct(E[0], A)]'), [2, false, -40, 0]);
+  ev('Host.enemyTurnEnd(st); Host.enemyTurnEnd(st)');
+  eq(ev('[E[0].face, E[0].demon, Mon.dmgPct(A, E[0]), Mon.dmgPct(E[0], A)]'), [2, true, 40, 30]);
+  eq(ev('Combat.acts(E[0])[0].id'), 'smilingFace');
+  ev('Host.enemyTurnEnd(st); Host.enemyTurnEnd(st)');
+  eq(ev('[E[0].face, E[0].demon, Combat.acts(E[0])[0].id]'), [2, false, 'repeatOath']);
+});
+
+test('내주지 않은 반쪽: 악마일 때 아군 턴 한 번에 최대 체력의 35%를 잃으면 사람으로 돌아오고 행동이 사라진다', () => {
+  const ev = setup(['twoFaced', 'bloodBarber']);
+  ev('Host.flip(st, E[0], true); E[0].intent = { act: "smilingFace", target: null }; Combat.damage(st, A, E[0], 40, "phys")');
+  eq(ev('[E[0].demon, !!E[0].intent]'), [true, true], '40 < 41');
+  ev('Combat.damage(st, A, E[0], 1, "phys")');
+  eq(ev('[E[0].demon, E[0].intent, E[0].face]'), [false, null, 2]);
+  ev('Host.flip(st, E[0], true); E[0].faceLost = 0; st.phase = "enemy"; Combat.damage(st, null, E[0], 50, "phys")');
+  eq(ev('E[0].demon'), true, '적 턴의 피해는 세지 않는다');
+});
+
+test('비밀을 듣는 자: 속삭임의 합마다 피해 +10% (최대 80%), 합이 5 이상이면 낭독을 먼저 고르고, 낭독하면 속삭임이 모두 사라진다', () => {
+  const ev = setup(['hollowBody', 'secretKeeper']);
+  const n = () => ev('(function () { var n = 0; for (var i = 0; i < 200; i++) { E[1].hist = []; if (Combat.pickIntent(st, E[1], null).act === "reciteSecrets") n++; } return n; })()');
+  ev('Status.apply(st, A, "whisper", 3); Status.apply(st, B, "whisper", 1)');
+  eq(n(), 0);
+  ev('Status.apply(st, B, "whisper", 1); Combat.result(st)');
+  const k = n(); ok(k > 90 && k < 150, '60%쯤: ' + k);
+  eq(ev('Mon.dmgPct(E[1], A)'), 50);
+  ev('act(E[1], "reciteSecrets")');
+  eq(ev('[lost(), wsp()]'), [39, [0, 0, 0]], '15 × 0.6 × 1.5 = 13씩');
+  ev('E[1].secrets = 12');
+  eq(ev('Mon.dmgPct(E[1], A)'), 80);
+});
+
+test('재봉사: 다른 적이 쓰러지면 그 기술을 꿰매 한 턴에 두 번 움직인다. 조각은 둘까지', () => {
+  const ev = setup(['throneBearer', 'kneeler', 'censerBearer', 'fleshTailor']);
+  ev('var T = E[3]; T.intent = { act: "sewUp", target: null }; kill(E[0])');
+  eq(ev('[T.sewn, T.intent2.act, st.allies.some(function (a) { return a.uid === T.intent2.target; })]'), [['sewThrone'], 'sewThrone', true], '예고한 대상이 있다');
+  ev('Combat.enemyAct(st, T)');
+  eq(ev('lost()'), 15, '14 × 1.12');
+  ev('kill(E[1]); kill(E[2])');
+  eq(ev('T.sewn'), ['sewThrone', 'sewKneeler']);
+  ev('Combat.chooseIntents(st)');
+  ok(ev('T.sewn.indexOf(T.intent2.act) >= 0'));
+  ok(ev('Codex.tables("fleshTailor").some(function (t) { return t.kind === "extra" && t.acts.length === 8; })'));
+});

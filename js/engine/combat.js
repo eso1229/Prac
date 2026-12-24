@@ -174,7 +174,8 @@ const Combat = {
   act: function (u, id) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return null;
-    let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []).concat(d.extraActs || []) : (d.acts || []).concat(d.demonActs || []);
+    let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []): (d.acts || []).concat(d.demonActs || []);
+    all = all.concat(d.extraActs || []);
     if (d.posActs) Object.keys(d.posActs).forEach(function (k) { all = all.concat(d.posActs[k]); });
     return all.find(function (a) { return a.id === id; }) || null;
   },
@@ -193,6 +194,7 @@ const Combat = {
       if (!Combat.acts(u).length) { u.intent = null; return; }
       u.intent = Combat.pickIntent(st, u, null);
       if (Boss.actionCount(u) > 1 && u.intent) u.intent2 = Combat.pickIntent(st, u, u.intent.act); // 다중 행동: 서로 다른 행동 하나 더
+      if (u.intent && !u.intent2) u.intent2 = Host.sewnIntent(st, u); // 꿰맨 기술 (4막 재봉사)
     });
   },
   // 행동 하나를 고르고 공개한다. skip = 이번 턴에 이미 고른 행동 (다중 행동의 두 번째)
@@ -311,6 +313,7 @@ const Combat = {
     const tl = Combat.enemyTargets(st, u, a);
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
+    Host.recount(st); // 모인 비밀 (4막)
     u.aoeAct = a.target === "allyAll"; // 울림 막기 (장비)
     Frost.actStart(u);
     Fx.run(st, { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 }, a.fx);
@@ -541,6 +544,7 @@ const Combat = {
     if (src && src.side !== t.side) Lake.note(st, t, "dmg", n);
     GearFx3.onDamage(st, t); // 첫 울음 (얼음 배내옷)
     Trait3.onDamage(st, src, t, hpLoss); // 산파·근위 (3막 정수)
+    Host.afterDamage(st, t, hpLoss); // 내주지 않은 반쪽 (4막 엘리트)
     Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {
@@ -573,6 +577,7 @@ const Combat = {
   // 'win' / 'lose' / null. 처음 정해질 때 이벤트를 남긴다
   result: function (st) {
     if (st.over) return st.over;
+    Host.recount(st); // 모인 비밀 (4막)
     if (st.allies.some(function (u) { return u.hp < u.maxHp * 0.5; })) st.halfDown = true; // 사슬의 투기장: 누가 체력 50% 아래로 내려갔나
     if (Boss.allDown(st)) { Boss.vanishRest(st); st.over = "win"; } // 보스가 쓰러지면 승리, 남은 적은 사라진다
     else if (!BattleState.living(st, "enemy").length) st.over = "win";
