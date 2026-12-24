@@ -163,14 +163,22 @@ const BattleView = {
     const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed,
       marks: BattleView.graveMarks(st), grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
     const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
+    const compact = st.hand.length > 5;
+    const handAttrs = compact ? 'class="b2-hand compact" style="--cols:' + Math.ceil(st.hand.length / 2) + '"' : 'class="b2-hand"';
+    let summary = "";
+    if (compact && selCard) {
+      const d = Combat.data(selCard), target = d.target === "byPos" ? "" : BattleView.targetLabel(d);
+      summary = '<span class="b2-summary">' + BattleView.cardText(selCard) + (target ? " · " + target : "") + "</span>";
+    }
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
-      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
-      '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
+      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + summary + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
+      '<div ' + handAttrs + '>' +
+        st.hand.map(function (c) { return BattleView.cardHtml(c); }).join("") + "</div>" +
       '<div class="b2-bottom">' +
         '<div class="b2-piles">' + ["deck", "discard", "exile"].map(function (k) {
           return '<button class="b2-pile" data-pile="' + k + '">' + PILE_ICONS[k] + T[k] + "<b>" + st[k].length + "</b></button>";
@@ -397,7 +405,7 @@ const BattleView = {
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
     return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : title[p.kind] || T.chooseSearch) + "</h3>" +
-      '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, 0, 0, true); }).join("") + "</div>" +
+      '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, true); }).join("") + "</div>" +
       '<button class="b2-chok"' + (BattleView.chosen.length === need || p.upTo ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
   },
 
@@ -422,16 +430,14 @@ const BattleView = {
     const owner = BattleState.unitById(st, c.owner);
     return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)) };
   },
-  cardHtml: function (c, i, n, choosing) {
+  cardHtml: function (c, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
     const full = BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
     const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
     const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
-    // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
-    const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
-      ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
+      ' style="--c:' + BattleView.color(owner) + '">' +
       '<div class="b2-band"></div><span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +

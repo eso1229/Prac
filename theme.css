@@ -118,7 +118,6 @@ button:focus-visible {outline:2px solid #ffe3a1;outline-offset:-3px}
 }
 .b2-hand:not(:has(>:nth-child(6))) .b2-card { flex-basis: calc((100% - 16px) / 5); }
 @media (max-width: 370px) { .b2-hand .b2-card { max-width: 65px; } }
-.b2-hand:has(>:nth-child(6)) .b2-card:not(.sel) .b2-owner { right: auto; left: 3px; }
 .b2-hand .b2-card.sel { box-shadow: 0 0 0 2px #f6ddb2,0 4px 8px black; transform: translateY(-10px) scale(1.05); }
 .b2-hand .b2-card.vowx { outline: 1px solid #ff6a5a; }
 .b2-hand .b2-band { height: 3px; border-radius: 0; }
@@ -365,3 +364,24 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .p2-members:has(.p2-slots>:nth-child(5)) .p2-hpbar {margin:2px 0 3px;height:4px}
 .p2-members:has(.p2-slots>:nth-child(5)) .p2-release {margin-left:3px;padding-block:2px}
 .p2-members:has(.p2-slots>:nth-child(5)) .p2-slots > * {height:21px;line-height:19px}
+
+/* 여섯 장부터 두 줄. 카드를 고르면 효과가 대상 안내 위에 나온다. */
+.b2-hand.compact {
+  display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr)); gap:7px 4px; padding:6px 0 1px;
+}
+.b2-hand.compact .b2-card { margin:0; max-width:none; }
+.b2-hand.compact .b2-card.sel { transform:translateY(-2px); }
+.b2-hand.compact .b2-etch { height:calc(100% - 32px); }
+.b2-hand.compact .b2-ctext, .b2-hand.compact .b2-ctarget { display:none; }
+.b2-hand.compact .b2-cname { line-height:14px; }
+.b2-hand.compact .b2-owner { bottom:1px; line-height:11px; font-size:10px; }
+.b2-hand.compact .b2-cost { left:0; top:3px; width:19px; height:18px; font-size:12px; line-height:16px; }
+.b2-hand.compact .b2-cost s { left:2px; top:16px; background:#111; }
+.b2-hand.compact .b2-ctag { top:2px; right:0; padding:0 1px; }
+.b2-hand.compact .b2-cvow { top:auto; bottom:0; left:0; transform:none; padding:0 1px; }
+.b2-log.hint:has(.b2-summary) { flex:none; line-height:29px; }
+.b2-summary { display:block; padding:3px 5px 0; white-space:normal; color:var(--gold); line-height:15px; }
+@media (max-width:370px) {
+  .b2-hand.compact { grid-template-columns:repeat(var(--cols),minmax(0,65px)); }
+}
