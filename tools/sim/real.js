@@ -28,7 +28,7 @@ function lookEnd(c, seed) {
   if (c.over === 'win') return 1000 + ally;
   if (c.over) return -1000;
   var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; if (u.parts) Colossus.KEYS.forEach(function (k) { en += u.parts[k] * W.part; }); });
-  return ally - en + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
+  return ally - en - debtLoad(c) + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
 }
 function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
   if (!Combat.needsTarget(st, c)) return [undefined];
@@ -39,6 +39,11 @@ function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
 // 거신(3막): 부위도 대상 조합에 넣는다 (p.part)
 function withParts(st, sets) { var b = Colossus.of(st); if (!b) return sets; var o = []; sets.forEach(function (p) { if (!p || p.indexOf(b.uid) < 0) { o.push(p); return; } Colossus.KEYS.forEach(function (k) { var q = p.slice(); q.part = k; o.push(q); }); }); return o; }
 function playP(st, uid, p) { if (p && p.part) Colossus.aim(Colossus.of(st), p.part); return Combat.play(st, uid, p); }
+// 서리 계약자(3막): 거래를 받을까. 받은 뒤와 받지 않은 때를 각각 카드 1장까지 내다보고 견준다. 갚지 않은 계약은 lookEnd에서 짐으로 센다
+function tryDeal(st) { if (!Pact.canTake(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); Pact.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { Pact.take(st); dealN++; } }
+var dealN = 0;
+function debtLoad(st) { var u = Pact.of(st); if (!u || !u.pact) return 0; var hp = 0; BattleState.living(st, 'ally').forEach(function (a) { hp += a.maxHp; });
+  return u.pact.debts.reduce(function (s, d) { var c = Pact.amount(Pact.deal(u, d.key).pay, d.mul); return s + (c.hurt ? hp * c.hurt * 0.7 : 12 * d.mul) * (u.hp / 70 < d.left ? 0.3 : 1); }, 0); }
 function bestPlay(st) {
   var seeds = [1, 2].map(function () { return Math.floor(Rng.next(aiSeed) * 1e9); });
   var val = function (f) { var s = 0; seeds.forEach(function (sd) { var c = copyOf(st); s += f(c) === false ? -5000 : lookEnd(c, sd); }); return s / seeds.length; };
@@ -84,7 +89,7 @@ function fight(setup) {
   for (var t = 0; t < 80 && !st.over; t++) {
     for (var g = 0; g < 40 && !st.over; g++) {
       choosePending(st); if (st.over) break;
-      var b = bestPlay(st); if (!b.c) break;
+      tryDeal(st); var b = bestPlay(st); if (!b.c) break;
       if (!playP(st, b.c.uid, b.p)) break;
       plays++; choosePending(st); Combat.result(st);
     }

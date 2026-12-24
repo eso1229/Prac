@@ -73,6 +73,10 @@ const TEXT = {
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
     gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발" },
+    pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
+    pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
+    pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
+    pactCost: { ap: function (v) { return "그 턴에 얻는 행동력 " + v; }, frost: function (v) { return "서리 " + v; }, weak: function (v) { return "전원 약화 " + v + "턴"; }, freeze: function (v) { return "전원 빙결 " + v; }, hurt: function (v) { return "전원 최대 체력의 " + Math.floor(v * 100) + "% 피해"; }, shell: function (v) { return "계약자 얼음 껍질 " + v + "겹"; }, rage: function (v) { return "계약자 격앙 " + v + "턴"; } },
     lake: "호수", lakeNums: function (l) { return l.map(function (n) { return n + "번째"; }).join(", ") + " 카드가 비친다"; }, lakeNow: function (n) { return "쓴 카드 " + n + "장"; }, lakeNext: "다음 카드가 비친다", // 거울 호수의 여인 (3막)
     lakeGot: function (card, k, v, who) { return card + " → " + (k === "attack" ? who + " 피해 " + v : k === "defense" ? "여인 방어막 " + v : "서리 " + v); }, reflect: "비쳤다", reflectBack: "되돌아온다",
     part: { left: "왼팔", right: "오른팔", heart: "심장" }, partBroken: "깨짐", // 얼어붙은 거신 (3막)
@@ -335,12 +339,13 @@ const TEXT = {
     target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyRear: "아군 3·4열 (없으면 맨 뒤)", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
       self: "자신", enemyAll: "적 전원", enemyLow: "체력이 가장 적게 남은 적", enemyDebuffed: "디버프가 있는 적", enemyThin: "얼음 껍질이 가장 적은 다른 적", frozen: "빙결이 가장 많은 아군", none: "" },
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
-    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, plusHas: function (k) { return " (이미 " + GAME_STATUS[k].name + "에 걸렸으면 1스택 더)"; }, shieldMul: " (방어막은 두 배로 깎는다)", brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
+    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, plusHas: function (k) { return " (이미 " + GAME_STATUS[k].name + "에 걸렸으면 1스택 더)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
     fx: { revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },
+      pactHurry: function () { return "갚을 날이 모두 1턴 당겨진다"; }, pactRaise: function () { return "새 거래로 얻는 것과 대가가 1.5배가 된다"; },
       lakeTwice: function () { return "다음 아군 턴에는 숫자가 두 개 뜬다"; }, lakeTwo: function () { return "이제 숫자가 늘 두 개 뜬다"; },
       partsHeal: function (f) { return "성한 부위의 얼음 껍질 +" + f.n + "겹"; }, partsRefreeze: function (f) { return "모든 부위의 얼음 껍질이 " + f.n + "겹까지 다시 얼고, 다음 행동으로 천장 무너뜨리기를 준비한다"; },
       toBack: function () { return "맨 뒤로 간다"; }, toFront: function () { return "맨 앞으로 간다"; }, stepBack: function () { return "뒤 칸 적과 자리 교환"; },

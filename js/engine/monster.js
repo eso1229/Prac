@@ -45,6 +45,7 @@ const Mon = {
     if (n.vowBreaks && !Boss.mostBroken(st)) return false; // 배신자의 벌: 서약을 어긴 대원이 있어야
     if (n.foeBuff && !Combat.aimable(st).some(Mon.hasBuff)) return false; // 몰수: 버프를 가진 아군이 있어야
     if (n.foeStatus && !Combat.aimable(st).some(function (x) { return (x.status[n.foeStatus.key] || 0) >= n.foeStatus.n; })) return false; // 깨뜨리기·들이마시기 (3막): 그 상태가 n 이상인 아군이 있어야
+    if (n.debts && !Pact.count(u)) return false; // 작은 글씨 (서리 계약자): 갚지 않은 계약이 있어야
     if (n.part && !Colossus.whole(u, n.part)) return false; // 거신 (3막): 그 부위가 성해야
     if (n.debuffs && !BattleState.living(st, u.side).some(function (x) { return Status.list(x).some(function (s) { return s.data.type === "debuff"; }); })) return false;
     return true;
@@ -238,7 +239,8 @@ const Mon = {
     if (t && tp.stageFront && t.pos === 1) p += tp.stageFront; // 무대 앞 (성가대장): 1열이면 받는 피해 +%
     const vd = Mon.data(src).verdict; // 판결 (이단 재판장): 스택마다 주는 피해 +per%
     if (vd) p += vd.per * Math.min(vd.max, Boss.get(src, "verdict"));
-    if (src) p += Frost.dmgPct(src) + Colossus.dmgPct(src, f); // 흐트러짐 없이·눈발 (3막 엘리트)
+    if (src) p += Frost.dmgPct(src) + Colossus.dmgPct(src, f);
+    p += Pact.dmgPct(src, t); // 칼을 빌린다·빗장을 푼다 (서리 계약자) // 흐트러짐 없이·눈발 (3막 엘리트)
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;
   },
