@@ -121,7 +121,7 @@ const TEXT = {
     // 책상의 빚 (3막 이벤트 "이름을 맡기는 책상")
     debt3: function (n, late) { const C = EVENT_CONFIG.act3, k = Math.round(C.debt[n - 1] * 100); return "책상의 빚 " + n + " · 이번 막 보스 전투" + (late ? "의 " + C.debtLate + "번째 턴에" : "를 시작할 때") + " 전원이 최대 체력의 " + k + "%를 잃는다"; },
     debt3s: function (n) { return "책상의 빚 " + n + " · 보스전에서 전원 체력 -" + Math.round(EVENT_CONFIG.act3.debt[n - 1] * 100) + "%"; }, // 지도 아래 한 줄
-    flag: { giantArm: "보스 '얼어붙은 거신'이 왼팔의 얼음 껍질 1겹으로 시작한다", lakeStill: "보스 '거울 호수의 여인'의 호수에 처음 두 턴 동안 숫자가 뜨지 않는다", debt3: function (n) { return TEXT.event.debt3(n, !!run && Run.bossKey(run.act) === "frostBroker"); },
+    flag: { statueCrack: "보스 '해와 달의 성상'이 둘 다 체력 80%로 시작한다", knightGone: "보스 '이단 재판장'의 납골당 기사가 나오지 않는다", choirHush: "보스 '성가대장'이 성가대 망령 없이 시작한다", giantArm: "보스 '얼어붙은 거신'이 왼팔의 얼음 껍질 1겹으로 시작한다", lakeStill: "보스 '거울 호수의 여인'의 호수에 처음 두 턴 동안 숫자가 뜨지 않는다", debt3: function (n) { return TEXT.event.debt3(n, !!run && Run.bossKey(run.act) === "frostBroker"); },
       three: "이번 막에서는 일반 전투마다 적이 3마리씩 나온다", ash: "이번 막에서는 방마다 식량이 1개 더 든다", bellCut: "이번 막 보스 '장송의 종'의 타종이 낮게 시작한다", coffinCut: "이번 막 보스 '왕의 묘혈꾼'이 빈 관을 하나 적게 놓고 시작한다",
       rooms: function () { return "이번 막 동안 두 칸 앞 방까지 모두 보인다"; }, scout: function (n) { return "이번 막 두 칸 앞 방이 보일 확률 +" + n + "%p"; },
       revealAct: "이번 막의 지도가 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡아 준다. 처음 2턴 동안 서약이 없고, 이기면 늦은 혼서의 정수를 얻는다",

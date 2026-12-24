@@ -22,6 +22,7 @@ Object.assign(RunEvent, {
     if (w.more !== undefined && (Run.need() - run.pieces > 1) !== w.more) return false;
     if (w.ess && !run.party.members.some(function (m) { return Party.has(m, w.ess); })) return false;
     if (w.karma && ((w.karma[0] !== null && RunEvent.karma() < w.karma[0]) || (w.karma[1] !== null && RunEvent.karma() > w.karma[1]))) return false;
+    if (w.boss && Run.bossKey(w.boss[0]) !== w.boss[1]) return false; // [막, 보스 키] 그 막의 보스
     if (w.foe && !Run.chaseAt()) return false;
     if (w.piece && !Run.warpTo("piece")) return false;
     return true;
