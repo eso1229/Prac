@@ -68,6 +68,8 @@ test('지도 조각을 다 모으고 보스방에 닿으면 들어갈 수 있다
   ev('Run.nearBoss(); finish(Run.explore()[0])');
   eq(ev('[run.act, run.over]'), [3, null]);
   ev('Run.nearBoss(); finish(Run.explore()[0])');
+  eq(ev('[run.act, run.over]'), [4, null]);
+  ev('Run.nearBoss(); finish(Run.explore()[0])');
   eq(ev('run.over'), 'clear');
 });
 

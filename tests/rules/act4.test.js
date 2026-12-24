@@ -17,7 +17,7 @@ function setup(keys) {
   return ev;
 }
 
-test('4막 조합표: 첫 방 3·2마리 5·3마리 7, 적 키가 모두 있다. 게임은 아직 3막까지다', () => {
+test('4막 조합표: 첫 방 3·2마리 5·3마리 7, 적 키가 모두 있다. 게임은 4막까지다', () => {
   const ev = load();
   eq(ev('["first", "two", "three"].map(function (p) { return GAME_ENCOUNTERS[4][p].length; })'), [3, 5, 7]);
   ok(ev('["first", "two", "three"].every(function (p) { return GAME_ENCOUNTERS[4][p].every(function (c) { return c.enemies.every(function (k) { return !!GAME_ENEMIES[k]; }); }); })'));

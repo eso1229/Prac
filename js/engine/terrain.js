@@ -23,6 +23,7 @@ const Terrain = {
   begin: function (st, list) {
     st.terrain = (list || []).filter(function (k) { return GAME_TERRAIN[k]; });
     st.terrain.forEach(function (k) { Events.emit(st, "terrain", { key: k }); });
+    if (Terrain.has(st, "stainedAltar")) st.enemies.forEach(function (u) { if (u.host > 1) u.host = Math.max(1, u.host - GAME_TERRAIN.stainedAltar.host); }); // 피 묻은 제단 (4막)
   },
   // 진흙: 자리를 옮기는 카드 비용 +n
   costPlus: function (st, d) {
@@ -39,9 +40,10 @@ const Terrain = {
       if (n > 0) Combat.damage(st, null, u, n, "stench", true);
     });
   },
-  // 고드름 (3막): every턴마다 적의 차례까지 끝난 뒤 모두 피해, 방어막 무시
+  // 고드름 (3막): every턴마다 적의 차례까지 끝난 뒤 모두 피해, 방어막 무시. 끊이지 않는 기도 (4막): 대원 모두 속삭임
   turnEnd: function (st) {
-    const d = GAME_TERRAIN.icicle;
+    const d = GAME_TERRAIN.icicle, p = GAME_TERRAIN.prayer;
+    if (Terrain.has(st, "prayer") && st.turn % p.every === 0) BattleState.living(st, "ally").forEach(function (u) { Status.apply(st, u, "whisper", p.n); });
     if (!Terrain.has(st, "icicle") || st.turn % d.every) return;
     BattleState.living(st, "ally").concat(BattleState.living(st, "enemy")).forEach(function (u) { if (u.hp > 0) Combat.damage(st, null, u, d.dmg, "icicle", true); });
   },
