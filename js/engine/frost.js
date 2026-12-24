@@ -63,6 +63,7 @@ const Frost = {
   enemyTurnStart: function (st) {
     const n = st.iceLeft || 0;
     st.iceLeft = 0;
+    Lake.strike(st); // 비친 카드가 되돌아온다 (boss3.js)
     Frost.wakeCheck(st); // 근위대장이 스스로 깨어난다
     if (n) BattleState.living(st, "enemy").forEach(function (u) { const w = Mon.passive(u).warmth; if (w) Combat.gainShield(st, u, w * n); });
   },

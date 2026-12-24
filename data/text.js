@@ -73,6 +73,8 @@ const TEXT = {
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
     gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발" },
+    lake: "호수", lakeNums: function (l) { return l.map(function (n) { return n + "번째"; }).join(", ") + " 카드가 비친다"; }, lakeNow: function (n) { return "쓴 카드 " + n + "장"; }, lakeNext: "다음 카드가 비친다", // 거울 호수의 여인 (3막)
+    lakeGot: function (card, k, v, who) { return card + " → " + (k === "attack" ? who + " 피해 " + v : k === "defense" ? "여인 방어막 " + v : "서리 " + v); }, reflect: "비쳤다", reflectBack: "되돌아온다",
     part: { left: "왼팔", right: "오른팔", heart: "심장" }, partBroken: "깨짐", // 얼어붙은 거신 (3막)
     logPart: function (who, k, v) { return who + " · " + TEXT.boss.part[k] + (v ? " 껍질 " + v + "겹" : "이 깨졌다"); },
     balance: "균형", alone: "홀로 남음", sin: "죄목", sinPunish: "죄목의 벌", // 2막 보스 (구현 55번)
@@ -339,6 +341,7 @@ const TEXT = {
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },
+      lakeTwice: function () { return "다음 아군 턴에는 숫자가 두 개 뜬다"; }, lakeTwo: function () { return "이제 숫자가 늘 두 개 뜬다"; },
       partsHeal: function (f) { return "성한 부위의 얼음 껍질 +" + f.n + "겹"; }, partsRefreeze: function (f) { return "모든 부위의 얼음 껍질이 " + f.n + "겹까지 다시 얼고, 다음 행동으로 천장 무너뜨리기를 준비한다"; },
       toBack: function () { return "맨 뒤로 간다"; }, toFront: function () { return "맨 앞으로 간다"; }, stepBack: function () { return "뒤 칸 적과 자리 교환"; },
       markGrave: function () { return "아군 칸 하나에 묘혈을 판다"; }, openCoffins: function () { return "놓인 관을 모두 연다"; }, endVows: function () { return "서약이 끝나고 면사포가 모두 사라진다"; },

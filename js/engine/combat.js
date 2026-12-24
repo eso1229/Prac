@@ -482,6 +482,7 @@ const Combat = {
     Combat.lay(st, c, owner, tl, cost);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
+    Lake.begin(st, c); // 비치는 카드 (3막 보스)
     if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, d.fx)) Piles.finishPlay(st);
     return true;
   },
@@ -514,6 +515,7 @@ const Combat = {
       Pos.fill(st, t.side);
       Mon.refresh(st);
     }
+    if (src && src.side !== t.side) Lake.note(st, t, "dmg", n);
     Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {
@@ -538,6 +540,7 @@ const Combat = {
   gainShield: function (st, t, n) {
     if (Mon.passive(t).noShield) return; // 터지는 배: 방어막을 얻지 않는다
     t.shield += n;
+    Lake.note(st, t, "guard", n);
     Events.emit(st, "shield", { unit: t.uid, amount: n, value: t.shield });
   },
 

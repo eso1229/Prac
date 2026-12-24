@@ -63,6 +63,8 @@ const BattleView = {
       else if (e.type === "guard") BattleView.logs.push(T.logGuard(u.name, BattleState.unitById(st, e.target).name, e.amount)); // 호위 (2막)
       else if (e.type === "seize") BattleView.logs.push(T.logSeize(u.name, BattleState.unitById(st, e.from).name, GAME_STATUS[e.key].name)); // 몰수 (2막)
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
+      else if (e.type === "lake") BattleView.logs.push(TEXT.boss.lake + " · " + TEXT.boss.lakeNums(e.nums));
+      else if (e.type === "reflect_back") BattleView.logs.push(u.name + " · " + TEXT.boss.reflectBack);
       else if (e.type === "boss_down") BattleView.logs.push(e.line);
       else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
@@ -141,7 +143,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -247,6 +249,14 @@ const BattleView = {
         h.vows.map(function (k) { return "<b>" + V[k].name + "</b> " + V[k].short; }).join(" · ") +
         (broke ? ' <span class="b2-vowx">' + TEXT.boss.vowBroke + "</span>" : "") + "</div>";
     }).join("");
+  },
+  // 호수 띠 (거울 호수의 여인): 비칠 순서, 지금까지 쓴 장수, 비친 카드와 되돌아올 것. 다음 카드가 비치면 붉게
+  lakeHtml: function (st) {
+    const u = Lake.of(st), T = TEXT.boss, l = u && u.lake;
+    if (!l || !l.nums.length) return "";
+    const next = Lake.next(u);
+    return '<div class="b2-vow b2-lake' + (next ? " broke" : "") + '" data-uid="' + u.uid + '">' + T.lake + " · <b>" + T.lakeNums(l.nums) + "</b> · " + (next ? '<span class="b2-vowx">' + T.lakeNext + "</span>" : T.lakeNow(l.played)) +
+      l.got.map(function (o) { return "<br>" + T.lakeGot(GAME_CARDS[o.id].name, o.kind, o.value, BattleState.unitById(st, o.by).name); }).join("") + "</div>";
   },
   // 대원이 표시한 묘혈 칸: { 적 칸 번호: [대원...] } (큰 적은 앞 칸에 모은다)
   graveMarks: function (st) {
@@ -437,6 +447,8 @@ const BattleView = {
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
+    const lk = el.querySelector(".b2-lake");
+    if (lk) lk.onclick = function (ev) { ev.stopPropagation(); if (!BattleFx.busy) BattleView.showUnit(+lk.dataset.uid); }; // 호수 띠: 여인의 설명
     el.querySelectorAll(".b2-part").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPart(+b.dataset.boss, b.dataset.part); }; }); // 거신의 부위
     el.querySelectorAll(".b2-slot[data-uid]").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapUnit(+b.dataset.uid); };

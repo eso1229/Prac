@@ -72,3 +72,40 @@ test('거신: 언 맥박은 성한 부위만 +1(최대 3), 얼음 기둥은 3·4
   ev('E[0].hp = 0; Combat.result(st)');
   ok(ev('st.over === "win" && st.events.some(function (e) { return e.type === "boss_down" && e.line; })'));
 });
+
+const card = (id, owner) => ({ id, owner });
+test('여인: 아군 턴마다 숫자 하나(1~4). 세 번 이어지지 않는다. 깊은 비침 다음 턴과 2페이즈에는 서로 다른 두 개', () => {
+  const ev = setup(['mirrorLady']);
+  ok(ev(`(function () { var h = []; for (var i = 0; i < 200; i++) { Lake.reveal(st, E[0]); var l = E[0].lake.nums; if (l.length !== 1 || l[0] < 1 || l[0] > 4) return false; h.push(l[0]); if (i > 1 && h[i] === h[i - 1] && h[i] === h[i - 2]) return false; } return true; })()`));
+  ev('act(E[0], "deepLake"); Lake.reveal(st, E[0]); var a = E[0].lake.nums; Lake.reveal(st, E[0])');
+  eq(ev('[a.length, a[0] !== a[1], E[0].lake.nums.length]'), [2, true, 1]);
+  ev('E[0].phase = 1');
+  ok(ev(`(function () { for (var i = 0; i < 200; i++) { Lake.reveal(st, E[0]); var l = E[0].lake.nums; if (l.length !== 2 || l[0] >= l[1]) return false; } return true; })()`));
+});
+
+test('여인: 비친 공격은 쓴 대원에게 되돌아온다 (최대 체력 40%까지, 방어막으로 막힌다). 비치지 않은 카드는 안전하다', () => {
+  const ev = setup(['mirrorLady'], [card('basicAttack', 'a'), card('basicAttack', 'b'), card('basicAttack', 'c')]);
+  ev('st.ap = 100; E[0].lake.nums = [2]; function use(o) { var c = st.hand.find(function (x) { return x.owner === o.uid; }); return Combat.play(st, c.uid, [E[0].uid]); }; use(A); use(B); use(C)');
+  const dmg = ev('E[0].lake.got[0].value');
+  eq(ev('[E[0].lake.got.length, E[0].lake.got[0].by === B.uid, E[0].lake.got[0].kind]'), [1, true, 'attack']);
+  ok(dmg > 0);
+  ev('B.shield = 3; Lake.strike(st)');
+  eq(ev('lost()'), [0, dmg - 3, 0]);
+  ev('E[0].lake = { nums: [1], played: 0, got: [], hist: [] }; st.lakeCard = { n: 1, id: "basicAttack", by: A.uid, dmg: { 9: 50, 10: 120 }, guard: 0 }; Lake.end(st); st.lakeCard = { n: 2, id: "basicAttack", by: A.uid, dmg: { 9: 70 }, guard: 0 }; Lake.end(st); Lake.strike(st)');
+  eq(ev('lost()[0]'), 80, '두 장이 비쳐도 40%까지');
+});
+
+test('여인: 비친 방어는 여인의 방어막(최대 60), 스킬은 서리 2. 순서까지 쓰지 않으면 아무 일도 없다', () => {
+  const ev = setup(['mirrorLady'], [card('basicDefense', 'a')]);
+  ev('E[0].lake.nums = [1]; var c = st.hand[0]; Combat.play(st, c.uid, [A.uid])');
+  const v = ev('E[0].lake.got[0].value');
+  eq(ev('[E[0].lake.got[0].kind, A.shield]'), ['defense', v]);
+  ev('Lake.strike(st)');
+  eq(ev('E[0].shield'), v);
+  ev('st.lakeCard = { n: 1, id: c.id, by: A.uid, dmg: {}, guard: 200 }; Lake.end(st)');
+  eq(ev('E[0].lake.got[0].value'), 60);
+  ev('E[0].lake.got = [{ n: 1, id: c.id, by: A.uid, kind: "skill", value: 2 }]; Lake.strike(st)');
+  eq(ev('[A.status.frost, B.status.frost]'), [2, 2]);
+  ev('E[0].shield = 0; Lake.reveal(st, E[0]); E[0].lake.nums = [4]; Lake.strike(st)');
+  eq(ev('[lost(), E[0].shield]'), [[0, 0, 0], 0]);
+});

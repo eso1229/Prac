@@ -97,6 +97,8 @@ const BattleFx = {
       case "boss_intro": F.dim("boss", F.T.boss); return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
       case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
       case "boss_down": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line); // 쓰러질 때 문구 (3막)
+      case "reflect": return F.bubbleAt(e.unit, TEXT.boss.reflect); // 거울 호수의 여인
+      case "reflect_back": return F.bubbleAt(e.target || e.unit, TEXT.boss.reflectBack);
       case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
