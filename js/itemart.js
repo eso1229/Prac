@@ -27,9 +27,10 @@ const ITEM_ART = {
   ])
 };
 function itemArt(kind, key) {
+  if (kind === "enemy" && ENEMY_ART.has(key)) return '<img class="item-art enemy-art" alt="" src="img/enemy/' + key + '.webp">';
   if (kind === "card") key = EssUp.baseId(key);
   if (kind === "card" && CARD_ART[key] !== undefined) return cardArt(CARD_ART[key]);
-  if (kind === "ess" && ESSENCE_ART.includes(key)) return essenceArt(key);
+  if (kind === "ess" && (ESSENCE_ART.includes(key) || FROST_ESSENCES.includes(key))) return essenceArt(key);
   if (kind === "gear" || kind === "relic") {
     const art = sheetItem(kind, key);
     if (art) return art;
@@ -165,7 +166,8 @@ function partyPortrait(name) {
     '" style="background-position:' + (tile % cols * step) + '% ' + (Math.floor(tile / cols) * step) + '%"></span>';
 }
 
-const ENEMY_ART = new Set(["graveKeeper", "ghoul", "ashBride",
+const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frostChild", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
+const ENEMY_ART = new Set([...FROST_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
   "gatekeeper", "executioner", "necromancer", "risenBone",
   "ashStalker", "cryptKnight", "bonePile", "skelSpear", "bloodZealot",
@@ -177,6 +179,10 @@ const ENEMY_ART = new Set(["graveKeeper", "ghoul", "ashBride",
 // 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
 function battleScene(enemies) {
   const keys = enemies.map(u => u.key);
+  if (keys.includes("frozenColossus")) return "iceBearer";
+  if (keys.includes("mirrorLady")) return "mirrorLake";
+  if (keys.includes("frostBroker")) return "brokerRoom";
+  if (keys.some(k => FROST_ENEMIES.includes(k))) return "frostAbyss";
   if (keys.includes("ashBride")) return "ashChapel";
   if (keys.includes("funeralBell")) return "bellTower";
   if (keys.includes("graveDigger")) return "openGrave";
@@ -207,7 +213,8 @@ const GEAR_ART = [
    "belfryMail", "diggerSpade", "muddyBoots", "ashVeil", "weddingGown"],
   ["cmHelm", "bondShield", "riderLance", "hoofBoots", "bishopStaff",
    "sealedRobe", "sunShard", "moonShard", "eclipsePlate", "judgeLedger",
-   "inqRobe", "judgeHood", "batonGear", "choirBoots", "choirRobe"]
+   "inqRobe", "judgeHood", "batonGear", "choirBoots", "choirRobe"],
+  ["capSpear", "frozenPlate", "blizzardBow", "snowShoes", "midScissors", "iceSwaddle", "colossusFist", "frozenHeart", "colossusAnkle", "lakeShard", "mirrorFace", "waveRobe", "brokerQuill", "nameLedger", "creditBoots"]
 ];
 
 const RELIC_ART = [
@@ -218,21 +225,23 @@ const RELIC_ART = [
   ["ashCenser", "ramHead", "burntLetters", "autopsyGloves",
    "bellHourglass", "blackChalice", "gallowsRope", "stoppedClock",
    "shieldOath", "lockedRings", "wallShard", "nailPouch",
-   "bloodNeedle", "sealedCase", "plagueWell", "wornPrayer"]
+   "bloodNeedle", "sealedCase", "plagueWell", "wornPrayer"],
+  ["meltlessKey", "houndLeash", "crackedMirror", "lastingWick", "colossusNail", "emberInIce", "namelessDeed", "brokenLake"]
 ];
 
-// 장비 5×3, 유물 4×4. 같은 이름이 있어도 종류별로 다른 원화를 쓴다.
+// 장비 5×3, 유물 4열. 같은 이름이 있어도 종류별로 다른 원화를 쓴다.
 function sheetItem(kind, key) {
   const gear = kind === "gear", sheets = gear ? GEAR_ART : RELIC_ART;
   const sheet = sheets.findIndex(keys => keys.includes(key));
   if (sheet < 0) return "";
-  const tile = sheets[sheet].indexOf(key), cols = gear ? 5 : 4, rows = gear ? 3 : 4;
+  const tile = sheets[sheet].indexOf(key), cols = gear ? 5 : 4, rows = gear ? 3 : sheets[sheet].length / cols;
   const x = tile % cols * 100 / (cols - 1), y = Math.floor(tile / cols) * 100 / (rows - 1);
   return '<span aria-hidden="true" class="item-art ' + kind + '-art" style="background-image:url(img/items/' +
     kind + (sheet + 1) + '.webp);background-size:' + cols * 100 + '% ' + rows * 100 +
     '%;background-position:' + x + '% ' + y + '%"></span>';
 }
 
+const FROST_ESSENCES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
 const ESSENCE_ART = [
   "graveKeeper", "archer", "corpsePriest", "ashBride", "bloated", "ghoul",
   "crusher", "weeper", "graveWitch", "cryptKnight", "bonePile", "skelSpear",
@@ -249,12 +258,14 @@ const ESSENCE_ART = [
   "lateLetter", "surveyor"
 ];
 function essenceArt(k) {
-  const i = ESSENCE_ART.indexOf(k);
+  const frost = FROST_ESSENCES.includes(k), cols = frost ? 4 : 10, rows = frost ? 4 : 8;
+  const i = (frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
   if (i < 0) return "";
-  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + '" data-essence="' + k +
-    '" style="--mark:' + (i % 10 * 100 / 9) + '% ' + (Math.floor(i / 10) * 100 / 7) + '%"></span>';
+  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (frost ? ' frost-sigil' : '') + '" data-essence="' + k +
+    '" style="--mark:' + (i % cols * 100 / (cols - 1)) + '% ' + (Math.floor(i / cols) * 100 / (rows - 1)) + '%"></span>';
 }
 
+const FROST_STATUS = ["iceShell", "frost", "honed"];
 const STATUS_ART = [
   "veil", "burn", "poison", "stun", "regen", "taunt", "ward", "weak",
   "rage", "counter", "exhaust", "despair", "fracture", "freeze", "shock", "rot",
@@ -266,10 +277,12 @@ const MARK_ART = [
   "frailty", "plague", "dimEyes", "hungerMark", "dryWound"
 ];
 function signArt(key, mark = false, label = "") {
-  const pos = (mark ? MARK_ART : STATUS_ART).indexOf(key);
+  const frost = !mark && FROST_STATUS.includes(key);
+  const pos = (mark ? MARK_ART : frost ? FROST_STATUS : STATUS_ART).indexOf(key);
   if (pos < 0) return "";
   const i = mark ? STATUS_ART.length + pos : pos;
+  const x = frost ? i * 50 : i % 8 * 100 / 7, y = frost ? 0 : Math.floor(i / 8) * 25;
   const access = label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"';
-  return '<span ' + access + ' class="sign-art" data-sign="' + key + '" style="background-position:' +
-    (i % 8 * 100 / 7) + '% ' + (Math.floor(i / 8) * 25) + '%"></span>';
+  return '<span ' + access + ' class="sign-art' + (frost ? ' frost-sign' : '') + '" data-sign="' + key + '" style="background-position:' +
+    x + '% ' + y + '%"></span>';
 }

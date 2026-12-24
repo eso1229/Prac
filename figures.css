@@ -117,3 +117,10 @@
 .party .chip { position:relative; overflow:hidden; isolation:isolate; text-shadow:0 1px 2px black; }
 .party .chip .b2-portrait { position:absolute; z-index:-1; left:-14px; top:0; width:65px; opacity:.62; mask-image:linear-gradient(90deg,#000 24%,transparent 85%); }
 @media(min-width:350px) { .party .chip { padding-left:20px; padding-right:1px; } }
+
+/* 서리 내린 심연. 거신의 부위 단추와 계약·호수 표시는 기존 전투 줄에 둔다. */
+#battle2[data-scene="frostAbyss"] { --scene:url("img/scene/frostAbyss.webp"); }
+#battle2[data-scene="iceBearer"] { --scene:url("img/scene/iceBearer.webp"); }
+#battle2[data-scene="mirrorLake"] { --scene:url("img/scene/mirrorLake.webp"); }
+#battle2[data-scene="brokerRoom"] { --scene:url("img/scene/brokerRoom.webp"); }
+#battle2:is([data-scene="frostAbyss"],[data-scene="iceBearer"],[data-scene="mirrorLake"],[data-scene="brokerRoom"]) .b2-art {width:108%}
