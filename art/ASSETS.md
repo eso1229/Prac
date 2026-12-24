@@ -6,7 +6,7 @@
 
 **미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
 
-**미리보기 카드 전용 그림 229종 적용 완료** · [2막 정수 47종](battle/act2.md) · [1막 일반 23종](battle/act1-cards.png) · [엘리트 11종](battle/elite-cards.png) · [보스와 공용 정수 146종](battle/cards.md) · [손패 예시](battle/act2-hand.png)
+**미리보기 카드 전용 그림 255종 적용 완료** · [이벤트·생성 26종](battle/event-cards.png) · [2막 정수 47종](battle/act2.md) · [1막 일반 23종](battle/act1-cards.png) · [엘리트 11종](battle/elite-cards.png) · [보스와 공용 정수 146종](battle/cards.md) · [손패 예시](battle/event-hand.png)
 
 <a name="start"></a>
 ## 첫 작업 · 한 화면에서 함께 검수할 14종
@@ -55,6 +55,6 @@
 ### 목록을 갱신할 때
 
 1. 기준 데이터는 `main`의 `612df89`이다. [도감 분류](../js/codex.js)의 적·정수·장비·유물·이벤트 키와 [이름 목록](../data/names.js), [상태](../data/game_status.js), [표식](../data/events.js)을 비교한다. 개발용과 임시 데이터는 제외한다.
-2. [카드](../data/game_cards.js)는 정수에 직접 든 244종 외에 기본 2종, 판결문 2종, 죄목, 물약 4종, 단도 투척, 앞선 발까지 255종이다. 플레이 중 생성되는 카드도 빠뜨리지 않는다.
+2. [카드](../data/game_cards.js)는 정수에 직접 든 244종 외에 기본 2종, 판결문 2종, 죄목, 물약 4종, 단도 투척, 앞선 발까지 255종이다. 미리보기의 255종은 모두 전용 그림을 사용한다. 기본 게임의 3막 정수 카드는 별도다.
 3. 이름이 같은 항목은 키로 구분한다. 그림은 여러 키가 공유할 수 있다. 새 키는 먼저 대기로 추가하고 사라진 키는 저장 호환과 재사용 여부를 살핀다.
 4. [검수 기준](../PLAN3.md#qa)과 [진행 기록](GPT_UI.md)을 함께 갱신한다. 그림 소재는 제작 제안이며 실제 효과·이름·수치의 근거는 기존 코드다.

@@ -19,7 +19,9 @@ const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::befor
   ['cards10', '.b2-etch.cards-10::before'],
   ['cards11', '.b2-etch.cards-11::before'],
   ['cards12', '.b2-etch.cards-12::before'],
-  ['cards13', '.b2-etch.cards-13::before']];
+  ['cards13', '.b2-etch.cards-13::before'],
+  ['cards14', '.b2-etch.cards-14::before'],
+  ['cards15-sheet', '.b2-etch.cards-15::before']];
 for (const [key, selector] of assets) {
   const rule = html.split(selector + ' {').slice(1).map(s => s.split('}')[0]).find(s => s.includes('data:image/webp'));
   assert.ok(rule, key);
@@ -41,6 +43,11 @@ assert.equal(new Set(roster.flat()).size, 30);
 assert.equal(new Set(sheets.map(([id]) => sources[id])).size, sheets.length);
 // 세부 그림은 공용 책(8번)을 건너뛰고, 손패와 설명 창에서 같은 표를 읽는다.
 const cards = JSON.parse(html.match(/const CARD_ART\s*=\s*(\{[^;]+\});/)[1]);
+// 미리보기의 카드 정의와 전용 그림을 양방향으로 대조한다. 개발·임시 데이터는 별도 스크립트다.
+const catalog = html.split('<script>').map(part => part.split('</script>')[0]).find(src => src.includes('const GAME_CARDS ='));
+assert.ok(catalog, '미리보기 카드 데이터');
+const ids = Array.from(catalog.matchAll(/^(?:\s*(\w+):|GAME_CARDS\.(\w+)\s*=)\s*\{\s*name:/gm), m => m[1] || m[2]);
+assert.deepEqual(Object.keys(cards).sort(), ids.sort(), '카드와 전용 그림 목록이 다름');
 const order = ['bite', 'shieldUp', 'boneBreak', 'burst', 'crush', 'basicAttack', 'basicDefense', 'fireArrow',
   null, 'shieldBash', 'blessing', 'bpArmor', 'breathe', 'keeperCry', 'rotBreath', 'blackPrayer', null, null,
   'claw', 'hunger', 'arrowRain', 'funeralPrayer', 'witherTouch', 'rotCurse', 'curseShift', 'swell',
@@ -80,9 +87,15 @@ const order = ['bite', 'shieldUp', 'boneBreak', 'burst', 'crush', 'basicAttack',
   'cmChallenge', 'cmCharge', 'cmOath', 'cmSword', 'rdLance', 'rdTrample',
   'rdWheel', 'abRelic', 'abExcom', 'abConsecrate', 'abRelics', 'smSunMoon',
   'smNoon', 'smEclipse', 'smShield', 'jdRecord', 'jdInterrogate', 'jdPyre',
-  'jdClose', 'cdBaton', 'cdTempo', 'cdChorus', 'cdFinale'];
+  'jdClose', 'cdBaton', 'cdTempo', 'cdChorus', 'cdFinale', null,
+  'gladiator', 'throwNet', 'crowdCheer', 'gearKnife',
+  'reachOut', 'wail', 'emptyPalanquin', 'sinCharge',
+  'chainWhip', 'frozenHand', 'shortcut', 'freeStep',
+  'carryPalanquin', 'raiseLantern', 'lateFarewell', 'burnLetter', 'ledgerWrit',
+  'signLetter', 'fatherHand', 'latePenance', 'becomeAsh', 'ledgerWrit2',
+  'tapeThrow', 'drawMap', 'marginName', 'lastMark'];
 order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); });
-assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 13);
+assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log('미리보기 원화와 내장 그림 25개, 대원 30명과 카드 229종 확인');
+console.log('미리보기 원화와 내장 그림 27개, 대원 30명과 카드 255종 확인');
