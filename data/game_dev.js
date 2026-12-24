@@ -43,6 +43,16 @@ const DEV_SETUPS = {
   },
 };
 
+// 원정과 별개로 호위 해제, 이동 위력 감소와 범위 연계를 시험한다.
+DEV_SETUPS.movement = {
+  title: "이동 연습",
+  allies: DEV_SETUPS.full.allies,
+  enemies: [{ key: "cryptKnight" }, { key: "cursedXbow" }, { key: "skelSpear" }, { key: "icicleThrower" }],
+  deck: ["chainPull", "chainWhip", "shieldBash", "formation", "basicAttack"].map(function (id, i) {
+    return { id: id, owner: "a" + (1 + i % 4) };
+  }),
+};
+
 // 대상 종류 시험용 카드 (개발자 메뉴 "대상 시험"에서만 덱에 들어간다)
 const DEV_CARDS = {
   devStab: { name: "찌르기", type: "attack", cost: 10, target: "enemy1", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },

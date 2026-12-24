@@ -1,6 +1,13 @@
 // 화면 문구 (content/world.md 글 톤: 짧고 건조하게). 화면을 새로 만들 때마다 여기에 모은다.
 const TEXT = {
   battle: {
+    noPullCut: function (n) { return "당길 적 없으면 −" + n; },
+    movePath: function (m) { return m.from === m.to ? "이동 불가" : m.from + "→" + m.to + "열"; },
+    moveEffects: { zone: ["범위 밖", "범위 안"], guard: ["호위 해제", "호위 시작"], hide: ["숨기 취소", "뒤로 숨기"], weak: ["위력 복귀", "위력↓"], exposed: ["노출 해제", "노출"], ranged: ["원거리 해제", "원거리↑"], lead: ["지휘 해제", "지휘↑"] },
+    moveNote: function (x) { return x.pos + "열 " + TEXT.battle.moveEffects[x.key][+x.on]; },
+    zone: { allyFront2: "앞 둘", allyRear: "후열" },
+    zoneAlert: "범위",
+    shiftNext: function (n) { return "이동 성공 시 다음 턴 " + n; },
     front: "앞",
     endTurn: "턴 종료",
     deck: "덱", discard: "버림", exile: "제외",

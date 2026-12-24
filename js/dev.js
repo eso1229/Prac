@@ -39,6 +39,7 @@ DEV.add("전투", "즉시 승리", function () {
   Combat.result(st);
   BattleView.refresh();
 });
+DEV.add("전투", DEV_SETUPS.movement.title, function () { BattleView.open(DEV_SETUPS.movement, DEV.seed); });
 // 막 조합을 골라 바로 싸운다 (그 막의 일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
 function devCombo(c, act) {
   devEnsureRun();

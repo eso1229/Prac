@@ -398,3 +398,16 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
   .p2-slots > .p2-chip { font-size:10px; }
   .p2-slots .item-art { width:14px; }
 }
+
+/* 이동 카드를 고른 동안 각 후보의 결과를 그림 위에 표시한다. */
+.b2-slot .b2-preview:has(.pv-path) {
+  top: 45%; bottom: auto; transform: translate(-50%, -50%); max-width: 98%;
+  width: max-content; text-align: center; padding: 2px 4px; line-height: 16px;
+  border-top: 1px solid #a5967d; font-size: 13px;
+}
+.b2-preview .pv-path {display:block;font: bold 12px/15px system-ui;color:#f1d7a3}
+.b2-preview .pv-path.blocked {color:#bcb6ab}
+.b2-preview .pv-note {display:block;white-space:normal;word-break:keep-all;font:11px/14px system-ui;color:#b5dbe1}
+.b2-slot .b2-int:has(b) b {font-size:11px;white-space:nowrap}
+.b2-slot.enemy:has(.pv-path) .b2-intent {position:absolute;top:3px}
+.b2-slot.enemy:has(.pv-path) .b2-figure {margin-top:auto}

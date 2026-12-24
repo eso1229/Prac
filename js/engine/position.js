@@ -11,13 +11,18 @@ const Pos = {
     u.movedAll = true; // 기병의 창: 앞칸 채우기도 이동
     GearFx2.onMove(st, u); // 말발굽 장화
   },
+  // 당기기 비용과 실제 이동이 같은 이웃 칸을 검사한다.
+  neighbor: function (st, u, dir) {
+    if (!u || u.hp <= 0 || !Pos.movable(u) || Terrain.still(st)) return null;
+    const other = BattleState.unitAt(st, u.side, u.pos + dir);
+    return other && Pos.movable(other) ? other : null;
+  },
   // dir: +1 = 뒤로(밀기), -1 = 앞으로(당기기). 움직인 칸 수를 돌려준다
   shift: function (st, u, dir, n) {
     let moved = 0;
-    if (!Pos.movable(u) || Terrain.still(st)) return 0; // 큰 보스·묻힘은 밀기·당기기로 움직이지 않는다
     for (let i = 0; i < n && u.hp > 0; i++) {
-      const o = BattleState.unitAt(st, u.side, u.pos + dir);
-      if (!o || !Pos.movable(o)) break; // 그런 유닛과는 자리를 바꾸지 않는다
+      const o = Pos.neighbor(st, u, dir);
+      if (!o) break; // 그런 유닛과는 자리를 바꾸지 않는다
       const why = dir > 0 ? "push" : "pull", p = u.pos;
       Pos.setPos(st, u, o.pos, why);
       Pos.setPos(st, o, p, why);
@@ -47,6 +52,33 @@ const Pos = {
   fill: function (st, side) {
     let p = 1; // 큰 보스는 통째로 당겨진다
     BattleState.living(st, side).forEach(function (u) { Pos.setPos(st, u, p, "fill"); p += u.size || 1; });
+  },
+  // 카드 실행 사본에서 위치와 함께 바뀐 효과를 찾는다. 동반 이동은 원래 칸으로 구분한다.
+  forecast: function (st, copy, before, after) {
+    const result = { from: before.pos, to: after.pos, changes: [] };
+    if (before.pos === after.pos) return result;
+    const areas = before.side === "ally" ? [Combat.zones(st), Combat.zones(copy)] : null;
+    function effects(s, u) {
+      const tr = Trait.get(u), passive = Mon.passive(u), guard = Mon.guardOf(s, u);
+      return {
+        zone: areas && areas[s === st ? 0 : 1].has(u.uid),
+        guard: guard ? guard.uid : null,
+        hide: Mon.willHide(s, u),
+        weak: Mon.displaced(u) > 0,
+        exposed: !!passive.stageFront && u.pos === 1,
+        ranged: !!tr.backRow && u.pos >= tr.backRow.from,
+        lead: !!tr.podium && u.pos === 1
+      };
+    }
+    BattleState.living(st, before.side).forEach(function (a) {
+      const b = BattleState.unitById(copy, a.uid);
+      if (!b || b.hp <= 0) return;
+      const old = effects(st, a), now = effects(copy, b);
+      Object.keys(old).forEach(function (k) {
+        if (old[k] !== now[k]) result.changes.push({ pos: a.pos, key: k, on: !!now[k] });
+      });
+    });
+    return result;
   },
   // 칸 조건: 효과의 ownerPos [칸...]가 있으면 쓰는 유닛이 그 칸에 있을 때만 들어간다
   ok: function (u, f) { return !f.ownerPos || !!u.finaleOn || f.ownerPos.indexOf(u.pos) >= 0; }, // finaleOn: 마지막 악장 (모든 칸 효과)

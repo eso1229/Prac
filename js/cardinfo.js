@@ -36,7 +36,7 @@ const CardInfo = {
   // 카드 데이터 d의 글 전체 (뽑힘·버림 효과 포함)
   text: function (d, owner, card, st) {
     const T = TEXT.battle;
-    return CardInfo.fxText(owner, d.fx, card, st) + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
+    return CardInfo.fxText(owner, d.fx, card, st) + (d.noPullCut ? ", " + T.noPullCut(d.noPullCut) : "") + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
   },
   // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글(키워드 굵게), 키워드·상태 이상 설명. cost = 지금 비용 (없으면 원래 비용)
   lines: function (d, owner, card, st, tag, cost) {

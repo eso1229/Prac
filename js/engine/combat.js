@@ -265,6 +265,21 @@ const Combat = {
     const A = BattleState.living(st, "ally"), free = A.filter(function (a) { return !Status.has(a, "buried") && !Status.has(a, "vessel"); });
     return free.length ? free : A;
   },
+  // 공개된 범위 연계만 미리 본다. 일반 공격은 미리 굴리지 않는다.
+  zones: function (st) {
+    const ids = new Set();
+    if (Terrain.dark(st)) return ids;
+    BattleState.living(st, "enemy").forEach(function (u) {
+      if (!Status.canAct(u) || Mon.willHide(st, u)) return;
+      [u.intent, u.intent2].forEach(function (it) {
+        const a = it && Combat.act(u, it.act);
+        if (a && a.telegraph && ["allyFront2", "allyRear"].includes(a.target)) {
+          Combat.enemyTargets(st, u, a).forEach(function (t) { ids.add(t.uid); });
+        }
+      });
+    });
+    return ids;
+  },
   // 적이 행동의 대상을 정한다 (실행 순간)
   enemyTargets: function (st, u, a) {
     const A = a.target === "allyAll" ? BattleState.living(st, "ally") : Combat.aimable(st);
@@ -320,11 +335,12 @@ const Combat = {
     Host.recount(st); // 모인 비밀 (4막)
     u.aoeAct = a.target === "allyAll"; // 울림 막기 (장비)
     Frost.actStart(u);
-    Fx.run(st, { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 }, a.fx);
+    const ctx = { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 };
+    Fx.run(st, ctx, a.fx);
     u.aoeAct = false;
     Frost.actEnd(st, u); // 벼린 얼음 (3막)
-    u.nextAct = a.next || null;
-    u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
+    u.nextAct = a.needShift && !ctx.shifted ? null : a.next || null;
+    u.nextTarget = u.nextAct && !a.needShift && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
     Combat.result(st);
   },
@@ -338,7 +354,13 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    // 맨 앞만 골라 할인을 반복하지 않도록, 선택 가능한 적 중 당길 수 있는 적이 없는 경우만 적용한다.
+    const discount = Combat.data(c).noPullCut;
+    const blocked = discount && !Combat.targets(st, c).some(function (id) {
+      const t = BattleState.unitById(st, id);
+      return !GearFx.rooted(o, t) && Pos.neighbor(st, t, -1);
+    });
+    const n = Math.max(0, base - cut - (blocked ? discount : 0) - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -474,6 +496,15 @@ const Combat = {
       else if (e.type === "heal") o.heal += e.amount;
       else if (e.type === "death") o.lethal = true;
     });
+    const move = Combat.data(c).fx.find(function (f) { return Terrain.MOVE_OPS.includes(f.op); });
+    if (move && (move.op !== "swap" || tl.length === 2)) {
+      tl.forEach(function (u) {
+        const before = BattleState.unitById(st, u.uid);
+        if (u.hp <= 0 || (move.tpos && !move.tpos.includes(before.pos))) return;
+        const p = out[u.uid] || (out[u.uid] = {});
+        p.move = Pos.forecast(st, copy, before, u);
+      });
+    }
     return out;
   },
   // 카드를 내는 순간, 효과가 나오기 전에 바뀌는 것 (장비·특성·유물·상태). 카드 쓰기와 미리보기가 함께 쓴다: 숫자가 어긋나지 않게

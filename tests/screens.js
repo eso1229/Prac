@@ -33,6 +33,7 @@ const SCREENS = [
   ['run-rest', 'startNewRun(5); showMap(); showRest(42)'],
   ['run-party', 'startNewRun(5); Party.gain(run.party, "tempSteel"); Party.gain(run.party, "tempEmber"); Party.recruit(run.party); openParty()'],
   ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
+  ['battle-move', 'BattleView.open(DEV_SETUPS.movement, 3); var s = BattleView.st; s.enemies[2].intent = {act: "rearVolley", chain: true}; BattleView.sel = s.hand.find(c => c.id === "chainPull").uid; BattleView.render()'],
   ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
   ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],

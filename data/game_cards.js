@@ -149,7 +149,7 @@ Object.assign(GAME_CARDS, {
   spearThrust: { name: "창 찌르기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "push", n: 1 }] },
   // 처형인의 정수
   axeChop: { name: "도끼질", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
-  chainPull: { name: "사슬 끌기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9 }, { op: "pull", n: 2 }] },
+  chainPull: { name: "사슬 끌기", type: "attack", cost: 15, noPullCut: 5, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9 }, { op: "pull", n: 2 }] },
   sentence: { name: "처형 선고", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "brand", n: 2 }] },
   behead: { name: "참수", type: "attack", cost: 60, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 5.5 }, { op: "onKill", fx: [{ op: "ap", n: 30 }] }] },
   // 강령의 정수
@@ -387,7 +387,7 @@ Object.assign(GAME_CARDS, {
   wail: { name: "부르짖음", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
   emptyPalanquin: { name: "빈 가마", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "mag", k: 1.8 }], onDiscard: [{ op: "shield", stat: "mag", k: 1.2 }, { op: "draw", n: 1 }] },
   // 훔친 지도의 정수
-  chainWhip: { name: "쇠줄 휘감기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "pull", n: 2 }] },
+  chainWhip: { name: "쇠줄 휘감기", type: "attack", cost: 15, noPullCut: 5, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "pull", n: 2 }] },
   frozenHand: { name: "얼어붙은 손", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }, { op: "status", key: "freeze", n: 2 }] },
   shortcut: { name: "지름길", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
   freeStep: { name: "앞선 발", type: "skill", cost: 0, target: "allyOther", fx: [{ op: "swapOwner" }] }, // 앞선 발 (특성): 첫 턴 손패에 임시로
