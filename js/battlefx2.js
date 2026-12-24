@@ -52,7 +52,7 @@ Object.assign(BattleFx, {
 
   // ---- 방어막 (U36): 칸 둘레 파란 테두리, 다 깨지면 조각이 흩어진다 ----
   shieldMark: function (el, on) { el.classList.toggle("shielded", !!on); },
-  shieldBreak: function (el) { BattleFx.shieldMark(el, false); BattleFx.burst(el, "shard", 9, 420); },
+  shieldBreak: function (el) { BattleFx.shieldMark(el, false); BattleFx.impact(el, "break"); BattleFx.burst(el, "shard", 9, 420); },
 
   // ---- 상태 (U40): 건 쪽에서 아이콘이 날아와 붙는다. 줄어들면 숫자가 깜빡, 없어지면 흐려진다 ----
   status: function (e) {
@@ -103,7 +103,7 @@ Object.assign(BattleFx, {
     const name = !el ? "" : kind === "gear" ? F.gearName(u, key) : F.traitName(u, key);
     if (!name) return null;
     const r = F.rect(el);
-    F.anim(el.querySelector(".b2-icon"), [{ filter: "none" }, { filter: "brightness(1.8) drop-shadow(0 0 5px #d9b45a)" }, { filter: "none" }], 600);
+    F.anim(el.querySelector(".b2-figure"), [{ filter: "none" }, { filter: "brightness(1.8) drop-shadow(0 0 5px #d9b45a)" }, { filter: "none" }], 600);
     return F.label("fire" + uid, r.cx, r.y + 2, name, "f-fire");
   },
   relic: function (key) {

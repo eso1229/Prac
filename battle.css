@@ -207,3 +207,7 @@
 .b2-back { position: absolute; z-index: 26; width: 14px; height: 20px; border-radius: 2px; background: #5a4630; border: 1px solid #8a6d2c; pointer-events: none; }
 .b2-ff { position: absolute; z-index: 41; right: 8px; top: 24px; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--ink); background: var(--gold); pointer-events: none; }
 .pv-skull { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; margin-right: 1px; }
+
+/* 카드 효과의 문양. 대상의 그림 위에만 표시한다. */
+.ink-impact {position:absolute;width:116%;max-width:174px;aspect-ratio:1;left:50%;top:48%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+.ink-impact svg {width:100%;height:100%;display:block;filter:drop-shadow(1px 2px 0 #0b0d12)}
