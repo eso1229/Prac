@@ -6,7 +6,7 @@
 
 **미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
 
-**미리보기 카드 전용 그림 15종 적용 완료** · [전체 그림](battle/cards15.png) · [손패 예시](battle/card-hand.png) · [검은 기도 상세](battle/card-detail.png)
+**미리보기 카드 전용 그림 26종 적용 완료** · [1막 일반 정수 23종](battle/act1-cards.png) · [손패 예시](battle/act1-hand.png) · [저주 옮기기 상세](battle/curse-shift.png)
 
 <a name="start"></a>
 ## 첫 작업 · 한 화면에서 함께 검수할 14종
