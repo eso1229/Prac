@@ -96,5 +96,16 @@ Object.assign(GAME_RELICS, {
   brokenLake: { name: "깨진 호수", grade: "legend", from: 3, fx: { firstEcho: 0.5 },
     desc: "턴마다 처음 쓰는 공격 카드가 절반의 피해로 한 번 더 나간다. 상태 이상은 되풀이하지 않는다", line: "조각마다 다른 날이 비친다." },
 });
+// 행동력·뽑기 유물 4 (2026-12-24 사용자 요청, content/relics.md): 정수를 많이 끼워 덱이 두꺼울수록 좋다. 2막부터 나온다
+Object.assign(GAME_RELICS, {
+  looseLedger: { name: "실밥 터진 장부", grade: "rare", from: 2, fx: { thickDraw: { per: 20, max: 2 } },
+    desc: "턴이 시작될 때 뽑을 더미에 남은 카드 20장마다 카드를 1장 더 뽑는다 (최대 2장)", line: "두꺼울수록 잘 펼쳐진다." },
+  sharedCup: { name: "돌려 마신 잔", grade: "rare", from: 2, fx: { cup: { who: 3, ap: 10 } },
+    desc: "한 턴에 서로 다른 대원 3명이 카드를 쓰면 행동력을 10 얻는다 (한 턴에 1번)", line: "입 댄 자국이 셋이면 자리가 데워진다." },
+  boneNecklace: { name: "뼈를 꿴 목걸이", grade: "epic", from: 2, fx: { essAp: { per: 8, ap: 5 } },
+    desc: "대원들이 장착한 정수를 모두 세어, 8개마다 매 턴 행동력을 5 더 받는다", line: "한 알에 한 사람씩 꿰었다." },
+  endlessScroll: { name: "끝이 없는 두루마리", grade: "epic", from: 2, fx: { scroll: { at: 4, n: 2 } },
+    desc: "턴마다 네 번째 카드를 쓰면 카드를 2장 뽑는다", line: "다 펼쳤다고 생각할 때마다 한 뼘이 더 나온다." },
+});
 // 무리: 등급별로 뽑는다
 const RELIC_GROUPS = { all: Object.keys(GAME_RELICS) };

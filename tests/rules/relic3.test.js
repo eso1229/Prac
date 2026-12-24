@@ -17,7 +17,7 @@ test('3막부터: 1·2막에서는 나오지 않고, 3막에서는 2배 잘 나�
   ev('function draw(act) { var r = Rng.make(9), n = {}; for (var i = 0; i < 4000; i++) { var k = Relic.roll(r, [100, 0, 0, 0], [], act); n[k] = (n[k] || 0) + 1; } return n; } var n2 = draw(2), n3 = draw(3)');
   eq(ev('[n2.meltlessKey || 0, Object.keys(n2).length, Object.keys(n3).length]'), [0, 10, 12]);
   const r = ev('n3.meltlessKey / n3.funeralWeight'); ok(r > 1.6 && r < 2.5, String(r));
-  eq(ev('Relic.roll(Rng.make(1), [0, 0, 0, 100], RELIC_GROUPS.all.filter(function (k) { return !GAME_RELICS[k].from; }), 2)'), null, '2막까지는 32개가 전부');
+  eq(ev('Relic.roll(Rng.make(1), [0, 0, 0, 100], RELIC_GROUPS.all.filter(function (k) { return (GAME_RELICS[k].from || 1) < 3; }), 2)'), null, '2막까지는 36개가 전부');
 });
 
 test('녹지 않는 열쇠: 대원의 빙결이 0이 되면 방어막 8 (턴당 2번, 줄어서 사라져도)', () => {
