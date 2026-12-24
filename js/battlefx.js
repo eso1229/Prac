@@ -128,11 +128,12 @@ const BattleFx = {
       case "debt_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 계약의 정수
       case "pact_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 서리 계약자
       case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
-      case "possess": {
+      case "possess":
+      case "unpossess": {
         // 턴 전체를 다시 그리기 전, 깃듦 말풍선과 같은 순간에 바꾼다.
         const slot = F.slot(e.unit), art = slot && slot.querySelector(".b2-art");
-        if (art) art.src = enemyFigureSrc(art.dataset.foe, true);
-        return F.bubbleAt(e.unit, TEXT.host.possess);
+        if (art) art.src = enemyFigureSrc(art.dataset.foe, e.type === "possess");
+        return F.bubbleAt(e.unit, TEXT.host[e.type]);
       }
       case "crown": return F.bubbleAt(e.unit, TEXT.host.crown); // 4막 보스
       case "rite": return F.bubbleAt(e.unit, TEXT.host.rite);
@@ -140,7 +141,6 @@ const BattleFx = {
       case "rite_done": return F.bubbleAt(e.unit, TEXT.host.riteDone);
       case "vessel_hit": return F.bubbleAt(e.unit, TEXT.host.vesselHit);
       case "rejoin": return F.bubbleAt(e.unit, TEXT.host.rejoin);
-      case "unpossess": return F.bubbleAt(e.unit, TEXT.host.unpossess);
       case "sewn": return F.float(e.unit, e.name, "buff");
       case "martyr": return F.bubbleAt(e.unit, TEXT.host.martyr);
       case "host": return e.why === "hollow" || e.why === "offer" ? F.float(e.unit, TEXT.boss.gauge.host + " " + e.value, "buff") : null;

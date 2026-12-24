@@ -30,7 +30,7 @@ function itemArt(kind, key) {
   if (kind === "enemy" && ENEMY_ART.has(key)) return '<img class="item-art enemy-art" alt="" src="img/enemy/' + key + '.webp">';
   if (kind === "card") key = EssUp.baseId(key);
   if (kind === "card" && CARD_ART[key] !== undefined) return cardArt(CARD_ART[key]);
-  if (kind === "ess" && (ESSENCE_ART.includes(key) || FROST_ESSENCES.includes(key))) return essenceArt(key);
+  if (kind === "ess" && (ESSENCE_ART.includes(key) || FROST_ESSENCES.includes(key) || CITY_ESSENCES.includes(key))) return essenceArt(key);
   if (kind === "gear" || kind === "relic") {
     const art = sheetItem(kind, key);
     if (art) return art;
@@ -118,11 +118,23 @@ const CARD_ART = {
   "chainWhip": 245, "frozenHand": 246, "shortcut": 247, "freeStep": 248,
   "carryPalanquin": 249, "raiseLantern": 250, "lateFarewell": 251, "burnLetter": 252, "ledgerWrit": 253,
   "signLetter": 254, "fatherHand": 255, "latePenance": 256, "becomeAsh": 257, "ledgerWrit2": 258,
-  "tapeThrow": 259, "drawMap": 260, "marginName": 261, "lastMark": 262
+  "tapeThrow": 259, "drawMap": 260, "marginName": 261, "lastMark": 262,
+  "klTear": 264, "klSleeve": 265, "crFront": 266, "crTwice": 267, "crRend": 268,
+  "baKnife": 269, "baTongs": 270, "baWrap": 271, "piOffer": 272, "piWound": 273,
+  "piStep": 274, "ceSwing": 275, "ceEmber": 276, "ceSmoke": 277, "thSlam": 278,
+  "thLend": 279, "thClear": 280, "prPoint": 281, "prTongue": 282, "prArms": 283,
+  "hoHand": 284, "hoThrow": 285, "hoVoice": 286, "faVow": 287, "faSmile": 288,
+  "faTurn": 289, "seWhisper": 290, "seListen": 291, "seRecite": 292, "taNeedle": 293,
+  "taSweep": 294, "taMend": 295, "siCrown": 296, "siOrder": 297, "siScepter": 298,
+  "siCup": 299, "cpBrow": 300, "cpOil": 301, "cpSong": 302, "cpLay": 303,
+  "mcPour": 304, "mcHug": 305, "mcPray": 306
 };
 
 // 시작 번호가 큰 원화부터 찾는다.
 const CARD_SHEETS = [
+  { start: 294, sheet: 18, cols: 5 },
+  { start: 279, sheet: 17, cols: 5 },
+  { start: 264, sheet: 16, cols: 5 },
   { start: 249, sheet: 15, cols: 5, rows: 3 },
   { start: 237, sheet: 14, cols: 4, rows: 3 },
   { start: 213, sheet: 13, cols: 6, rows: 4 },
@@ -167,10 +179,8 @@ function partyPortrait(name) {
 }
 
 const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frostChild", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
-const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher"];
-const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody"];
-// 전장만 공유하는 적은 전용 그림이 생길 때까지 기본 아이콘을 쓴다.
-const CITY_STAGE = [...CITY_ENEMIES, "twoFaced", "secretKeeper", "fleshTailor",
+const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher", "twoFaced"];
+const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody", "secretKeeper", "fleshTailor",
   "standIn", "crownPriest", "mergedCrowd", "fallenPerson"];
 const ENEMY_ART = new Set([...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
@@ -184,7 +194,7 @@ const ENEMY_ART = new Set([...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "gh
 // 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
 function battleScene(enemies) {
   const keys = enemies.map(u => u.key);
-  if (keys.some(k => CITY_STAGE.includes(k))) return "kneelingCity";
+  if (keys.some(k => CITY_ENEMIES.includes(k))) return "kneelingCity";
   if (keys.includes("frozenColossus")) return "iceBearer";
   if (keys.includes("mirrorLady")) return "mirrorLake";
   if (keys.includes("frostBroker")) return "brokerRoom";
@@ -224,7 +234,8 @@ const GEAR_ART = [
   ["cmHelm", "bondShield", "riderLance", "hoofBoots", "bishopStaff",
    "sealedRobe", "sunShard", "moonShard", "eclipsePlate", "judgeLedger",
    "inqRobe", "judgeHood", "batonGear", "choirBoots", "choirRobe"],
-  ["capSpear", "frozenPlate", "blizzardBow", "snowShoes", "midScissors", "iceSwaddle", "colossusFist", "frozenHeart", "colossusAnkle", "lakeShard", "mirrorFace", "waveRobe", "brokerQuill", "nameLedger", "creditBoots"]
+  ["capSpear", "frozenPlate", "blizzardBow", "snowShoes", "midScissors", "iceSwaddle", "colossusFist", "frozenHeart", "colossusAnkle", "lakeShard", "mirrorFace", "waveRobe", "brokerQuill", "nameLedger", "creditBoots"],
+  ["twiceForged", "halfHelm", "twelveEars", "confessCloth", "bentNeedle", "patchApron", "giltCrown", "shakyScepter", "standInRobe", "hollowCirclet", "priestCandle", "layingSash", "claspedHand", "layeredCoat", "wornKneepads"]
 ];
 
 const RELIC_ART = [
@@ -236,7 +247,8 @@ const RELIC_ART = [
    "bellHourglass", "blackChalice", "gallowsRope", "stoppedClock",
    "shieldOath", "lockedRings", "wallShard", "nailPouch",
    "bloodNeedle", "sealedCase", "plagueWell", "wornPrayer"],
-  ["meltlessKey", "houndLeash", "crackedMirror", "lastingWick", "colossusNail", "emberInIce", "namelessDeed", "brokenLake"]
+  ["meltlessKey", "houndLeash", "crackedMirror", "lastingWick", "colossusNail", "emberInIce", "namelessDeed", "brokenLake"],
+  ["breadTicket", "barefootDirt", "wornCushion", "upsideCrest", "kingsFootprint", "earBox", "doffedCrown", "emptyThrone"]
 ];
 
 // 장비 5×3, 유물 4열. 같은 이름이 있어도 종류별로 다른 원화를 쓴다.
@@ -251,6 +263,7 @@ function sheetItem(kind, key) {
     '%;background-position:' + x + '% ' + y + '%"></span>';
 }
 
+const CITY_ESSENCES = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "censerBearer", "throneBearer", "mutePreacher", "hollowBody", "twoFaced", "secretKeeper", "fleshTailor", "standIn", "crownPriest", "mergedCrowd"];
 const FROST_ESSENCES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
 const ESSENCE_ART = [
   "graveKeeper", "archer", "corpsePriest", "ashBride", "bloated", "ghoul",
@@ -268,10 +281,11 @@ const ESSENCE_ART = [
   "lateLetter", "surveyor"
 ];
 function essenceArt(k) {
-  const frost = FROST_ESSENCES.includes(k), cols = frost ? 4 : 10, rows = frost ? 4 : 8;
-  const i = (frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
+  const frost = FROST_ESSENCES.includes(k), city = CITY_ESSENCES.includes(k);
+  const cols = frost || city ? 4 : 10, rows = frost || city ? 4 : 8;
+  const i = (city ? CITY_ESSENCES : frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
   if (i < 0) return "";
-  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (frost ? ' frost-sigil' : '') + '" data-essence="' + k +
+  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (city ? ' city-sigil' : frost ? ' frost-sigil' : '') + '" data-essence="' + k +
     '" style="--mark:' + (i % cols * 100 / (cols - 1)) + '% ' + (Math.floor(i / cols) * 100 / (rows - 1)) + '%"></span>';
 }
 
