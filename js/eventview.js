@@ -41,6 +41,7 @@ function eventScene() {
       const b = essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why), marks = eventMarks(c);
       return marks.length ? Explain.row(b, "mark", marks.join(",")) : b;
     }).join(""));
+  eventScroll(box);
   eventReveal(box.firstChild, run.inNode + "/" + RunEvent.node().event.key + "/" + (RunEvent.node().event.page || ""));
   box.querySelectorAll(".rchoice[data-ev]").forEach(function (b) {
     b.onclick = function () {
@@ -50,6 +51,55 @@ function eventScene() {
       else eventResult(RunEvent.choose(+b.dataset.ev));
     };
   });
+}
+// 안내는 선택지 밖에 둔다. 마지막 줄에 닿아도 높이를 유지해서 스크롤이 튀지 않게 한다.
+function eventScroll(box) {
+  const pop = box.firstChild, art = pop.querySelector(".ev-art");
+  const choices = Array.from(pop.querySelectorAll("[data-ev]"));
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "ev-more";
+  box.appendChild(more);
+  function countBelow() {
+    const bottom = pop.getBoundingClientRect().bottom;
+    return choices.filter(b => b.getBoundingClientRect().bottom > bottom + 1).length;
+  }
+  function update() {
+    const count = countBelow();
+    more.hidden = !count;
+    if (count) more.textContent = "아래 선택지 " + count + "개 ↓";
+  }
+  function layout() {
+    pop.classList.remove("ev-long");
+    if (countBelow()) pop.classList.add("ev-long");
+    update();
+  }
+  pop.onscroll = update;
+  more.onclick = function () {
+    if (pop.classList.contains("ev-reveal")) pop.click();
+    pop.scrollTop += pop.clientHeight * .8;
+  };
+  if (art) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "ev-fold";
+    art.before(toggle);
+    toggle.appendChild(art);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("aria-label", "그림 접기");
+    toggle.onclick = function () {
+      toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-expanded") === "false");
+      toggle.setAttribute("aria-label", toggle.getAttribute("aria-expanded") === "true" ? "그림 접기" : "그림 펼치기");
+      layout();
+    };
+    art.onload = layout;
+  }
+  const observer = new ResizeObserver(function () {
+    if (!pop.isConnected) observer.disconnect();
+    else if (pop.clientHeight) layout();
+  });
+  observer.observe(pop);
+  layout();
 }
 // 이벤트 글: <br>마다 문단 하나
 function eventText(t) { return '<div class="ev-text">' + t.split("<br>").map(function (l) { return '<div class="ev-ln">' + l + "</div>"; }).join("") + "</div>"; }

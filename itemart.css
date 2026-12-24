@@ -22,24 +22,46 @@ h3 .item-art { display:block; width:clamp(52px,10dvh,88px); margin:0 auto 4px; }
   display:block; width:100%; height:auto; object-fit:cover; pointer-events:none;
   mask-image:linear-gradient(#000 85%, #0008 96%, transparent);
 }
-.popup.room > .ev-art {
+.popup.room.ev-long {
+  margin-bottom:20px;
+  max-height:calc((100dvh - 52px) / var(--tz, 1));
+}
+button.ev-more {
+  position:absolute; bottom:2px; padding:4px 24px; min-height:32px;
+  background:#1a1d22; color:#efdbac; border:1px solid #867554;
+  font-size:13px; font-weight:600;
+}
+.ev-reveal + .ev-more { visibility:hidden; }
+.ev-fold {
+  position:relative; display:block; background:none; border:0; padding:0;
+  overflow:hidden; color:#e6dcca;
+}
+.ev-fold::after {
+  content:"그림 접기 ▴"; position:absolute; right:6px; top:4px;
+  background:#10141ad9; padding:4px 8px; font-size:11px;
+}
+.ev-fold[aria-expanded="false"] .ev-art { display:none; }
+.ev-fold[aria-expanded="false"]::after {
+  content:"그림 펼치기 ▾"; position:static; display:block; padding:8px;
+}
+.popup.room > .ev-fold {
   width:calc(100% + 24px); margin:-13px -12px 3px;
   border-radius:6px 6px 0 0;
 }
-.popup.room > .ev-art + .ev-title {
+.popup.room > .ev-fold + .ev-title {
   display:flex; align-items:center; gap:8px; margin:0 2px 6px;
 }
-.popup.room > .ev-art + .ev-title::before {
+.popup.room > .ev-fold + .ev-title::before {
   content:""; width:6px; height:6px; transform:rotate(45deg); margin:0 3px;
   border:1px solid currentColor; background:none; opacity:.85;
 }
-.popup.room > .ev-art + .ev-title::after {
+.popup.room > .ev-fold + .ev-title::after {
   content:""; flex:1; height:1px; background:linear-gradient(90deg,#a3845d88,transparent);
 }
 @media (max-height:700px) {
-  .popup.room > .ev-art { max-height:16vh; max-height:16dvh; }
-  .popup.room > .ev-art ~ .ev-text { line-height:1.5; margin-block:6px 10px; }
-  .popup.room > .ev-art ~ .ev-text .ev-ln + .ev-ln { margin-top:.35em; }
+  .popup.room > .ev-fold .ev-art { max-height:16vh; max-height:16dvh; }
+  .popup.room > .ev-fold ~ .ev-text { line-height:1.5; margin-block:6px 10px; }
+  .popup.room > .ev-fold ~ .ev-text .ev-ln + .ev-ln { margin-top:.35em; }
 }
 
 .card-art { display:inline-block; background-repeat:no-repeat; }
