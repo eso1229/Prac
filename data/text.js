@@ -34,7 +34,8 @@ const TEXT = {
     logAllyGrave: function (name, pos) { return name + " 묘혈 파기 · 적 " + pos + "열"; },
     stunnedCard: "기절한 대원의 카드", buriedCard: "묻힌 대원의 카드",
     apShort: function (n) { return "행동력 " + n + " 부족"; }, lockedCard: "숨을 고르는 중이다 (이번 턴)",
-    trait: "특성", chooseStatus: "적에게 옮길 디버프를 고른다",
+    trait: "특성", chooseStatus: "적에게 옮길 디버프를 고른다", chooseDebt: "지울 대가를 고른다", debtDue: "갚을 날",
+    debtName: function (kind, n) { return { ap: "행동력 -" + n, hp: "희생 " + n, frost: "서리 " + n }[kind]; }, logDebt: function (name, s) { return name + " · 대가 " + s; }, logDebtClear: function (name, s) { return name + " · " + s + " 지움"; }, tagEcho: "비침",
     stunned: "기절", resist: "막음",
     logStatus: function (who, name, n) { return who + " " + name + " " + n; },
     logStunned: function (who) { return who + " 기절해서 움직이지 못한다"; },
@@ -72,7 +73,7 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발" },
+    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
     pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
@@ -303,7 +304,7 @@ const TEXT = {
     see: "설명",
     intentTitle: "다음 행동", intentDark: "어두워서 보이지 않는다", intentBig: "큰 행동이라 누구를 노리는지 미리 보인다.",
     intent: { attack: "공격한다. 숫자는 예상 피해다", defense: "방어막을 얻는다", buff: "자신이나 다른 적을 강하게 한다", debuff: "아군에게 디버프를 건다", charge: "힘을 모은다. 다음 턴에 큰 행동을 한다", summon: "소환체를 불러낸다" },
-    gauge: { wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
+    gauge: { flurry: "이번 턴에 아군이 쓴 공격 카드마다 10%씩, 이 대원이 주는 피해가 늘어난다", interest: "계약의 대가를 치를 때마다 10%씩, 이 대원이 주는 피해가 늘어난다", intact: "이번 턴에 이 대원이 처음 쓰는 공격 카드의 피해가 이만큼 늘어난다", wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
       toll: "많이 쌓일수록 장송이 강해진다. 장송의 종은 가득 차면 장송을 예고한다", stop: "이번 턴에 체력을 이만큼 깎으면 타종이 1 줄어든다. 장송을 예고한 뒤라면 장송이 취소된다", open: "적 턴마다 1씩 줄고, 0이 되면 열린다",
       gToll: "카드를 쓸 때마다 1씩 쌓인다. 가득 차면 다음 공격 카드가 강해지고 0으로 돌아간다", verdict: "쌓일수록 주는 피해가 커진다", alone: "혼자 남아 한 턴에 행동을 2번 한다" },
     note: {
@@ -398,7 +399,7 @@ const TEXT = {
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(/^ \(|\)$/g, "").replace("+", ""); // 방전: 상태 1당만
       return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? " (+대상의 " + GAME_STATUS[f.plusStatus].name + " 수치)" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
-        (f.drainTo ? " 흡수" : "") + (f.perVerdictK ? " (판결마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) + ")" : "") + (f.perAllyK ? " (다른 아군마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 이동했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
+        (f.drainTo ? (f.drainToK ? " (" + Math.round(f.drainToK * 100) + "%만큼 약한 아군 회복)" : " 흡수") : "") + (f.perVerdictK ? " (판결마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) + ")" : "") + (f.perAllyK ? " (다른 아군마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 이동했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
         (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + f.randomHits + " (매번 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + " 걸린 적 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (" + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
@@ -427,6 +428,10 @@ const TEXT = {
     reserve: function (v) { return "비축 " + v; },
     retainHand: function () { return "손패 보존"; },
     status: function (v, f, o) { return GAME_STATUS[f.key].name + " " + v + (/^(turns|longer)$/.test(GAME_STATUS[f.key].stack) ? "턴" : "") + (f.plusHas ? " (이미 걸렸으면 " + (v + 1) + ")" : "") + (f.key === "burn" && o ? " " + TEXT.battle.burnPer(Math.max(GAME_STATUS.burn.min, Math.floor((o.mag || 0) * GAME_STATUS.burn.magK)) + (Trait.get(o).burnBonus ? Math.floor((o[Trait.get(o).burnBonus.stat] || 0) * Trait.get(o).burnBonus.k) : 0)) : ""); }, // 화상: 턴당 피해
+    nextAtkCut: function (v, f) { return "이번 턴 다음 공격 비용 -" + f.n; },
+    echoNext: function () { return "이번 턴 내 다음 카드도 비친다"; },
+    debt: function (v, f, o) { return f.days + "턴 뒤 " + TEXT.battle.debtName(f.kind, f.kind === "hp" ? Math.floor((o ? o.maxHp : 100) * f.n) : f.n); },
+    settle: function () { return "대가 1개를 치른 것으로 한다"; },
     drainFreeze: function (v, f, o) { const hp = o ? o.maxHp : 100; return "빙결 제거, 회복 " + Math.floor(hp * f.k) + " (스택마다 +" + Math.floor(hp * f.per) + ", 최대 +" + Math.floor(hp * f.per * f.max) + ")"; }, // 3막 정수
     cleanse: function () { return "정화"; },
     cure: function (v, f) { return f.keys ? "해독: " + f.keys.map(function (k) { return GAME_STATUS[k].name; }).join("·") + " 중 1개" : f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },

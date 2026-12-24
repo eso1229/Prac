@@ -62,7 +62,7 @@ const Trait = {
     const ba = t && Trait.get(t).bondAlly; // 결속 (결속의 정수): 다른 아군 1명당 받는 피해 감소
     if (ba) p -= ba.per * Math.min(ba.max, t.allyN || 0);
     if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
-    p += Trait3.dmgPct(src, t); // 높은 곳 (고드름의 정수)
+    p += Trait3.dmgPct(src, t, card); // 3막 정수
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
@@ -190,11 +190,12 @@ const Trait = {
     return true;
   },
   // 카드를 다 쓴 뒤 (Piles.finishPlay): 이번 턴 첫 공격·첫 마법 공격을 썼다고 적는다
-  afterCard: function (owner, c) {
+  afterCard: function (owner, c, st) {
     const d = GAME_CARDS[c.id];
     if (!owner || d.type !== "attack") return;
     GearFx.afterCard(owner, d, c); // 고요 (정적의 홀), 타종 보너스
     owner.atkUsed = true;
+    if (st) Trait3.afterAttack(st); // 눈발 (눈보라의 정수)
     if (Trait.isMag(d)) owner.magUsed = true;
   },
   // 파티 대원 목록에서 정수 특성 값 중 가장 높은 것 (전투 뒤 돌보기, 요리사 야영지). members = [{ hp, essences }]
@@ -276,7 +277,7 @@ const Trait = {
     const t = Trait.get(u).toll, v = Trait.get(u).verdictEss, out = [];
     if (t) out.push({ key: "toll", value: u.toll || 0, max: t.max });
     if (v) out.push({ key: "verdict", value: u.verdictN || 0, max: v.max }); // 판결 (판결의 정수)
-    return out;
+    return out.concat(Trait3.gauges(u));
   },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {

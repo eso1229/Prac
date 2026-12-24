@@ -103,6 +103,7 @@ const Fx = {
   // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
   calc: function (src, t, f, card) {
     const kind = f.op === "dmg" ? "dmg" : f.op;
+    if (f.echo) return Math.floor(Fx.calc(src, t, Object.assign({}, f, { echo: 0 }), card) * f.echo); // 비침 (거울의 정수): 절반의 힘
     return Math.floor((Fx.base(src, f) + Fx.perStatus(src, t, f)) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0) + GearFx.flat(src, f, card); // 가벼운 손
   },
   // 그대로 더하는 피해: 방패 밀치기(내 방어막의 일부), 터뜨리기(대상의 중독 X)
@@ -177,6 +178,7 @@ const Fx = {
             if (t.hp <= 0) break;
             const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
+            if (h === 0) n += Trait3.body(ctx, owner, t, f); // 거신의 몸
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
@@ -188,7 +190,7 @@ const Fx = {
             if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
-            if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), lost); // 생명 흡수
+            if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), Math.floor(lost * (f.drainToK || 1))); // 생명 흡수
             GearFx.onHit(st, owner, t, n, pre, f, lost); // 남은 힘·깨뜨림·전류·독가시
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
@@ -361,6 +363,17 @@ const Fx = {
       }); break;
       case "lakeTwice": owner.lake = Object.assign({ hist: [], nums: [], got: [], played: 0 }, owner.lake, { twice: true }); break; // 깊은 비침 (거울 호수의 여인)
       case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
+      case "breakShell": tl.forEach(function (t) { if (t.hp > 0 && Status.has(t, "iceShell")) Status.remove(st, t, "iceShell"); }); break; // 내려찍기 (거신의 정수)
+      case "nextAtkCut": st.nextAtkCut = (st.nextAtkCut || 0) + f.n; Events.emit(st, "next_cut", { unit: owner.uid, n: st.nextAtkCut, attack: true }); break; // 흰 발자국
+      case "echoMark": Trait.fire(st, owner, "thirdEcho"); break; // 비침
+      case "echoNext": owner.echoNext = true; break;
+      case "debt": Trait3.addDebt(st, owner, f); break; // 계약의 정수
+      case "settle": {
+        const l = (st.debts || []).map(function (x) { return x.id; });
+        if (l.length <= 1 || ctx.noWait) { if (l.length) Trait3.settle(st, l[0]); break; }
+        st.pending = { kind: "debt", n: 1, options: l };
+        return "wait";
+      }
       case "drainFreeze": Trait3.drainFreeze(st, owner, tl, f); break; // 얼음 삼키기 (삼킨 얼음의 정수)
       case "pactHurry": Pact.hurry(st, owner); break; // 작은 글씨 (서리 계약자)
       case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)

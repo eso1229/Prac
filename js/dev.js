@@ -77,6 +77,8 @@ DEV.add("새 전투 (개발 중)", "위치 시험", function () { BattleView.ope
 DEV.add("새 전투 (개발 중)", "1막 정수 시험", function () { BattleView.open(DEV_SETUPS.ess1, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "2막 정수 시험", function () { BattleView.open(DEV_SETUPS.ess2a, DEV.seed); }); // 구현 54번
 DEV.add("새 전투 (개발 중)", "2막 엘리트 정수 시험", function () { BattleView.open(DEV_SETUPS.ess2b, DEV.seed); }); // 구현 56번
+DEV.add("새 전투 (개발 중)", "3막 일반 정수 시험", function () { BattleView.open(DEV_SETUPS.ess3a, DEV.seed); });
+DEV.add("새 전투 (개발 중)", "3막 엘리트·보스 정수 시험", function () { BattleView.open(DEV_SETUPS.ess3b, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "2막 보스 정수 시험", function () { BattleView.open(DEV_SETUPS.ess2c, DEV.seed); }); // 구현 56번
 DEV.add("새 전투 (개발 중)", "1막 엘리트·보스 정수 시험", function () { BattleView.open(DEV_SETUPS.ess2, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "공용 일반 정수 시험", function () { BattleView.open(DEV_SETUPS.common1, DEV.seed); });

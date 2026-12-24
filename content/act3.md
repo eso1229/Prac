@@ -56,7 +56,7 @@
 1. [x] 일반 8종, 얼음 껍질·서리·벼린 얼음, 조합표 (`data/game_enemies3.js`, `js/engine/frost.js`)
 2. [x] 엘리트 3종과 서리 아이
 3. [x] 보스 3종: 얼어붙은 거신, 거울 호수의 여인, 서리 계약자 (`data/game_bosses3.js`, `js/engine/boss3.js`)
-4. [ ] 정수 14종: [x] 일반 8종 / [ ] 엘리트·보스 6종 (`data/game_essences3.js`, `js/engine/trait3.js`)
+4. [x] 정수 14종: 일반 8종 + 엘리트·보스 6종 (`data/game_essences3.js`, `js/engine/trait3.js`)
 5. [ ] 고유 장비 15개, 유물 8개
 6. [ ] 고유 이벤트 6개, 측량사의 줄자 3편
 7. [ ] 3막 열기(막 수 3, 마을, 길 위의 말)와 난이도 맞추기

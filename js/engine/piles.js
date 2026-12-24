@@ -90,6 +90,8 @@ const Piles = {
       st.hand.push(c);
       c.cut = { turn: st.turn, n: 999 };
       Events.emit(st, "draw", { card: c.uid, start: false, search: true });
+    } else if (p.kind === "debt") { // 이름 지우기 (계약의 정수)
+      Trait3.settle(st, uids[0]);
     } else if (p.kind === "status") { // 저주 옮기기: 고른 디버프를 적에게
       Status.transfer(st, BattleState.unitById(st, p.from), BattleState.unitById(st, p.to), uids[0]);
     } else if (p.kind === "search") {
@@ -142,7 +144,7 @@ const Piles = {
       if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
       Relic.afterPlay(st, c, multi, !!(c.temp || GAME_CARDS[c.id].once)); // 타다 남은 편지·못이 든 주머니 (유물)
     }
-    if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c); // 이번 턴 첫 공격 표시
+    if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c, st); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
     if (st.endAfter) { st.endAfter = false; if (!st.over) Combat.endTurn(st); } // 명상: 아군 턴을 바로 끝낸다

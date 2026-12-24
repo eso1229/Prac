@@ -66,6 +66,8 @@ const BattleView = {
       else if (e.type === "lake") BattleView.logs.push(TEXT.boss.lake + " · " + TEXT.boss.lakeNums(e.nums));
       else if (e.type === "reflect_back") BattleView.logs.push(u.name + " · " + TEXT.boss.reflectBack);
       else if (e.type === "pact_offer" || e.type === "pact_take" || e.type === "pact_pay") BattleView.logs.push(Pact.deal(u, e.key).name + (e.type === "pact_offer" ? "?" : " · " + (e.type === "pact_take" ? TEXT.boss.pactTaken : TEXT.boss.pactPay)));
+      else if (e.type === "debt_pay") BattleView.logs.push(T.logDebt(u.name, T.debtName(e.kind, e.n)));
+      else if (e.type === "debt_clear") BattleView.logs.push(T.logDebtClear(u.name, T.debtName(e.kind, e.n)));
       else if (e.type === "boss_down") BattleView.logs.push(e.line);
       else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "transform") BattleView.logs.push(TEXT.boss.opened + " · " + u.name);
@@ -80,7 +82,7 @@ const BattleView = {
       else if (e.type === "star") BattleView.logs.push(T.logStar(u.name, e.ap));
       else if (e.type === "relic") BattleView.logs.push(TEXT.relic.log(GAME_RELICS[e.key].name));
       else if (e.type === "hand_plus") BattleView.logs.push(T.logHandPlus(e.n));
-      else if (e.type === "next_cut") BattleView.logs.push(T.logNextCut(e.n));
+      else if (e.type === "next_cut") BattleView.logs.push(e.attack ? TEXT.fx.nextAtkCut(0, e) : T.logNextCut(e.n));
       else if (e.type === "free") BattleView.logs.push(T.logFree(GAME_CARDS[(st.hand.find(function (c) { return c.uid === e.card; }) || { id: "basicAttack" }).id].name));
       else if (e.type === "duel") BattleView.logs.push(T.logDuel(u.name, BattleState.unitById(st, e.target).name, e.n));
       else if (e.type === "overflow") BattleView.logs.push(T.logOverflow(BattleState.unitById(st, e.target).name));
@@ -144,7 +146,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
@@ -266,6 +268,11 @@ const BattleView = {
     const o = p.offer, line = p.taken ? T.pactTaken : o ? CodexView.dealText(Pact.deal(u, o.key), o.mul) + ' <button class="b2-take">' + T.pactTake + "</button>" : T.pactFull;
     return '<div class="b2-vow b2-pact">' + line + (p.debts.length ? "<br>" + T.pactDue + " · " + p.debts.map(function (x) { const d = Pact.deal(u, x.key); return d.name.split(" ")[0].replace(/[을를]$/, "") + " <b>" + T.pactLeft(x.left) + "</b>"; }).join(" · ") : "") + "</div>";
   },
+  // 갚을 날 (계약의 정수): 대가마다 남은 턴
+  debtHtml: function (st) {
+    const l = st.debts || [], T = TEXT.battle;
+    return l.length ? '<div class="b2-vow b2-pact b2-debt">' + T.debtDue + " · " + l.map(function (x) { return T.debtName(x.kind, x.n) + " <b>" + TEXT.boss.pactLeft(x.left) + "</b>"; }).join(" · ") + "</div>" : "";
+  },
   // 대원이 표시한 묘혈 칸: { 적 칸 번호: [대원...] } (큰 적은 앞 칸에 모은다)
   graveMarks: function (st) {
     const m = {};
@@ -344,6 +351,12 @@ const BattleView = {
         }).join("") + "</div>" +
         '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
+    if (p.kind === "debt") { // 이름 지우기 (계약의 정수): 지울 대가 버튼
+      return '<div class="b2-choose"><div class="b2-chbox"><h3>' + T.chooseDebt + '</h3><div class="b2-chstatus">' + p.options.map(function (k) {
+        const x = st.debts.find(function (d) { return d.id === k; });
+        return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + T.debtName(x.kind, x.n) + " · " + TEXT.boss.pactLeft(x.left) + "</button>";
+      }).join("") + '</div><button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
+    }
     if (p.kind === "dir") { // 줄자 던지기: 밀기·당기기 버튼
       return '<div class="b2-choose"><div class="b2-chbox"><h3>' + T.chooseDir + '</h3><div class="b2-chstatus">' + p.options.map(function (k) {
         return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + T.dirName[k] + "</button>";
@@ -365,7 +378,8 @@ const BattleView = {
   },
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
-    return [Frost.iced(BattleView.st, c) ? T.tagIced : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
+    const o = BattleState.unitById(BattleView.st, c.owner);
+    return [Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
   },
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
   showCard: function (uid) {
