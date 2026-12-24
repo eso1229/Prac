@@ -101,7 +101,8 @@ const Boss = {
   gauges: function (u) {
     if (u.side === "ally") return Trait.gauges(u).concat(GearFx.gauges(u)); // 타종 (조종의 정수), 종추 (장비)
     if (u.openIn) return [{ key: "open", value: u.openIn }];
-    const h = Boss.gimmicks[Mon.data(u).gimmick];
+    const h = Boss.gimmicks[Mon.data(u).gimmick], fr = Frost.gauges(u);
+    if (fr.length) return fr; // 3막 엘리트
     return h && h.gauges ? h.gauges(u) : [];
   },
 

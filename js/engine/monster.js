@@ -127,6 +127,7 @@ const Mon = {
     if (Mon.data(u).summon) u.summon = true; // 처음부터 놓인 소환체 (빈 관)
     const o = Mon.passive(u).opensInto;
     if (o) u.openIn = o.turns;
+    Frost.prepare(u); // 언 자세·눈발 (3막 엘리트)
     const ss = Mon.data(u).startStatus; // 처음부터 걸린 상태 (재의 신부의 면사포 3)
     if (ss) Object.keys(ss).forEach(function (k) { u.status[k] = ss[k]; });
     const vs = u.gimmick && u.gimmick.veilStart; // 혼주의 행렬: 재의 신부 시작 면사포를 바꾼다 (0이면 없음)
@@ -236,6 +237,7 @@ const Mon = {
     if (t && tp.stageFront && t.pos === 1) p += tp.stageFront; // 무대 앞 (성가대장): 1열이면 받는 피해 +%
     const vd = Mon.data(src).verdict; // 판결 (이단 재판장): 스택마다 주는 피해 +per%
     if (vd) p += vd.per * Math.min(vd.max, Boss.get(src, "verdict"));
+    if (src) p += Frost.dmgPct(src); // 흐트러짐 없이·눈발 (3막 엘리트)
     if (sp.zeal && src.hp > 0) p += Math.min(sp.zeal.max, Math.floor((1 - src.hp / src.maxHp) / sp.zeal.per + 1e-9) * sp.zeal.pct); // 광신
     return p;
   },

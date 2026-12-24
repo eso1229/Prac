@@ -82,6 +82,7 @@ const BattleFx = {
       case "limit": F.flash(F.root().querySelector(".b2-limit")); F.dim("ash", 700); return F.wait(300);
       case "revive": return F.float(e.unit, TEXT.battle.revived, "buff");
       case "summon": return F.float(e.by, TEXT.battle.summoned, "buff");
+      case "wake": return F.bubbleAt(e.unit, TEXT.battle.woke);
       case "undying": return F.bubbleAt(e.unit, TEXT.battle.undying);
       case "guard": return F.bubbleAt(e.unit, TEXT.battle.guard);
       case "balance": return F.bubbleAt(e.unit, TEXT.boss.balance); // 2막 보스

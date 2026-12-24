@@ -61,3 +61,40 @@ Object.assign(GAME_ENEMIES, {
       { id: "smother", name: "숨 막기", w: 25, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.5 }] },
     ] },
 });
+
+// ---- 3막 엘리트 3종 + 소환체 (3막 구현 2번, content/enemies-act3-elite.md) ----
+//   passive.sleep { turns, rage }  얼어 있다가 turns번째 적 턴에 스스로 깨어난다(격앙 rage턴). 그 전에 껍질이 모두 깨지면 깨어나고 그 턴에는 움직이지 못한다 (행동 iceStance)
+//   passive.poise 50  아군 턴 동안 체력을 잃지 않으면 주는 피해 +%   passive.snow { start, gain, max, pct }  눈발: 적 턴 끝마다 +gain, 공격에 맞을 때마다 -1, 1마다 주는 피해 +pct%
+//   passive.catcher { below, shell }  다른 적의 체력이 처음 below 아래로 내려가면 껍질 shell겹   passive.kidRage n  자기 소환체가 아군의 공격에 쓰러지면 격앙 n턴
+Object.assign(GAME_ENEMIES, {
+  frozenCaptain: { name: "얼어붙은 근위대장", elite: true, hp: 125, atk: 17, def: 14, mag: 0, startStatus: { iceShell: 3 },
+    passive: { sleep: { turns: 2, rage: 3 }, poise: 50 }, passiveName: "흐트러짐 없이",
+    passiveDesc: "얼어 있는 채로 나온다. 껍질을 모두 깨면 깨어나고 그 턴에는 움직이지 못한다. 두 번째 적 턴까지 깨지 못하면 스스로 깨어나 격앙 3턴을 얻는다. 깨어난 뒤에는 아군 턴 동안 체력을 잃지 않으면 주는 피해가 50% 늘어난다",
+    acts: [
+      { id: "iceStance", name: "언 자세", w: 0, target: "none", kind: "charge", fx: [] },
+      { id: "guardSpear", name: "근위의 창", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "freeze", n: 1 }] },
+      { id: "paradeMarch", name: "의장 행진", w: 25, target: "allyFront2", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
+      { id: "holdDoor", name: "문 앞에 서기", w: 30, target: "self", kind: "defense", fx: [{ op: "shield", stat: "def", k: 3 }, { op: "status", key: "taunt", n: 1 }] },
+    ] },
+  blizzardHunter: { name: "눈보라 사냥꾼", elite: true, hp: 90, atk: 14, def: 4, mag: 0,
+    passive: { snow: { start: 2, gain: 2, max: 5, pct: 10 } }, passiveName: "눈발",
+    passiveDesc: "눈발 1마다 주는 피해가 10% 늘어난다. 눈발은 적 턴이 끝날 때마다 2씩 쌓이고 (최대 5), 공격에 한 번 맞을 때마다 1씩 흩어진다",
+    acts: [
+      { id: "snowArrow", name: "눈 화살", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }, { op: "status", key: "freeze", n: 1 }] },
+      { id: "flurry", name: "휘몰아치기", w: 35, target: "none", kind: "attack", fx: [{ op: "dmg", stat: "atk", k: 0.32, randomHits: 4 }] },
+      { id: "callSnow", name: "눈 부르기", w: 25, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.3 }, { op: "status", key: "freeze", n: 1 }] },
+    ] },
+  frostMidwife: { name: "서리 산파", elite: true, hp: 90, atk: 0, def: 4, mag: 15,
+    passive: { catcher: { below: 0.4, shell: 2 }, kidRage: 1, onDeath: [{ op: "killSummons" }] }, passiveName: "받아 내는 손",
+    passiveDesc: "다른 적의 체력이 처음 40% 아래로 내려가면 그 적에게 얼음 껍질 2겹을 입힌다. 불러낸 아이가 아군의 공격에 쓰러질 때마다 격앙 1턴을 얻는다. 산파가 쓰러지면 아이도 모두 녹는다",
+    acts: [
+      { id: "deliver", name: "받아 내기", w: 35, target: "none", kind: "summon", limit: 3, need: { slot: true, maxSummons: 2 }, alt: "cutCord", fx: [{ op: "summon", key: "frostChild" }] },
+      { id: "cutCord", name: "탯줄 끊기", w: 40, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "freeze", n: 1 }] },
+      { id: "firstBreath", name: "첫 숨", w: 25, target: "enemyAll", kind: "defense", fx: [{ op: "heal", stat: "maxHp", k: 0.08 }] },
+    ] },
+  frostChild: { name: "서리 아이", summon: true, hp: 45, atk: 20, def: 0, mag: 0,
+    acts: [
+      { id: "whimper", name: "칭얼거림", w: 60, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "freeze", n: 1 }] },
+      { id: "cling", name: "매달리기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "freeze", n: 1 }] },
+    ] },
+});

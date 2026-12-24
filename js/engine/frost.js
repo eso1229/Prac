@@ -6,6 +6,7 @@ const Frost = {
   hit: function (st, src, t, n) {
     if (!src || src.side === t.side || n <= 0) return n;
     if (Status.has(src, "honed") && src.hitList && src.hitList.indexOf(t.uid) < 0) src.hitList.push(t.uid);
+    if (t.snow > 0) t.snow--; // 눈발이 흩어진다
     const h = Mon.passive(t).coldHide;
     if (h) n = Math.floor(n * (1 - Math.min(h.max, h.per * Frost.total(st)) / 100));
     if (Status.has(t, "iceShell")) {
@@ -61,11 +62,70 @@ const Frost = {
   enemyTurnStart: function (st) {
     const n = st.iceLeft || 0;
     st.iceLeft = 0;
+    Frost.wakeCheck(st); // 근위대장이 스스로 깨어난다
     if (n) BattleState.living(st, "enemy").forEach(function (u) { const w = Mon.passive(u).warmth; if (w) Combat.gainShield(st, u, w * n); });
   },
   // 들이마시기: 상대 전원의 상태를 n씩 없애고, 없앤 스택마다 최대 체력의 heal만큼 회복
   inhale: function (st, owner, tl, f) {
     const got = tl.reduce(function (s, t) { const n = Math.min(f.n, t.status[f.key] || 0); if (n) Status.reduce(st, t, f.key, n); return s + n; }, 0);
     if (got) Fx.heal(st, owner, Math.floor(owner.maxHp * f.heal * got));
+  },
+
+  // ---- 3막 엘리트 (content/enemies-act3-elite.md) ----
+  // 나올 때: 얼어 있는 턴 수, 처음 눈발
+  prepare: function (u) {
+    const p = Mon.passive(u);
+    if (p.sleep) u.sleep = p.sleep.turns;
+    if (p.snow) u.snow = p.snow.start;
+  },
+  // 껍질이 모두 사라지면 얼어 있던 유닛이 깨어난다. 그 턴의 행동은 쉰다
+  shellGone: function (st, u) {
+    if (!u.sleep) return;
+    u.sleep = 0;
+    u.intent = { act: "iceStance", target: null, chain: true };
+    Events.emit(st, "wake", { unit: u.uid });
+  },
+  // 얼어 있는 동안의 행동 (마지막 턴에는 깨어나서 할 행동을 미리 보여 준다). 없으면 null
+  sleepAct: function (u) { return u.sleep > 1 ? Combat.act(u, "iceStance") : null; },
+  // 적 턴 시작: 얼어 있는 턴 -1, 0이면 스스로 깨어난다 (격앙은 이번 턴부터 센다)
+  wakeCheck: function (st) {
+    BattleState.living(st, "enemy").forEach(function (u) {
+      if (!u.sleep || --u.sleep > 0) return;
+      Events.emit(st, "wake", { unit: u.uid, self: true });
+      Status.apply(st, u, "rage", Mon.passive(u).sleep.rage, u);
+      if (u.fresh) delete u.fresh.rage;
+    });
+  },
+  // 주는 피해 %: 흐트러짐 없이(이번 아군 턴에 체력을 잃지 않았다), 눈발
+  dmgPct: function (src) {
+    const p = Mon.passive(src);
+    return (p.poise && !src.sleep && !src.scratched ? p.poise : 0) + (p.snow ? (src.snow || 0) * p.snow.pct : 0);
+  },
+  // 피해를 받은 뒤 (Combat.damage): 체력을 잃었나, 산파가 받아 낸다, 아이가 쓰러졌다
+  afterDamage: function (st, src, t, lost) {
+    if (t.side !== "enemy") return;
+    if (lost > 0) t.scratched = true;
+    if (t.hp > 0 && !t.caught) {
+      const m = BattleState.living(st, "enemy").find(function (x) { return x !== t && Mon.passive(x).catcher; }), c = m && Mon.passive(m).catcher;
+      if (c && t.hp < t.maxHp * c.below) { t.caught = true; Status.apply(st, t, "iceShell", c.shell, m); }
+    }
+    if (t.hp <= 0 && t.summon && src && src.side === "ally") {
+      const m = BattleState.unitById(st, t.summoner), n = m && m.hp > 0 ? Mon.passive(m).kidRage : 0;
+      if (n) Status.apply(st, m, "rage", n, m);
+    }
+  },
+  enemyTurnEnd: function (st) {
+    st.enemies.forEach(function (u) {
+      u.scratched = false;
+      const s = Mon.passive(u).snow;
+      if (s && u.hp > 0) u.snow = Math.min(s.max, (u.snow || 0) + s.gain);
+    });
+  },
+  // 칸 위에 보여 줄 수치
+  gauges: function (u) {
+    const p = Mon.passive(u);
+    if (u.sleep) return [{ key: "wake", value: u.sleep }];
+    if (p.poise && !u.scratched) return [{ key: "poise", value: "+" + p.poise + "%" }];
+    return p.snow ? [{ key: "snow", value: u.snow || 0, max: p.snow.max }] : [];
   },
 };
