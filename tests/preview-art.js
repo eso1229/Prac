@@ -10,7 +10,14 @@ const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePr
 const sources = { ...sprites };
 const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
 const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
-  ['cards3', '.b2-etch.cards-3::before'], ['cards4', '.b2-etch.cards-4::before']];
+  ['cards3', '.b2-etch.cards-3::before'], ['cards4', '.b2-etch.cards-4::before'],
+  ['cards5', '.b2-etch.cards-5::before'],
+  ['cards6', '.b2-etch.cards-6::before'],
+  ['cards7', '.b2-etch.cards-7::before'],
+  ['cards8', '.b2-etch.cards-8::before'],
+  ['cards9', '.b2-etch.cards-9::before'],
+  ['cards10', '.b2-etch.cards-10::before'],
+  ['cards11', '.b2-etch.cards-11::before']];
 for (const [key, selector] of assets) {
   const rule = html.split(selector + ' {').slice(1).map(s => s.split('}')[0]).find(s => s.includes('data:image/webp'));
   assert.ok(rule, key);
@@ -37,9 +44,35 @@ const order = ['bite', 'shieldUp', 'boneBreak', 'burst', 'crush', 'basicAttack',
   'claw', 'hunger', 'arrowRain', 'funeralPrayer', 'witherTouch', 'rotCurse', 'curseShift', 'swell',
   'sob', 'grudgeWail', 'netherHand', null,
   'shieldWall', 'counterStance', 'spearThrust', null, 'axeChop', 'chainPull', 'sentence', 'behead',
-  'raiseBone', 'lifeDrain', 'boneBurst', 'bloodPrice'];
+  'raiseBone', 'lifeDrain', 'boneBurst', 'bloodPrice',
+  'tollRing', 'pullRope', 'echo', 'knellCard',
+  'digSwing', 'moveGrave', 'buryCard', 'dirtCover',
+  'ashKiss', 'bouquetToss', 'veilMend', 'wedding',
+  'slash', 'raiseShield', 'aimShot', 'fallBack', 'herbPack', 'antidote',
+  'chainHook', 'kick', 'dispatch', 'dash', 'throwDagger', 'pilgrimage',
+  'staffStrike', 'recitePrayer', 'manaBolt', 'manaWard', 'sentinelShout', 'shieldPush',
+  'holdFast', 'holyWater', 'shortPrayer', 'endureTogether', 'ambush', 'pickpocket',
+  'smokeBomb', 'dropLoad', 'lendShoulder', 'shareMeal', 'pourOil', 'torchSwing',
+  'shareEmber', 'preserveFood', 'heartyStew', 'kitchenKnife', 'poisonBlade', 'poisonFog',
+  'venom', 'flameFist', 'fireRing', 'innerFire', 'lightning', 'chainLightning',
+  'discharge', 'frostArrow', 'iceJail', 'shatter', 'coldBolt', 'blizzard',
+  'iceShield', 'rattle', 'crownStrike', 'discipline', 'shockSpear', 'thunderbolt',
+  'conductArmor', 'stepIn', 'shieldCharge', 'steadfast', 'brewPotion', 'acidFlask',
+  'distill', 'endureBody', 'bodyBlock', 'bodySlam', 'honeBlade', 'mendArmor',
+  'makeshiftHammer', 'marchDrum', 'beat', null, 'warDrum', 'meditate',
+  'heavyBlow', 'silentVow', 'scatterCoins', 'coinPurse', 'ledgerShield', 'bloodStrike',
+  'bloodOath', 'thirst', 'crimsonArmor', 'warCouncil', 'seizeChance', 'command',
+  'formation', 'silverArrow', 'blessedWater', 'purifyingLight', 'judgment', 'bookmark',
+  'indexCard', 'heavyTome', 'transcribe', 'healingHand', 'sanctuary', 'purifyPrayer',
+  'sufferFor', 'weaveCurse', 'linkPain', 'witherSong', 'curseBurst', 'takeAim',
+  'thrustRetreat', 'parry', 'showdown', 'manaShot', 'condense', 'ashStorm',
+  'manaVeil', 'readStars', 'meteor', 'starShield', 'advanceOrder', 'warBanner',
+  'knightSword', 'lastOrder', 'foresight', 'fateTwist', 'ashRain', 'rewind',
+  'stolenBreath', 'sandFlip', 'stoppedMoment', 'timeBlade', 'turnBack',
+  'layHands', 'guardLight', 'bearBurden', 'saintsMarch', 'lastMiracle',
+  'potionVital', 'potionVitalUp', 'potionAwaken', 'potionCatalyst', 'restBeat'];
 order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); });
-assert.equal(new Set([sources.cards, sources.cards2, sources.cards3, sources.cards4]).size, 4);
+assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 11);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log('미리보기 원화와 내장 그림 16개, 대원 30명과 카드 37종 확인');
+console.log('미리보기 원화와 내장 그림 23개, 대원 30명과 카드 183종 확인');
