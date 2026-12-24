@@ -180,6 +180,10 @@ const Run = {
       if ((e.key === "sunStatue" || e.key === "moonStatue") && RunEvent.flag("statueCrack")) { e.maxHp = e.hp; e.hp = Math.floor(e.hp * (1 - EVENT_CONFIG.act2.statue)); }
       if (e.key === "frozenColossus" && RunEvent.flag("giantArm")) e.gimmick = { arm: EVENT_CONFIG.act3.arm };
       if (e.key === "mirrorLady" && RunEvent.flag("lakeStill")) e.gimmick = { still: EVENT_CONFIG.act3.still };
+      const X = EVENT_CONFIG.act4; // 4막 (다음 대역들의 방, 머리를 재는 방, 놓지 못하는 손)
+      if (e.key === "standIn" && RunEvent.flag("crownStay")) e.gimmick = { crownStay: X.crownStay };
+      if (e.key === "crownPriest" && RunEvent.flag("riteLate")) e.gimmick = { riteLate: X.riteLate };
+      if (e.key === "mergedCrowd" && RunEvent.flag("crowdCut")) { e.maxHp = e.hp; e.hp = Math.floor(e.hp * (1 - X.crowdCut)); }
       return e;
     };
     return {
