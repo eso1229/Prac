@@ -62,6 +62,7 @@ const Trait = {
     const ba = t && Trait.get(t).bondAlly; // 결속 (결속의 정수): 다른 아군 1명당 받는 피해 감소
     if (ba) p -= ba.per * Math.min(ba.max, t.allyN || 0);
     if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
+    p += Trait3.dmgPct(src, t); // 높은 곳 (고드름의 정수)
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
@@ -73,8 +74,10 @@ const Trait = {
   aura: function (st, u) {
     if (!u) return;
     u.aura = 0;
+    if (u.side === "enemy") u.aura = Trait3.breath(st, u); // 얇은 숨 (마지막 숨의 정수). 쇠약과는 더해진다
+    const base = u.aura;
     if (u.side !== "enemy" || Status.debuffs(u).length < 2) return;
-    BattleState.living(st, "ally").forEach(function (a) { const w = Trait.get(a).weakAura; if (w && w < u.aura) u.aura = w; });
+    BattleState.living(st, "ally").forEach(function (a) { const w = Trait.get(a).weakAura; if (w && base + w < u.aura) u.aura = base + w; });
   },
   // ---- 일대일 (결투사): u.duelT = 상대 uid, u.duelN = 그 적을 연달아 공격한 횟수 (최대 max). 다음 공격은 +per × duelN% ----
   duelStep: function (owner, tl) {
@@ -171,6 +174,7 @@ const Trait = {
   },
   // 전투 시작 (첫 손패 뒤): 앞선 발 (훔친 지도의 정수) = 첫 턴 손패에 임시 카드 '앞선 발'
   battleStart: function (st) {
+    Trait3.battleStart(st); // 서리 껍질
     BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).freeStep) Piles.makeTemp(st, u, "freeStep", 1); });
   },
   // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
@@ -254,6 +258,7 @@ const Trait = {
       const o = Mon.lowest(BattleState.living(st, "ally").filter(function (x) { return x !== u && Status.movable(x).length; }));
       if (o) { Trait.fire(st, u, "bearer"); Status.moveOne(st, o, u); }
     });
+    Trait3.allyTurnStart(st); // 덧입히기 (세공의 정수)
     Trait.peekAsk(st); // 눈금 (측량사의 정수)
     BattleState.living(st, "ally").forEach(function (u) {
       if (!Trait.get(u).graveMark) return;
@@ -417,6 +422,7 @@ const Trait = {
   },
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
+    Trait3.turnEnd(st);
     st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; u.finale = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령

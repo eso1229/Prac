@@ -10,7 +10,7 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "빛나는 칸을 누르면 쓴다",
-    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
+    noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFrost: "이미 서리가 걸려 있다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
     logNextBuff: function (name, kind, pct) { return name + " 다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
     nextBuff: function (kind, pct) { return "다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
     buffKind: { attack: "공격", defense: "방어", mag: "마법 공격" },
@@ -339,7 +339,7 @@ const TEXT = {
     target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyRear: "아군 3·4열 (없으면 맨 뒤)", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
       self: "자신", enemyAll: "적 전원", enemyLow: "체력이 가장 적게 남은 적", enemyDebuffed: "디버프가 있는 적", enemyThin: "얼음 껍질이 가장 적은 다른 적", frozen: "빙결이 가장 많은 아군", none: "" },
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
-    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, plusHas: function (k) { return " (이미 " + GAME_STATUS[k].name + "에 걸렸으면 1스택 더)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
+    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
     fx: { revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
@@ -396,7 +396,7 @@ const TEXT = {
     dmg: function (v, f, o) {
       if (f.fromShield) return "피해 " + v + " (내 방어막만큼, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(/^ \(|\)$/g, "").replace("+", ""); // 방전: 상태 1당만
-      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
+      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? " (+대상의 " + GAME_STATUS[f.plusStatus].name + " 수치)" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? " 흡수" : "") + (f.perVerdictK ? " (판결마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) + ")" : "") + (f.perAllyK ? " (다른 아군마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 이동했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
         (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + f.randomHits + " (매번 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + " 걸린 적 +" + f.ifStatus.dmgOut + "%)" : "") +
@@ -426,7 +426,8 @@ const TEXT = {
     makeTemp: function (v, f) { return "임시 " + GAME_CARDS[f.id].name + " ×" + (f.n || 1); },
     reserve: function (v) { return "비축 " + v; },
     retainHand: function () { return "손패 보존"; },
-    status: function (v, f, o) { return GAME_STATUS[f.key].name + " " + v + (/^(turns|longer)$/.test(GAME_STATUS[f.key].stack) ? "턴" : "") + (f.key === "burn" && o ? " " + TEXT.battle.burnPer(Math.max(GAME_STATUS.burn.min, Math.floor((o.mag || 0) * GAME_STATUS.burn.magK)) + (Trait.get(o).burnBonus ? Math.floor((o[Trait.get(o).burnBonus.stat] || 0) * Trait.get(o).burnBonus.k) : 0)) : ""); }, // 화상: 턴당 피해
+    status: function (v, f, o) { return GAME_STATUS[f.key].name + " " + v + (/^(turns|longer)$/.test(GAME_STATUS[f.key].stack) ? "턴" : "") + (f.plusHas ? " (이미 걸렸으면 " + (v + 1) + ")" : "") + (f.key === "burn" && o ? " " + TEXT.battle.burnPer(Math.max(GAME_STATUS.burn.min, Math.floor((o.mag || 0) * GAME_STATUS.burn.magK)) + (Trait.get(o).burnBonus ? Math.floor((o[Trait.get(o).burnBonus.stat] || 0) * Trait.get(o).burnBonus.k) : 0)) : ""); }, // 화상: 턴당 피해
+    drainFreeze: function (v, f, o) { const hp = o ? o.maxHp : 100; return "빙결 제거, 회복 " + Math.floor(hp * f.k) + " (스택마다 +" + Math.floor(hp * f.per) + ", 최대 +" + Math.floor(hp * f.per * f.max) + ")"; }, // 3막 정수
     cleanse: function () { return "정화"; },
     cure: function (v, f) { return f.keys ? "해독: " + f.keys.map(function (k) { return GAME_STATUS[k].name; }).join("·") + " 중 1개" : f.key === "longest" ? "해독: 가장 긴 디버프" : "해독: " + GAME_STATUS[f.key].name; },
     killDraw: function (v) { return "이번 턴 처치: 뽑기 " + v; },

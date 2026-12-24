@@ -9,11 +9,14 @@ const Frost = {
     if (t.parts) n = Colossus.hit(st, t, n); // 거신의 부위 (boss3.js)
     if (t.snow > 0) t.snow--; // 눈발이 흩어진다
     const h = Mon.passive(t).coldHide;
+    const hc = Trait3.hideCut(st, t); // 삼킨 얼음의 정수
+    if (hc) n = Math.floor(n * (1 - hc / 100));
     if (h) n = Math.floor(n * (1 - Math.min(h.max, h.per * Frost.total(st)) / 100));
     if (Status.has(t, "iceShell")) {
       const d = GAME_STATUS.iceShell;
       n = Math.floor(n * (1 + (t.side === "ally" ? d.allyAttackIn : d.attackIn) / 100));
       Frost.peel(st, t, 1);
+      Trait3.onPeel(st, src, t); // 서리 껍질의 정수
     }
     return n;
   },
@@ -52,7 +55,8 @@ const Frost = {
   iced: function (st, c) { return c.ice === st.turn; },
   cost: function (st, c) { return Frost.iced(st, c) ? GAME_STATUS.frost.costPlus : 0; },
   // 화상을 거는 카드를 쓰면 손패가 모두 녹는다
-  onPlay: function (st, d) {
+  onPlay: function (st, d, c) {
+    if (c && Frost.iced(st, c)) Trait3.onIced(st); // 언 카드를 썼다 (훔친 온기의 정수)
     if (!st.hand.some(function (c) { return Frost.iced(st, c); }) || !Frost.burns(d.fx)) return;
     st.hand.forEach(function (c) { delete c.ice; });
     Events.emit(st, "thaw_hand", {});

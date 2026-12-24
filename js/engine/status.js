@@ -19,7 +19,7 @@ const Status = {
     const cur = u.status[key] || 0;
     let next;
     if (d.stack === "longer") next = Math.max(cur, n);
-    else if (d.stack === "stacks") next = Math.min(Trait.statusMax(u, key) || d.max || 99, cur + n);
+    else if (d.stack === "stacks") next = Math.min(Trait.statusMax(u, key) || (u.side === "ally" && d.allyMax) || d.max || 99, cur + n);
     else next = cur + n; // turns, amount
     u.status[key] = next;
     if (key === "challenge" && src && (next > cur || !u.challengeBy)) u.challengeBy = src.uid; // 결투: 더 긴 쪽을 건 유닛
@@ -47,6 +47,7 @@ const Status = {
       Events.emit(st, "status", { unit: u.uid, key: "stun", from: cur, value: u.status.stun });
       if (u.status.stun > cur) Relic.onStun(st, u); // 멈춘 시계 (유물)
     }
+    Trait3.onFull(st, u, key); // 결대로 쪼개기 (빙하의 정수)
   },
   // 파티 공용 효과 (탈진·좌절): 살아 있는 대원 중 한 명이라도 걸려 있으면
   partyHas: function (st, key) { return BattleState.living(st, "ally").some(function (u) { return Status.has(u, key); }); },

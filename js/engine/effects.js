@@ -92,6 +92,7 @@ const Fx = {
   adjust: function (st, f, t) {
     if (f.byPos && t) return Object.assign({}, f, { k: f.byPos[Math.min(t.pos, f.byPos.length) - 1] }); // 짓밟기: 대상의 칸마다 계수
     if (f.ifDebuffK) return t && Status.debuffs(t).length ? Object.assign({}, f, { k: f.k + f.ifDebuffK, ifDebuffK: 0 }) : f; // 수의 감기: 대상에게 디버프가 있으면
+    if (f.ifIcedK) return st && st.icedTurn === st.turn ? Object.assign({}, f, { k: f.k + f.ifIcedK, ifIcedK: 0 }) : f; // 숨 막기 (3막 정수): 이번 턴에 언 카드를 썼으면
     if (!f.perRetain && !f.perDebuffK && !f.perPlayed) return f;
     const keep = f.perRetain && st ? st.hand.filter(function (c) { return c.retain || GAME_CARDS[c.id].retain; }).length : 0;
     const played = f.perPlayed && st ? Math.max(0, (st.turnPlays || 0) - (st.playing ? 1 : 0)) : 0; // 시간의 칼날
@@ -360,6 +361,7 @@ const Fx = {
       }); break;
       case "lakeTwice": owner.lake = Object.assign({ hist: [], nums: [], got: [], played: 0 }, owner.lake, { twice: true }); break; // 깊은 비침 (거울 호수의 여인)
       case "lakeTwo": break; // 2페이즈: 숫자 두 개 (글만, 값은 페이즈의 twoNums)
+      case "drainFreeze": Trait3.drainFreeze(st, owner, tl, f); break; // 얼음 삼키기 (삼킨 얼음의 정수)
       case "pactHurry": Pact.hurry(st, owner); break; // 작은 글씨 (서리 계약자)
       case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
@@ -467,6 +469,7 @@ const Fx = {
     for (let i = 0; i < list.length; i++) {
       if (list[i].op === "sacrifice" && owner.hp <= Fx.sacrificeAmount(owner, list[i])) return TEXT.battle.noHp;
       if (list[i].op === "breakBone" && !Status.has(owner, "boneMinion")) return TEXT.battle.noBone;
+      if (list[i].op === "status" && list[i].key === "frost" && st && Status.partyHas(st, "frost")) return TEXT.battle.noFrost; // 입김 뺏기 (3막 정수)
       if (list[i].op === "food" && list[i].n < 0 && st && (st.food || 0) < -list[i].n) return TEXT.battle.noFood; // 푸짐한 스튜
       if (list[i].op === "gold" && list[i].n < 0 && st && (st.purse || 0) + (st.gold || 0) < -list[i].n) return TEXT.battle.noGold; // 금화 뿌리기 (런 골드 + 이 전투에서 얻은 골드)
     }

@@ -316,7 +316,7 @@ const Combat = {
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
-    const m = n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c); // 진흙 (지형), 언 카드 (서리)
+    const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c)); // 언 냄새 (3막 정수), // 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
@@ -457,7 +457,7 @@ const Combat = {
     GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
-    Frost.onPlay(st, d); // 화상을 거는 카드: 언 손패가 녹는다
+    Frost.onPlay(st, d, c); // 화상을 거는 카드: 언 손패가 녹는다
     st.hand.splice(st.hand.indexOf(c), 1);
     st.played = st.played || {}; st.played[EssUp.baseId(c.id)] = (st.played[EssUp.baseId(c.id)] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
@@ -485,6 +485,7 @@ const Combat = {
     Combat.lay(st, c, owner, tl, cost);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
+    Frost.actStart(owner); // 벼린 얼음 (세공의 정수)
     Lake.begin(st, c); // 비치는 카드 (3막 보스)
     if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, d.fx)) Piles.finishPlay(st);
     return true;
