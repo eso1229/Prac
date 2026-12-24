@@ -6,7 +6,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'preview/index.html'), 'utf8');
 const sprites = JSON.parse(html.match(/const embeddedSprites=(\{[^<]+\});<\/script>/)[1]);
-const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch'];
+const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch', 'bloated', 'weeper'];
+const act1 = JSON.parse(html.match(/const ESSENCE_GROUPS\s*=\s*\{\s*act1:\s*(\[[^\]]+\])/)[1]);
+const drawn = Array.from(html.matchAll(/const (?:EXTRA_)?ENEMY_ART = new Set\((\[[^\]]+\])\)/g), m => JSON.parse(m[1])).flat();
+assert.deepEqual(drawn.sort(), foes.slice().sort(), '전투에 연결된 적 그림');
+assert.deepEqual(Object.keys(sprites).sort(), drawn, '내장한 적 그림');
+assert.equal(new Set(Object.values(sprites)).size, foes.length, '적 그림 중복');
+for (const key of act1) assert.ok(drawn.includes(key), '1막 일반 적 그림 누락 ' + key);
 const sources = { ...sprites };
 const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
 const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
@@ -98,4 +104,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log('미리보기 원화와 내장 그림 27개, 대원 30명과 카드 255종 확인');
+console.log(`미리보기 원화와 내장 그림 ${foes.length + assets.length}개, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);

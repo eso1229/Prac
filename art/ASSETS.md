@@ -6,6 +6,8 @@
 
 **미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
 
+**미리보기 1막 일반 적 8종 적용 완료** · [썩은 불씨](battle/rot-ember.png) · [닿지 않는 울음](battle/far-wail.png) · [4 대 4 시험 전투](battle/act1-formation.png)
+
 **미리보기 카드 전용 그림 255종 적용 완료** · [이벤트·생성 26종](battle/event-cards.png) · [2막 정수 47종](battle/act2.md) · [1막 일반 23종](battle/act1-cards.png) · [엘리트 11종](battle/elite-cards.png) · [보스와 공용 정수 146종](battle/cards.md) · [손패 예시](battle/event-hand.png)
 
 <a name="start"></a>
