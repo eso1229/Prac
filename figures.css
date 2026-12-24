@@ -1,0 +1,120 @@
+/* 달빛 성당 전투. 조작 칸은 그대로 두고 여유 높이를 두 줄의 그림에 배분한다. */
+#battle2 {
+  --dim: #b8b6af; --line: #545455; --text: #f2eadb; --gold: #e5c394;
+  --bar: clamp(14px, 2dvh, 18px);
+  background: linear-gradient(#070910b0, transparent 16%, #0b10164a 42%, #101115 65%),
+    var(--scene, url("img/scene/ashChapel.webp")) center top / 100% 68% no-repeat #101115;
+  gap: 3px;
+}
+#battle2[data-scene="ashCemetery"] { --scene: url("img/scene/ashCemetery.webp"); }
+#battle2[data-scene="graveRoad"] { --scene: url("img/scene/graveRoad.webp"); }
+#battle2[data-scene="bellTower"] { --scene: url("img/scene/bellTower.webp"); }
+#battle2[data-scene="openGrave"] { --scene: url("img/scene/openGrave.webp"); }
+#battle2[data-scene="ossuary"] { --scene: url("img/scene/ossuary.webp"); }
+#battle2[data-scene="cryptPassage"] { --scene: url("img/scene/cryptPassage.webp"); }
+#battle2[data-scene="twinHall"] { --scene: url("img/scene/twinHall.webp"); }
+#battle2[data-scene="court"] { --scene: url("img/scene/court.webp"); }
+#battle2[data-scene="choir"] { --scene: url("img/scene/choir.webp"); }
+.b2-top { color: #ece7dd; text-shadow: 0 1px 2px #000; align-items: center; }
+.b2-top .b2-speed { color: var(--text); background: #15181a; border-radius: 2px; }
+.b2-row { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-rows: minmax(0,1fr); }
+.b2-row.enemy { flex-grow: 1.32; }
+/* 마지막 사용 칸 뒤의 여백만 줄인다. 중간 빈칸과 두 칸짜리 보스는 유지한다. */
+.b2-row.enemy:has(.empty[data-pos="4"]) { grid-template-columns: repeat(3,minmax(0,1fr)) 0; margin-right: -5px; }
+.b2-row.enemy:has(.empty[data-pos="3"] + .empty) { grid-template-columns: repeat(2,minmax(0,1fr)) 0 0; margin-right: -10px; }
+.b2-row.enemy:has(.empty[data-pos="2"] + .empty + .empty) { grid-template-columns: 1fr 0 0 0; margin: 0 calc(22% - 15px) 0 22%; }
+.b2-row.ally:has(.empty[data-pos="4"]:not(.grave)) { grid-template-columns: 0 repeat(3,minmax(0,1fr)); margin-left: -5px; }
+.b2-row.ally:has(.empty:not(.grave) + .empty[data-pos="3"]:not(.grave)) { grid-template-columns: 0 0 repeat(2,minmax(0,1fr)); margin-left: -10px; }
+.b2-row.ally:has(.empty:not(.grave) + .empty:not(.grave) + .empty[data-pos="2"]:not(.grave)) { grid-template-columns: 0 0 0 1fr; margin: 0 22% 0 calc(22% - 15px); }
+#battle2 .b2-slot[data-pos] {
+  min-height: 0; margin: 0; padding: 0; display: flex; flex-direction: column; container-type: inline-size;
+  background-color: transparent; border-radius: 2px; text-shadow: 0 1px 3px black;
+}
+.b2-slot > :not(.b2-figure) { flex: none; }
+.b2-row .b2-slot:not(.grave,.can,.picked,.owner,.aimed,.elite) { background: none; border-color: transparent; box-shadow: none; }
+.b2-slot.can, .b2-slot.picked { background: #dac08221; }
+.b2-slot.owner, .b2-slot.aimed { background: #0d101533; }
+.b2-slot.owner { border-color: var(--c); }
+.b2-slot.ally .b2-name::before { content:""; display:inline-block; width:6px; height:6px; background:var(--c); transform:rotate(45deg); margin:0 5px 2px 0; }
+.b2-slot.enemy .b2-intent { position: relative; top: 0; height: 20px; margin-top: auto; flex: none; }
+.b2-intent, .b2-front, .b2-elite { z-index: 1; }
+.b2-int { background: #0b0c10e6; padding: 2px 5px; border-radius: 2px; box-shadow: 0 1px #91857691; }
+.b2-front { right: 1px; top: 3px; color: #e7dfce; }
+.b2-figure { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; pointer-events: none; }
+.enemy .b2-figure { flex: 0 1 145cqw; }
+.ally .b2-figure { container-type: size; }
+.b2-figure .b2-icon { max-height:100%; position: absolute; fill: #bdb6a9; width: 42px; height: 42px; }
+.b2-art, .b2-figure .b2-portrait { position: absolute; bottom: 0; height: 100%; left: 50%; transform: translateX(-50%); }
+.b2-art { width: 142%; object-fit: contain; object-position: center bottom; filter: drop-shadow(1px 2px 1px #0605079c); }
+.b2-art[data-foe="ghoul"] { width: 106%; }
+.b2-art[data-foe="bloated"] { width: 102%; }
+.b2-art[data-foe="weeper"] { width: 120%; }
+.b2-art[data-foe="gatekeeper"], .b2-art[data-foe="executioner"],
+.b2-art[data-foe="necromancer"] { width: 113%; }
+/* 긴 무기와 옆으로 펼친 날개는 이웃 칸을 침범하지 않게 한다. */
+.b2-art:is([data-foe="ashStalker"], [data-foe="cryptKnight"], [data-foe="bonePile"],
+  [data-foe="skelSpear"], [data-foe="bloodZealot"], [data-foe="cursedXbow"],
+  [data-foe="deathCommander"], [data-foe="wraithRider"], [data-foe="lostHost"],
+  [data-foe="surveyorGhost"], [data-foe="choirMaster"], [data-foe="heresyJudge"],
+  [data-foe="graveDigger"], [data-foe="archbishop"], [data-foe="funeralBell"]) { width: 105%; }
+.b2-art[data-foe="coffin"] { width: 86%; height: 79%; }
+.b2-art[data-foe="reliquary"], .b2-art[data-foe="risenBone"] { width: 80%; height: 70%; }
+/* 엘리트가 있는 줄에서 호위병을 조금 줄여 무기와 실루엣을 분리한다. */
+.b2-row:has(.elite .b2-art) .b2-slot:not(.elite) .b2-art { max-height: 84%; max-width: 103%; }
+.b2-slot:has([data-foe="necromancer"], [data-foe="cursedXbow"], [data-foe="bloodZealot"],
+  [data-foe="lostHost"], [data-foe="surveyorGhost"], [data-foe="ashStalker"]) .b2-name { font-size: clamp(10px, 11.9cqw, 14px); letter-spacing: -.07em; line-height: 1.42; }
+/* 전투·정비·선술집에서 같은 원화의 같은 칸을 쓴다. */
+.b2-portrait {
+  display: block; aspect-ratio: 1; pointer-events: none;
+  background: url("img/party/sheet1.webp") 0 0 / 200% 200% no-repeat;
+  -webkit-mask-image: linear-gradient(black 76%, transparent);
+  mask-image: linear-gradient(black 76%, transparent);
+}
+.b2-portrait:not(.sheet-1) { background-size: 300% 300%; }
+.sheet-2 { background-image: url("img/party/sheet2.webp"); }
+.sheet-3 { background-image: url("img/party/sheet3.webp"); }
+.sheet-4 { background-image: url("img/party/sheet4.webp"); }
+.b2-figure .b2-portrait { height: auto; width: 110%; width: min(138cqw, 108cqh); }
+.p2-member .p2-pos { position: relative; flex: none; width: clamp(36px,11vw,48px); }
+.p2-pos .b2-portrait, .tw-offer .b2-portrait {
+  width: 100%; background-color: #27252a;
+  box-shadow: inset 0 0 16px #050406bd;
+}
+.p2-pos .faces-left, .tw-offer .faces-left { transform: scaleX(-1); }
+.p2-pos b { position: absolute; left: -5px; bottom: 0; background: #110f10e8; padding: 2px 4px; font-size: 14px; }
+.p2-pos b small { display: inline; margin-left: 1px; }
+.p2-members .p2-member { padding-left: 5px; gap: 5px; }
+.tw-tavern .tw-offer { display: grid; grid-template-columns: clamp(62px,19vw,84px) minmax(0,1fr); column-gap: 9px; }
+.tw-offer .b2-portrait { grid-row: 1 / 4; align-self: center; }
+.tw-offer .tw-hire { grid-column: 1 / -1; }
+.tw-offer .tw-ostat { color: #c6b69e; }
+.tw-offer .tw-oname { align-self: end; }
+.tw-offer .tw-oess { align-self: start; }
+/* 인물의 좌우 방향만 조절해 양 끝에서 전장 가운데를 바라본다. */
+.ally[data-pos="1"] .faces-right,
+.ally:not(:has(.empty)) > [data-pos="2"] .faces-right,
+.ally[data-pos="4"] .faces-left,
+.ally[data-pos="3"] .faces-left,
+.ally:has(.empty[data-pos="3"]) > [data-pos="2"] .faces-left {
+  transform: translateX(-50%) scaleX(-1);
+}
+:where(.b2-row) .b2-name {
+  position: relative; margin: -7px -2px 1px; font-size: clamp(12px,3.4vw,16px);
+  line-height: 1.42; letter-spacing: -.5px; color: #fff6e4;
+  text-shadow: 1px 1px 2px #000, -1px -1px 2px #000, 0 0 4px black;
+}
+.b2-hpbar, .b2-hp { height: var(--bar); line-height: var(--bar); }
+.b2-hpbar { border-radius: 0; background: #241c1c; outline: 1px solid #080809; box-shadow: 0 1px 3px #000; }
+.b2-hpbar .b2-hpfill { border-radius: 0; background: linear-gradient(#a34239, #80221f 25%, #691b19); }
+.b2-hp { margin-top: calc(-1 * var(--bar)); position: relative; color: #fff; text-shadow: 0 1px 2px black; font: bold 12px/var(--bar) Georgia,serif; }
+.b2-shield { right: 0; top: -2px; background: #275374; border: 1px solid #96bbd3; line-height: 16px; z-index: 1; }
+.b2-slot.shielded .b2-hp { padding-right: 17px; }
+.b2-row:not(:has(.b2-status:not(:empty))) .b2-status { display: none; }
+
+/* 그림이 없는 적의 기본 문양과 긴 이름에도 자리 유지 */
+#battle2 .b2-hand { flex:none; }
+.b2-figure:has(.b2-icon) { min-height:24px; }
+.b2-slot.ally .b2-figure .b2-portrait { max-width:138%; }
+.party .chip { position:relative; overflow:hidden; isolation:isolate; text-shadow:0 1px 2px black; }
+.party .chip .b2-portrait { position:absolute; z-index:-1; left:-14px; top:0; width:65px; opacity:.62; mask-image:linear-gradient(90deg,#000 24%,transparent 85%); }
+@media(min-width:350px) { .party .chip { padding-left:20px; padding-right:1px; } }

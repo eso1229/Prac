@@ -36,7 +36,7 @@ const GearView = {
         : '<span class="p2-slot g2-empty' + (can && sl === slotSel ? " can" : "") + '">' + T.slot[sl] + "</span>";
     });
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
-      '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
+      '<div class="p2-pos">' + partyPortrait(m.name) + "<b>" + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</b></div>" +
       '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + Party.fullName(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp + "</span></div>" +
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
         '<div class="g2-stats">' + T.stats(m, Gear.total(m)) + "</div>" +

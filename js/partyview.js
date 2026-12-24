@@ -53,7 +53,7 @@ const PartyView = {
       slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "", Level.slots(m) > 4) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
-      '<div class="p2-pos">' + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</div>" +
+      '<div class="p2-pos">' + partyPortrait(m.name) + "<b>" + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</b></div>" +
       '<div class="p2-body"><div class="p2-line"><span class="p2-name">' + epiFull(m) + '</span><span class="p2-hp">' + m.hp + "/" + m.maxHp +
         (PartyView.sel === null ? ' <button class="p2-release p2-lv' + (Level.can(p, m) ? " on" : "") + '">' + TEXT.level.lv(Level.of(m)) + "</button>" : "") + // 레벨 (data/level.js)
         (PartyView.sel === null && p.members.length > 1 ? ' <button class="p2-release">' + TEXT.party.release + "</button>" : "") + "</span></div>" + // 대원 방출 (구현 51번)

@@ -141,3 +141,57 @@ function cardArt(index) {
   return '<span aria-hidden="true" class="item-art card-art" style="background-image:url(img/cards/sheet' + sheet +
     '.webp);background-size:' + cols * 100 + '% ' + rows * 100 + '%;background-position:' + x + '% ' + y + '%"></span>';
 }
+
+const PARTY_ART = [
+  ["소른", "아델", "로즈", "베른"],
+  ["카일", "이사", "로웬", "마르타", "오렌", "세이", "틸다", "브란", "엘로"],
+  ["리안", "하겐", "이본", "달리", "가웨", "네사", "우르", "헬가", "멜"],
+  ["파엘", "드렌", "요나", "라벤", "시안", "올가", "테오", "윈"]
+];
+
+function partyPortrait(name) {
+  // 개발용 기존 이름. 목록 밖의 대원은 마지막 빈칸의 검은 두건으로 표시한다.
+  const key = name === "리아" ? "아델" : name === "가렌" ? "베른" : name;
+  const sheet = PARTY_ART.findIndex(function (names) { return names.includes(key); });
+  const tile = sheet < 0 ? 8 : PARTY_ART[sheet].indexOf(key);
+  const cols = sheet === 0 ? 2 : 3, step = 100 / (cols - 1);
+  const direction = sheet === 0 && tile >= 2 ? "left" : "right";
+  return '<span aria-hidden="true" class="b2-portrait sheet-' + (sheet < 0 ? 4 : sheet + 1) + ' faces-' + direction +
+    '" style="background-position:' + (tile % cols * step) + '% ' + (Math.floor(tile / cols) * step) + '%"></span>';
+}
+
+const ENEMY_ART = new Set(["graveKeeper", "ghoul", "ashBride",
+  "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
+  "gatekeeper", "executioner", "necromancer", "risenBone",
+  "ashStalker", "cryptKnight", "bonePile", "skelSpear", "bloodZealot",
+  "choirWraith", "cursedXbow", "embalmer", "inquisitor", "deathCommander",
+  "wraithRider", "archbishop", "reliquary", "lostHost", "surveyorGhost",
+  "funeralBell", "graveDigger", "coffin", "sunStatue", "moonStatue",
+  "heresyJudge", "choirMaster"]);
+
+// 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
+function battleScene(enemies) {
+  const keys = enemies.map(u => u.key);
+  if (keys.includes("ashBride")) return "ashChapel";
+  if (keys.includes("funeralBell")) return "bellTower";
+  if (keys.includes("graveDigger")) return "openGrave";
+  if (keys.includes("sunStatue") || keys.includes("moonStatue")) return "twinHall";
+  if (keys.includes("heresyJudge")) return "court";
+  if (keys.includes("choirMaster")) return "choir";
+
+  // 일반전과 엘리트는 맨 앞 적을 기준으로 한다. 혼주의 행렬은 뼈가 앞에 선다.
+  if (keys.includes("lostHost")) return "graveRoad";
+  const first = keys[0];
+  if (["ghoul", "archer", "crusher", "gatekeeper", "executioner", "ashStalker"].includes(first)) return "graveRoad";
+  if (["skelSpear", "bloodZealot", "cursedXbow", "wraithRider", "surveyorGhost"].includes(first)) return "cryptPassage";
+  if (["cryptKnight", "bonePile", "choirWraith", "embalmer", "inquisitor", "deathCommander", "archbishop", "reliquary"].includes(first)) return "ossuary";
+  return "ashCemetery";
+}
+
+function battleFigure(u) {
+  if (u.side === "ally") return partyPortrait(u.name);
+  if (ENEMY_ART.has(u.key)) {
+    return '<img class="b2-art" data-foe="' + u.key + '" src="img/enemy/' + u.key + '.webp" alt="" draggable="false">';
+  }
+  return '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS.enemy + "</svg>";
+}

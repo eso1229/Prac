@@ -6,7 +6,7 @@ function showTown() {
     '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
     '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
     townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.open ? T.facDesc[f.key] : T.closed }; })) +
-    '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + m.name + "<br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
+    '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + partyPortrait(m.name) + '<span class="chip-name">' + m.name + "</span><br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
     '<button class="end-turn cstart" id="town-party">' + TEXT.run.toParty + "</button>" +
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";
   Settings.bind(root);
@@ -45,7 +45,7 @@ function showTavern(msg) {
   box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax)) + "</div>" +
     run.tavern.offers.map(function (o, i) {
       const why = Run.hireWhy(i);
-      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '"><div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
+      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '">' + partyPortrait(o.name) + '<div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
         '<div class="tw-ostat">' + T.stats(o) + "</div>" +
         '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '"><span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
         '<button class="punequip tw-hire" data-i="' + i + '"' + (why ? " disabled" : "") + ">" + (o.hired ? T.hired : T.hire(o.price)) + "</button></div>";

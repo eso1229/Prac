@@ -110,7 +110,7 @@ function showMap(loss) {
   const party = document.createElement("div");
   party.className = "party";
   party.innerHTML = run.party.members.map(function (m) {
-    return '<div class="chip">' + m.name + "<br>" + m.hp + "/" + m.maxHp + "</div>";
+    return '<div class="chip">' + partyPortrait(m.name) + '<span class="chip-name">' + m.name + "</span><br>" + m.hp + "/" + m.maxHp + "</div>";
   }).join("");
   root.appendChild(party);
   const owe = RunEvent.num("debt3"); // 책상의 빚 (3막 이벤트): 한 줄만 들어가므로 정수 알림보다 먼저

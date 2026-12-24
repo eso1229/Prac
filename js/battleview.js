@@ -33,6 +33,7 @@ const BattleView = {
     BattleView.chosen = [];
     BattleView.logs = [];
     BattleFx.init();
+    document.getElementById("battle2").dataset.scene = battleScene(BattleView.st.enemies);
     showScreen("battle2");
     BattleView.render(); // 첫 화면: 손패는 숨기고 배너 → 뽑기 연출
     document.getElementById("battle2").classList.add("b2-intro");
@@ -196,7 +197,7 @@ const BattleView = {
       (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + grave + mark +
       (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
-      '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS[side] + "</svg>" +
+      '<div class="b2-figure">' + battleFigure(u) + "</div>" +
       '<div class="b2-name' + (u.name.length > 6 ? " long" : "") + (u.name.replace(/ /g, "").length > 7 ? " x" : "") + '">' + u.name + "</div>" +
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
