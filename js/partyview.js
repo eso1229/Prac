@@ -59,7 +59,7 @@ const PartyView = {
         (PartyView.sel === null && p.members.length > 1 ? ' <button class="p2-release">' + TEXT.party.release + "</button>" : "") + "</span></div>" + // 대원 방출 (구현 51번)
         (Mark.list(m).length ? '<div class="p2-marks">' + markLine(m) + "</div>" : "") + // 각인 (축복·저주, 구현 42번)
         '<div class="p2-hpbar"><div class="p2-hpfill" style="width:' + pct + '%"></div></div>' +
-        '<div class="p2-slots" style="grid-template-columns:repeat(' + slots.length + ',minmax(0,1fr))">' + slots.join("") + "</div></div>" +
+        '<div class="p2-slots" style="grid-template-columns:repeat(' + Math.min(slots.length, 4) + ',minmax(0,1fr))">' + slots.join("") + "</div></div>" +
       "</div>";
   },
 

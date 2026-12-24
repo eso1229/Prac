@@ -112,7 +112,6 @@
 .b2-row:not(:has(.b2-status:not(:empty))) .b2-status { display: none; }
 
 /* 그림이 없는 적의 기본 문양과 긴 이름에도 자리 유지 */
-#battle2 .b2-hand { flex:none; }
 .b2-figure:has(.b2-icon) { min-height:24px; }
 .b2-slot.ally .b2-figure .b2-portrait { max-width:138%; }
 .party .chip { position:relative; overflow:hidden; isolation:isolate; text-shadow:0 1px 2px black; }

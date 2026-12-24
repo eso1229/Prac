@@ -17,17 +17,6 @@ h3 .item-art { display:block; width:clamp(52px,10dvh,88px); margin:0 auto 4px; }
 .ci-card:has(.item-art) { display:flow-root; }
 .p2-chip .item-art { width:16px; margin-right:1px; }
 .rchoice .item-art, .relic-row .item-art { width:32px; }
-.b2-card > .item-art { position:absolute; width:46px; left:50%; top:48%; transform:translate(-50%,-50%); margin:0; opacity:.14; filter:none; }
-.b2-card:has(.item-art) .b2-ctext { position:relative; }
-/* 남는 세로 공간에서만 카드 그림을 펼쳐 설명과 수치 자리를 보존한다. */
-@supports (container-type:size) {
-  .b2-hand:has(.item-art) { flex-grow:1; container:hand / size; }
-  @container hand (min-height: 180px) {
-    .b2-card:has(> .item-art) { height:144px; }
-    .b2-card > .item-art { position:static; display:block; width:38px; margin:0 auto; opacity:1; transform:none; }
-  }
-}
-
 /* 첫 선택 전의 장면. 글이나 버튼 위에 그림을 겹치지 않는다. */
 .ev-art {
   display:block; width:100%; height:auto; object-fit:cover; pointer-events:none;

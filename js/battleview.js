@@ -11,13 +11,19 @@ const UNIT_ICONS = { // 그림 대신 단순한 실루엣 (U75)
 
 // 적 예고 아이콘 (U4): 공격 = 칼, 방어 = 방패, 버프 = 위 화살표, 디버프 = 해골, 소환 = 무덤, 준비 = 모래시계
 const INTENT_ICONS = {
-  attack: '<path d="M5 19L19 5M14 5h5v5M7 13l4 4M4 20l2-2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
-  defense: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>',
-  buff: '<path d="M12 3l7 8h-4v9H9v-9H5z"/>',
-  debuff: '<path d="M12 3C7.5 3 5 6 5 10c0 2 .8 3.5 2 4.5V18h10v-3.5c1.2-1 2-2.5 2-4.5 0-4-2.5-7-7-7zM9 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>',
-  summon: '<path d="M6 21V10a6 6 0 0112 0v11zM11 8h2v3h2v2h-2v4h-2v-4H9v-2h2z"/>',
-  charge: '<path d="M6 2h12v4l-4 6 4 6v4H6v-4l4-6-4-6z"/>',
+ attack:'<path d="M22 1l-1 6-11 10-3-3L17 3zm-2 3L9 14l1 1zM3 10l5 3 5 6 1 3-5-4-4 4H2v-3l4-4z" fill-rule="evenodd"/>',
+ defense:'<path fill-rule="evenodd" d="M12 1L2 5l1 9 4 6 5 3 6-4 3-6 1-8zM5 7l7-3 7 3-1 6-6 7V7z"/>',
+ buff:'<path d="M12 1l7 9-5-2v12l-2 3-2-3V8l-5 2zM1 7l7 5v3l-5-3zm22 0-7 5v3l5-3zM3 14l5 3v3zM21 14l-5 3v3z"/>',
+ debuff:'<path fill-rule="evenodd" d="M7 2l9-1 6 6-1 8-4 2-1 5h-2v-3h-1v3h-2v-3h-1v3H7l-1-5-4-3V7zM4 8l6 2-1 4-4-1zm16 0-6 2 1 4 4-1zm-8 5-2 4h4z"/>',
+ summon:'<path fill-rule="evenodd" d="M2 22l2-4h1V6l4-4h6l4 4v12h2l1 4zm9-17v3H8v3h3v6h2v-6h3V8h-3V5z"/>',
+ charge:'<path fill-rule="evenodd" d="M3 1h18v3h-2v4l-5 4 5 5v3h2v3H3v-3h2v-4l5-4-5-4V4H3zm4 3v3h10V4zm5 10-5 5h10z"/>'
 };
+const PILE_ICONS = Object.fromEntries(Object.entries({
+ deck:'M6 3L18 1l3 18-12 2zm3 2 2 13 8-1-2-13zm3 1 2 3 3 1-2 2-1 4-1-3-2-2 2-2zM4 5L1 7l5 16 11-1-10-1z',
+ discard:'M2 10l8-9 9 6-4 5-3-2 3-3-5-4-5 6 4 3-3 1zm3 4 6-3 5 3 5-5 2 7-5 5-8 2-7-3-2-5zm0 2 1 3 5 1 6-1 3-4-5 2-4-3z',
+ exile:'M13 0Q5 5 6 13l-4-3Q0 20 11 23q-5-4 1-10l1 5 3-3-2 8q11-6 6-16l-3 5Q12 10 13 0z'
+}).map(([k,d])=>[k,'<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+d+'"/></svg>']));
+
 
 const BattleView = {
   st: null, setup: null, sel: null, picks: [], chosen: [], logs: [], carry: 0, pulling: false, // pulling = 끌어내기 대상 고르는 중
@@ -167,7 +173,7 @@ const BattleView = {
       '<div class="b2-hand">' + st.hand.map(function (c, i) { return BattleView.cardHtml(c, i, st.hand.length); }).join("") + "</div>" +
       '<div class="b2-bottom">' +
         '<div class="b2-piles">' + ["deck", "discard", "exile"].map(function (k) {
-          return '<button class="b2-pile" data-pile="' + k + '">' + T[k] + "<b>" + st[k].length + "</b></button>";
+          return '<button class="b2-pile" data-pile="' + k + '">' + PILE_ICONS[k] + T[k] + "<b>" + st[k].length + "</b></button>";
         }).join("") + "</div>" +
         BattleView.apHtml(selCard ? Combat.cost(st, selCard) : 0) +
         '<button class="b2-end' + (anyPlayable ? "" : " glow") + '">' + T.endTurn + "</button>" +
@@ -425,7 +431,7 @@ const BattleView = {
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + (i && overlap ? ";margin-left:" + overlap + "px" : "") + '">' +
-      '<div class="b2-band"></div>' + itemArt("card", c.id) +
+      '<div class="b2-band"></div>' + '<span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
