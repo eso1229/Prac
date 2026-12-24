@@ -64,7 +64,18 @@ const Relic = {
     Relic.emit(st, "herbPouch");
     A.forEach(function (u) { Status.remove(st, u, k); });
   },
-  apTurn: function (st) { return (Relic.fx(st).deed || {}).ap || 0; }, // 이름 없는 계약서
+  // 턴 행동력 +n: 이름 없는 계약서, 뼈를 꿴 목걸이 (살아 있는 대원이 장착한 정수 수)
+  apTurn: function (st) {
+    const R = Relic.fx(st), e = R.essAp, n = e ? Math.floor(BattleState.living(st, "ally").reduce(function (a, u) { return a + (u.ess || []).length; }, 0) / e.per) * e.ap : 0;
+    if (n) Relic.emit(st, "boneNecklace");
+    return ((R.deed || {}).ap || 0) + n;
+  },
+  // 턴 시작 뽑기 +n: 실밥 터진 장부 (뽑을 더미가 두꺼우면)
+  handTurn: function (st) {
+    const t = Relic.fx(st).thickDraw, n = t ? Math.min(t.max, Math.floor(st.deck.length / t.per)) : 0;
+    if (n) Relic.emit(st, "looseLedger");
+    return n;
+  },
   // 비용 -n: 금 간 손거울 (이 턴의 세 번째 카드)
   costCut: function (st) { return st.turnPlays === 2 ? Relic.fx(st).thirdCut || 0 : 0; },
   // 대원의 빙결이 0이 되었을 때 (Status): 녹지 않는 열쇠
@@ -230,6 +241,12 @@ const Relic = {
   },
   // 카드를 쓸 때 (비용을 낸 뒤): 비뚤어진 저울 (이번 턴 처음 쓰는 비용 0 카드), 공성추의 쇠머리 (행동력 40 이상)
   onPlay: function (st, cost) {
+    const R = Relic.fx(st);
+    if (R.cup && st.playing) { // 돌려 마신 잔: 이 턴에 카드를 쓴 대원
+      st.rc.cupBy = st.rc.cupBy || [];
+      if (st.rc.cupBy.indexOf(st.playing.owner) < 0) { st.rc.cupBy.push(st.playing.owner); if (st.rc.cupBy.length === R.cup.who) { Relic.emit(st, "sharedCup"); Fx.addAp(st, R.cup.ap); } }
+    }
+    if (R.scroll && st.turnPlays === R.scroll.at) { Relic.emit(st, "endlessScroll"); Piles.draw(st, R.scroll.n); }
     if (Relic.fx(st).thirdCut && st.turnPlays === 3 && st.playing && GAME_CARDS[st.playing.id].cost > 0) Relic.emit(st, "crackedMirror");
     const z = Relic.fx(st).zeroDraw, b = Relic.fx(st).bigDraw;
     if (b && cost >= b.cost && Relic.count(st, "bigDraw", b.perTurn)) { Relic.emit(st, "ramHead"); Piles.draw(st, b.n); }

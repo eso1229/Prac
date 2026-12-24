@@ -92,7 +92,7 @@ const Combat = {
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
     st.reserve = 0;
-    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + st.grow.hand + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
+    BattleState.draw(st, Math.max(0, GAME_RULES.handSize + st.grow.hand + Trait.handSize(st) + Relic.handTurn(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
     st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
     Frost.freezeHand(st); // 서리 (3막): 뽑은 뒤 언다
     Status.clearOblivion(st); // 망각: 뽑은 뒤 모두 사라진다
