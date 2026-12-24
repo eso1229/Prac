@@ -27,7 +27,7 @@ const BattleView = {
   open: function (setup, seed, onClose) {
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain });
+    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.chosen = [];
@@ -63,6 +63,7 @@ const BattleView = {
       else if (e.type === "guard") BattleView.logs.push(T.logGuard(u.name, BattleState.unitById(st, e.target).name, e.amount)); // 호위 (2막)
       else if (e.type === "seize") BattleView.logs.push(T.logSeize(u.name, BattleState.unitById(st, e.from).name, GAME_STATUS[e.key].name)); // 몰수 (2막)
       else if (e.type === "boss_intro" || (e.type === "phase" && e.line)) BattleView.logs.push(u.name + ": " + e.line);
+      else if (e.type === "owed_pay") BattleView.logs.push(TEXT.boss.owedPay);
       else if (e.type === "lake") BattleView.logs.push(TEXT.boss.lake + " · " + TEXT.boss.lakeNums(e.nums));
       else if (e.type === "reflect_back") BattleView.logs.push(u.name + " · " + TEXT.boss.reflectBack);
       else if (e.type === "pact_offer" || e.type === "pact_take" || e.type === "pact_pay") BattleView.logs.push(Pact.deal(u, e.key).name + (e.type === "pact_offer" ? "?" : " · " + (e.type === "pact_take" ? TEXT.boss.pactTaken : TEXT.boss.pactPay)));

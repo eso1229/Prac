@@ -3,6 +3,9 @@ const EVENT_CONFIG = {
   w: { common: 1, act: 1.5, series: 1.5, repeat: 1.5 }, // 뽑는 가중치: 공통 1, 막 고유 1.5, 시리즈 1편 1.5, 강화·제거형 반복 이벤트 1.5 (이벤트에 w가 있으면 그 값)
   linked: { after: 2, keys: ["starvingPilgrims", "mirrorDoor", "graveRobber", "nameStone", "lampKeeper"] }, // 뒷일이 이어지는 이벤트: 막마다 방 after개를 끝내면 그 가운데 하나가 지도에 나온다
   trial: { key: "footTrial", act: 2, after: 4 },          // 발자국의 재판: 이 막에서 방을 이만큼 끝내면 지도에 나타난다
+  // 3막 (content/events-act3.md): recall = 방 after개를 끝내면 앞 막의 기억(mem)과 이어지는 이벤트 하나가 지도에 나온다
+  //   debt = 이름을 맡기는 책상의 빚 1~3: 그 막 보스 전투를 시작할 때 전원이 잃는 최대 체력 비율 (서리 계약자면 debtLate번째 아군 턴), arm = 거신 왼팔의 껍질, still = 여인의 숫자가 안 뜨는 턴 수
+  act3: { recall: { act: 3, after: 3, keys: { mirror: "silentLake", pilgrim: "frozenMarch" } }, debt: [0.15, 0.35, 0.6], debtLate: 3, arm: 1, still: 2 },
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%
@@ -58,7 +61,7 @@ const MARK_DATA = {
 //   offer { n } 장비 n개를 보여 주고 1개 고르기 (다음 장면) / gearKey { key } 그 장비 / up의 noCurse: 실패해도 저주 없음
 //   sell {} 고른 정수를 판다 (상점 가격 × sellPct) / 선택지의 bet: 'any' = 무작위 정수 1개를 건다 → sameGrade { n } 같은 등급 공용 정수 n개, loseBet {} 건 정수를 잃는다
 //   (구현 46번) series { key, route?, end? } 시리즈를 시작·이어 간다 (route = 갈래, end = 끝) / flag의 n: 값이 있는 표시, add: true면 더한다
-//     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지)
+//     (rooms 두 칸 앞까지 모두 보인다, scout 두 칸 앞이 보일 확률 +n%p, revealAct 이번 막 지도 모두 공개, brideVeil 재의 신부 시작 면사포, penance 참회한 아버지, giantArm·lakeStill·debt3 3막 이벤트)
 //   piece {} 지도 조각 1개 / pieceSoon {} 가장 가까운 조각까지 길이 드러난다 / 선택지의 cost.key 열쇠 (data/pieces.js)
 //   payBack { gold, food } 골드를 돌려준다 (모자라면 식량) / battle의 extra: n = 이번 막 일반 몬스터 n마리를 더한다
 //   (조각 방 이벤트, 2026-12-23) mem { key, v? } 원정 내내 남는 기억 (v: null이면 지운다) / chase { n } 뒤쫓는 것이 n걸음 다가온다 (음수면 멀어진다)

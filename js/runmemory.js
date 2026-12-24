@@ -36,6 +36,11 @@ Object.assign(RunEvent, {
       const L = N.keys.filter(function (k) { return RunEvent.can(k, run.act) && !E.due.some(function (d) { return d.key === k; }); });
       if (L.length) E.due.push({ key: Rng.pick(Rng.make((run.seed * 7 + run.act * 101) >>> 0), L), left: 0 }); // 런 난수는 그대로 둔다
     }
+    const R = EVENT_CONFIG.act3.recall; // 3막: 앞 막의 거울·순례자를 기억하는 이벤트 가운데 하나 (이미 하나를 봤으면 없다)
+    if (run.act === R.act && run.done === R.after) {
+      const L = Object.keys(R.keys).filter(function (m) { return RunEvent.mem(m); }).map(function (m) { return R.keys[m]; });
+      if (L.length && !L.some(function (k) { return E.seen[k]; })) E.due.push({ key: Rng.pick(Rng.make((run.seed * 7 + run.act * 103) >>> 0), L), left: 0 });
+    }
     if (run.act === T.act && run.done >= T.after && !E.seen[T.key] && !E.due.some(function (d) { return d.key === T.key; })) E.due.push({ key: T.key, left: 0 });
   },
   // 지금 방이 있어야 하는 뒷일들 (아직 겪지 않은 것)

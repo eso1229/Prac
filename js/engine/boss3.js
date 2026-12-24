@@ -7,7 +7,7 @@ const Colossus = {
   of: function (st) { return BattleState.living(st, "enemy").find(function (u) { return u.parts; }) || null; },
   prepare: function (u) {
     const p = Mon.data(u).parts;
-    if (p) { u.parts = { left: p.max, right: p.max, heart: p.max }; u.aim = "left"; }
+    if (p) { u.parts = { left: Boss.get(u, "arm") || p.max, right: p.max, heart: p.max }; /* arm = 거인의 손가락 (3막 이벤트) */ u.aim = "left"; }
   },
   // 때릴 부위 고르기 (화면·자동 플레이). 다시 고를 때까지 그대로다
   aim: function (u, part) { if (!u || !u.parts || Colossus.KEYS.indexOf(part) < 0) return false; u.aim = part; return true; },
@@ -63,14 +63,14 @@ const Lake = {
   of: function (st) { return BattleState.living(st, "enemy").find(function (u) { return Mon.data(u).lake; }) || null; },
   // 아군 턴 시작: 숫자를 띄운다. 같은 숫자는 세 번 이어지지 않는다. 2페이즈와 깊은 비침 다음 턴에는 두 개 (서로 다르다)
   reveal: function (st, u) {
-    const d = Mon.data(u).lake, old = u.lake || { hist: [] }, nums = [];
-    for (let i = 0; i < (old.twice || Boss.phaseData(u).twoNums ? 2 : 1); i++) {
+    const d = Mon.data(u).lake, old = u.lake || { hist: [] }, nums = [], still = st.turn <= Boss.get(u, "still"); // still = 소리 없는 호수 (3막 이벤트): 처음 몇 턴은 숫자가 없다
+    for (let i = 0; !still && i < (old.twice || Boss.phaseData(u).twoNums ? 2 : 1); i++) {
       const pool = d.nums.filter(function (x) { return nums.indexOf(x[0]) < 0 && !(old.hist.length >= 2 && old.hist.slice(-2).every(function (l) { return l.indexOf(x[0]) >= 0; })); });
       nums.push(Rng.weighted(st.rng, pool));
     }
     nums.sort();
     u.lake = { nums: nums, played: 0, got: [], hist: old.hist.concat([nums]).slice(-2), twice: false };
-    Events.emit(st, "lake", { unit: u.uid, nums: nums });
+    if (nums.length) Events.emit(st, "lake", { unit: u.uid, nums: nums });
   },
   // 다음에 쓸 카드가 비치는가 (화면)
   next: function (u) { return u.lake.nums.indexOf(u.lake.played + 1) >= 0; },
