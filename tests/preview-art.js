@@ -59,6 +59,24 @@ const gearSheets = gear.map((_, i) => {
 });
 assert.ok(!gearSheets[0].equals(gearSheets[1]));
 for (const act of [1, 2, 3]) assert.ok(fs.statSync(path.join(root, 'art/gear/unique' + act + '.png')).size > 0);
+// 유물 그림은 등급이 아닌 원화의 칸 순서로 찾는다.
+const relics = JSON.parse(html.match(/const RELIC_ART\s*=\s*(\[[^;]+\]);/)[1]);
+const relicData = html.split('const GAME_RELICS = {')[1].split('};')[0];
+const relicKeys = Array.from(relicData.matchAll(/^  (\w+): \{ name:/gm), m => m[1]);
+assert.deepEqual(relics.map(row => row.length), [16, 16]);
+assert.deepEqual(relics.flat(), relicKeys, '유물 종류와 원화 순서');
+assert.equal(new Set(relics.flat()).size, 32);
+const relicSheets = relics.map((_, i) => {
+  const rule = html.split('.relic-art.relic-' + (i + 1) + ' {')[1].split('}')[0];
+  const buf = Buffer.from(rule.match(/url\("data:image\/webp;base64,([^"]+)"\)/)[1], 'base64');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(buf.readUInt32LE(4) + 8, buf.length);
+  assert.equal(buf.readUIntLE(24, 3) + 1, 600);
+  assert.equal(buf.readUIntLE(27, 3) + 1, 600);
+  return buf;
+});
+assert.ok(!relicSheets[0].equals(relicSheets[1]));
+for (const id of [1, 2, 3]) assert.ok(fs.statSync(path.join(root, 'art/relic/relic' + id + '.png')).size > 0);
 // 실제 대원은 전원 고유한 원화 한 칸을 배정받고, 마지막 칸은 이름 없는 인물용으로 남긴다.
 const roster = JSON.parse(html.match(/const PARTY_ART\s*=\s*(\[[^;]+\]);/)[1]);
 const names = JSON.parse(html.match(/const NAMES\s*=\s*\{\s*first:\s*(\[[^\]]+\])/)[1]);
@@ -123,4 +141,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length}개, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);
+console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length}개, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);
