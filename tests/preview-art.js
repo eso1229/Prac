@@ -8,16 +8,25 @@ const html = fs.readFileSync(path.join(root, 'preview/index.html'), 'utf8');
 const sprites = JSON.parse(html.match(/const embeddedSprites=(\{[^<]+\});<\/script>/)[1]);
 const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch'];
 const sources = { ...sprites };
-for (const [key, selector] of [['ashChapel', '#battle2'], ['party', '.b2-portrait'], ['cards', '.b2-etch::before']]) {
+const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
+const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before']];
+for (const [key, selector] of assets) {
   const rule = html.split(selector + ' {').slice(1).map(s => s.split('}')[0]).find(s => s.includes('data:image/webp'));
   assert.ok(rule, key);
   sources[key] = rule.match(/url\("(data:image\/webp;base64,[^"]+)"\)/)?.[1];
 }
-for (const key of [...foes, 'ashChapel', 'party', 'cards']) {
+for (const key of [...foes, ...assets.map(([id]) => id)]) {
   assert.ok(fs.statSync(path.join(root, 'art/battle', key + '.png')).size > 0, key);
   assert.ok(sources[key]?.startsWith('data:image/webp;base64,'), key);
   const buf = Buffer.from(sources[key].split(',')[1], 'base64');
   assert.equal(buf.toString('ascii', 8, 12), 'WEBP', key);
   assert.equal(buf.readUInt32LE(4) + 8, buf.length, key);
 }
-console.log('달빛 성당 원화와 미리보기 내장 그림 10개 확인');
+// 실제 대원은 전원 고유한 원화 한 칸을 배정받고, 마지막 칸은 이름 없는 인물용으로 남긴다.
+const roster = JSON.parse(html.match(/const PARTY_ART\s*=\s*(\[[^;]+\]);/)[1]);
+const names = JSON.parse(html.match(/const NAMES\s*=\s*\{\s*first:\s*(\[[^\]]+\])/)[1]);
+assert.deepEqual(roster.map(row => row.length), [4, 9, 9, 8]);
+assert.deepEqual(roster.flat().sort(), names.slice().sort());
+assert.equal(new Set(roster.flat()).size, 30);
+assert.equal(new Set(sheets.map(([id]) => sources[id])).size, sheets.length);
+console.log('미리보기 원화와 내장 그림 13개, 대원 30명 확인');
