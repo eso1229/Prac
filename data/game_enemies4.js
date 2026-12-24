@@ -17,7 +17,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "leap", name: "튀어 오르기", w: 40, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.3 }] },
     ] },
   crestKnight: { name: "문장을 새긴 기사", hp: 88, atk: 15, def: 12, mag: 0, host: 4,
-    passive: { dropGuard: true }, passiveName: "벗어 던진 방패", passiveDesc: "악마로 변하는 순간 방어막과 도발이 사라진다. 그 뒤로는 막지 않는다",
+    passive: { displaced: { front: false, pct: 30 }, dropGuard: true }, passiveName: "벗어 던진 방패", passiveDesc: "악마로 변하는 순간 방어막과 도발이 사라진다. 그 뒤로는 막지 않는다. 이번 턴 자리를 옮겨 2~4열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "showCrest", name: "문장 앞세우기", w: 40, target: "self", kind: "defense", fx: [{ op: "shield", stat: "def", k: 2.5 }, { op: "status", key: "taunt", n: 1 }] },
       { id: "flatBlade", name: "칼등 치기", w: 60, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
@@ -48,6 +48,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "clingBack", name: "등에 업히기", w: 50, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1 }, { op: "status", key: "exhaust", n: 1 }] },
     ] },
   mutePreacher: { name: "혀 없는 설교자", hp: 46, atk: 0, def: 0, mag: 13, host: 5,
+    passive: { stageFront: 20, displaced: { front: true, pct: 30 } }, passiveName: "흩어진 설교", passiveDesc: "1열에서 받는 피해가 20% 늘어난다. 이번 턴 자리를 옮겨 1열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "silentWords", name: "소리 없는 말", w: 50, target: "allyWhisper", kind: "debuff", fx: [{ op: "status", key: "whisper", n: 2 }] },
       { id: "pointFinger", name: "손가락질", w: 30, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.9 }, { op: "status", key: "whisper", n: 1 }] },
@@ -58,7 +59,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "longTongue", name: "긴 혀", w: 55, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.1 }, { op: "status", key: "whisper", n: 1 }] },
     ] },
   censerBearer: { name: "향로지기", hp: 42, atk: 0, def: 0, mag: 13,
-    passive: { haze: true }, passiveName: "향 연기", passiveDesc: "아군 턴이 끝날 때, 그 턴에 카드를 한 장도 쓰지 않은 아군마다 속삭임 1을 건다",
+    passive: { displaced: { front: true, pct: 30 }, haze: true }, passiveName: "향 연기", passiveDesc: "아군 턴이 끝날 때, 그 턴에 카드를 한 장도 쓰지 않은 아군마다 속삭임 1을 건다. 이번 턴 자리를 옮겨 1열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "swingCenser", name: "향로 흔들기", w: 45, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "whisper", n: 1 }] },
       { id: "spillEmbers", name: "불씨 쏟기", w: 30, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "status", key: "burn", n: 1 }] },

@@ -216,7 +216,7 @@ const Mon = {
   },
   // 아군 턴 시작: 질풍이 다시 준비된다
   allyTurnStart: function (st) {
-    BattleState.living(st, "enemy").forEach(function (u) { u.galeUsed = false; });
+    st.enemies.forEach(function (u) { u.galeUsed = false; u.moved = false; });
     st.allies.forEach(function (u) { u.moved = false; }); // 창 돌격: 이번 턴 자리를 옮겼나
   },
   // 맨 뒤 칸으로 물러난다 (뒤에 있던 유닛은 1칸씩 앞으로, 선회)
@@ -234,10 +234,16 @@ const Mon = {
     t.undyingUsed = true;
     return true;
   },
+  // 앞칸 채우기는 제외. 밀린 적과 그 자리를 대신한 적 모두 실제 칸을 본다.
+  displaced: function (u) {
+    const d = Mon.passive(u).displaced;
+    return d && u.moved && (u.pos === 1) === d.front ? d.pct : 0;
+  },
   // 패시브 피해 증감 (Fx.pct): 비물질·처형자·강령
   dmgPct: function (src, t, f) {
     let p = 0;
     const sp = Mon.passive(src), tp = Mon.passive(t);
+    p -= Mon.displaced(src);
     if (t && (!f || f.kind !== "mag")) p += tp.physIn || 0;
     if (t && sp.executioner && t.hp > 0 && t.hp / t.maxHp <= sp.executioner.below) p += sp.executioner.dmgOut;
     if (t && tp.necro && t.guarded) p += tp.necro.dmgIn;
@@ -254,8 +260,11 @@ const Mon = {
   },
 
   // 앞열 기피: 1열이면 뒤 칸과 자리를 바꾸고 true (행동을 건너뛴다)
+  willHide: function (st, u) {
+    return !!(Mon.passive(u).avoidFront && u.pos === 1 && BattleState.unitAt(st, u.side, 2) && Status.canAct(u));
+  },
   avoidFront: function (st, u) {
-    if (!Mon.passive(u).avoidFront || u.pos !== 1 || !BattleState.unitAt(st, u.side, 2)) return false;
+    if (!Mon.willHide(st, u)) return false;
     Events.emit(st, "enemy_act", { unit: u.uid, act: "avoid", name: TEXT.battle.avoidFront, kind: "buff", targets: [] });
     Pos.shift(st, u, 1, 1);
     u.intent = null;

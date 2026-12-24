@@ -423,8 +423,8 @@ const Fx = {
       case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.reduce(st, t, f.key, f.n); Trait.embalm(st, owner, t, b); }); break;
-      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) { Fx.pushHit(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 발 묶기 (장비), 녹슨 족쇄 (유물)
-      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, (f.n || 1) + (t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0))) { Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비), 줄 감기 (측량사의 쇠줄자): +1칸
+      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) { ctx.shifted = true; Fx.pushHit(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 발 묶기 (장비), 녹슨 족쇄 (유물)
+      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, (f.n || 1) + (t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0))) { ctx.shifted = true; Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비), 줄 감기 (측량사의 쇠줄자): +1칸
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
       case "gimmick": Boss.set(st, owner, f.key, Math.min(f.max || Infinity, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0))); break;

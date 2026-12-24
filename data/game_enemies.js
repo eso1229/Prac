@@ -93,7 +93,8 @@ Object.assign(GAME_ENEMIES, {
     passive: { executioner: { below: 0.3, dmgOut: 50 } }, passiveName: "처형자", passiveDesc: "체력이 30% 이하인 아군에게 주는 피해가 50% 늘어난다",
     acts: [
       { id: "axe", name: "도끼질", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "status", key: "fracture", n: 1 }] },
-      { id: "chain", name: "사슬 끌기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
+      { id: "chain", name: "사슬 끌기", w: 30, target: "ally", next: "axeSweep", needShift: true, fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "pull", n: 2 }] },
+      { id: "axeSweep", name: "사슬 가르기", w: 0, target: "allyFront2", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 0.5 }] },
       { id: "sentence", name: "처형 선고", w: 25, target: "none", kind: "charge", preAim: "lowHp", next: "behead", fx: [] },
       { id: "behead", name: "참수", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 2.0 }] },
     ] },
@@ -132,7 +133,8 @@ Object.assign(GAME_ENEMIES, {
     acts: [
       { id: "thrust", name: "찌르기", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1, behind: 0.5 }] },
       { id: "javelin", name: "창 던지기", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
-      { id: "trip", name: "걸어 넘기기", w: 20, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "push", n: 2 }] },
+      { id: "trip", name: "걸어 넘기기", w: 20, target: "ally", next: "rearVolley", needShift: true, fx: [{ op: "dmg", stat: "atk", k: 0.6 }, { op: "push", n: 2 }] },
+      { id: "rearVolley", name: "뒷줄 투창", w: 0, target: "allyRear", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 0.85 }] },
     ] },
   bloodZealot: { name: "피 굳은 광신도", hp: 60, atk: 12, def: 0, mag: 0,
     passive: { zeal: { per: 0.25, pct: 15, max: 45 } }, passiveName: "광신", passiveDesc: "체력을 25% 잃을 때마다 주는 피해가 15%씩 늘어난다 (최대 45%)",
@@ -148,7 +150,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "highNote", name: "고음", w: 25, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.0 }] },
     ] },
   cursedXbow: { name: "저주받은 석궁수", hp: 34, atk: 12, def: 0, mag: 0,
-    passive: { aim: "lowShield" }, passiveName: "빈틈 노리기", passiveDesc: "방어막이 가장 적은 아군을 노린다",
+    passive: { displaced: { front: true, pct: 30 }, aim: "lowShield" }, passiveName: "빈틈 노리기", passiveDesc: "방어막이 가장 적은 아군을 노린다. 이번 턴 자리를 옮겨 1열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "bolt", name: "볼트", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1 }] },
       { id: "apBolt", name: "철갑 볼트", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9, ignoreShield: true }] },

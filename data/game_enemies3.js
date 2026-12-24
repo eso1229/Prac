@@ -6,7 +6,7 @@
 //   효과의 ifHas { key, n } 대상에게 그 상태가 n 이상일 때만, plusHas 'freeze' 이미 걸려 있으면 +1, shieldMul 2 방어막을 두 배로 깎는다, inhale { key, n, heal } 아군 전원의 상태를 줄이고 줄인 스택마다 최대 체력의 heal만큼 회복
 Object.assign(GAME_ENEMIES, {
   frostWarden: { name: "서리 껍질 파수꾼", hp: 85, atk: 14, def: 12, mag: 0, startStatus: { iceShell: 3 },
-    passiveName: "얼음 갑옷", passiveDesc: "얼음 껍질 3겹을 두르고 나온다",
+    passive: { displaced: { front: false, pct: 30 } }, passiveName: "얼음 갑옷", passiveDesc: "얼음 껍질 3겹을 두르고 나온다. 이번 턴 자리를 옮겨 2~4열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "brace", name: "버티고 서기", w: 35, target: "self", kind: "defense", fx: [{ op: "status", key: "iceShell", n: 2 }, { op: "status", key: "taunt", n: 2 }] },
       { id: "shieldBash", name: "방패 박기", w: 45, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.1 }, { op: "status", key: "freeze", n: 1 }] },
@@ -35,7 +35,7 @@ Object.assign(GAME_ENEMIES, {
         fx: [{ op: "dmg", stat: "atk", k: 0.8, perStatus: { key: "freeze", k: 0.3 } }, { op: "cure", key: "freeze" }] },
     ] },
   icicleThrower: { name: "고드름 투척꾼", hp: 42, atk: 15, def: 0, mag: 0,
-    passive: { ignoreTaunt: true }, passiveName: "높은 곳", passiveDesc: "도발에 끌리지 않는다",
+    passive: { displaced: { front: true, pct: 30 }, ignoreTaunt: true }, passiveName: "높은 곳", passiveDesc: "도발에 끌리지 않는다. 이번 턴 자리를 옮겨 1열에 서면 주는 피해가 30% 줄어든다",
     acts: [
       { id: "icicle", name: "고드름 투척", w: 50, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.0 }] },
       { id: "splitIcicle", name: "쪼개지는 고드름", w: 30, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.8 }, { op: "dmg", stat: "atk", k: 0.4, to: "sides" }] },
@@ -48,6 +48,7 @@ Object.assign(GAME_ENEMIES, {
       { id: "coldSnap", name: "한파", w: 20, target: "allyAll", kind: "debuff", fx: [{ op: "status", key: "freeze", n: 1, plusHas: "freeze" }] },
     ] },
   iceCarver: { name: "얼음 세공사", hp: 46, atk: 4, def: 0, mag: 13,
+    passive: { stageFront: 20 }, passiveName: "깨지는 끌", passiveDesc: "1열에서 받는 피해가 20% 늘어난다",
     acts: [
       { id: "coat", name: "껍질 입히기", w: 40, target: "enemyThin", kind: "defense", fx: [{ op: "status", key: "iceShell", n: 2 }] },
       { id: "trim", name: "다듬기", w: 35, target: "enemyLow", kind: "defense", fx: [{ op: "heal", stat: "mag", k: 1.3 }] },

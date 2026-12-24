@@ -151,16 +151,21 @@ const BattleView = {
     const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : selCard ? BattleView.useSpots(selCard) : [];
     // 미리보기: 고르는 카드는 후보마다 따로(차례대로 고르는 카드는 앞에서 고른 대상과 함께), 고르지 않는 카드는 맞힐 대상 전체
     let prev = {};
-    const chain = selCard && Combat.spec(st, selCard).type === "allyThenEnemy" ? BattleView.picks : [];
-    if (selCard && choose) targets.forEach(function (id) { const p = Combat.preview(st, selCard.uid, chain.concat(id)); if (p[id]) prev[id] = p[id]; });
+    const swapping = selCard && Combat.data(selCard).fx.some(function (f) { return f.op === "swap"; });
+    const chain = selCard && (swapping || Combat.spec(st, selCard).type === "allyThenEnemy") ? BattleView.picks : [];
+    if (selCard && choose) targets.forEach(function (id) { if (chain.includes(id)) return; const p = Combat.preview(st, selCard.uid, chain.concat(id)); if (p[id]) prev[id] = p[id]; });
     else if (selCard) prev = Combat.preview(st, selCard.uid);
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
-    const aimed = {};
+    const aimed = {}, zone = Combat.zones(st);
     BattleState.living(st, "enemy").forEach(function (u) {
-      if (!Terrain.dark(st)) [u.intent, u.intent2].forEach(function (it) { if (it && it.target) aimed[it.target] = (aimed[it.target] || 0) + 1; }); // 어두움: 노리는 대원도 가린다
+      if (Terrain.dark(st) || !Status.canAct(u) || Mon.willHide(st, u)) return;
+      [u.intent, u.intent2].forEach(function (it) {
+        if (!it) return;
+        if (it.target) aimed[it.target] = (aimed[it.target] || 0) + 1;
+      }); // 어두움: 노리는 대원도 가린다
     });
     const g = Boss.grave(st), gi = g && g.boss.intent;
-    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed,
+    const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed, zone: zone,
       marks: BattleView.graveMarks(st), grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
     const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
     const compact = st.hand.length > 5;
@@ -202,10 +207,10 @@ const BattleView = {
     const pct = Math.max(0, Math.round(100 * u.hp / u.maxHp));
     const picked = view.picks.indexOf(u.uid);
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
-      (view.aimed[u.uid] ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
+      (view.aimed[u.uid] || view.zone.has(u.uid) ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
-      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] ? '<span class="b2-aim">' + TEXT.battle.aimed + "</span>" : "") +
+      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] || view.zone.has(u.uid) ? '<span class="b2-aim">' + (view.aimed[u.uid] ? TEXT.battle.aimed : TEXT.battle.zoneAlert) + "</span>" : "") +
         (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
@@ -285,7 +290,8 @@ const BattleView = {
   intentLines: function (u) {
     const T = TEXT.explain, dark = Terrain.dark(BattleView.st);
     if (u.side !== "enemy" || !u.intent || Status.has(u, "stun")) return [];
-    return ["<b>" + T.intentTitle + "</b> · " + (dark ? T.intentDark : [u.intent, u.intent2].map(function (it) { const a = it && Combat.act(u, it.act); return a ? T.intent[Combat.actKind(a)] + (a.telegraph ? " " + T.intentBig : "") : ""; }).filter(Boolean).join(" / "))];
+    if (!dark && Mon.willHide(BattleView.st, u)) return [TEXT.battle.avoidFront];
+    return ["<b>" + T.intentTitle + "</b> · " + (dark ? T.intentDark : [u.intent, u.intent2].map(function (it) { const a = it && Combat.act(u, it.act); return a && a.telegraph && TEXT.battle.zone[a.target] ? a.name + " · " + TEXT.codex.target[a.target] : a ? T.intent[Combat.actKind(a)] + (a.telegraph ? " " + T.intentBig : "") : ""; }).filter(Boolean).join(" / "))];
   },
   // 칸 안의 수치 (타종·판결 등)의 뜻
   gaugeLines: function (u) {
@@ -370,6 +376,7 @@ const BattleView = {
   intentHtml: function (u) {
     if (Status.has(u, "stun")) return '<span class="b2-int k-stun">' + TEXT.battle.stunned + "</span>";
     if (Terrain.dark(BattleView.st)) return u.intent ? '<span class="b2-int k-dark">' + TEXT.terrain.hidden + "</span>" : ""; // 어두움 (지형)
+    if (Mon.willHide(BattleView.st, u)) return '<span class="b2-int">' + TEXT.battle.avoidFront + "</span>";
     return [u.intent, u.intent2].map(function (it) { return it ? BattleView.intentOne(u, it) : ""; }).join("");
   },
   intentOne: function (u, it) {
@@ -388,7 +395,7 @@ const BattleView = {
       n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || f.randomHits || 1);
     });
     return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
-      (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
+      (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>" + (TEXT.battle.zone[a.target] || "!") + "</b>" : "") + "</span>";
   },
 
   // 예상 수치 (U17): 잃는 체력(빨강, 쓰러지면 해골), 방어막이 막는 양, 얻는 방어막(파랑), 회복(초록)
@@ -398,6 +405,15 @@ const BattleView = {
     if (p.hp || p.blocked) parts.push('<b class="pv-dmg">' + (p.lethal ? '<svg class="pv-skull" viewBox="0 0 24 24">' + INTENT_ICONS.debuff + "</svg>" : "") + "-" + p.hp + "</b>" + (p.blocked ? '<i class="pv-blk">막' + p.blocked + "</i>" : ""));
     if (p.shield) parts.push('<b class="pv-sh">+' + p.shield + "</b>");
     if (p.heal) parts.push('<b class="pv-heal">+' + p.heal + "</b>");
+    if (p.move) {
+      const m = p.move, T = TEXT.battle;
+      // 효과가 한꺼번에 바뀌면 범위와 직접 고른 대상의 변화를 먼저 보여 준다.
+      const rank = function (x) { return x.key === "zone" ? 0 : x.pos === m.from ? 1 : 2; };
+      const notes = m.changes.slice().sort(function (a, b) { return rank(a) - rank(b); }).map(T.moveNote);
+      if (notes.length > 3) notes.splice(2, notes.length - 2, "+" + (notes.length - 2));
+      parts.push('<span class="pv-path' + (m.from === m.to ? ' blocked' : '') + '">' + T.movePath(m) + '</span>');
+      if (notes.length) parts.push('<small class="pv-note">' + notes.join("<br>") + '</small>');
+    }
     return parts.length ? '<div class="b2-preview">' + parts.join(" ") + "</div>" : "";
   },
 
