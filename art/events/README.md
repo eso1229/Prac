@@ -4,7 +4,7 @@
 
 게임 첫 화면에서 **도감 → 이벤트 → 정수의 메아리**를 누르면 원정을 시작하지 않고도 장면을 볼 수 있다. 화랑의 **묶음으로 이동**을 누르면 11개 분류를 선택할 수 있다.
 
-[기본 게임](https://eso1229.github.io/Prac/)의 85장 가운데 기존 미리보기에도 있는 68장은 미리보기에서, 나머지 17장은 기본 게임에서 390×844 크기로 캡처했다. 4막 원화 6장은 화랑에서 볼 수 있다.
+[기본 게임](https://eso1229.github.io/Prac/)의 91장 가운데 기존 미리보기에도 있는 68장은 미리보기에서, 나머지 23장은 기본 게임에서 390×844 크기로 캡처했다.
 
 ![문 앞에서](../../img/events/bridal3a.webp)
 ![줄자의 끝](../../img/events/survey2b.webp)
@@ -159,13 +159,13 @@
 | [이름을 맡기는 책상](screens/nameDesk.webp) | [`nameDesk`](../../img/events/nameDesk.webp) | [icevault](icevault.png) |
 | [얼음 창고](screens/iceStore.webp) | [`iceStore`](../../img/events/iceStore.webp) | [icevault](icevault.png) |
 
-### 4막 원화 · 무릎 꿇은 도시
+### 4막 · 무릎 꿇은 도시 · 6장
 
-[설계 문서](../../content/events-act4.md) · [원화 1~3](obedience.png) · [원화 4~6](scribe.png)
-
-- [무릎 꿇지 않은 집](../../img/events/unbowedHouse.webp)
-- [절하는 시간](../../img/events/bowHour.webp)
-- [다음 대역들의 방](../../img/events/nextKings.webp)
-- [머리를 재는 방](../../img/events/crownMeasure.webp)
-- [놓지 못하는 손](../../img/events/boundHands.webp)
-- [말씀을 받아 적는 방](../../img/events/dictation.webp)
+| 게임 화면 캡처 | 게임용 그림 | 원화 묶음 |
+|---|---|---|
+| [무릎 꿇지 않은 집](screens/unkneltHouse.webp) | [`unkneltHouse`](../../img/events/unkneltHouse.webp) | [obedience](obedience.png) |
+| [절하는 시간](screens/kneelHour.webp) | [`kneelHour`](../../img/events/kneelHour.webp) | [obedience](obedience.png) |
+| [다음 대역들의 방](screens/nextKings.webp) | [`nextKings`](../../img/events/nextKings.webp) | [obedience](obedience.png) |
+| [머리를 재는 방](screens/headRoom.webp) | [`headRoom`](../../img/events/headRoom.webp) | [scribe](scribe.png) |
+| [놓지 못하는 손](screens/claspedRing.webp) | [`claspedRing`](../../img/events/claspedRing.webp) | [scribe](scribe.png) |
+| [말씀을 받아 적는 방](screens/scribeRoom.webp) | [`scribeRoom`](../../img/events/scribeRoom.webp) | [scribe](scribe.png) |

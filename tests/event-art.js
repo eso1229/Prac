@@ -11,11 +11,11 @@ const groups = JSON.parse(gallery.match(/const eventScenes=(\[[\s\S]*?\n\]);/)[1
 const scenes = groups.flatMap(([, entries]) => entries);
 const images = JSON.parse(read('preview/index.html').match(/const EVENT_ART = (\{.*\});/)[1]);
 const list = read('art/list/events.md');
-const rows = Array.from(list.matchAll(/^\| (양쪽 적용|기본 게임|화랑 원화) \| [^|]+?`(\w+)` \|/gm));
-const live = rows.filter(m => m[1] !== '화랑 원화').map(m => m[2]);
+const rows = Array.from(list.matchAll(/^\| (양쪽 적용|기본 게임) \| [^|]+?`(\w+)` \|/gm));
+const live = rows.map(m => m[2]);
 const preview = rows.filter(m => m[1] === '양쪽 적용').map(m => m[2]);
 assert.equal(preview.length, 68);
-assert.equal(live.length, 85);
+assert.equal(live.length, 91);
 assert.equal(scenes.length, 91);
 assert.deepEqual(scenes.map(([id]) => id), rows.map(m => m[2]));
 assert.deepEqual(JSON.parse(game('JSON.stringify(Codex.events().sort())')), live.slice().sort());
@@ -31,13 +31,8 @@ for (const [id, name] of scenes) {
   const url = 'data:image/webp;base64,' + buf.toString('base64');
   files.add(url);
   if (preview.includes(id)) assert.equal(images[id], url, id);
-  if (live.includes(id)) {
-    assert.equal(game('GAME_EVENTS.' + id + '.name'), name);
-    assert.ok(game('eventArt("' + id + '")').includes(file));
-  } else {
-    assert.ok(read('content/events-act4.md').includes(name), name);
-    assert.equal(game('eventArt("' + id + '")'), '');
-  }
+  assert.equal(game('GAME_EVENTS.' + id + '.name'), name);
+  assert.ok(game('eventArt("' + id + '")').includes(file));
 }
 assert.equal(files.size, scenes.length);
-console.log('이벤트 그림 확인 · 화랑 91장, 기본 게임 85장, 미리보기 68장');
+console.log('이벤트 그림 확인 · 화랑 91장, 기본 게임 91장, 미리보기 68장');

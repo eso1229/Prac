@@ -52,7 +52,8 @@ const EVENT_ART = new Set([
   "washTrial", "nameStone", "stoneAgain", "lampKeeper", "lampAgain",
   "lastWords", "soulAltar", "masterHall", "sunMoonGate", "emptyDock",
   "lastRehearsal", "embalmRoom", "bossFuneral", "sleepIncense", "giantFinger",
-  "whiteout", "silentLake", "frozenMarch", "nameDesk", "iceStore"
+  "whiteout", "silentLake", "frozenMarch", "nameDesk", "iceStore",
+  "unkneltHouse", "kneelHour", "nextKings", "headRoom", "claspedRing", "scribeRoom"
 ]);
 function eventArt(key) {
   if (!EVENT_ART.has(key)) return "";
