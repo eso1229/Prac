@@ -47,7 +47,7 @@ function showTavern(msg) {
       const why = Run.hireWhy(i);
       return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '">' + partyPortrait(o.name) + '<div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
         '<div class="tw-ostat">' + T.stats(o) + "</div>" +
-        '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '"><span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
+        '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
         '<button class="punequip tw-hire" data-i="' + i + '"' + (why ? " disabled" : "") + ">" + (o.hired ? T.hired : T.hire(o.price)) + "</button></div>";
     }).join("") +
     '<div class="cnotice" id="tw-msg">' + (msg || "") + "</div>" +

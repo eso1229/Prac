@@ -208,10 +208,15 @@ const BattleView = {
   },
 
   // 상태 아이콘 줄 (U3): 한 글자 + 남은 턴(중독은 X, 스택형은 스택). 칸이 좁아 3개까지, 넘치면 2개 + "+N" (전부는 칸을 눌러서)
+  statusContent: function (key, value) {
+    const d = GAME_STATUS[key];
+    return (signArt(key, false, d.name) || d.mark) + "<small>" + value + "</small>";
+  },
+
   statusHtml: function (u) {
     const l = Status.list(u), show = l.length > 3 ? 2 : 3;
     return l.slice(0, show).map(function (s) {
-      return '<span class="b2-st ' + s.data.type + '" data-k="' + s.key + '">' + s.data.mark + "<small>" + s.value + "</small></span>";
+      return '<span class="b2-st ' + s.data.type + '" data-k="' + s.key + '">' + BattleView.statusContent(s.key, s.value) + "</span>";
     }).join("") + (l.length > show ? '<span class="b2-st more">+' + (l.length - show) + "</span>" : "");
   },
 
@@ -227,9 +232,9 @@ const BattleView = {
       .concat(u.epi ? [Explain.epiLine(u.epi)] : [])
       .concat(traits.map(function (t) { return '<b class="kw-kw">' + T.trait + " · " + t.name + "</b> " + '<span class="g-tag g-' + t.grade + '">' + TEXT.grade[t.grade] + "</span> " + Kw.mark(t.desc); }))
       .concat((u.gear || []).filter(function (g) { return Gear.data(g.key) && Gear.data(g.key).fxText; }).map(function (g) { const e = Gear.data(g.key); return '<b class="kw-kw">' + TEXT.gear.fxDetail + " · " + e.name + "</b>" + Kw.mark(GearView.fxHtml(e, g.lv)); }))
-      .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + Kw.mark(m.desc); }))
+      .concat((u.marks || []).map(function (it) { const m = Mark.data(it.key); return '<b class="mk-' + m.type + '">' + signArt(it.key, true) + TEXT.event.markKind[m.type] + " · " + m.name + "</b> (" + TEXT.event.dur(it.left) + ") " + Kw.mark(m.desc); }))
       .concat(Status.list(u).map(function (s) {
-        return '<b class="' + s.data.type + '">' + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + Explain.other(s.data.desc, s.data.name);
+        return '<b class="' + s.data.type + '">' + signArt(s.key) + s.data.name + " " + T.statusTurns(s.data, s.value) + (s.key === "burn" ? " " + T.burnPer(Relic.dot(BattleView.st, u, Status.burnDamage(u))) : "") + "</b> · " + Explain.other(s.data.desc, s.data.name);
       }))
       .concat(acts.length ? ['<b class="kw-kw">' + T.acts + "</b>" + CodexView.actsHtml(u, u.key, acts)] : [])
       .concat(u.host > 0 || u.face ? ['<b class="kw-kw">' + (u.demon ? TEXT.host.personTable : TEXT.host.demonTable) + "</b>" + CodexView.actsHtml(Object.assign({}, u, { demon: !u.demon }), u.key, u.demon ? d.acts : d.demonActs)] : [])
@@ -365,7 +370,7 @@ const BattleView = {
       return '<div class="b2-choose"><div class="b2-chbox"><h3>' + T.chooseStatus + "</h3>" +
         '<div class="b2-chstatus">' + p.options.map(function (k) {
           const d = GAME_STATUS[k];
-          return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + d.name + " " + T.statusTurns(d, from.status[k] || 0) + "</button>";
+          return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + signArt(k) + d.name + " " + T.statusTurns(d, from.status[k] || 0) + "</button>";
         }).join("") + "</div>" +
         '<button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }

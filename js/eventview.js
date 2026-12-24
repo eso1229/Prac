@@ -133,5 +133,5 @@ function epiDesc(d) { return d.desc; }
 // 대원 이름: 수식어를 누르면 그 특성이 보인다
 function epiFull(m) { const k = Epithet.keyOf(m.title); return k ? '<span class="epi-' + EPITHETS[k].type + ' epi-tap" data-i="epi:' + k + '">' + m.title + "</span> " + m.name : Party.fullName(m); }
 function markLine(m) {
-  return Mark.list(m).map(function (it) { const d = Mark.data(it.key); return '<span class="mk-' + d.type + '" data-i="mark:' + it.key + '">' + d.name + "(" + TEXT.event.dur(it.left) + ")</span>"; }).join(" ");
+  return Mark.list(m).map(function (it) { const d = Mark.data(it.key); return '<span class="mk-' + d.type + '" data-i="mark:' + it.key + '">' + signArt(it.key, true) + d.name + "(" + TEXT.event.dur(it.left) + ")</span>"; }).join(" ");
 }
