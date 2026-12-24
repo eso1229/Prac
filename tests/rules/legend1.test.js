@@ -20,11 +20,11 @@ function setup(essA, essB, enemies, extra) {
 }
 const ALL = ['oldCommander', 'ashProphet', 'timeThief', 'atoningSaint'];
 
-test('공용 레전더리 정수 4개: 레전더리 등급, 카드 5장씩, 카드 글·대상 이름이 모두 있다. 공용 풀 40종', () => {
+test('공용 레전더리 정수 4개: 레전더리 등급, 카드 5장씩, 카드 글·대상 이름이 모두 있다. 공용 풀 42종', () => {
   const ev = load();
   eq(ev('ESSENCE_GROUPS.legend1'), ALL);
   ok(ev(`${JSON.stringify(ALL)}.every(function (k) { var d = GAME_ESSENCES[k]; return d.grade === 'legend' && !!d.trait.name && ESSENCE_GROUPS.common.indexOf(k) >= 0; })`));
-  eq(ev('ESSENCE_GROUPS.common.length'), 40);
+  eq(ev('ESSENCE_GROUPS.common.length'), 42);
   eq(ev(`${JSON.stringify(ALL)}.map(function (k) { return GAME_ESSENCES[k].cards.reduce(function (n, c) { return n + c.n; }, 0); })`), [5, 5, 5, 5]);
   const miss = ev(`var miss = [], ids = [];
     ${JSON.stringify(ALL)}.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (c) { ids.push(c.id); }); });

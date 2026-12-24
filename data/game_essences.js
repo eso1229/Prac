@@ -26,6 +26,7 @@
 //   perDebuff 10  적의 디버프 1종당 피해 +%   keepOne 1  턴 끝에 손패 n장을 골라 보존   overflow  넘친 회복을 체력 비율이 가장 낮은 다른 아군에게
 //   weakAura -25  살아 있으면 디버프 2종 이상인 적이 주는 피해 %   duel { per, max }  같은 적을 연달아 공격하면 +per% (max번까지)
 //   aftermath { cost, reserve }  비용 cost 이상 마법 공격 카드를 쓰면 비축   starCycle { every, ap }  every번째 아군 턴마다 행동력 +ap
+//   perEss { ap 또는 hand: { per, n } }  이 대원이 장착한 정수 per개마다 아군 턴 행동력·손패 +n
 //   apPlus 10  살아 있으면 아군 턴 행동력 +n   handSize 1  아군 턴 손패 +n   debt 30  행동력 빚 최대   atone { k, max }  다른 아군이 쓰러질 때 최대 체력 k 희생으로 체력 1 (전투당 max번)
 //   graveMark { dmgOut }  아군 턴 시작에 적 칸 하나에 묘혈, 그 칸의 적에게 피해 +%   vow { reserve, veil, veilMax, hpLoss }  서약 (지킴 보상·위반 체력 손실)
 const GAME_ESSENCES = {
@@ -252,6 +253,13 @@ const GAME_ESSENCES = {
   atoningSaint: { name: "대속의 성인의 정수", grade: "legend",
     trait: { name: "대속", desc: "다른 아군이 쓰러질 피해를 입으면, 이 대원이 최대 체력의 15%를 희생해 체력 1로 살려 낸다 (전투마다 2번까지). 전투에서 이기면 모두가 체력을 12% 회복한다", atone: { k: 0.15, max: 2 }, care: 0.12 },
     cards: [{ id: "layHands", n: 1 }, { id: "guardLight", n: 1 }, { id: "bearBurden", n: 1 }, { id: "saintsMarch", n: 1 }, { id: "lastMiracle", n: 1 }] },
+  // ---- 행동력·뽑기 정수 2종 (2026-12-24 사용자 요청, content/essences-list-10.md): 이 대원이 정수를 많이 끼울수록 커진다 ----
+  coachman: { name: "마부의 정수", grade: "rare",
+    trait: { name: "가득 실은 마차", desc: "이 대원이 장착한 정수 3개마다 매 턴 행동력을 5 더 받는다", perEss: { ap: { per: 3, n: 5 } } },
+    cards: [{ id: "pullReins", n: 2 }, { id: "wheelRam", n: 1 }, { id: "nightHaste", n: 1 }] },
+  storyteller: { name: "이야기꾼의 정수", grade: "epic",
+    trait: { name: "긴 이야기", desc: "이 대원이 장착한 정수 3개마다 매 턴 카드를 1장 더 뽑는다", perEss: { hand: { per: 3, n: 1 } } },
+    cards: [{ id: "nextTale", n: 2 }, { id: "sharpTongue", n: 1 }, { id: "hushedCrowd", n: 1 }] },
   // ---- 이벤트 전용 정수 6종 (구현 45번, content/essences-list-4.md): 이벤트에서만 얻는다 (상점·상자·보상 풀에 없다). 강화할 수 있다 ----
   arena: { name: "투기장의 정수", grade: "rare", event: true,
     trait: { name: "함성", desc: "적을 쓰러뜨리면 행동력을 20 얻는다 (전투마다 3번까지)", killAp: { n: 20, max: 3 } },
@@ -283,5 +291,6 @@ const ESSENCE_GROUPS = { act1: ["graveKeeper", "bloated", "ghoul", "crusher", "a
   rare2: ["shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk", "moneyChanger"],
   legend1: ["oldCommander", "ashProphet", "timeThief", "atoningSaint"],
   epic1: ["bloodKnight", "tactician", "wraithHunter", "archivist", "mercySaint", "curseWeaver", "duelist", "ashMage", "astrologer"] };
+ESSENCE_GROUPS.flow = ["coachman", "storyteller"]; // 행동력·뽑기 정수 (2026-12-24)
 ESSENCE_GROUPS.event = ["arena", "lantern", "stolenMap", "bridalHost", "lateLetter", "surveyor"]; // 이벤트 전용 (이벤트에서만, 한 판에 각각 최대 1개)
-ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
+ESSENCE_GROUPS.common = ESSENCE_GROUPS.common1.concat(ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1, ESSENCE_GROUPS.flow); // 공용 정수 풀 (전투 보상·상점·상자). 공용 정수가 늘면 여기에 더한다
