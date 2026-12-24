@@ -29,6 +29,11 @@ const ITEM_ART = {
 function itemArt(kind, key) {
   if (kind === "card") key = EssUp.baseId(key);
   if (kind === "card" && CARD_ART[key] !== undefined) return cardArt(CARD_ART[key]);
+  if (kind === "ess" && ESSENCE_ART.includes(key)) return essenceArt(key);
+  if (kind === "gear" || kind === "relic") {
+    const art = sheetItem(kind, key);
+    if (art) return art;
+  }
   if (!ITEM_ART[kind]?.has(key)) return "";
   return '<img class="item-art" alt="" src="img/tokens/' + key + '.webp">';
 }
@@ -194,4 +199,77 @@ function battleFigure(u) {
     return '<img class="b2-art" data-foe="' + u.key + '" src="img/enemy/' + u.key + '.webp" alt="" draggable="false">';
   }
   return '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS.enemy + "</svg>";
+}
+
+const GEAR_ART = [
+  ["gateHelm", "gateSpear", "gatePlate", "execAxe", "bloodHood",
+   "boneStaff", "necroShroud", "boneBoots", "ringerHood", "bellMace",
+   "belfryMail", "diggerSpade", "muddyBoots", "ashVeil", "weddingGown"],
+  ["cmHelm", "bondShield", "riderLance", "hoofBoots", "bishopStaff",
+   "sealedRobe", "sunShard", "moonShard", "eclipsePlate", "judgeLedger",
+   "inqRobe", "judgeHood", "batonGear", "choirBoots", "choirRobe"]
+];
+
+const RELIC_ART = [
+  ["funeralWeight", "rustyShackle", "keeperLamp", "rustyDrum",
+   "frostBell", "walkerStaff", "undertakerTongs", "candleStub",
+   "thornKnocker", "tornBanner", "bloodBowl", "crookedScale",
+   "barredDoor", "oldVestment", "herbPouch", "apothecaryBandage"],
+  ["ashCenser", "ramHead", "burntLetters", "autopsyGloves",
+   "bellHourglass", "blackChalice", "gallowsRope", "stoppedClock",
+   "shieldOath", "lockedRings", "wallShard", "nailPouch",
+   "bloodNeedle", "sealedCase", "plagueWell", "wornPrayer"]
+];
+
+// 장비 5×3, 유물 4×4. 같은 이름이 있어도 종류별로 다른 원화를 쓴다.
+function sheetItem(kind, key) {
+  const gear = kind === "gear", sheets = gear ? GEAR_ART : RELIC_ART;
+  const sheet = sheets.findIndex(keys => keys.includes(key));
+  if (sheet < 0) return "";
+  const tile = sheets[sheet].indexOf(key), cols = gear ? 5 : 4, rows = gear ? 3 : 4;
+  const x = tile % cols * 100 / (cols - 1), y = Math.floor(tile / cols) * 100 / (rows - 1);
+  return '<span aria-hidden="true" class="item-art ' + kind + '-art" style="background-image:url(img/items/' +
+    kind + (sheet + 1) + '.webp);background-size:' + cols * 100 + '% ' + rows * 100 +
+    '%;background-position:' + x + '% ' + y + '%"></span>';
+}
+
+const ESSENCE_ART = [
+  "graveKeeper", "archer", "corpsePriest", "ashBride", "bloated", "ghoul",
+  "crusher", "weeper", "graveWitch", "cryptKnight", "bonePile", "skelSpear",
+  "bloodZealot", "choirWraith", "cursedXbow", "embalmer", "inquisitor", "deathCommander",
+  "wraithRider", "archbishop", "sunStatue", "heresyJudge", "choirMaster", "gatekeeper",
+  "executioner", "necromancer", "funeralBell", "graveDigger", "wanderSoldier", "hunter",
+  "herbalist", "jailer", "herald", "pilgrim", "apprentice", "sentinel",
+  "wanderPriest", "thief", "porter", "torchbearer", "cook", "viperTamer",
+  "flameMonk", "stormMage", "frostHunter", "frostMage", "hammerMonk", "thunderKnight",
+  "shieldKnight", "alchemist", "giant", "warSmith", "drummer", "silentMonk",
+  "moneyChanger", "bloodKnight", "tactician", "wraithHunter", "archivist", "mercySaint",
+  "curseWeaver", "duelist", "ashMage", "astrologer", "oldCommander", "ashProphet",
+  "timeThief", "atoningSaint", "arena", "lantern", "stolenMap", "bridalHost",
+  "lateLetter", "surveyor"
+];
+function essenceArt(k) {
+  const i = ESSENCE_ART.indexOf(k);
+  if (i < 0) return "";
+  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + '" data-essence="' + k +
+    '" style="--mark:' + (i % 10 * 100 / 9) + '% ' + (Math.floor(i / 10) * 100 / 7) + '%"></span>';
+}
+
+const STATUS_ART = [
+  "veil", "burn", "poison", "stun", "regen", "taunt", "ward", "weak",
+  "rage", "counter", "exhaust", "despair", "fracture", "freeze", "shock", "rot",
+  "resonance", "buried", "boneMinion", "smoke", "brand", "oblivion", "challenge", "anoint",
+  "restacked", "stunGuard"
+];
+const MARK_ART = [
+  "steelSkin", "company", "keenWill", "clearMind", "pathfinder", "graveGrudge",
+  "frailty", "plague", "dimEyes", "hungerMark", "dryWound"
+];
+function signArt(key, mark = false, label = "") {
+  const pos = (mark ? MARK_ART : STATUS_ART).indexOf(key);
+  if (pos < 0) return "";
+  const i = mark ? STATUS_ART.length + pos : pos;
+  const access = label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"';
+  return '<span ' + access + ' class="sign-art" data-sign="' + key + '" style="background-position:' +
+    (i % 8 * 100 / 7) + '% ' + (Math.floor(i / 8) * 25) + '%"></span>';
 }

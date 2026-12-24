@@ -68,7 +68,7 @@ Object.assign(BattleFx, {
       chip = document.createElement("span");
       chip.className = "b2-st " + d.type;
       chip.dataset.k = e.key;
-      chip.innerHTML = d.mark + "<small>" + e.value + "</small>";
+      chip.innerHTML = BattleView.statusContent(e.key, e.value);
       row.appendChild(chip);
       F.anim(chip, [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 0, transform: "scale(0.4)", offset: 0.5 }, { opacity: 1, transform: "scale(1.4)", offset: 0.7 }, { opacity: 1, transform: "scale(1)" }], 480);
     }
@@ -77,7 +77,7 @@ Object.assign(BattleFx, {
     if (from && !F.reduce) {
       const a = F.rect(from), b = F.rect(row || el), fly = document.createElement("span");
       fly.className = "b2-st b2-fly " + d.type;
-      fly.textContent = d.mark;
+      fly.innerHTML = signArt(e.key) || d.mark;
       fly.style.left = a.cx + "px"; fly.style.top = a.cy + "px";
       F.root().appendChild(fly);
       const an = F.anim(fly, [{ transform: "translate(-50%,-50%) scale(1.6)", opacity: 1 }, { transform: "translate(" + (b.cx - a.cx) + "px," + (b.cy - a.cy) + "px) translate(-50%,-50%) scale(1)", opacity: 1 }], 260, "ease-in", true);

@@ -16,7 +16,7 @@ const Explain = {
 
   // 종류마다 { title, lines }. arg = data-i의 ":" 뒤, lv = 두 번째 ":" 뒤
   kinds: {
-    word: function (k) { const w = Kw.get(k); return w && { title: w.name, lines: [Explain.other(w.desc, w.name)] }; },
+    word: function (k) { const w = Kw.get(k); return w && { title: signArt(w.statusKey) + w.name, lines: [Explain.other(w.desc, w.name)] }; },
     terrain: function (k) { const l = k.split(",").filter(function (x) { return GAME_TERRAIN[x]; }); return l.length && { title: TEXT.terrain.title, lines: l.map(function (x) { return Explain.terrainLine(x); }) }; },
     relic: function (k) { const d = GAME_RELICS[k]; return d && { title: itemArt("relic", k) + Explain.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.relic.title, lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     mark: function (k) { const l = k.split(",").filter(function (x) { return Mark.data(x); }); return l.length && { title: TEXT.event.markKind[Mark.data(l[0]).type], lines: l.map(function (x) { return Explain.markLine(x); }) }; },
@@ -38,7 +38,7 @@ const Explain = {
   other: function (html, self) { return Kw.mark(html).split('<b class="kw" data-kw="' + self + '">' + self + "</b>").join(self); },
   terrainLine: function (k) { const d = GAME_TERRAIN[k]; return '<b class="kw">' + d.name + "</b> · " + Kw.mark(d.desc) + '<br><i class="cx-line">' + d.line + "</i>"; },
   epiLine: function (k) { const d = EPITHETS[k]; return '<b class="epi-' + d.type + '">' + TEXT.epi.title + " · " + d.name + "</b> " + Kw.mark(d.desc); },
-  markLine: function (k) { const m = Mark.data(k); return '<b class="mk-' + m.type + '">' + TEXT.event.markKind[m.type] + " · " + m.name + "</b> " + Kw.mark(m.desc); },
+  markLine: function (k) { const m = Mark.data(k); return '<b class="mk-' + m.type + '">' + signArt(k, true) + TEXT.event.markKind[m.type] + " · " + m.name + "</b> " + Kw.mark(m.desc); },
   // 장비: 스탯, 특수효과, 3강 효과, 카드, 글, 나온 키워드 설명
   gearLines: function (k, lv) {
     const G = TEXT.gear, B = TEXT.battle, d = GAME_EQUIPMENT[k], out = [G.statList(Gear.stats({ key: k, lv: +lv || 0 }))];

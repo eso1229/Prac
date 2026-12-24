@@ -6,7 +6,7 @@ const Kw = {
   list: function () {
     if (Kw._list) return Kw._list;
     const l = Object.keys(GAME_KEYWORDS).map(function (n) { return { name: n, desc: GAME_KEYWORDS[n], type: "kw" }; });
-    Object.keys(GAME_STATUS).forEach(function (k) { const s = GAME_STATUS[k]; l.push({ name: s.name, desc: s.desc, type: s.type }); });
+    Object.keys(GAME_STATUS).forEach(function (k) { const s = GAME_STATUS[k]; l.push({ name: s.name, desc: s.desc, type: s.type, statusKey: k }); });
     l.sort(function (a, b) { return b.name.length - a.name.length; });
     Kw._re = new RegExp(l.map(function (k) { return k.name; }).join("|"), "g");
     return (Kw._list = l);
@@ -25,7 +25,7 @@ const Kw = {
     return out.map(Kw.get);
   },
   // 설명 한 줄
-  line: function (k) { return '<b class="kw-' + k.type + '">' + k.name + "</b> · " + k.desc; },
+  line: function (k) { return '<b class="kw-' + k.type + '">' + signArt(k.statusKey) + k.name + "</b> · " + k.desc; },
   // 길게 누르기 (U14): ms 동안 누르고 있으면 onLong. 그 뒤 따라오는 click은 한 번 막는다
   longPress: function (el, onLong, ms) {
     let timer = null;
