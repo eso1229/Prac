@@ -80,7 +80,7 @@
 | 2 | `bosses-act4.md` | 보스 3종 행동표 | 작성 |
 | 3 | `enemies-act4-elite.md` | 엘리트 3종 | 작성 |
 | 4 | `enemies-act4-combos.md` | 조합표 (첫 방 3, 2마리 5, 3마리 7, 엘리트 6) | 작성 |
-| 5 | `essences-list-11.md`, `equipment-act4.md`, `relics.md` | 몬스터·보스 정수 14종, 고유 장비 15개, 4막부터 나오는 유물 8개 | 정수 작성 |
+| 5 | `essences-list-11.md`, `equipment-act4.md`, `relics.md` | 몬스터·보스 정수 14종, 고유 장비 15개, 4막부터 나오는 유물 8개 | 정수, 장비 작성 |
 | 6 | `events-act4.md` | 4막 고유 이벤트 6개 | |
 | 7 | 구현 | 3막과 같은 순서로 나누어 넣고, 마지막에 4막을 연다 | |
 
