@@ -4,13 +4,13 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
-**[1~3막 남은 그림 보고서](REMAINING.md)** · 미리보기 594개 · 기본 게임에만 75개 · 원화만 완성 55개 · [이벤트 85건 적용 · 별도 4막 6건 적용](events/README.md)
+**[기본판 적용 현황](REMAINING.md)** · 1~3막 제작표 724종 및 전장 14곳 연결 · [4막 이벤트 6건 추가](events/README.md)
 
 **[신규 콘텐츠 12종, 장비 33종, 3막 카드 46종, 장소 9장과 게임 캡처](places/README.md)**
 
 **[전투 상태·축복·저주 40종](signs/README.md)** · 전투 상태 26종과 각인 11종을 미리보기에 적용했다. 3막 전용 3종은 원화까지 완성했다.
 
-**[정수 원화 88종과 캡처 6장](essence/README.md)** · 미리보기 74종 · 3막 14종은 원화 완성
+**[정수 원화 88종과 캡처 6장](essence/README.md)** · 1~3막 기본판 적용
 
 **[전장의 기록](https://eso1229.github.io/Prac/preview/gallery/)** · 적 50종과 전장 14곳 · [게임 화면과 연결 기준](battle/README.md)
 

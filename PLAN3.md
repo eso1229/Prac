@@ -1,12 +1,12 @@
 # 재의 원정 · 3차 제작 계획
 
-**현재 단계 — [상태·각인 37종](art/signs/README.md), [정수 74종](art/essence/README.md), [전투 적 35종과 전장 10곳](art/battle/README.md), [유물 32종](art/relic/README.md), [고유 장비 30종](art/gear/README.md), [1막 엘리트와 소환물](art/battle/elite-formation.png), [1막 일반 적 8종](art/battle/act1-formation.png), 제작 목록의 카드 255종([이벤트·생성 26종](art/battle/event-cards.png) 포함)과 [대원 30명](art/battle/roster.png) 미리보기 적용 · [이미지 제작 목록](art/ASSETS.md)**
+**현재 단계 — [기본 게임](https://eso1229.github.io/Prac/)에 1~3막 그림과 전장 14곳, 표지·UI·전투 연출을 연결했다.**
 
 **이번 완료 — [1~4막 이벤트 91건과 게임 화면](art/events/README.md)**
 
-**다음 작업 — [3막 적 15종과 전장 4곳](art/list/frost.md) 기본 게임 연결.** [남은 그림과 추천 순서](art/REMAINING.md)
+**남은 범위 — 4막 전용 그림.** [전체 현황](art/REMAINING.md)
 
-검토할 곳은 [모바일 미리보기](https://eso1229.github.io/Prac/preview/)다. 아래 체크는 이 버전을 기준으로 한다. [기본 게임](https://eso1229.github.io/Prac/)은 별도로 유지한다.
+검토와 작업은 루트 index.html에서 한다. preview와 act12는 이전 디자인을 확인할 때만 참고한다.
 
 이 문서는 그림과 화면 연출을 다룬다. 전투 규칙, 이야기, 밸런스, 저장, 사운드와 엔진 이식은 이번 범위에서 제외한다. 제작 순서는 합의한 방향이며, 예시 인물·카드와 묶음 크기는 첫 시안을 위한 제안이다.
 
@@ -217,3 +217,5 @@
 | 2026-12-24 · 이벤트 3차 | [이벤트 65장 추가와 4막 원화 6장](art/events/README.md). 화랑 → 이벤트 → 묶음으로 이동. 4막은 기본 게임과 화랑에서 확인한다. | 3막 적과 전장 연결 |
 
 다음 작업부터는 날짜와 변경 번호, 대상 식별자, 완료 수량, 휴대폰 확인 경로, 미해결 문제, 다음 한 가지를 한 줄씩 추가한다.
+
+- [x] 2026-12-24 기본판 이관 6단계 완료. 3막 55종과 전장 4곳 포함. [전투 화면과 연결 방식](art/GPT_UI.md)
