@@ -8,6 +8,7 @@ const CardInfo = {
     let last = ""; // 바로 앞 효과의 칸 조건: 같으면 "3·4열:"을 되풀이하지 않는다
     return list.map(function (f) {
       let v = null;
+      if (owner) f = Trait4.fx(owner, f); // 쏟아지는 손: 장착한 정수의 수
       const statBase = function (s) { return s === "maxHp" ? GAME_RULES.baseHp : GAME_RULES["base" + s.charAt(0).toUpperCase() + s.slice(1)]; };
       const baseOf = function () { return Math.floor(statBase(f.stat) * f.k + (f.plus ? statBase(f.plus.stat) * f.plus.k : 0)); };
       if (f.perRetain || f.perPlayed) f = Fx.adjust(st, f, null); // 무거운 책: 지금 보존 중인 손패만큼, 시간의 칼날: 이번 턴 쓴 카드만큼

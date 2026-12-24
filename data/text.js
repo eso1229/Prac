@@ -73,7 +73,7 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
+    gauge: { poss: "깃듦", fiend: "악마", maskPerson: "사람 낯", maskDemon: "악마 낯", regal: "왕관", regalNext: "다음", shed: "방패", hearsay: "비밀", toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
     pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
@@ -317,7 +317,9 @@ const TEXT = {
     see: "설명",
     intentTitle: "다음 행동", intentDark: "어두워서 보이지 않는다", intentBig: "큰 행동이라 누구를 노리는지 미리 보인다.",
     intent: { attack: "공격한다. 숫자는 예상 피해다", defense: "방어막을 얻는다", buff: "자신이나 다른 적을 강하게 한다", debuff: "아군에게 디버프를 건다", charge: "힘을 모은다. 다음 턴에 큰 행동을 한다", summon: "소환체를 불러낸다" },
-    gauge: { facePerson: "사람으로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마가 된다. 지금은 받는 피해가 40% 줄어 있다", faceDemon: "악마로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 사람으로 돌아온다. 지금은 받는 피해가 40%, 주는 피해가 30% 늘어나 있다", faceBack: "이번 턴에 체력을 이만큼 깎으면 곧바로 사람으로 돌아오고, 하려던 행동은 사라진다",
+    gauge: { poss: "아군 턴이 끝날 때마다 1씩 줄고, 다 되면 악마의 모습이 된다", fiend: "악마의 모습으로 싸운다. 주는 피해가 30%, 받는 피해가 10% 늘어난다. 대관식의 정수를 낀 대원이 살아 있으면 받는 피해는 늘지 않는다",
+      maskPerson: "다음 아군 턴까지 받는 피해가 25% 줄어든다. 다음 턴에는 악마 얼굴이 된다", maskDemon: "이번 턴에 주는 피해가 40% 늘어난다. 다음 턴에는 사람 얼굴이 된다", regal: "왕관을 썼다. 주는 피해가 30% 늘고, 다음 아군 턴까지 받는 피해가 20% 준다. 이번 턴 처음 쓰는 카드의 비용이 10 줄어든다", regalNext: "다음 아군 턴에 왕관을 쓴다",
+      shed: "이번 턴 처음 쓰는 공격 카드에 더해지는 피해", hearsay: "적에게 걸린 디버프만큼 늘어난 피해", facePerson: "사람으로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마가 된다. 지금은 받는 피해가 40% 줄어 있다", faceDemon: "악마로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 사람으로 돌아온다. 지금은 받는 피해가 40%, 주는 피해가 30% 늘어나 있다", faceBack: "이번 턴에 체력을 이만큼 깎으면 곧바로 사람으로 돌아오고, 하려던 행동은 사라진다",
       crown: "왕관을 썼다. 주는 피해가 25% 늘어나고, 피해를 온전히 받는다. 숫자는 다른 적에게 옮겨 갈 때까지 남은 적 턴이다", crownNext: "다음에 왕관을 쓸 적", rite: "의식이 끝날 때까지 남은 턴. 끝나면 고른 아군이 그릇이 된다", riteStop: "의식이 이어지는 동안 체력을 이만큼 깎으면 의식이 끊기고, 이번 턴에 움직이지 못한다", chosen: "의식의 그릇으로 뽑혔다. 다 되면 2턴 동안 카드를 쓸 수 없고 동료를 때린다",
       hands: "여러 번 때리는 공격의 횟수. 남은 체력이 줄면 함께 줄어든다", split: "이번 턴에 체력을 이만큼 깎으면 사람 하나가 떨어져 나온다", join: "적 턴이 끝날 때마다 1씩 줄고, 다 되면 군중에게 다시 붙어 군중이 회복한다",
       secrets: "아군에게 쌓인 속삭임의 합. 하나마다 주는 피해가 10%씩 늘어난다 (최대 80%)", sewn: "쓰러진 적에게서 꿰맨 기술 수. 하나라도 있으면 한 턴에 두 번 움직인다", demon: "안에 깃든 것이 몸을 차지했다. 주는 피해가 30%, 받는 피해가 20% 늘어난다", host: "적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마로 변한다. 변하면 체력을 30% 회복하고 행동이 바뀌며, 주는 피해가 30%, 받는 피해가 20% 늘어난다", flurry: "이번 턴에 아군이 쓴 공격 카드마다 10%씩, 이 대원이 주는 피해가 늘어난다", interest: "계약의 대가를 치를 때마다 10%씩, 이 대원이 주는 피해가 늘어난다", intact: "이번 턴에 이 대원이 처음 쓰는 공격 카드의 피해가 이만큼 늘어난다", wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
@@ -417,10 +419,10 @@ const TEXT = {
     dmg: function (v, f, o) {
       if (f.fromShield) return "피해 " + v + " (내 방어막만큼, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
       if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(/^ \(|\)$/g, "").replace("+", ""); // 방전: 상태 1당만
-      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
+      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.ifSacK ? " (이번 턴 희생했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifSacK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? " (+대상의 " + GAME_STATUS[f.plusStatus].name + " 수치)" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? (f.drainToK ? " (" + Math.round(f.drainToK * 100) + "%만큼 약한 아군 회복)" : " 흡수") : "") + (f.perVerdictK ? " (판결마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) + ")" : "") + (f.perAllyK ? " (다른 아군마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 이동했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
-        (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + f.randomHits + " (매번 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + " 걸린 적 +" + f.ifStatus.dmgOut + "%)" : "") +
+        (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + (f.essHits ? "장착한 정수 수" : f.randomHits) + " (매번 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + " 걸린 적 +" + f.ifStatus.dmgOut + "%)" : "") +
         (f.ifTarget ? " (" + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
     },
@@ -451,6 +453,10 @@ const TEXT = {
     nextAtkCut: function (v, f) { return "이번 턴 다음 공격 비용 -" + f.n; },
     echoNext: function () { return "이번 턴 내 다음 카드도 비친다"; },
     debt: function (v, f, o) { return f.days + "턴 뒤 " + TEXT.battle.debtName(f.kind, f.kind === "hp" ? Math.floor((o ? o.maxHp : 100) * f.n) : f.n); },
+    hurry: function (v, f) { return "깃듦을 " + f.n + " 앞당기기" + (f.rage ? " (이미 변했으면 격앙 " + HOST_ALLY.rage + "턴)" : ""); }, // 4막 정수
+    flipMask: function () { return "얼굴 바꾸기"; },
+    crownTo: function () { return "왕관을 옮긴다"; },
+    hushAp: function (v, f) { return "속삭임을 지워 1당 행동력 " + f.per + " (최대 " + f.max + ")"; },
     settle: function () { return "대가 1개를 치른 것으로 한다"; },
     drainFreeze: function (v, f, o) { const hp = o ? o.maxHp : 100; return "빙결 제거, 회복 " + Math.floor(hp * f.k) + " (스택마다 +" + Math.floor(hp * f.per) + ", 최대 +" + Math.floor(hp * f.per * f.max) + ")"; }, // 3막 정수
     cleanse: function () { return "정화"; },

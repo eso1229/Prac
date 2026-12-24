@@ -144,6 +144,7 @@ const Piles = {
       if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
       Relic.afterPlay(st, c, multi, !!(c.temp || GAME_CARDS[c.id].once)); // 타다 남은 편지·못이 든 주머니 (유물)
     }
+    if (c) Trait4.afterPlay(st, c, BattleState.unitById(st, c.owner)); // 피 냄새, 소리 없는 말, 이어 꿰매기 (4막 정수)
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c, st); // 이번 턴 첫 공격 표시
     Vow.afterPlay(st); // 서약 위반의 벌
     Combat.result(st);
