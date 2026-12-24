@@ -51,6 +51,9 @@ const CodexView = {
       let s = T.fx[f.op] ? T.fx[f.op](f) : CardInfo.fxText(u, [Object.assign({}, f, { to: undefined })], null, null).replace(/<\/?b[^>]*>/g, "").replace("무작위 적", "무작위 아군");
       if (!s) return "";
       if (f.ignoreShield) s += T.ignoreShield;
+      if (f.shieldMul) s += T.shieldMul;
+      if (f.ifHas) s += T.ifHas(f.ifHas);
+      if (f.plusHas) s += T.plusHas(f.plusHas);
       if (f.behind) s += T.behind(f.behind);
       if (f.plusMul) s = s.replace(" X", "×" + f.plusMul);
       if (f.plusGimmick) s += "+" + TEXT.boss.gauge[f.plusGimmick.key] + "×" + f.plusGimmick.mul;
@@ -61,7 +64,7 @@ const CodexView = {
   actsHtml: function (u, key, acts) {
     const T = TEXT.codex, total = acts.reduce(function (s, a) { return s + a.w; }, 0), all = [].concat.apply([], Codex.tables(key).map(function (t) { return t.acts; }));
     return acts.map(function (a) {
-      const nx = a.next && all.find(function (x) { return x.id === a.next; }), fx = CodexView.fx(u, a.fx), to = a.target === "self" && a.fx[0] && T.fx[a.fx[0].op] ? "" : T.target[a.target]; // 관 놓기처럼 글이 스스로 말하면 "자신"을 뺀다
+      const nx = a.next && all.find(function (x) { return x.id === a.next; }), fx = CodexView.fx(u, a.fx), to = a.target === "self" && a.fx[0] && T.fx[a.fx[0].op] ? "" : T.target[a.aim || a.target]; // 관 놓기처럼 글이 스스로 말하면 "자신"을 뺀다
       const body = [to && fx ? to + " · " + fx : fx, nx ? T.next(nx.name) : "", a.once ? T.limit(1) : a.limit ? T.limit(a.limit) : ""].filter(Boolean).join(" · ");
       return '<div class="cx-act"><b>' + a.name + "</b> <em>" + (a.w ? Math.round(100 * a.w / total) + "%" : all.some(function (x) { return x.next === a.id; }) ? T.chain : all.some(function (x) { return x.alt === a.id; }) ? T.instead : T.special) + "</em><div>" + Kw.mark(body || T.noFx) + "</div></div>";
     }).join("");

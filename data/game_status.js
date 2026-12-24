@@ -46,6 +46,12 @@ const GAME_STATUS = {
   anoint: { name: "성유", type: "buff", stack: "longer", mark: "성", dmgIn: -20, desc: "받는 피해가 20% 줄어든다" },
   restacked: { name: "다시 쌓은 뼈", type: "buff", stack: "longer", mark: "쌓", hitCap: 8, clearAtEnemyTurn: true,
     desc: "한 번에 잃는 체력이 더 줄어든다. 몬스터는 8까지, 대원은 최대 체력의 10%까지만 잃는다" },
+  // 3막 (content/act3.md, 규칙은 js/engine/frost.js). attackIn 공격으로 받는 피해 % / allyAttackIn 대원이 둘렀을 때 / costPlus 언 카드의 비용
+  iceShell: { name: "얼음 껍질", type: "buff", stack: "stacks", mark: "껍", max: 4, noDecay: true, attackIn: -50, allyAttackIn: -30,
+    desc: "공격으로 받는 피해가 절반으로 줄어든다 (대원은 30%). 공격에 한 번 맞을 때마다 1겹씩 깨지고, 화상에 걸리면 1겹 더 깨진다. 상태 이상 피해는 줄이지 못한다" },
+  frost: { name: "서리", type: "debuff", stack: "stacks", mark: "서", max: 3, playerOnly: true, noDecay: true, costPlus: 10,
+    desc: "다음 턴에 뽑은 카드 가운데 스택 수만큼 무작위로 언다 (최대 3장). 언 카드는 비용이 10 늘어나고, 턴이 끝나면 녹는다. 화상을 거는 카드를 쓰면 언 카드가 모두 녹는다" },
+  honed: { name: "벼린 얼음", type: "buff", stack: "longer", mark: "벼", desc: "공격한 상대에게 빙결을 1스택 더 건다" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
 GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다. 보스가 기절에서 풀리면 2턴 동안 붙는다" };

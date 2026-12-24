@@ -69,14 +69,40 @@ const GAME_ENCOUNTERS = {
       { id: "archbishop", name: "납골당 대주교", base: ["bonePile", "archbishop"], strong: ["cryptKnight", "cursedXbow", "archbishop"] },
     ],
   },
+  // 3막 (content/enemies-act3-combos.md). 빙결을 거는 적을 그것을 쓰는 적보다 앞에 세운다 (적은 1열부터 움직인다)
+  3: {
+    first: [
+      { id: "iceGate", name: "얼음 문지기", w: 40, enemies: ["frostWarden", "glacierButcher"] },
+      { id: "hanging", name: "매달린 것들", w: 35, enemies: ["frostWarden", "icicleThrower"] },
+      { id: "hungrySteps", name: "굶주린 발자국", w: 25, enemies: ["iceGorger", "snowHound"] },
+    ],
+    two: [
+      { id: "freezeBreak", name: "얼리고 깨기", w: 22, enemies: ["frostBreath", "glacierButcher"] },
+      { id: "frozenScent", name: "언 냄새", w: 20, enemies: ["frostBreath", "snowHound"] },
+      { id: "hookTeeth", name: "갈고리와 이빨", w: 20, enemies: ["glacierButcher", "snowHound"] },
+      { id: "hungryCold", name: "배고픈 추위", w: 20, enemies: ["iceGorger", "breathThief"] },
+      { id: "numbFingers", name: "언 손끝", w: 18, enemies: ["frostWarden", "breathThief"] },
+    ],
+    three: [
+      { id: "iceAbattoir", name: "얼음 도살장", w: 16, enemies: ["frostWarden", "frostBreath", "glacierButcher"] },
+      { id: "thickCold", name: "두꺼운 추위", w: 15, enemies: ["frostBreath", "iceGorger", "snowHound"] },
+      { id: "carvedBeast", name: "깎아 만든 짐승", w: 15, enemies: ["iceCarver", "iceGorger", "icicleThrower"] },
+      { id: "frozenHands", name: "언 손", w: 14, enemies: ["frostWarden", "breathThief", "icicleThrower"] },
+      { id: "carvedTeeth", name: "깎아 세운 이빨", w: 14, enemies: ["iceCarver", "glacierButcher", "snowHound"] },
+      { id: "driveSlaughter", name: "몰이와 도살", w: 13, enemies: ["glacierButcher", "snowHound", "breathThief"] },
+      { id: "unmeltingWall", name: "녹지 않는 성벽", w: 13, enemies: ["frostWarden", "iceCarver", "icicleThrower"] },
+    ],
+    elite: [],
+  },
 };
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 지도 조각 2개부터 deep(PIECE_CONFIG.deep) (엘리트는 강화 조합)
-const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.5, soloFights: 3 }; // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
+const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.5, soloFights: 3,
+  act: { 3: { threeChance: 0.6, threeChanceDeep: 0.75 } } }; // 막마다 다른 값 // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
-  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 } },
+  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.1, atk: 2.1 } }, // 3막은 어림값 (마지막에 맞춘다)
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1.12, atk: 1.12 } },
 };

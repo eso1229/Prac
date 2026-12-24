@@ -47,6 +47,7 @@
 //   (2막 엘리트, 구현 53번) dmg의 byPos [k...] = 대상의 칸마다 계수(짓밟기)   tpos [칸...] = 대상 중 그 칸에 있는 유닛만   toBack {} 쓰는 유닛이 맨 뒤로
 //   (2막 보스, 구현 55번) sins { n, where: deck|hand } 죄목 카드   alone {} 짝 성상이 홀로 남는다   gimmick의 max = 최대값   dmg의 plusGimmick { key, mul } = 기믹 값 × mul을 더한다
 //   to: 'twin' = 짝 성상 (없으면 자신)   stepBack {} 쓰는 유닛이 뒤 칸과 자리를 바꾼다   summon의 countAs = 그 행동 id의 사용 횟수에 넣는다
+//   (3막 적, js/engine/frost.js) status의 ifHas { key, n } = 대상에게 그 상태가 n 이상일 때만, plusHas 키 = 이미 걸려 있으면 +1   dmg의 shieldMul = 방어막을 그 배로 깎는다   inhale { key, n, heal }
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
@@ -181,7 +182,7 @@ const Fx = {
             if (g) { const part = Math.floor(n * Mon.guardRate(g)); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
             const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? (Trait.get(owner).pierce || 0) + GearFx2.pierce(owner) : 0); // 관통 (창병·창병의 정수·기병의 창)
             const back = bk ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
-            const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield) : 0; // 철갑 볼트: 방어막 무시
+            const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield, f.shieldMul) : 0; // 철갑 볼트: 방어막 무시
             if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
@@ -350,7 +351,11 @@ const Fx = {
         st.reserve = (st.reserve || 0) + f.n;
         Events.emit(st, "reserve", { gain: f.n, total: st.reserve });
         break;
-      case "status": tl.forEach(function (t) { Status.apply(st, t, f.key, Fx.statusAmount(owner, f), owner); }); break;
+      case "status": tl.forEach(function (t) {
+        if (f.ifHas && (t.status[f.ifHas.key] || 0) < f.ifHas.n) return; // 덮치기 (3막): 대상에게 그 상태가 n 이상일 때만
+        Status.apply(st, t, f.key, Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
+      }); break;
+      case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)
       case "cleanse": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cleanse(st, t); Trait.embalm(st, owner, t, b); }); break; // 방부: 해제하면 수호
       case "cure": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); Trait.embalm(st, owner, t, b); }); break;
       case "killDraw":

@@ -278,7 +278,12 @@ const BattleView = {
     let n = 0;
     let hits = 1;
     Trait.aura(BattleView.st, u); // 쇠약 (저주 직조사)
-    a.fx.forEach(function (f) { if (f.op === "dmg") { n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || 1); } });
+    const aimed = it.target ? BattleState.unitById(BattleView.st, it.target) : null;
+    a.fx.forEach(function (f) {
+      if (f.op !== "dmg" || f.to === "sides") return; // 옆 칸이 맞는 피해는 더하지 않는다
+      if (f.perStatus && aimed) f = Object.assign({}, f, { k: f.k + f.perStatus.k * (aimed.status[f.perStatus.key] || 0), perStatus: null }); // 깨뜨리기: 예고한 대상의 지금 스택으로
+      n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || 1);
+    });
     return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
       (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
   },
@@ -344,7 +349,7 @@ const BattleView = {
     const off = choosing ? null : Combat.cannotPlay(st, c);
     const full = BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
     const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
-    const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "");
+    const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
     // 손패가 넓이를 넘으면 겹친다 (U5): 카드 폭 64, 화면 폭 344 기준
     const overlap = n > 5 ? Math.min(0, (344 - n * 64) / (n - 1) - 4) : 0;
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +

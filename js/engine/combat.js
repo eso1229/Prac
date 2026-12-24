@@ -83,6 +83,7 @@ const Combat = {
     st.reserve = 0;
     BattleState.draw(st, Math.max(0, GAME_RULES.handSize + st.grow.hand + Trait.handSize(st) + (st.handBonus || 0) + (st.handGear || 0) - (st.handDebt || 0) - Status.handCut(st) - (Relic.fullDraw(st) ? 0 : st.hand.length)), true); // 순례길의 빚: 손패 -n, 다음 수·끊어진 고리: +n
     st.handDebt = 0; st.handBonus = 0; st.handGear = 0;
+    Frost.freezeHand(st); // 서리 (3막): 뽑은 뒤 언다
     Status.clearOblivion(st); // 망각: 뽑은 뒤 모두 사라진다
     GearFx.afterDraw(st); // 빈손 (도박꾼의 바지)
     Combat.chooseIntents(st);
@@ -101,6 +102,7 @@ const Combat = {
     GearFx.turnEnd(st); // 남은 기도·고요
     Boss.handEnd(st); // 죄목 처벌 (손패를 버리기 전)
     if (Combat.result(st)) return;
+    Frost.countLeft(st); // 온기 도둑 (3막): 남긴 언 카드
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
     Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
@@ -123,6 +125,7 @@ const Combat = {
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
     });
     Mon.enemyTurnStart(st); // 빈 관: 남은 턴 -1, 0이면 열린다
+    Frost.enemyTurnStart(st); // 온기 도둑 (3막)
     Status.tick(st, "enemy");
     Boss.flush(st);
     if (Combat.result(st)) return;
@@ -187,7 +190,9 @@ const Combat = {
       let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired && other(x); });
       if (!pool.length) pool = list.filter(function (x) { return x.w > 0 && other(x); });
       if (!pool.length && skip) return null;
-      a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
+      const first = skip ? null : list.find(function (x) { return x.prefer && x.id !== tired && Mon.ok(st, u, x.prefer); }); // 깨뜨리기 (3막): 조건이 맞으면 이 확률로 먼저 고른다
+      if (first && Rng.next(st.rng) < first.prefer.p) a = first;
+      else a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
     }
     a = Mon.resolve(st, u, a) || a; // 조건이 맞지 않으면 대체 행동
     if (!skip) u.nextAct = null;
@@ -197,7 +202,8 @@ const Combat = {
     if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(Combat.aimable(st)) : Combat.aimAlly(st, u);
     else if (a.telegraph && a.target === "ally") {
       const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
-      target = keep && keep.hp > 0 ? keep : Combat.aimAlly(st, u);
+      target = keep && keep.hp > 0 ? keep : a.aim === "frozen" ? Rng.pick(st.rng, Frost.mostFrozen(Combat.aimable(st))) : Combat.aimAlly(st, u);
+      if (a.hold === "freeze" && target) target.freezeHold = true; // 예고한 대상의 빙결은 이번 턴에 줄지 않는다
     }
     if (!skip) u.nextTarget = null;
     const it = { act: a.id, target: target ? target.uid : null, chain: chain };
@@ -218,7 +224,7 @@ const Combat = {
     const A = Combat.aimable(st);
     if (!A.length) return null;
     const taunt = A.filter(function (a) { return a.status.taunt > 0; });
-    if (taunt.length) return taunt[0];
+    if (taunt.length && !Mon.passive(u).ignoreTaunt) return taunt[0]; // 높은 곳 (3막): 도발에 끌리지 않는다
     const duel = Status.duelFilter(u, A); // 결투: 건 유닛만
     if (duel.length === 1 && duel !== A) return duel[0];
     const fixed = fixedUid ? A.find(function (a) { return a.uid === fixedUid; }) : null;
@@ -228,6 +234,7 @@ const Combat = {
     let pool = A;
     if (aim === "lowShield") { const m = Math.min.apply(null, A.map(function (a) { return a.shield; })); pool = A.filter(function (a) { return a.shield === m; }); } // 빈틈 노리기
     if (aim === "buffed" && A.some(Mon.hasBuff)) pool = A.filter(Mon.hasBuff); // 몰수
+    if (aim === "frozen") { const l = Frost.mostFrozen(A); if (l.length) pool = l; } // 언 냄새 (3막)
     return Rng.pick(st.rng, pool);
   },
   // 적의 단일 대상 공격이 노릴 수 있는 아군: 묻힘은 빠진다 (모두 묻힘이면 모두)
@@ -248,6 +255,10 @@ const Combat = {
       case "self": return [u];
       case "enemyAll": return BattleState.living(st, "enemy");
       case "enemyLow": { const t = Mon.lowest(BattleState.living(st, "enemy")); return t ? [t] : []; }
+      case "enemyThin": { // 껍질 입히기 (3막): 껍질이 가장 적은 다른 적 (소환체 제외, 같으면 앞 칸). 혼자면 자신
+        const l = BattleState.living(st, "enemy").filter(function (x) { return x !== u && !x.summon; }).sort(function (a, b) { return (a.status.iceShell || 0) - (b.status.iceShell || 0) || a.pos - b.pos; });
+        return [l[0] || u];
+      }
       case "enemyDebuffed": { // 방부 처리: 디버프가 가장 많은 적 (같으면 앞 칸)
         const t = BattleState.living(st, "enemy").slice().sort(function (a, b) { return Status.debuffs(b).length - Status.debuffs(a).length || a.pos - b.pos; })[0];
         return t ? [t] : [];
@@ -279,8 +290,10 @@ const Combat = {
     Events.emit(st, "enemy_act", { unit: u.uid, act: a.id, name: a.name, kind: Combat.actKind(a), targets: tl.map(function (t) { return t.uid; }) });
     if (a.target === "graveSlot" && !tl.length) Events.emit(st, "miss", { unit: u.uid }); // 매장: 칸이 비어 헛친다
     u.aoeAct = a.target === "allyAll"; // 울림 막기 (장비)
+    Frost.actStart(u);
     Fx.run(st, { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 }, a.fx);
     u.aoeAct = false;
+    Frost.actEnd(st, u); // 벼린 얼음 (3막)
     u.nextAct = a.next || null;
     u.nextTarget = a.next && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
@@ -297,7 +310,7 @@ const Combat = {
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
-    const m = n + Terrain.costPlus(st, Combat.data(c)); // 진흙 (지형)
+    const m = n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c); // 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
   // 대상 종류 (content/cards.md "대상 표기"). choose = 플레이어가 고른다
@@ -438,6 +451,7 @@ const Combat = {
     GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     Trait.checkEmber(st); // 마지막 불씨
+    Frost.onPlay(st, d); // 화상을 거는 카드: 언 손패가 녹는다
     st.hand.splice(st.hand.indexOf(c), 1);
     st.played = st.played || {}; st.played[EssUp.baseId(c.id)] = (st.played[EssUp.baseId(c.id)] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
@@ -471,11 +485,13 @@ const Combat = {
 
   // ---- 피해·방어막 바탕 (효과는 js/engine/effects.js) ----
   // 피해: 방어막이 먼저 막고 남은 만큼 체력. pierce = 방어막 무시(상태 이상 피해). 돌려주는 값: 실제로 줄어든 체력
-  damage: function (st, src, t, n, kind, pierce) {
+  // shieldMul = 방어막을 그 배로 깎는다 (얼음 송곳): 방어막이 막는 피해는 절반
+  damage: function (st, src, t, n, kind, pierce, shieldMul) {
     if (t.hp <= 0) return 0;
+    n = Frost.hit(st, src, t, n); // 한기 가죽·얼음 껍질 (3막)
     n = Mon.capHit(t, n); // 흩어지는 뼈: 한 번에 받는 피해 상한
-    const blocked = pierce ? 0 : Math.min(t.shield, n);
-    t.shield -= blocked;
+    const blocked = pierce ? 0 : Math.min(Math.ceil(t.shield / (shieldMul || 1)), n);
+    t.shield = Math.max(0, t.shield - blocked * (shieldMul || 1));
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
     const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
