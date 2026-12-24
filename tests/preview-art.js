@@ -6,13 +6,16 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'preview/index.html'), 'utf8');
 const sprites = JSON.parse(html.match(/const embeddedSprites=(\{[^<]+\});<\/script>/)[1]);
-const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch', 'bloated', 'weeper'];
+const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch', 'bloated', 'weeper',
+  'gatekeeper', 'executioner', 'necromancer', 'risenBone'];
 const act1 = JSON.parse(html.match(/const ESSENCE_GROUPS\s*=\s*\{\s*act1:\s*(\[[^\]]+\])/)[1]);
+const elites = JSON.parse(html.match(/\bact1Elite:\s*(\[[^\]]+\])/)[1]);
 const drawn = Array.from(html.matchAll(/const (?:EXTRA_)?ENEMY_ART = new Set\((\[[^\]]+\])\)/g), m => JSON.parse(m[1])).flat();
 assert.deepEqual(drawn.sort(), foes.slice().sort(), '전투에 연결된 적 그림');
 assert.deepEqual(Object.keys(sprites).sort(), drawn, '내장한 적 그림');
 assert.equal(new Set(Object.values(sprites)).size, foes.length, '적 그림 중복');
 for (const key of act1) assert.ok(drawn.includes(key), '1막 일반 적 그림 누락 ' + key);
+for (const key of elites) assert.ok(drawn.includes(key), '1막 엘리트 그림 누락 ' + key);
 const sources = { ...sprites };
 const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
 const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
@@ -40,6 +43,22 @@ for (const key of [...foes, ...assets.map(([id]) => id)]) {
   assert.equal(buf.toString('ascii', 8, 12), 'WEBP', key);
   assert.equal(buf.readUInt32LE(4) + 8, buf.length, key);
 }
+// 드랍 출처가 있는 장비만 원화 순서대로 연결한다. 3막은 기본 게임 자료에만 있다.
+const gear = JSON.parse(html.match(/const GEAR_ART\s*=\s*(\[[^;]+\]);/)[1]);
+const drops = Array.from(html.matchAll(/^  (\w+): \{ name: "[^"]+", slot: "\w+", grade: "\w+", from: "/gm), m => m[1]);
+assert.deepEqual(gear.map(row => row.length), [15, 15]);
+assert.deepEqual(gear.flat(), drops, '전용 드랍 장비 목록과 원화 순서');
+const gearSheets = gear.map((_, i) => {
+  const rule = html.split('.gear-art.unique-' + (i + 1) + ' {')[1].split('}')[0];
+  const buf = Buffer.from(rule.match(/url\("data:image\/webp;base64,([^"]+)"\)/)[1], 'base64');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(buf.readUInt32LE(4) + 8, buf.length);
+  assert.equal(buf.readUIntLE(24, 3) + 1, 750);
+  assert.equal(buf.readUIntLE(27, 3) + 1, 450);
+  return buf;
+});
+assert.ok(!gearSheets[0].equals(gearSheets[1]));
+for (const act of [1, 2, 3]) assert.ok(fs.statSync(path.join(root, 'art/gear/unique' + act + '.png')).size > 0);
 // 실제 대원은 전원 고유한 원화 한 칸을 배정받고, 마지막 칸은 이름 없는 인물용으로 남긴다.
 const roster = JSON.parse(html.match(/const PARTY_ART\s*=\s*(\[[^;]+\]);/)[1]);
 const names = JSON.parse(html.match(/const NAMES\s*=\s*\{\s*first:\s*(\[[^\]]+\])/)[1]);
@@ -104,4 +123,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log(`미리보기 원화와 내장 그림 ${foes.length + assets.length}개, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);
+console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length}개, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);

@@ -4,6 +4,10 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
+**고유 장비 원화 45종** · [1막·2막 미리보기와 3막 원화](gear/README.md) · [도감](gear/act1-loot.png) · [정비](gear/gear-bag.png)
+
+**1막 엘리트 3종과 소환물 적용** · [4 대 4 시험](battle/elite-formation.png) · [되살아난 뼈 두 마리](battle/raise-bone.png)
+
 **미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
 
 **미리보기 1막 일반 적 8종 적용 완료** · [썩은 불씨](battle/rot-ember.png) · [닿지 않는 울음](battle/far-wail.png) · [4 대 4 시험 전투](battle/act1-formation.png)
