@@ -102,6 +102,11 @@ const BattleFx = {
       case "debt_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 계약의 정수
       case "pact_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 서리 계약자
       case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
+      case "possess": return F.bubbleAt(e.unit, TEXT.host.possess); // 4막
+      case "martyr": return F.bubbleAt(e.unit, TEXT.host.martyr);
+      case "host": return e.why === "hollow" || e.why === "offer" ? F.float(e.unit, TEXT.boss.gauge.host + " " + e.value, "buff") : null;
+      case "whisper_hit": return F.bubbleAt(e.unit, TEXT.host.whisperHit);
+      case "siphon": return F.float(e.unit, TEXT.host.siphon + " " + e.amount, "debuff");
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
       case "gimmick": if (e.key === "toll" && BattleState.unitById(st, e.unit).side === "ally") return F.float(e.unit, TEXT.boss.gauge.toll + " " + e.value, "buff");

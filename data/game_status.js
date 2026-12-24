@@ -52,6 +52,11 @@ const GAME_STATUS = {
   frost: { name: "서리", type: "debuff", stack: "stacks", mark: "서", max: 3, playerOnly: true, noDecay: true, costPlus: 10,
     desc: "다음 턴에 뽑은 카드 가운데 스택 수만큼 무작위로 언다 (최대 3장). 언 카드는 비용이 10 늘어나고, 턴이 끝나면 녹는다. 화상을 거는 카드를 쓰면 언 카드가 모두 녹는다" },
   honed: { name: "벼린 얼음", type: "buff", stack: "longer", mark: "벼", desc: "공격한 상대에게 빙결을 1스택 더 건다" },
+  // 4막 (content/act4.md, 규칙과 수치는 js/engine/host.js)
+  whisper: { name: "속삭임", type: "debuff", stack: "stacks", mark: "속", max: 9, playerOnly: true, noDecay: true,
+    desc: "아군 턴이 끝날 때 4스택 이상이면 무작위 동료 한 명을 때리고 사라진다. 맞은 동료는 최대 체력의 20%만큼 피해를 입고, 방어막으로 막을 수 있다. 혼자 남았으면 자신을 때린다. 이 대원의 카드를 쓸 때마다 1스택씩 줄어든다" },
+  bled: { name: "사혈", type: "debuff", stack: "longer", mark: "혈", playerOnly: true, noDecay: true,
+    desc: "다음에 받는 회복의 절반을 사혈을 건 적이 가로챈다. 한 번 회복하면 사라진다" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
 GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다. 보스가 기절에서 풀리면 2턴 동안 붙는다" };

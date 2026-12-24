@@ -73,7 +73,7 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
+    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
     pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
@@ -306,11 +306,16 @@ const TEXT = {
     note: { speed: "전투·이벤트 글", shake: "큰 피해가 날 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
     opts: { speed: ["1배", "2배", "3배"], shake: ["켬", "끔"], text: ["보통", "크게", "더 크게"] },
   },
+  host: { // 4막 (js/engine/host.js)
+    possess: "깃들었다!", martyr: "순교", hollow: "옮아갔다", whisperHit: "속삭임에 홀렸다", siphon: "가로챔",
+    logPossess: function (who) { return who + " · 악마로 변했다"; }, logMartyr: function (who) { return who + " · 순교 (남은 사람들의 깃듦이 1 앞당겨진다)"; }, logHasten: function (who, n) { return who + " · 깃듦까지 " + n; },
+    logWhisper: function (who, t) { return who + " · 속삭임에 홀려 " + t + " 공격"; }, logSiphon: function (who, by, n) { return by + " · " + who + "의 회복 " + n + " 가로챔"; }, demonTable: "악마로 변하면",
+  },
   explain: { // 눌러서 보는 설명 (js/explain.js)
     see: "설명",
     intentTitle: "다음 행동", intentDark: "어두워서 보이지 않는다", intentBig: "큰 행동이라 누구를 노리는지 미리 보인다.",
     intent: { attack: "공격한다. 숫자는 예상 피해다", defense: "방어막을 얻는다", buff: "자신이나 다른 적을 강하게 한다", debuff: "아군에게 디버프를 건다", charge: "힘을 모은다. 다음 턴에 큰 행동을 한다", summon: "소환체를 불러낸다" },
-    gauge: { flurry: "이번 턴에 아군이 쓴 공격 카드마다 10%씩, 이 대원이 주는 피해가 늘어난다", interest: "계약의 대가를 치를 때마다 10%씩, 이 대원이 주는 피해가 늘어난다", intact: "이번 턴에 이 대원이 처음 쓰는 공격 카드의 피해가 이만큼 늘어난다", wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
+    gauge: { demon: "안에 깃든 것이 몸을 차지했다. 주는 피해가 30%, 받는 피해가 20% 늘어난다", host: "적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마로 변한다. 변하면 체력을 30% 회복하고 행동이 바뀌며, 주는 피해가 30%, 받는 피해가 20% 늘어난다", flurry: "이번 턴에 아군이 쓴 공격 카드마다 10%씩, 이 대원이 주는 피해가 늘어난다", interest: "계약의 대가를 치를 때마다 10%씩, 이 대원이 주는 피해가 늘어난다", intact: "이번 턴에 이 대원이 처음 쓰는 공격 카드의 피해가 이만큼 늘어난다", wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
       toll: "많이 쌓일수록 장송이 강해진다. 장송의 종은 가득 차면 장송을 예고한다", stop: "이번 턴에 체력을 이만큼 깎으면 타종이 1 줄어든다. 장송을 예고한 뒤라면 장송이 취소된다", open: "적 턴마다 1씩 줄고, 0이 되면 열린다",
       gToll: "카드를 쓸 때마다 1씩 쌓인다. 가득 차면 다음 공격 카드가 강해지고 0으로 돌아간다", verdict: "쌓일수록 주는 피해가 커진다", alone: "혼자 남아 한 턴에 행동을 2번 한다" },
     note: {
@@ -340,11 +345,11 @@ const TEXT = {
     kind: { battle: "일반", elite: "엘리트", boss: "보스", summon: "소환체", event: function (n) { return "이벤트 「" + n + "」"; } },
     short: function (u) { return "체력 " + u.maxHp + (u.atk ? " · 공격 " + u.atk : "") + (u.mag ? " · 마력 " + u.mag : ""); },
     stats: function (u) { return "체력 " + u.maxHp + " · 공격 " + u.atk + " · 방어 " + u.def + " · 마력 " + u.mag; },
-    table: { acts: function () { return "행동"; }, pos: function (t) { return (t.n === 3 ? "3·4" : t.n) + "열에 있을 때"; }, extra: function () { return "특별한 행동"; },
+    table: { acts: function () { return "행동"; }, person: function (t) { return "사람일 때 · 깃듦까지 " + t.n; }, demon: function () { return "악마로 변한 뒤"; }, pos: function (t) { return (t.n === 3 ? "3·4" : t.n) + "열에 있을 때"; }, extra: function () { return "특별한 행동"; },
       phase: function (t) { return t.n + "페이즈" + (t.below < 1 ? " (체력 " + Math.round(t.below * 100) + "% 이하)" : "") + (t.actions ? " · 한 턴에 행동 " + t.actions + "개" : ""); } },
     enter: "시작할 때: ", chain: "연계", instead: "앞 행동을 못 할 때", special: "조건이 맞을 때", noActs: "행동하지 않는다.", next: function (n) { return "다음에 " + n; }, limit: function (n) { return "전투마다 " + n + "번"; }, noFx: "아무 일도 하지 않는다",
     target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyRear: "아군 3·4열 (없으면 맨 뒤)", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
-      self: "자신", enemyAll: "적 전원", enemyLow: "체력이 가장 적게 남은 적", enemyDebuffed: "디버프가 있는 적", enemyThin: "얼음 껍질이 가장 적은 다른 적", frozen: "빙결이 가장 많은 아군", none: "" },
+      self: "자신", enemyAll: "적 전원", enemyLow: "체력이 가장 적게 남은 적", enemyDebuffed: "디버프가 있는 적", enemyThin: "얼음 껍질이 가장 적은 다른 적", enemyHost: "깃듦이 가장 많이 남은 다른 적", allyWhisper: "속삭임이 가장 많은 아군", frozen: "빙결이 가장 많은 아군", none: "" },
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
     ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
@@ -352,6 +357,7 @@ const TEXT = {
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },
+      hasten: function (f) { return "깃듦을 " + f.n + " 앞당긴다"; }, mend: function (f) { return "최대 체력의 " + Math.round(f.k * 100) + "% 회복"; },
       pactHurry: function () { return "갚을 날이 모두 1턴 당겨진다"; }, pactRaise: function () { return "새 거래로 얻는 것과 대가가 1.5배가 된다"; },
       lakeTwice: function () { return "다음 아군 턴에는 숫자가 두 개 뜬다"; }, lakeTwo: function () { return "이제 숫자가 늘 두 개 뜬다"; },
       partsHeal: function (f) { return "성한 부위의 얼음 껍질 +" + f.n + "겹"; }, partsRefreeze: function (f) { return "모든 부위의 얼음 껍질이 " + f.n + "겹까지 다시 얼고, 다음 행동으로 천장 무너뜨리기를 준비한다"; },

@@ -86,7 +86,7 @@ const CodexView = {
       if (d.vows) out.push(V.head(TEXT.boss.vowKinds) + Object.keys(d.vows).map(function (v) { return d.vows[v].name + " (" + d.vows[v].desc + ")"; }).join(", "));
       if (d.pact) out.push(V.head(TEXT.boss.pactDeals) + d.pact.deals.map(function (x) { return "<br>" + CodexView.dealText(x, 1); }).join("")); // 서리 계약자
       Codex.tables(k).forEach(function (t) {
-        out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<i class="cx-line">' + t.line + "</i>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(u, k, t.acts));
+        out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<i class="cx-line">' + t.line + "</i>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(t.kind === "demon" ? Object.assign({}, u, { demon: true }) : u, k, t.acts));
       });
       if (!Codex.tables(k).length) out.push(T.noActs);
       const kws = CodexView.words(out.join(" ")); // 드랍 이름은 빼고 찾는다
