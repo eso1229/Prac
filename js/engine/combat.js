@@ -66,6 +66,7 @@ const Combat = {
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     Pact.due(st); // 갚을 날 (서리 계약자): 방어막이 사라지기 전
+    Trait3.turnStart(st); // 갚을 날 (계약의 정수), 흐트러짐 없이
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u, Relic.keepShield(st)); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다, 빗장 걸린 문짝 30%
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
@@ -315,7 +316,7 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? st.nextCut || 0 : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (base > 0 ? (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c)); // 언 냄새 (3막 정수), // 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -439,7 +440,7 @@ const Combat = {
     copy.ap -= cost;
     Combat.lay(copy, c, owner, tl, cost);
     if (full) c.multi = true; // 여럿을 고르는 카드: 한 명씩 미리 볼 때도 다 고른 것으로 본다 (균형)
-    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Combat.data(c).fx);
+    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Trait3.echo(copy, c, owner));
     copy.events.forEach(function (e) {
       if (!e.unit) return;
       const o = out[e.unit] || (out[e.unit] = { hp: 0, blocked: 0, shield: 0, heal: 0, lethal: false });
@@ -456,6 +457,7 @@ const Combat = {
     const d = Combat.data(c);
     GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
+    if (d.cost > 0 && d.type === "attack") st.nextAtkCut = 0; // 흰 발자국
     Trait.checkEmber(st); // 마지막 불씨
     Frost.onPlay(st, d, c); // 화상을 거는 카드: 언 손패가 녹는다
     st.hand.splice(st.hand.indexOf(c), 1);
@@ -487,7 +489,7 @@ const Combat = {
       exile: !!(c.temp || d.once) });
     Frost.actStart(owner); // 벼린 얼음 (세공의 정수)
     Lake.begin(st, c); // 비치는 카드 (3막 보스)
-    if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, d.fx)) Piles.finishPlay(st);
+    if (Fx.run(st, { owner: owner, targets: tl, kills: 0, card: c, single: !!Combat.SINGLE[Combat.spec(st, c).type] }, Trait3.echo(st, c, owner))) Piles.finishPlay(st);
     return true;
   },
 
@@ -520,6 +522,7 @@ const Combat = {
       Mon.refresh(st);
     }
     if (src && src.side !== t.side) Lake.note(st, t, "dmg", n);
+    Trait3.onDamage(st, src, t, hpLoss); // 산파·근위 (3막 정수)
     Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {

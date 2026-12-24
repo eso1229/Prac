@@ -168,6 +168,16 @@ DEV_SETUPS.ess2b = {
   enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
 };
 // 2막 보스 정수 3 (구현 56번): 일월·판결·지휘 (지휘는 3열에서 시작)
+DEV_SETUPS.ess3a = {
+  allies: [{ key: "a1", name: "가렌", essences: ["frostWarden", "iceGorger"] }, { key: "a2", name: "리아", essences: ["snowHound", "glacierButcher"] },
+    { key: "a3", name: "토비", essences: ["icicleThrower", "breathThief"] }, { key: "a4", name: "미라", essences: ["frostBreath", "iceCarver"] }],
+  enemies: [{ key: "frostWarden" }, { key: "snowHound" }, { key: "iceCarver" }, { key: "breathThief" }],
+};
+DEV_SETUPS.ess3b = { // 3막 엘리트·보스 정수 6
+  allies: [{ key: "a1", name: "가렌", essences: ["frozenCaptain", "frozenColossus"] }, { key: "a2", name: "리아", essences: ["blizzardHunter"] },
+    { key: "a3", name: "토비", essences: ["frostMidwife", "mirrorLady"] }, { key: "a4", name: "미라", essences: ["frostBroker"] }],
+  enemies: [{ key: "frostWarden" }, { key: "snowHound" }, { key: "iceCarver" }, { key: "breathThief" }],
+};
 DEV_SETUPS.ess2c = {
   allies: [{ key: "a1", name: "가렌", essences: ["sunStatue"] }, { key: "a2", name: "리아", essences: ["heresyJudge"] }, { key: "a3", name: "토비", essences: ["choirMaster"] }],
   enemies: [{ key: "cryptKnight" }, { key: "choirWraith" }, { key: "embalmer" }, { key: "cursedXbow" }],
