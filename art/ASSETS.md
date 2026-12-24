@@ -4,7 +4,9 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
-**[1~3막 남은 그림 보고서](REMAINING.md)** · 미리보기 적용 382개 · 원화만 완성 38개 · 새 그림 필요 292개
+**[1~3막 남은 그림 보고서](REMAINING.md)** · 미리보기 적용 456개 · 원화만 완성 52개 · 새 그림 필요 204개
+
+**[정수 원화 88종과 캡처 6장](essence/README.md)** · 미리보기 74종 · 3막 14종은 원화 완성
 
 **[전장의 기록](https://eso1229.github.io/Prac/preview/gallery/)** · 적 50종과 전장 14곳 · [게임 화면과 연결 기준](battle/README.md)
 
