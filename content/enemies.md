@@ -16,7 +16,7 @@
 | 2막 (잠들지 않는 납골당, 언데드) | 8종 | 3종 | 소환체 1종(성물함) 별도. 아군 3명 기준 |
 | 3막 (서리 내린 심연, 얼음 악마) | 8종 | 3종 | 소환체 1종 별도. 일반 8종은 `enemies-act3.md`, 엘리트 3종과 소환체(서리 아이)는 `enemies-act3-elite.md`. 조합표는 `enemies-act3-combos.md` |
 | 4막 (무릎 꿇은 도시, 산 사람과 악마) | 8종 | 3종 | 구현됨. 소환체 없음. `enemies-act4.md`, `enemies-act4-elite.md` |
-| 5막 (해 뜨지 않는 궁정, 악마) | 8종 | 3종 | 일반은 설계 끝, 구현 전. 엘리트는 컨셉만. `enemies-act5.md`, `act5.md` |
+| 5막 (해 뜨지 않는 궁정, 악마) | 8종 | 3종 | 설계 끝, 구현 전. `enemies-act5.md`, `enemies-act5-elite.md`, `enemies-act5-combos.md` |
 
 ## 1막 역할 구성
 | 역할 | 수 | 주 칸 | 1막 몬스터 |
