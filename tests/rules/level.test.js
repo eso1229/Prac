@@ -8,11 +8,11 @@ function fresh(seed) {
   return ev;
 }
 
-test('시작: 레벨 1, 정수 칸 3개, 혼불 0. 레벨마다 정수 칸이 줄지 않고 최대 레벨은 6칸', () => {
+test('시작: 레벨 1, 정수 칸 3개, 혼불 0. 레벨마다 정수 칸이 줄지 않고 최대 레벨 8은 6칸', () => {
   const ev = fresh();
   eq(ev('[M.map(Level.of).join(), Level.slots(M[0]), P.soul, P.ups]'), ['1,1', 3, 0, 0]);
   ok(ev('C.slots.every(function (x, i, L) { return i === 0 || x >= L[i - 1]; })'));
-  eq(ev('[C.slots.length, C.cost.length, C.slots[C.slots.length - 1]]'), [6, 5, 6]);
+  eq(ev('[C.slots.length, C.cost.length, C.slots[C.slots.length - 1]]'), [8, 7, 6]);
 });
 
 test('레벨 올리기: 혼불을 내고 체력·고른 능력치·정수 칸이 늘어난다. 모자라면 안 된다', () => {
@@ -23,7 +23,15 @@ test('레벨 올리기: 혼불을 내고 체력·고른 능력치·정수 칸이
   eq(ev('[Level.up(P, m.key, "hp"), Level.up(P, "없음", "atk"), P.soul === C.cost[0] + 1]'), [false, false, true], '없는 능력치·대원은 거절');
   eq(ev('[Level.up(P, m.key, "atk"), P.soul, P.ups, m.lv, m.maxHp - b.max, m.hp - b.hp, m.atk - b.atk, m.mag - b.mag, Level.slots(m)]'), [true, 1, 1, 2, 8, 8, 2, 0, 4]);
   ev('P.soul = 999; for (var i = 0; i < 9; i++) Level.up(P, m.key, "def")');
-  eq(ev('[m.lv, Level.cost(m), Level.can(P, m), P.soul]'), [6, null, false, 999 - ev('C.cost.slice(1).reduce(function (a, x) { return a + x; }, 0)')]);
+  eq(ev('[m.lv, Level.cost(m), Level.can(P, m), P.soul]'), [8, null, false, 999 - ev('C.cost.slice(1).reduce(function (a, x) { return a + x; }, 0)')]);
+});
+
+test('레벨 7과 8: 정수 칸은 그대로고 체력과 능력치가 더 크게 오른다 (이벤트로 올라도 같다)', () => {
+  const ev = fresh();
+  ev('var m = M[0]; P.soul = 999; while (Level.of(m) < 6) Level.up(P, m.key, "atk"); var a = [m.maxHp, m.atk], q = Level.slots(m), c = P.soul; Level.up(P, m.key, "atk")');
+  eq(ev('[m.lv, m.maxHp - a[0], m.atk - a[1], c - P.soul, Level.slots(m) - q]'), [7, 16, 4, 20, 0]);
+  ev('a = m.maxHp; m.mag = 99; var s = Level.free(P, m)');
+  eq(ev('[s, m.lv, m.maxHp - a, m.mag, Level.free(P, m)]'), ['mag', 8, 16, 103, null]);
 });
 
 test('정수 칸: 레벨 1은 3개까지, 레벨을 올리면 더 끼운다', () => {
@@ -41,7 +49,7 @@ test('원정대 성장: 레벨을 올린 횟수에 따라 손패와 행동력이
   ev('P.ups = 6');
   eq(ev('Level.party(P)'), { hand: 1, ap: 5 });
   ev('P.ups = 14; Party.kill(P, M[1].key)');
-  eq(ev('[Level.party(P), Level.next(P)]'), [{ hand: 2, ap: 10 }, null]);
+  eq(ev('[Level.party(P), Level.next(P)]'), [{ hand: 2, ap: 10 }, { what: 'ap', left: 6 }]);
   ev('var st = Combat.begin({ seed: 1, allies: Party.battleAllies(P).map(function (a) { a.epi = null; return a; }), enemies: [{ key: "ghoul", hp: 50 }], grow: Level.party(P) })');
   eq(ev('[st.hand.length, st.ap]'), [7, 50]);
   ev('st = Combat.begin({ seed: 1, allies: Party.battleAllies(P).map(function (a) { a.epi = null; return a; }), enemies: [{ key: "ghoul", hp: 50 }] })');
