@@ -73,7 +73,7 @@ const Fx = {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
-      if (kind === "shield") p += Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
+      if (kind === "shield") p += GearFx3.shieldPct(src, t) + Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
       if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
     }
     return p;
@@ -165,6 +165,7 @@ const Fx = {
       case "dmg":
         if (f.randomHits) { // 채찍 광란: 타격마다 무작위 적
           for (let i = 0; i < f.randomHits; i++) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe" }));
+          if (GearFx3.extraHit(owner, f, ctx.card)) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe", echo: GearFx3.extraHit(owner, f, ctx.card) })); // 한 발 더
           break;
         }
         st.byAim = !!ctx.card && !f.to && Combat.needsTarget(st, ctx.card); // 거신: 대상을 고른 공격은 고른 부위에 맞는다
@@ -174,10 +175,12 @@ const Fx = {
         tl.forEach(function (t) {
           const had = Status.has(t, "shock"), pre0 = GearFx.before(st, t); // 도체: 맞기 전에 감전이 있었나, 장비: 맞기 전 모습
           Relic.ringNote(st, owner, t); // 맞물린 반지
-          for (let h = 0; h < (f.hits || 1); h++) { // 연타: 타격마다 따로 계산
+          const more = GearFx3.extraHit(owner, f, ctx.card), hits = (f.hits || 1) + (more ? 1 : 0); // 한 발 더 (눈보라 활)
+          for (let h = 0; h < hits; h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
             const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
+            if (more && h === hits - 1) n = Math.floor(n * more);
             if (h === 0) n += Trait3.body(ctx, owner, t, f); // 거신의 몸
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)

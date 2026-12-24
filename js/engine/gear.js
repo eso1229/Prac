@@ -69,7 +69,10 @@ const Gear = {
   },
   // 체력 스탯 반영: sign +1 착용(최대·현재 체력 +), -1 벗기(최대 체력 -, 현재는 새 최대치까지, 최소 1)
   hpChange: function (m, item, sign) {
-    const n = Gear.stats(item).hp || 0;
+    let n = Gear.stats(item).hp || 0;
+    const k = ((Gear.data(item.key) || {}).fx || {}).hpPct; // 느린 박동 (언 심장): 낄 때의 최대 체력에 비례. 늘린 만큼을 적어 두었다가 벗을 때 뺀다
+    if (k && sign > 0) { item.hpAdd = Math.floor((m.maxHp + n) * k); n += item.hpAdd; }
+    if (k && sign < 0) { n += item.hpAdd || 0; delete item.hpAdd; }
     if (!n) return;
     m.maxHp += sign * n;
     if (sign > 0) m.hp += n; else m.hp = Math.max(1, Math.min(m.hp, m.maxHp));
@@ -126,7 +129,7 @@ const Gear = {
   // 사망: 그 대원의 장비는 보유 칸으로 (한도를 넘어도 들어온다. 그동안 새 장비를 얻을 수 없다)
   dropAll: function (p, m) {
     Gear.fix(p);
-    GEAR_CONFIG.slots.forEach(function (s) { const it = Gear.slotOf(m, s); if (it) p.gear.push(it); });
+    GEAR_CONFIG.slots.forEach(function (s) { const it = Gear.slotOf(m, s); if (it) { delete it.hpAdd; p.gear.push(it); } });
     m.gear = {};
   },
 };

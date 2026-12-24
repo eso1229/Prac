@@ -127,7 +127,7 @@ const Trait = {
     if (st.ap >= 0) return;
     const u = BattleState.living(st, "ally").find(function (a) { return Trait.get(a).debt; }) || BattleState.living(st, "ally")[0];
     Events.emit(st, "debt", { unit: u ? u.uid : null, n: -st.ap });
-    if (u) Status.apply(st, u, "exhaust", 1, u);
+    if (u) { Status.apply(st, u, "exhaust", 1, u); GearFx3.paid(st, u); }
   },
   // 대속 (대속의 성인): 쓰러질 아군 t 대신 희생할 성인 (다른 아군, 전투당 max번, 체력이 희생량보다 많을 때)
   atoner: function (st, t) {

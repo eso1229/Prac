@@ -16,6 +16,10 @@ const Status = {
     n += Relic.statusPlus(st, u, key, src); // 약사의 붕대·검은 성배 (유물)
     if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     if ((d.type === "debuff" && Status.has(u, "ward")) || GearFx.immune(u, key) || (key === "stun" && Status.has(u, "stunGuard"))) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 수호, 보스 기절 내성
+    if (key === "stun" && GearFx3.noStun(st, u)) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; } // 넘어지지 않는다 (거신의 발목)
+    if (GearFx3.turnBack(st, u, key, n, src)) return false; // 남의 얼굴 (비친 얼굴)
+    n -= GearFx3.lessen(st, u, key); // 언 땅 (눈신발)
+    if (n <= 0) { Events.emit(st, "status_resist", { unit: u.uid, key: key }); return false; }
     const cur = u.status[key] || 0;
     let next;
     if (d.stack === "longer") next = Math.max(cur, n);
@@ -40,7 +44,7 @@ const Status = {
     Events.emit(st, "status_full", { unit: u.uid, key: key });
     Status.remove(st, u, key);
     if (d.full.dmg) Combat.damage(st, null, u, Math.floor(u.maxHp * d.full.dmg), key, true);
-    if (d.full.stun && u.hp > 0 && !Status.has(u, "stunGuard")) {
+    if (d.full.stun && u.hp > 0 && !Status.has(u, "stunGuard") && !GearFx3.noStun(st, u)) {
       const cur = u.status.stun || 0;
       u.status.stun = Math.max(cur, d.full.stun); // 넘친 스택이 거는 기절 (수호와 무관하게 이미 걸린 빙결·감전의 결과)
       if (Status.ownTurn(st, u)) { u.fresh = u.fresh || {}; u.fresh.stun = true; }
