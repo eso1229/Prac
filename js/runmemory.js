@@ -13,11 +13,11 @@ Object.assign(RunEvent, {
     const best = same.reduce(function (a, d) { return !a || d.n * s >= a.n * s ? d : a; }, null) || L[L.length - 1];
     return best ? best.t : "";
   },
-  // 선택지·시작 장면이 보이는 조건 { mem: 이름, v?: 그 값일 때만, act: 그 막, more: 이 조각 뒤에도 모을 조각이 남았나 (true|false), ess: 이 정수를 장착한 대원이 있다,
+  // 선택지·시작 장면이 보이는 조건 { mem: 이름, v?: 그 값(목록이면 그 가운데 하나)일 때만, act: 그 막, more: 이 조각 뒤에도 모을 조각이 남았나 (true|false), ess: 이 정수를 장착한 대원이 있다,
   //   karma: [최소, 최대] (null이면 끝이 없다), foe: 뒤쫓는 것이 지도에 있다, piece: 지도에 아직 얻지 않은 조각 방이 있다 }
   whenOk: function (w) {
     if (!w) return true;
-    if (w.mem && (w.v === undefined ? !RunEvent.mem(w.mem) : RunEvent.mem(w.mem) !== w.v)) return false;
+    if (w.mem && (w.v === undefined ? !RunEvent.mem(w.mem) : [].concat(w.v).indexOf(RunEvent.mem(w.mem)) < 0)) return false;
     if (w.act && run.act !== w.act) return false;
     if (w.more !== undefined && (Run.need() - run.pieces > 1) !== w.more) return false;
     if (w.ess && !run.party.members.some(function (m) { return Party.has(m, w.ess); })) return false;
@@ -42,7 +42,9 @@ Object.assign(RunEvent, {
       const L = Object.keys(R.keys).filter(function (m) { return RunEvent.mem(m); }).map(function (m) { return R.keys[m]; });
       if (L.length && !L.some(function (k) { return E.seen[k]; })) E.due.push({ key: Rng.pick(Rng.make((run.seed * 7 + run.act * 103) >>> 0), L), left: 0 });
     }
-    if (run.act === T.act && run.done >= T.after && !E.seen[T.key] && !E.due.some(function (d) { return d.key === T.key; })) E.due.push({ key: T.key, left: 0 });
+    [T, EVENT_CONFIG.act4.recall].forEach(function (x) { // 업을 보는 이벤트: 2막의 재판, 4막의 무릎 꿇지 않은 집
+      if (run.act === x.act && run.done >= x.after && !E.seen[x.key] && !E.due.some(function (d) { return d.key === x.key; })) E.due.push({ key: x.key, left: 0 });
+    });
   },
   // 지금 방이 있어야 하는 뒷일들 (아직 겪지 않은 것)
   dueKeys: function () { const E = RunEvent.ev(); return (E.due || []).filter(function (d) { const p = GAME_EVENTS[d.key].pool; return d.left <= 0 && !E.seen[d.key] && (typeof p !== "number" || p === run.act); }).map(function (d) { return d.key; }); },
