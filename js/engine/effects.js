@@ -165,6 +165,7 @@ const Fx = {
           for (let i = 0; i < f.randomHits; i++) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe" }));
           break;
         }
+        st.byAim = !!ctx.card && !f.to && Combat.needsTarget(st, ctx.card); // 거신: 대상을 고른 공격은 고른 부위에 맞는다
         ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
         Trait.aura(st, owner); // 쇠약 (저주 직조사)
         GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
@@ -194,6 +195,7 @@ const Fx = {
           GearFx.afterTarget(st, owner, t, ctx.card, pre0); // 짓누름·얼음 꽃
         });
         Trait.duelStep(owner, tl); // 일대일 (결투사)
+        st.byAim = false;
         break;
       case "maxHp": // 수의 감기: 이번 전투 최대 체력 +n (체력도 n)
         tl.forEach(function (t) { if (t.hp > 0) { t.maxHp += f.n; t.hp += f.n; Events.emit(st, "max_hp", { unit: t.uid, amount: f.n, left: t.hp }); } });
@@ -355,6 +357,8 @@ const Fx = {
         if (f.ifHas && (t.status[f.ifHas.key] || 0) < f.ifHas.n) return; // 덮치기 (3막): 대상에게 그 상태가 n 이상일 때만
         Status.apply(st, t, f.key, Fx.statusAmount(owner, f) + (f.plusHas && Status.has(t, f.plusHas) ? 1 : 0), owner); // 한파 (3막): 이미 걸려 있으면 +1
       }); break;
+      case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
+      case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)
       case "cleanse": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cleanse(st, t); Trait.embalm(st, owner, t, b); }); break; // 방부: 해제하면 수호
       case "cure": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); Trait.embalm(st, owner, t, b); }); break;

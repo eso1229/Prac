@@ -52,6 +52,7 @@ const CodexView = {
       if (!s) return "";
       if (f.ignoreShield) s += T.ignoreShield;
       if (f.shieldMul) s += T.shieldMul;
+      if (f.brokenCut) s += T.brokenCut(f.brokenCut);
       if (f.ifHas) s += T.ifHas(f.ifHas);
       if (f.plusHas) s += T.plusHas(f.plusHas);
       if (f.behind) s += T.behind(f.behind);

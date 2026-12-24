@@ -187,7 +187,8 @@ const Combat = {
     if (!a) {
       const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
       const tired = hist.length >= max && hist.slice(-max).every(function (id) { return id === hist[hist.length - 1]; }) ? hist[hist.length - 1] : null;
-      const other = function (x) { return x.id !== skip && (!skip || (Mon.resolve(st, u, x) || x).id !== skip); }; // 대체 행동까지 첫 행동과 다르게
+      const part = skip && (Combat.act(u, skip) || {}).part; // 거신: 두 번째 행동은 다른 부위
+      const other = function (x) { return x.id !== skip && (!part || x.part !== part) && (!skip || (Mon.resolve(st, u, x) || x).id !== skip); }; // 대체 행동까지 첫 행동과 다르게
       let pool = list.filter(function (x) { return x.w > 0 && x.id !== tired && other(x); });
       if (!pool.length) pool = list.filter(function (x) { return x.w > 0 && other(x); });
       if (!pool.length && skip) return null;
@@ -251,6 +252,7 @@ const Combat = {
       case "allyFront": return A.length ? [A[0]] : [];
       case "allyFront2": return A.slice(0, 2); // 돌격: 아군 1·2열 둘 다
       case "allyHighHp": { const t = A.slice().sort(function (a, b) { return b.hp - a.hp || a.pos - b.pos; })[0]; return t ? [t] : []; } // 결투 신청: 체력이 가장 높은 아군
+      case "allyRear": { const l = A.filter(function (x) { return x.pos >= 3; }); return l.length ? l : A.slice(-1); } // 얼음 기둥 (거신): 3·4열, 없으면 맨 뒤
       case "allyBack": return A.length ? [A[A.length - 1]] : [];
       case "allyAll": return A;
       case "self": return [u];

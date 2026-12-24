@@ -73,6 +73,8 @@ const TEXT = {
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
     gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발" },
+    part: { left: "왼팔", right: "오른팔", heart: "심장" }, partBroken: "깨짐", // 얼어붙은 거신 (3막)
+    logPart: function (who, k, v) { return who + " · " + TEXT.boss.part[k] + (v ? " 껍질 " + v + "겹" : "이 깨졌다"); },
     balance: "균형", alone: "홀로 남음", sin: "죄목", sinPunish: "죄목의 벌", // 2막 보스 (구현 55번)
     logBalance: function (u, n) { return Josa.add(u, "이") + " 균형을 맞춘다 (회복 " + n + ")"; },
     logSin: function (u, who, hand) { return Josa.add(u, "이") + " 죄목을 적었다 · " + who + (hand ? " (손패)" : " (덱 맨 위)"); },
@@ -328,15 +330,16 @@ const TEXT = {
     table: { acts: function () { return "행동"; }, pos: function (t) { return (t.n === 3 ? "3·4" : t.n) + "열에 있을 때"; }, extra: function () { return "특별한 행동"; },
       phase: function (t) { return t.n + "페이즈" + (t.below < 1 ? " (체력 " + Math.round(t.below * 100) + "% 이하)" : "") + (t.actions ? " · 한 턴에 행동 " + t.actions + "개" : ""); } },
     enter: "시작할 때: ", chain: "연계", instead: "앞 행동을 못 할 때", special: "조건이 맞을 때", noActs: "행동하지 않는다.", next: function (n) { return "다음에 " + n; }, limit: function (n) { return "전투마다 " + n + "번"; }, noFx: "아무 일도 하지 않는다",
-    target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
+    target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyRear: "아군 3·4열 (없으면 맨 뒤)", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
       self: "자신", enemyAll: "적 전원", enemyLow: "체력이 가장 적게 남은 적", enemyDebuffed: "디버프가 있는 적", enemyThin: "얼음 껍질이 가장 적은 다른 적", frozen: "빙결이 가장 많은 아군", none: "" },
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
-    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, plusHas: function (k) { return " (이미 " + GAME_STATUS[k].name + "에 걸렸으면 1스택 더)"; }, shieldMul: " (방어막은 두 배로 깎는다)",
+    ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, plusHas: function (k) { return " (이미 " + GAME_STATUS[k].name + "에 걸렸으면 1스택 더)"; }, shieldMul: " (방어막은 두 배로 깎는다)", brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
     fx: { revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },
+      partsHeal: function (f) { return "성한 부위의 얼음 껍질 +" + f.n + "겹"; }, partsRefreeze: function (f) { return "모든 부위의 얼음 껍질이 " + f.n + "겹까지 다시 얼고, 다음 행동으로 천장 무너뜨리기를 준비한다"; },
       toBack: function () { return "맨 뒤로 간다"; }, toFront: function () { return "맨 앞으로 간다"; }, stepBack: function () { return "뒤 칸 적과 자리 교환"; },
       markGrave: function () { return "아군 칸 하나에 묘혈을 판다"; }, openCoffins: function () { return "놓인 관을 모두 연다"; }, endVows: function () { return "서약이 끝나고 면사포가 모두 사라진다"; },
       sins: function (f) { return "죄목 카드 " + f.n + "장을 " + (f.where === "hand" ? "손패에" : "덱에") + " 넣는다"; }, cure: function (f) { return GAME_STATUS[f.key].name + " 지움"; },

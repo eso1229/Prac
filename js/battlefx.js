@@ -96,6 +96,8 @@ const BattleFx = {
       case "max_hp": return F.float(e.unit, TEXT.battle.maxHpUp(e.amount), "buff");
       case "boss_intro": F.dim("boss", F.T.boss); return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line);
       case "phase": return F.bossBanner(BattleState.unitById(st, e.unit).name + " · " + TEXT.boss.phase(e.phase), e.line);
+      case "boss_down": return F.bossBanner(BattleState.unitById(st, e.unit).name, e.line); // 쓰러질 때 문구 (3막)
+      case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
       case "transform": return F.bubbleAt(e.unit, TEXT.boss.opened);
       case "miss": return F.bubbleAt(e.unit, TEXT.boss.miss);
       case "gimmick": if (e.key === "toll" && BattleState.unitById(st, e.unit).side === "ally") return F.float(e.unit, TEXT.boss.gauge.toll + " " + e.value, "buff");

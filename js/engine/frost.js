@@ -6,6 +6,7 @@ const Frost = {
   hit: function (st, src, t, n) {
     if (!src || src.side === t.side || n <= 0) return n;
     if (Status.has(src, "honed") && src.hitList && src.hitList.indexOf(t.uid) < 0) src.hitList.push(t.uid);
+    if (t.parts) n = Colossus.hit(st, t, n); // 거신의 부위 (boss3.js)
     if (t.snow > 0) t.snow--; // 눈발이 흩어진다
     const h = Mon.passive(t).coldHide;
     if (h) n = Math.floor(n * (1 - Math.min(h.max, h.per * Frost.total(st)) / 100));
@@ -74,6 +75,7 @@ const Frost = {
   // ---- 3막 엘리트 (content/enemies-act3-elite.md) ----
   // 나올 때: 얼어 있는 턴 수, 처음 눈발
   prepare: function (u) {
+    Colossus.prepare(u); // 거신의 부위
     const p = Mon.passive(u);
     if (p.sleep) u.sleep = p.sleep.turns;
     if (p.snow) u.snow = p.snow.start;
