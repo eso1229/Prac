@@ -90,6 +90,8 @@ const Host = {
     }
     if (h) Host.hasten(st, Host.farthest(st, u), h.pass, "hollow");
     Host.sew(st, u);
+    Crown.onDeath(st, u); // 왕관 (4막 보스)
+    Crowd.onDeath(st, u); // 떨어져 나온 사람
     st.allies.forEach(function (a) { if (a.bledBy === u.uid) { delete a.bledBy; Status.remove(st, a, "bled"); } });
   },
 

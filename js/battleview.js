@@ -72,6 +72,12 @@ const BattleView = {
       else if (e.type === "boss_down") BattleView.logs.push(e.line);
       else if (e.type === "part") BattleView.logs.push(TEXT.boss.logPart(u.name, e.part, e.value));
       else if (e.type === "possess") BattleView.logs.push(TEXT.host.logPossess(u.name)); // 4막
+      else if (e.type === "crown") BattleView.logs.push(TEXT.host.logCrown(u.name));
+      else if (e.type === "rite") BattleView.logs.push(TEXT.host.logRite(u.name, e.left));
+      else if (e.type === "rite_stop") BattleView.logs.push(TEXT.host.riteStop);
+      else if (e.type === "rite_done") BattleView.logs.push(u.name + " · " + TEXT.host.riteDone);
+      else if (e.type === "vessel_hit") BattleView.logs.push(TEXT.host.logVessel(u.name, BattleState.unitById(st, e.target).name));
+      else if (e.type === "rejoin") BattleView.logs.push(u.name + " · " + TEXT.host.rejoin);
       else if (e.type === "unpossess") BattleView.logs.push(TEXT.host.logUnpossess(u.name));
       else if (e.type === "sewn") BattleView.logs.push(TEXT.host.logSewn(u.name, e.name));
       else if (e.type === "martyr") BattleView.logs.push(TEXT.host.logMartyr(u.name));
@@ -331,6 +337,7 @@ const BattleView = {
     Trait.aura(BattleView.st, u); // 쇠약 (저주 직조사)
     const aimed = it.target ? BattleState.unitById(BattleView.st, it.target) : null;
     a.fx.forEach(function (f) {
+      f = Crowd.fx(u, f);
       if (f.op !== "dmg" || f.to === "sides") return; // 옆 칸이 맞는 피해는 더하지 않는다
       if (f.perStatus && aimed) f = Object.assign({}, f, { k: f.k + f.perStatus.k * (aimed.status[f.perStatus.key] || 0), perStatus: null }); // 깨뜨리기: 예고한 대상의 지금 스택으로
       n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || f.randomHits || 1);

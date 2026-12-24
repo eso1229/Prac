@@ -50,6 +50,7 @@
 //   (3막 적, js/engine/frost.js) status의 ifHas { key, n } = 대상에게 그 상태가 n 이상일 때만, plusHas 키 = 이미 걸려 있으면 +1   dmg의 shieldMul = 방어막을 그 배로 깎는다   inhale { key, n, heal }
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 //   (4막 적, js/engine/host.js) hasten { n } 대상의 깃듦을 앞당긴다   mend { k } 대상이 제 최대 체력의 k만큼 회복   hush 모든 대원의 속삭임 지움
+//   (4막 보스, js/engine/boss4.js) dmg의 perHand 남은 체력에 따른 횟수   callIn { key, max } 빈 칸마다 부른다   riteStop 의식이 끊긴다   clench { k } 공격력 +k, 떨어진 사람이 남는다
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
@@ -164,6 +165,7 @@ const Fx = {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
     switch (f.op) {
       case "dmg":
+        f = Crowd.fx(owner, f); // 쏟아지는 손 (4막 보스)
         if (f.randomHits) { // 채찍 광란: 타격마다 무작위 적
           for (let i = 0; i < f.randomHits; i++) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe" }));
           if (GearFx3.extraHit(owner, f, ctx.card)) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe", echo: GearFx3.extraHit(owner, f, ctx.card) })); // 한 발 더
@@ -386,6 +388,9 @@ const Fx = {
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
       case "hasten": tl.forEach(function (t) { Host.hasten(st, t, f.n, "offer"); }); break; // 살 베어 바치기 (4막)
+      case "callIn": Crown.callIn(st, owner, f.key, f.max); break; // 왕의 대역 (4막 보스)
+      case "riteStop": Rite.stop(st, owner); break; // 대관식의 사제
+      case "clench": Crowd.clench(st, owner, f.k); break; // 한 몸이 된 군중
       case "hush": BattleState.living(st, "ally").forEach(function (t) { Status.remove(st, t, "whisper"); }); break; // 비밀 낭독 (4막): 속삭임이 모두 사라진다
       case "mend": tl.forEach(function (t) { Fx.heal(st, t, Math.floor(t.maxHp * f.k)); }); break; // 붕대 감기 (4막): 대상 최대 체력의 k
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)

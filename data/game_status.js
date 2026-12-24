@@ -57,6 +57,8 @@ const GAME_STATUS = {
     desc: "아군 턴이 끝날 때 4스택 이상이면 무작위 동료 한 명을 때리고 사라진다. 맞은 동료는 최대 체력의 20%만큼 피해를 입고, 방어막으로 막을 수 있다. 혼자 남았으면 자신을 때린다. 이 대원의 카드를 쓸 때마다 1스택씩 줄어든다" },
   bled: { name: "사혈", type: "debuff", stack: "longer", mark: "혈", playerOnly: true, noDecay: true,
     desc: "다음에 받는 회복의 절반을 사혈을 건 적이 가로챈다. 한 번 회복하면 사라진다" },
+  vessel: { name: "그릇", type: "debuff", stack: "longer", mark: "그", playerOnly: true, noDecay: true,
+    desc: "카드를 쓸 수 없고, 아군 턴이 끝날 때마다 무작위 동료 한 명을 때린다. 맞은 동료는 최대 체력의 25%만큼 피해를 입고, 방어막으로 막을 수 있다. 그동안 한 명을 노리는 적의 공격은 받지 않는다" },
 };
 // 보스 전용 (21번): 기절에서 풀린 보스에게 자동으로 붙는다
 GAME_STATUS.stunGuard = { name: "기절 내성", type: "buff", stack: "longer", mark: "내", desc: "기절에 걸리지 않는다. 보스가 기절에서 풀리면 2턴 동안 붙는다" };

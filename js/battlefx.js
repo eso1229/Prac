@@ -103,6 +103,12 @@ const BattleFx = {
       case "pact_pay": return F.bubbleAt(e.unit, TEXT.boss.pactPay); // 서리 계약자
       case "part": return e.value ? null : F.bubbleAt(e.unit, TEXT.boss.part[e.part] + " " + TEXT.boss.partBroken);
       case "possess": return F.bubbleAt(e.unit, TEXT.host.possess); // 4막
+      case "crown": return F.bubbleAt(e.unit, TEXT.host.crown); // 4막 보스
+      case "rite": return F.bubbleAt(e.unit, TEXT.host.rite);
+      case "rite_stop": return F.bubbleAt(e.unit, TEXT.host.riteStop);
+      case "rite_done": return F.bubbleAt(e.unit, TEXT.host.riteDone);
+      case "vessel_hit": return F.bubbleAt(e.unit, TEXT.host.vesselHit);
+      case "rejoin": return F.bubbleAt(e.unit, TEXT.host.rejoin);
       case "unpossess": return F.bubbleAt(e.unit, TEXT.host.unpossess);
       case "sewn": return F.float(e.unit, e.name, "buff");
       case "martyr": return F.bubbleAt(e.unit, TEXT.host.martyr);
