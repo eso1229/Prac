@@ -36,6 +36,7 @@ const Combat = {
     st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은(쓴) 골드(도둑·환전상) — 전투 뒤 런에 돌려준다
     st.grow = opt.grow || { hand: 0, ap: 0 }; // 레벨을 올려 늘어난 손패·행동력 (level.js)
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
+    st.owed = opt.owed || null; // 이벤트에서 진 빚 (이름을 맡기는 책상): { k, turn }
     st.enemies.forEach(Mon.prepare);
     Mon.refresh(st); // 결속·강령
     BattleState.start(st);
@@ -65,6 +66,12 @@ const Combat = {
     st.exileAsked = false; // 판결 (판결의 정수)
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
+    if (st.owed && st.turn >= st.owed.turn) { // 책상의 빚: 방어막으로 막을 수 없고 체력 1은 남는다
+      const k = st.owed.k;
+      st.owed = null;
+      Events.emit(st, "owed_pay", {});
+      BattleState.living(st, "ally").forEach(function (u) { const n = Math.min(u.hp - 1, Math.floor(u.maxHp * k)); if (n > 0) { u.hp -= n; Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp }); } });
+    }
     Pact.due(st); // 갚을 날 (서리 계약자): 방어막이 사라지기 전
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u, Relic.keepShield(st)); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다, 빗장 걸린 문짝 30%

@@ -4,7 +4,7 @@
 const AUTO = `
 function autoBattle(id, setup) {
   var s = setup || Run.battleSetup(id);
-  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, grow: s.grow, food: s.food });
+  var st = Combat.begin({ seed: Run.battleSeed(), allies: s.allies, enemies: s.enemies, scale: s.scale, grow: s.grow, food: s.food, owed: s.owed });
   for (var turn = 0; turn < 80 && !st.over; turn++) {
     for (var guard = 0; guard < 40 && !st.over; guard++) {
       var ok = st.hand.filter(function (x) { return !Combat.cannotPlay(st, x); });

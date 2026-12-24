@@ -87,7 +87,7 @@ function resBar(food, gold, loss, relics) {
 
 // 파티·정비 화면 (닫으면 탐색 화면으로)
 function openParty(msg) {
-  PartyView.open(run.party, msg, function () { saveRun(); showMap(); });
+  PartyView.open(run.party, msg || (RunEvent.num("debt3") ? TEXT.event.flag.debt3(RunEvent.num("debt3")) : msg), function () { saveRun(); showMap(); });
 }
 
 // 탐색 화면 (rooms.md, U58): 막 · 지도 조각 게이지 · 어둠 속 지도와 고른 방 설명(js/mapboard.js) · 원정대 · 정비
@@ -113,10 +113,11 @@ function showMap(loss) {
     return '<div class="chip">' + m.name + "<br>" + m.hp + "/" + m.maxHp + "</div>";
   }).join("");
   root.appendChild(party);
-  if (run.party.inv.length) {
+  const owe = RunEvent.num("debt3"); // 책상의 빚 (3막 이벤트): 한 줄만 들어가므로 정수 알림보다 먼저
+  if (run.party.inv.length || owe) {
     const w = document.createElement("div");
     w.className = "cnotice";
-    w.textContent = T.invNotice(run.party.inv.length);
+    w.textContent = owe ? TEXT.event.debt3s(owe) : T.invNotice(run.party.inv.length);
     root.appendChild(w);
   }
   const camp = document.createElement("button");

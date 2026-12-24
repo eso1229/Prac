@@ -78,6 +78,7 @@ const TEXT = {
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
     pactCost: { ap: function (v) { return "그 턴에 얻는 행동력 " + v; }, frost: function (v) { return "서리 " + v; }, weak: function (v) { return "전원 약화 " + v + "턴"; }, freeze: function (v) { return "전원 빙결 " + v; }, hurt: function (v) { return "전원 최대 체력의 " + Math.floor(v * 100) + "% 피해"; }, shell: function (v) { return "계약자 얼음 껍질 " + v + "겹"; }, rage: function (v) { return "계약자 격앙 " + v + "턴"; } },
+    owedPay: "책상의 빚을 갚았다. 장부의 이름이 하나씩 지워졌다",
     lake: "호수", lakeNums: function (l) { return l.map(function (n) { return n + "번째"; }).join(", ") + " 카드가 비친다"; }, lakeNow: function (n) { return "쓴 카드 " + n + "장"; }, lakeNext: "다음 카드가 비친다", // 거울 호수의 여인 (3막)
     lakeGot: function (card, k, v, who) { return card + " → " + (k === "attack" ? who + " 피해 " + v : k === "defense" ? "여인 방어막 " + v : "서리 " + v); }, reflect: "비쳤다", reflectBack: "되돌아온다",
     part: { left: "왼팔", right: "오른팔", heart: "심장" }, partBroken: "깨짐", // 얼어붙은 거신 (3막)
@@ -117,7 +118,11 @@ const TEXT = {
     noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noSoul: "혼불이 모자라다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",
     offerText: "먼지를 걷어 낸 선반 위에 장비가 나란히 놓여 있었다.<br>더 짊어질 수는 없었다. 들고 갈 수 있는 것은 하나뿐이었다.", noWay: "빈손으로 돌아선다",
-    flag: { three: "이번 막에서는 일반 전투마다 적이 3마리씩 나온다", ash: "이번 막에서는 방마다 식량이 1개 더 든다", bellCut: "이번 막 보스 '장송의 종'의 타종이 낮게 시작한다", coffinCut: "이번 막 보스 '왕의 묘혈꾼'이 빈 관을 하나 적게 놓고 시작한다",
+    // 책상의 빚 (3막 이벤트 "이름을 맡기는 책상")
+    debt3: function (n, late) { const C = EVENT_CONFIG.act3, k = Math.round(C.debt[n - 1] * 100); return "책상의 빚 " + n + " · 이번 막 보스 전투" + (late ? "의 " + C.debtLate + "번째 턴에" : "를 시작할 때") + " 전원이 최대 체력의 " + k + "%를 잃는다"; },
+    debt3s: function (n) { return "책상의 빚 " + n + " · 보스전에서 전원 체력 -" + Math.round(EVENT_CONFIG.act3.debt[n - 1] * 100) + "%"; }, // 지도 아래 한 줄
+    flag: { giantArm: "보스 '얼어붙은 거신'이 왼팔의 얼음 껍질 1겹으로 시작한다", lakeStill: "보스 '거울 호수의 여인'의 호수에 처음 두 턴 동안 숫자가 뜨지 않는다", debt3: function (n) { return TEXT.event.debt3(n, !!run && Run.bossKey(run.act) === "frostBroker"); },
+      three: "이번 막에서는 일반 전투마다 적이 3마리씩 나온다", ash: "이번 막에서는 방마다 식량이 1개 더 든다", bellCut: "이번 막 보스 '장송의 종'의 타종이 낮게 시작한다", coffinCut: "이번 막 보스 '왕의 묘혈꾼'이 빈 관을 하나 적게 놓고 시작한다",
       rooms: function () { return "이번 막 동안 두 칸 앞 방까지 모두 보인다"; }, scout: function (n) { return "이번 막 두 칸 앞 방이 보일 확률 +" + n + "%p"; },
       revealAct: "이번 막의 지도가 모두 드러난다", penance: "재의 신부와 싸울 때 하웰이 딸을 붙잡아 준다. 처음 2턴 동안 서약이 없고, 이기면 늦은 혼서의 정수를 얻는다",
       brideVeil: function (n) { return "이번 막 보스 '재의 신부'가 면사포 " + n + "스택으로 시작한다"; } },
@@ -163,7 +168,8 @@ const TEXT = {
       essPick: function (f) { return "정수 " + f.n + "개 중 1개"; }, essGain: function () { return "정수 1개"; }, loseEss: function () { return "무작위 정수 1개를 잃는다"; },
       gear: function (f) { return "장비 " + (f.n || 1) + "개"; }, relic: function () { return "유물 1개"; }, battle: function () { return "전투"; }, town: function () { return "다음 마을에서 이어진다"; },
       up: function (f) { return "정수 강화" + (f.sure ? " (반드시 성공)" : " (실패할 수 있다)"); }, gearUp: function (f) { return "장비 강화" + (f.sure ? " (반드시 성공)" : " (실패할 수 있다)"); },
-      flag: function (f) { return TEXT.event.flag[f.key]; }, reveal: function () { return TEXT.event.reveal; }, cure: function (f) { return TEXT.event.whoText(f.who) + (f.all ? " 저주 모두 지우기" : " 저주 1개 지우기"); },
+      flag: function (f) { const t = TEXT.event.flag[f.key]; return typeof t === "function" ? t(f.n) : t; },
+      bossIf: function (f) { const h = function (l) { return (l || []).map(function (g) { return TEXT.event.hint[g.op](g); }).join(", "); }; return h(f.fx) + (f.else ? " (다른 보스면 " + h(f.else) + ")" : ""); }, reveal: function () { return TEXT.event.reveal; }, cure: function (f) { return TEXT.event.whoText(f.who) + (f.all ? " 저주 모두 지우기" : " 저주 1개 지우기"); },
       remove: function (f) { return f.all ? "그 대원이 장착한 정수를 모두 잃는다" : "고른 정수를 잃는다"; }, sell: function () { return "고른 정수를 판다 (골드)"; }, better: function () { return "한 등급 높은 공용 정수"; }, offer: function (f) { return "장비 " + f.n + "개 중 1개"; },
     },
     whoText: function (w) { return w === "pick" ? "고른 대원" : w === "random" ? "무작위 대원" : "전원"; },

@@ -27,6 +27,7 @@
 | `js/runroad.js`, `data/road.js` | 길 위의 일 (2026-12-23): `Run.roadStep/roadWho/roadFx`, `run.road`, 난수는 런과 따로. 보이는 곳은 `MapBoard.infoHtml`, 글 모양 `TEXT.map.road` |
 | `data/events2.js`, `js/runmemory.js` | 기억하고 갈라지는 이벤트 8개 (2026-12-23, `content/events-memory.md`): 기억 `run.ev.mem`, 업 `run.ev.deeds`(효과 `karma`), 뒷일 예약 `run.ev.due`(효과 `later`, pool "later"), 지도 옮기기(효과 `warp`, `run.map.warp/goto`). 첫 편 보장 `EVENT_CONFIG.linked`, 재판 `EVENT_CONFIG.trial` |
 | `art/GPT_ENEMIES.md` | 적 35종 그림 문구 (2026-12-23). 그림은 사용자가 GPT로 만들어 `art/`에 원본을 올린다. 파일 이름은 적 키(`ghoul.png`). 게임에 넣는 일과 화면(UI)도 **GPT가 맡는다** (2026-12-23 사용자 결정): `AGENTS.md`(역할 나누기), `art/GPT_UI.md`(넣는 법, 바꾸면 안 되는 것, 진행 기록과 Claude에게 부탁할 것) |
+| `data/events5.js` | 3막 고유 이벤트 6개 (`content/events-act3.md`). 보스와 이어지는 표시 `giantArm`·`lakeStill`·`debt3`, 값은 `EVENT_CONFIG.act3` |
 | `data/events4.js` | 혼불 이벤트 5개 (2026-12-23, `content/events-soul.md`): 효과 `soul`·`burn`·`level`, 값 `cost.soul`, 조건 `need.soul` |
 | `data/epithets.js`, `js/engine/epithet.js`, `data/events3.js` | 수식어 (2026-12-23, `content/epithets.md`): `m.title`이 수식어, 특성은 `Trait.of(정수, 수식어 키)`와 `u.mods`에 더해진다. 이벤트 효과 `epi`·`epiOffer`·`epiSwap`. 이름만 바꾸면 옛 저장의 대원은 특성을 잃으니 이름을 바꿀 때 주의 |
 | `js/runchase.js` | 뒤쫓는 것 (2026-12-23): `run.chase`, `Run.chaseAt/chaseDist/chaseMove/chaseMeets/chaseBy/chaseStep/chaseRoom` (깨어나 지도를 돌아다닌다), 수치 `CHASE_CONFIG`(`data/map.js`), 적 `ashStalker`, 창 `showCaught`(`js/mapview.js`) |

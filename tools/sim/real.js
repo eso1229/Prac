@@ -114,6 +114,7 @@ function runVal() {
   });
   p.inv.forEach(function (e) { v += essVal(e) * 0.25; }); v += (p.soul || 0) * 1.2 + (p.ups || 0) * 3; // 혼불·레벨
   (p.gear || []).forEach(function (g) { v += gearVal(g) * 0.2; });
+  v -= n * ([0, 8, 22, 50][RunEvent.num("debt3")] || 0); // 책상의 빚 (3막 이벤트)
   var need = n * 5; v += Math.min(run.food, need) * 2.2 + Math.max(0, run.food - need) * 0.7;
   return v + run.gold * (run.act >= MAP_CONFIG.acts ? 0.06 : 0.11) + (run.relics || []).length * 13 + (run.keys || 0) * 7 + run.pieces * 18 + (run.inNode && Run.node(run.inNode).got ? 18 : 0);
 }

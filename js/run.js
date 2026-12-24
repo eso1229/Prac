@@ -169,15 +169,23 @@ const Run = {
     const bell = type === "boss" && RunEvent.flag("bellCut") ? EVENT_CONFIG.bellToll : 0; // 끊어지지 않는 종줄: 타종이 낮게 시작
     const veil = type === "boss" ? RunEvent.flagVal("brideVeil") : undefined, penance = type === "boss" && RunEvent.flag("penance"); // 혼주의 행렬: 재의 신부 시작 면사포, 참회한 아버지 (처음 2턴 서약 없음)
     const bride = function (e) { if (veil !== undefined) e.gimmick = Object.assign(e.gimmick || {}, { veilStart: veil }); if (penance) e.gimmick = Object.assign(e.gimmick || {}, { vowDelay: EVENT_CONFIG.penanceTurns }); return e; };
+    const act3 = function (e) { // 3막 이벤트의 표시 (거인의 손가락, 소리 없는 호수)
+      if (e.key === "frozenColossus" && RunEvent.flag("giantArm")) e.gimmick = { arm: EVENT_CONFIG.act3.arm };
+      if (e.key === "mirrorLady" && RunEvent.flag("lakeStill")) e.gimmick = { still: EVENT_CONFIG.act3.still };
+      return e;
+    };
     return {
+      owed: type === "boss" ? Run.owed(n.act) : null,
       title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : e; }),
+      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : type === "boss" ? act3(e) : e; }),
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },
+  // 이름을 맡기는 책상의 빚: 보스 전투에서 갚는다 { k: 전원이 잃는 최대 체력 비율, turn: 갚는 아군 턴 } 또는 null
+  owed: function (act) { const n = RunEvent.num("debt3"), C = EVENT_CONFIG.act3; return n ? { k: C.debt[n - 1], turn: Run.bossKey(act) === "frostBroker" ? C.debtLate : 1 } : null; },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
   bossName: function (act) { const d = GAME_ENEMIES[Run.bossKey(act)]; return d.title || d.name; }, // 해와 달의 성상처럼 둘이 한 보스면 title
   bossKey: function (act) { return (run.bosses && run.bosses[act - 1]) || (BOSS_POOL[act] || BOSS_POOL[1])[0]; },
