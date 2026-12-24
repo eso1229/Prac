@@ -73,6 +73,7 @@ const Combat = {
       BattleState.living(st, "ally").forEach(function (u) { const n = Math.min(u.hp - 1, Math.floor(u.maxHp * k)); if (n > 0) { u.hp -= n; Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp }); } });
     }
     Pact.due(st); // 갚을 날 (서리 계약자): 방어막이 사라지기 전
+    Trait4.noteShield(st); // 벗어 던진 방패 (문장의 정수)
     BattleState.living(st, "ally").forEach(function (u) {
       const left = Trait.shieldLeft(u, Relic.keepShield(st)); // 녹슨 방패 (무덤지기의 정수): 70%가 남는다, 빗장 걸린 문짝 30%
       if (u.shield > left) { Events.emit(st, "shield", { unit: u.uid, amount: left - u.shield, value: left }); u.shield = left; }
@@ -336,7 +337,7 @@ const Combat = {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
-    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (base > 0 ? Relic.costCut(st) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -462,6 +463,7 @@ const Combat = {
     Combat.lay(copy, c, owner, tl, cost);
     if (full) c.multi = true; // 여럿을 고르는 카드: 한 명씩 미리 볼 때도 다 고른 것으로 본다 (균형)
     Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Trait3.echo(copy, c, owner));
+    Trait4.settle(copy, owner); // 피 냄새
     copy.events.forEach(function (e) {
       if (!e.unit) return;
       const o = out[e.unit] || (out[e.unit] = { hp: 0, blocked: 0, shield: 0, heal: 0, lethal: false });
@@ -491,6 +493,7 @@ const Combat = {
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
+    Trait4.lay(st, owner, d, cost); // 무거운 왕좌, 바친 살 (4막 정수)
     Host.onPlay(st, owner); // 속삭임 -1 (4막)
     Relic.onPlay(st, cost); // 비뚤어진 저울
     Vow.onPlay(st, c, owner, cost); // 서약 위반 확인 (벌은 카드 효과가 끝난 뒤)
@@ -547,6 +550,7 @@ const Combat = {
     if (src && src.side !== t.side) Lake.note(st, t, "dmg", n);
     GearFx3.onDamage(st, t); // 첫 울음 (얼음 배내옷)
     Trait3.onDamage(st, src, t, hpLoss); // 산파·근위 (3막 정수)
+    Trait4.onDamage(st, src, t); // 이번 턴에 맞은 적 (4막 정수)
     Host.afterDamage(st, t, hpLoss); // 내주지 않은 반쪽 (4막 엘리트)
     Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
@@ -581,6 +585,7 @@ const Combat = {
   result: function (st) {
     if (st.over) return st.over;
     Host.recount(st); // 모인 비밀 (4막)
+    Trait4.recount(st);
     if (st.allies.some(function (u) { return u.hp < u.maxHp * 0.5; })) st.halfDown = true; // 사슬의 투기장: 누가 체력 50% 아래로 내려갔나
     if (Boss.allDown(st)) { Boss.vanishRest(st); st.over = "win"; } // 보스가 쓰러지면 승리, 남은 적은 사라진다
     else if (!BattleState.living(st, "enemy").length) st.over = "win";

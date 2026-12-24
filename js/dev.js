@@ -116,7 +116,7 @@ Object.keys(DEV_ESSENCES).forEach(function (k) {
 DEV.add("새 파티 (개발 중)", "파티 보기", function () { PartyView.open(PartyView.party || Party.create(DEV.seed)); });
 DEV.add("런", "전원 회복", function () { devEnsureRun(); run.party.members.forEach(function (m) { m.hp = m.maxHp; }); saveRun(); return "원정대 체력 가득"; });
 DEV.add("런", "대원 영입", function () { devEnsureRun(); const m = Party.recruit(run.party); saveRun(); if (!document.getElementById("map").hidden) showMap(); return m ? Party.fullName(m) + " 합류" : "4명이 가득 찼습니다"; });
-ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.act2, ESSENCE_GROUPS.act2Elite, ESSENCE_GROUPS.act2Boss, ESSENCE_GROUPS.act3 || [], ESSENCE_GROUPS.act3Elite || [], ESSENCE_GROUPS.act3Boss || [], ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1, TEMP_ESSENCE_KEYS).forEach(function (k) {
+ESSENCE_GROUPS.act1.concat(ESSENCE_GROUPS.act2, ESSENCE_GROUPS.act2Elite, ESSENCE_GROUPS.act2Boss, ESSENCE_GROUPS.act3 || [], ESSENCE_GROUPS.act3Elite || [], ESSENCE_GROUPS.act3Boss || [], ESSENCE_GROUPS.act4 || [], ESSENCE_GROUPS.act4Elite || [], ESSENCE_GROUPS.act4Boss || [], ESSENCE_GROUPS.common1, ESSENCE_GROUPS.rare1, ESSENCE_GROUPS.rare2, ESSENCE_GROUPS.epic1, ESSENCE_GROUPS.legend1, TEMP_ESSENCE_KEYS).forEach(function (k) {
   DEV.add("정수 받기 (런)", GAME_ESSENCES[k].name, function () { devEnsureRun(); const ok = Party.gain(run.party, k); saveRun(); return ok ? GAME_ESSENCES[k].name + " 받음 (정비에서 장착)" : TEXT.party.invFull; });
 });
 ["common", "rare", "epic", "legend"].forEach(function (g) { // 공용 장비 (37번): 등급마다 모두

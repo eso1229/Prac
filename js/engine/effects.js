@@ -51,6 +51,7 @@
 //   maxHp { n } 이번 전투 최대 체력 +n   seizeBuffs {} 대상의 버프를 모두 빼앗는다
 //   (4막 적, js/engine/host.js) hasten { n } 대상의 깃듦을 앞당긴다   mend { k } 대상이 제 최대 체력의 k만큼 회복   hush 모든 대원의 속삭임 지움
 //   (4막 보스, js/engine/boss4.js) dmg의 perHand 남은 체력에 따른 횟수   callIn { key, max } 빈 칸마다 부른다   riteStop 의식이 끊긴다   clench { k } 공격력 +k, 떨어진 사람이 남는다
+//   (4막 정수, js/engine/trait4.js) hurry { n, rage }   flipMask   crownTo   hushAp { per, max }   dmg의 ifSacK · essHits (data/game_essences4.js 위쪽 설명)
 const Fx = {
   // ---- 계산 (2-5): 스탯 × 계수 → % 증감을 모두 더해 곱한다(합계가 -100% 아래면 0) → 소수점 버림 ----
   // % 증감 합계. 상태 이상(13번)·정수 특성(20번)·장비가 여기에 더한다. u.mods = { dmgOut, dmgIn, shield, heal } (%)
@@ -75,7 +76,7 @@ const Fx = {
       if (src && src.mods) p += src.mods[kind] || 0;
       p += Trait.supportPct(src, t); // 망자의 축복
       if (kind === "heal") p += Trait.healPct(src); // 약초 지식
-      if (kind === "shield") p += GearFx3.shieldPct(src, t) + Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
+      if (kind === "shield") p += GearFx3.shieldPct(src, t) + Trait4.shieldPct(src, t, card) + Trait.podiumShield(src, t) + Epithet.shieldPct(src, t); // 지휘대 (2열), 말없는
       if (kind === "shield") p += Status.mod(t, "shield") + Trait.cardBoost(src, card, kind) + GearFx.shieldPct(src, card); // 부패: 얻는 방어막 감소, 갑옷 손질, 뿌리
     }
     return p;
@@ -84,7 +85,7 @@ const Fx = {
     if (f.fromShield) return Math.min(u.shield || 0, (u.def || 0) * f.fromShield); // 방패 돌진: 내 방어막만큼 (최대 DEF×n)
     const k = f.k + (f.perToll ? f.perToll * (u.toll || 0) : 0) + (f.perDebt ? f.perDebt * Pact.count(u) : 0) + (f.perOwnDebuff ? f.perOwnDebuff * Status.debuffs(u).length : 0) + (f.perKills ? f.perKills * (u.killsBattle || 0) : 0); // 타종 1당, 늦은 배웅(내 디버프 1종당), 관중의 환호(처치 1명당)
     const vd = f.perVerdictK ? f.perVerdictK * (u.verdictN || 0) : 0; // 심문·화형 (판결의 정수): 판결 1당
-    const ally = vd + (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
+    const ally = vd + (f.perAllyK ? f.perAllyK * (u.allyN || 0) : 0) + (f.ifMovedK && u.moved ? f.ifMovedK : 0) + (f.ifSacK && u.sacTurn ? f.ifSacK : 0); // 지휘 검: 다른 아군 1명당, 창 돌격: 자리를 옮겼으면
     const lp = f.perLostPct && u.maxHp ? Math.min(f.perLostPct.max, Math.floor((1 - u.hp / u.maxHp) / f.perLostPct.per + 1e-9) * f.perLostPct.k) : 0; // 순교의 일격
     const sac = f.plusSac ? Math.min((u.sacTotal || 0) * f.plusSac.k, Fx.stat(u, f.stat) * f.plusSac.max) : 0; // 늦은 참회: 이번 전투 희생한 체력의 k (최대 스탯 × max)
     return Fx.stat(u, f.stat) * (Math.round((k + lp + ally) * 1000) / 1000) + (f.plus ? (u[f.plus.stat] || 0) * f.plus.k : 0) + sac; // 다른 스탯 더하기(몸으로 막기)
@@ -165,7 +166,7 @@ const Fx = {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
     switch (f.op) {
       case "dmg":
-        f = Crowd.fx(owner, f); // 쏟아지는 손 (4막 보스)
+        f = Trait4.fx(owner, Crowd.fx(owner, f)); // 쏟아지는 손 (4막 보스와 그 정수)
         if (f.randomHits) { // 채찍 광란: 타격마다 무작위 적
           for (let i = 0; i < f.randomHits; i++) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe" }));
           if (GearFx3.extraHit(owner, f, ctx.card)) Fx.one(st, ctx, Object.assign({}, f, { randomHits: 0, to: "randomFoe", echo: GearFx3.extraHit(owner, f, ctx.card) })); // 한 발 더
@@ -174,6 +175,7 @@ const Fx = {
         st.byAim = !!ctx.card && !f.to && Combat.needsTarget(st, ctx.card); // 거신: 대상을 고른 공격은 고른 부위에 맞는다
         ctx.duelFull = Trait.duelFull(owner, tl[0]); // 결판: 일대일이 가득 찬 적이었나 (처치 조건)
         Trait.aura(st, owner); // 쇠약 (저주 직조사)
+        Trait4.recount(st); // 모인 비밀 (4막 정수)
         GearFx.noteHand(st, owner); // 넘치는 손 (마녀의 지팡이)
         tl.forEach(function (t) {
           const had = Status.has(t, "shock"), pre0 = GearFx.before(st, t); // 도체: 맞기 전에 감전이 있었나, 장비: 맞기 전 모습
@@ -184,7 +186,7 @@ const Fx = {
             const pre = h ? GearFx.before(st, t) : pre0;
             let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
             if (more && h === hits - 1) n = Math.floor(n * more);
-            if (h === 0) n += Trait3.body(ctx, owner, t, f); // 거신의 몸
+            if (h === 0) n += Trait3.body(ctx, owner, t, f) + Trait4.shedHit(ctx, owner, t, f); // 거신의 몸, 벗어 던진 방패
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
@@ -192,9 +194,11 @@ const Fx = {
             if (g) { const part = Math.floor(n * Mon.guardRate(g)); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
             const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? (Trait.get(owner).pierce || 0) + GearFx2.pierce(owner) : 0); // 관통 (창병·창병의 정수·기병의 창)
             const back = bk ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
+            const low = t.hp <= t.maxHp / 2; // 피 냄새 (4막 정수)
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield, f.shieldMul) : 0; // 철갑 볼트: 방어막 무시
             if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기
+            Trait4.scent(st, ctx, lost, low);
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), Math.floor(lost * (f.drainToK || 1))); // 생명 흡수
             if (n > 0) Relic.onCardHit(st, ctx, owner, t); // 사냥개의 목줄
@@ -391,6 +395,10 @@ const Fx = {
       case "callIn": Crown.callIn(st, owner, f.key, f.max); break; // 왕의 대역 (4막 보스)
       case "riteStop": Rite.stop(st, owner); break; // 대관식의 사제
       case "clench": Crowd.clench(st, owner, f.k); break; // 한 몸이 된 군중
+      case "hurry": tl.forEach(function (t) { Trait4.hurry(st, t, f.n, f.rage); }); break; // 대원의 깃듦 (4막 정수)
+      case "flipMask": if (owner.wild !== undefined) owner.wild = !owner.wild; break; // 얼굴 뒤집기
+      case "crownTo": if (tl[0]) Trait4.crown(st, tl[0], owner); break; // 왕관 씌우기
+      case "hushAp": Trait4.hushAp(st, f); break; // 비밀 낭독 (비밀의 정수)
       case "hush": BattleState.living(st, "ally").forEach(function (t) { Status.remove(st, t, "whisper"); }); break; // 비밀 낭독 (4막): 속삭임이 모두 사라진다
       case "mend": tl.forEach(function (t) { Fx.heal(st, t, Math.floor(t.maxHp * f.k)); }); break; // 붕대 감기 (4막): 대상 최대 체력의 k
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)

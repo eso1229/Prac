@@ -40,6 +40,7 @@ const Status = {
   // 스택이 가득 차면 (빙결·감전): 효과를 주고 0스택으로
   afterStack: function (st, u, key) {
     const d = GAME_STATUS[key];
+    if (key === "whisper" && u.side === "enemy") return Trait4.onWhisper(st, u); // 적에게 건 속삭임 (4막 정수): 홀린다
     if (d.stack !== "stacks" || !d.full || u.status[key] < d.max) return;
     Events.emit(st, "status_full", { unit: u.uid, key: key });
     Status.remove(st, u, key);

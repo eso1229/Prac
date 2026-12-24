@@ -64,6 +64,7 @@ const Trait = {
     if (ba) p -= ba.per * Math.min(ba.max, t.allyN || 0);
     if (s.gapHit && foe && !(t.shield > 0)) p += s.gapHit; // 빈틈 노리기 (석궁의 정수)
     p += Trait3.dmgPct(src, t, card); // 3막 정수
+    p += Trait4.dmgPct(src, t); // 4막 정수
     if (s.vs && foe) Object.keys(s.vs).forEach(function (k) { if ((t.status[k] || 0) >= s.vs[k].at) p += s.vs[k].dmgOut; }); // 불의 수행·얼음 사냥·내려치기
     return p;
   },
@@ -161,6 +162,7 @@ const Trait = {
   // 희생한 뒤 (카드 희생·대속): 이번 전투 희생한 양을 적어 두고(늦은 참회), 대가(늦은 혼서)면 체력 비율이 가장 낮은 다른 아군을 회복
   afterSacrifice: function (st, u, n) {
     if (!(n > 0)) return;
+    Trait4.onSacrifice(st, u); // 바친 살 (맨발의 정수)
     if (Trait.get(u).lashRage) { Trait.fire(st, u, "lashRage"); Status.apply(st, u, "rage", Trait.get(u).lashRage, u); } // 채찍의 기도 (광신의 정수)
     u.sacTotal = (u.sacTotal || 0) + n;
     const k = Trait.get(u).sacShare, o = k ? Mon.lowest(BattleState.living(st, u.side).filter(function (x) { return x !== u; })) : null;
@@ -180,6 +182,7 @@ const Trait = {
   // 전투 시작 (첫 손패 뒤): 앞선 발 (훔친 지도의 정수) = 첫 턴 손패에 임시 카드 '앞선 발'
   battleStart: function (st) {
     Trait3.battleStart(st); // 서리 껍질
+    Trait4.battleStart(st); // 대원의 깃듦 (4막 정수)
     BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).freeStep) Piles.makeTemp(st, u, "freeStep", 1); });
   },
   // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
@@ -265,6 +268,7 @@ const Trait = {
       if (o) { Trait.fire(st, u, "bearer"); Status.moveOne(st, o, u); }
     });
     Trait3.allyTurnStart(st); // 덧입히기 (세공의 정수)
+    Trait4.allyTurnStart(st); // 얼굴, 왕관 (4막 정수)
     Trait.peekAsk(st); // 눈금 (측량사의 정수)
     BattleState.living(st, "ally").forEach(function (u) {
       if (!Trait.get(u).graveMark) return;
@@ -282,7 +286,7 @@ const Trait = {
     const t = Trait.get(u).toll, v = Trait.get(u).verdictEss, out = [];
     if (t) out.push({ key: "toll", value: u.toll || 0, max: t.max });
     if (v) out.push({ key: "verdict", value: u.verdictN || 0, max: v.max }); // 판결 (판결의 정수)
-    return out.concat(Trait3.gauges(u));
+    return out.concat(Trait3.gauges(u), Trait4.gauges(u));
   },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {
@@ -429,6 +433,7 @@ const Trait = {
   // 아군 턴 끝: 이번 턴에만 쓰는 표시를 지운다 (숨 고르기 잠금, 처치 수, 허기)
   turnEnd: function (st) {
     Trait3.turnEnd(st);
+    Trait4.turnEnd(st); // 향 연기, 깃듦 (4막 정수)
     st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; u.finale = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
