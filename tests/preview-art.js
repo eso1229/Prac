@@ -7,7 +7,12 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'preview/index.html'), 'utf8');
 const sprites = JSON.parse(html.match(/const embeddedSprites=(\{[^<]+\});<\/script>/)[1]);
 const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch', 'bloated', 'weeper',
-  'gatekeeper', 'executioner', 'necromancer', 'risenBone'];
+  'gatekeeper', 'executioner', 'necromancer', 'risenBone',
+  'ashStalker', 'cryptKnight', 'bonePile', 'skelSpear', 'bloodZealot',
+  'choirWraith', 'cursedXbow', 'embalmer', 'inquisitor', 'deathCommander',
+  'wraithRider', 'archbishop', 'reliquary', 'lostHost', 'surveyorGhost',
+  'funeralBell', 'graveDigger', 'coffin', 'sunStatue', 'moonStatue',
+  'heresyJudge', 'choirMaster'];
 const act1 = JSON.parse(html.match(/const ESSENCE_GROUPS\s*=\s*\{\s*act1:\s*(\[[^\]]+\])/)[1]);
 const elites = JSON.parse(html.match(/\bact1Elite:\s*(\[[^\]]+\])/)[1]);
 const drawn = Array.from(html.matchAll(/const (?:EXTRA_)?ENEMY_ART = new Set\((\[[^\]]+\])\)/g), m => JSON.parse(m[1])).flat();
@@ -16,9 +21,16 @@ assert.deepEqual(Object.keys(sprites).sort(), drawn, '내장한 적 그림');
 assert.equal(new Set(Object.values(sprites)).size, foes.length, '적 그림 중복');
 for (const key of act1) assert.ok(drawn.includes(key), '1막 일반 적 그림 누락 ' + key);
 for (const key of elites) assert.ok(drawn.includes(key), '1막 엘리트 그림 누락 ' + key);
+const groupsText = html.split('const ESSENCE_GROUPS = {')[1].split('};')[0];
+for (const group of groupsText.matchAll(/act[12](?:Elite|Boss)?: (\[[^\]]+\])/g)) {
+  for (const key of JSON.parse(group[1])) assert.ok(drawn.includes(key), '일반·엘리트·보스 누락 ' + key);
+}
 const sources = { ...sprites };
 const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
-const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
+const scenes = ['ashCemetery', 'graveRoad', 'bellTower', 'openGrave', 'ossuary',
+  'cryptPassage', 'twinHall', 'court', 'choir'];
+const assets = [['ashChapel', '#battle2'], ...scenes.map(key => [key, '#battle2[data-scene="' + key + '"]']),
+  ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
   ['cards3', '.b2-etch.cards-3::before'], ['cards4', '.b2-etch.cards-4::before'],
   ['cards5', '.b2-etch.cards-5::before'],
   ['cards6', '.b2-etch.cards-6::before'],
@@ -40,6 +52,27 @@ for (const key of [...foes, ...assets.map(([id]) => id)]) {
   assert.ok(fs.statSync(path.join(root, 'art/battle', key + '.png')).size > 0, key);
   assert.ok(sources[key]?.startsWith('data:image/webp;base64,'), key);
   const buf = Buffer.from(sources[key].split(',')[1], 'base64');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP', key);
+  assert.equal(buf.readUInt32LE(4) + 8, buf.length, key);
+}
+// 화랑에는 3막 원화도 포함한다. 플레이 가능한 막의 적과 배경은 전투와 같은 파일을 쓴다.
+const gallery = fs.readFileSync(path.join(root, 'preview/gallery/index.html'), 'utf8');
+const pictures = JSON.parse(gallery.match(/const pictures=(\{.*\});/)[1]);
+const sections = JSON.parse(gallery.match(/const groups=(\[.*\]);/)[1]);
+const frost = ['frostWarden', 'iceGorger', 'snowHound', 'glacierButcher', 'icicleThrower',
+  'frostBreath', 'iceCarver', 'breathThief', 'frozenCaptain', 'blizzardHunter',
+  'frostMidwife', 'frostChild', 'frozenColossus', 'mirrorLady', 'frostBroker',
+  'frostAbyss', 'iceBearer', 'mirrorLake', 'brokerRoom'];
+const all = [...foes, 'ashChapel', ...scenes, ...frost];
+assert.deepEqual(Object.keys(pictures).sort(), all.sort());
+assert.deepEqual(sections.flat().flatMap(([, keys]) => keys).sort(), all);
+assert.equal(new Set(all.map(k => pictures[k].src)).size, 64);
+for (const key of all) {
+  const { place, src } = pictures[key];
+  if (place) assert.ok(pictures[place] && !pictures[place].place, key);
+  if (sources[key]) assert.equal(sources[key], src, key);
+  assert.ok(fs.statSync(path.join(root, 'art/battle', key + '.png')).size > 0, key);
+  const buf = Buffer.from(src.split(',')[1], 'base64');
   assert.equal(buf.toString('ascii', 8, 12), 'WEBP', key);
   assert.equal(buf.readUInt32LE(4) + 8, buf.length, key);
 }
@@ -141,4 +174,4 @@ order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); }
 assert.equal(new Set(assets.filter(([key]) => key.startsWith('cards')).map(([key]) => sources[key])).size, 15);
 assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length}개, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 대원 30명과 카드 255종 확인`);
+console.log(`미리보기 내장 그림 ${foes.length + assets.length + gear.length + relics.length}개, 유물 ${relicKeys.length}종, 고유 장비 ${drops.length}종, 적 ${foes.length}종, 전장 10곳, 화랑 64점, 대원 30명과 카드 255종 확인`);
