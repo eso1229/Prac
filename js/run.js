@@ -211,7 +211,7 @@ const Run = {
   // 일반 전투 조합 뽑기 (content/enemies-act1-combos.md "뽑는 규칙"): 1막 처음 3번은 1마리(solo), 그다음(다른 막은 첫 전투)은 첫 방 풀, 그 뒤 2마리·3마리 풀.
   // 바로 앞 조합은 안 나오고, 이번 막에 나온 조합은 가중치 절반. run.combos = { act, last, seen }, run.pick = 이 칸의 조합
   pickCombo: function (n) {
-    const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))], R = ENCOUNTER_RULES;
+    const tabs = GAME_ENCOUNTERS, tab = tabs[n.act] || tabs[Math.max.apply(null, Object.keys(tabs).map(Number))], R = Object.assign({}, ENCOUNTER_RULES, (ENCOUNTER_RULES.act || {})[n.act]);
     const all = (tab.solo || []).concat(tab.first, tab.two, tab.three);
     if (run.pick && run.pick.node === n.id) return all.find(function (c) { return c.id === run.pick.combo; });
     if (!run.combos || run.combos.act !== n.act) run.combos = { act: n.act, last: null, seen: [] };
