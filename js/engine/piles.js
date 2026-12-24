@@ -139,7 +139,7 @@ const Piles = {
     if (c) { delete c.boost; delete c.free; delete c.multi; const o = BattleState.unitById(st, c.owner); if (o) o.finaleOn = false; } // 날 갈기·갑옷 손질·명령은 이 카드로 끝
     if (c) {
       if (c.temp || GAME_CARDS[c.id].once) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp }); }
-      else { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); }
+      else if (!GearFx3.takeBack(st, c)) { st.discard.push(c); Events.emit(st, "to_discard", { card: c.uid }); } // 비친 얼굴이면 손패로
       if (GAME_CARDS[c.id].once && !st.over) Trait.onOnce(st); // 봉인된 이름 (성물함의 정수)
       if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
       Relic.afterPlay(st, c, multi, !!(c.temp || GAME_CARDS[c.id].once)); // 타다 남은 편지·못이 든 주머니 (유물)

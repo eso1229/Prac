@@ -80,6 +80,7 @@ const Trait3 = {
     l.forEach(function (x) { x.left--; });
     st.debts = l.filter(function (x) { return x.left > 0; });
     l.filter(function (x) { return x.left <= 0; }).forEach(function (x) { Trait3.pay(st, x); });
+    Trait3.owing(st);
   },
   // 공격 카드를 다 쓴 뒤 (Trait.afterCard): 눈발
   afterAttack: function (st) { Trait3.living(st, "flurry").forEach(function (u) { u.flurryN = (u.flurryN || 0) + 1; }); },
@@ -108,9 +109,11 @@ const Trait3 = {
   // ---- 대가 (계약의 정수): st.debts = [{ id, kind, n, left: 남은 턴, owner }] ----
   addDebt: function (st, u, f) {
     st.debtSeq = (st.debtSeq || 0) + 1;
-    st.debts = (st.debts || []).concat({ id: "debt" + st.debtSeq, kind: f.kind, n: f.kind === "hp" ? Math.floor(u.maxHp * f.n) : f.n, left: f.days, owner: u.uid });
+    st.debts = (st.debts || []).concat({ id: "debt" + st.debtSeq, kind: f.kind, n: f.kind === "hp" ? Math.floor(u.maxHp * f.n) : f.n, left: f.days, owner: u.uid, credit: !!f.credit });
+    Trait3.owing(st);
   },
-  // 치른다. 체력은 희생으로 치르고 1은 남는다. 쓰러진 대원의 체력 대가는 사라진다
+  owing: function (st) { const o = !!(st.debts || []).length; st.allies.forEach(function (u) { u.owing = o; }); }, // 갚을 것이 남았나 (외상 장화)
+  // 치른다. 외상(credit)은 이자가 붙지 않는다. 체력은 희생으로 치르고 1은 남는다. 쓰러진 대원의 체력 대가는 사라진다
   pay: function (st, x) {
     const u = BattleState.unitById(st, x.owner), up = u && u.hp > 0;
     if (x.kind === "hp" && !up) return;
@@ -118,10 +121,11 @@ const Trait3 = {
     if (x.kind === "ap") st.pactAp = (st.pactAp || 0) - x.n;
     if (x.kind === "hp") {
       const n = Math.min(x.n, u.hp - 1);
-      if (n > 0) { u.hp -= n; Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp }); Trait.afterSacrifice(st, u, n); }
+      if (n > 0) { u.hp -= n; Events.emit(st, "sacrifice", { unit: u.uid, amount: n, left: u.hp }); Trait.afterSacrifice(st, u, n); GearFx.onSacrifice(st, u); Relic.onSacrifice(st, u, n); }
     }
     if (x.kind === "frost") { const t = up ? u : BattleState.living(st, "ally")[0]; if (t) Status.apply(st, t, "frost", x.n, u); }
-    if (up) u.paidN = (u.paidN || 0) + 1;
+    if (up && x.kind !== "hp") GearFx3.paid(st, u); // 적힌 이름 (이름 장부). 체력은 희생으로 센다
+    if (up && !x.credit) u.paidN = (u.paidN || 0) + 1;
   },
   // 이름 지우기: 고른 대가를 치른 것으로 센다
   settle: function (st, id) {
@@ -129,7 +133,9 @@ const Trait3 = {
     if (!x) return;
     st.debts = st.debts.filter(function (d) { return d !== x; });
     const u = BattleState.unitById(st, x.owner);
-    if (u && u.hp > 0) u.paidN = (u.paidN || 0) + 1;
+    if (u && u.hp > 0 && !x.credit) u.paidN = (u.paidN || 0) + 1;
+    if (u) GearFx3.paid(st, u);
+    Trait3.owing(st);
     Events.emit(st, "debt_clear", { unit: x.owner, kind: x.kind, n: x.n });
   },
   // 칸 위에 보일 수치
