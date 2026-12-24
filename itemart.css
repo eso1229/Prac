@@ -52,3 +52,5 @@ h3 .item-art { display:block; width:clamp(52px,10dvh,88px); margin:0 auto 4px; }
   .popup.room > .ev-art ~ .ev-text { line-height:1.5; margin-block:6px 10px; }
   .popup.room > .ev-art ~ .ev-text .ev-ln + .ev-ln { margin-top:.35em; }
 }
+
+.card-art { display:inline-block; background-repeat:no-repeat; }

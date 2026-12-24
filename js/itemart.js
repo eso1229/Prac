@@ -28,6 +28,7 @@ const ITEM_ART = {
 };
 function itemArt(kind, key) {
   if (kind === "card") key = EssUp.baseId(key);
+  if (kind === "card" && CARD_ART[key] !== undefined) return cardArt(CARD_ART[key]);
   if (!ITEM_ART[kind]?.has(key)) return "";
   return '<img class="item-art" alt="" src="img/tokens/' + key + '.webp">';
 }
@@ -58,4 +59,85 @@ const EVENT_ART = new Set([
 function eventArt(key) {
   if (!EVENT_ART.has(key)) return "";
   return '<img class="ev-art" alt="" width="816" height="268" src="img/events/' + key + '.webp">';
+}
+
+// 카드 원화의 칸 번호. 강화 카드도 원래 카드의 그림을 사용한다.
+const CARD_ART = {
+  "bite": 0, "shieldUp": 1, "boneBreak": 2, "burst": 3, "crush": 4,
+  "basicAttack": 5, "basicDefense": 6, "fireArrow": 7,
+  "shieldBash": 9, "blessing": 10, "bpArmor": 11, "breathe": 12,
+  "keeperCry": 13, "rotBreath": 14, "blackPrayer": 15,
+  "claw": 18, "hunger": 19, "arrowRain": 20, "funeralPrayer": 21,
+  "witherTouch": 22, "rotCurse": 23, "curseShift": 24, "swell": 25,
+  "sob": 26, "grudgeWail": 27, "netherHand": 28,
+  "shieldWall": 30, "counterStance": 31, "spearThrust": 32,
+  "axeChop": 34, "chainPull": 35, "sentence": 36, "behead": 37,
+  "raiseBone": 38, "lifeDrain": 39, "boneBurst": 40, "bloodPrice": 41,
+  "tollRing": 42, "pullRope": 43, "echo": 44, "knellCard": 45,
+  "digSwing": 46, "moveGrave": 47, "buryCard": 48, "dirtCover": 49,
+  "ashKiss": 50, "bouquetToss": 51, "veilMend": 52, "wedding": 53,
+  "slash": 54, "raiseShield": 55, "aimShot": 56, "fallBack": 57, "herbPack": 58, "antidote": 59,
+  "chainHook": 60, "kick": 61, "dispatch": 62, "dash": 63, "throwDagger": 64, "pilgrimage": 65,
+  "staffStrike": 66, "recitePrayer": 67, "manaBolt": 68, "manaWard": 69, "sentinelShout": 70, "shieldPush": 71,
+  "holdFast": 72, "holyWater": 73, "shortPrayer": 74, "endureTogether": 75, "ambush": 76, "pickpocket": 77,
+  "smokeBomb": 78, "dropLoad": 79, "lendShoulder": 80, "shareMeal": 81, "pourOil": 82, "torchSwing": 83,
+  "shareEmber": 84, "preserveFood": 85, "heartyStew": 86, "kitchenKnife": 87, "poisonBlade": 88, "poisonFog": 89,
+  "venom": 90, "flameFist": 91, "fireRing": 92, "innerFire": 93, "lightning": 94, "chainLightning": 95,
+  "discharge": 96, "frostArrow": 97, "iceJail": 98, "shatter": 99, "coldBolt": 100, "blizzard": 101,
+  "iceShield": 102, "rattle": 103, "crownStrike": 104, "discipline": 105, "shockSpear": 106, "thunderbolt": 107,
+  "conductArmor": 108, "stepIn": 109, "shieldCharge": 110, "steadfast": 111, "brewPotion": 112, "acidFlask": 113,
+  "distill": 114, "endureBody": 115, "bodyBlock": 116, "bodySlam": 117, "honeBlade": 118, "mendArmor": 119,
+  "makeshiftHammer": 120, "marchDrum": 121, "beat": 122, "warDrum": 124, "meditate": 125,
+  "heavyBlow": 126, "silentVow": 127, "scatterCoins": 128, "coinPurse": 129, "ledgerShield": 130, "bloodStrike": 131,
+  "bloodOath": 132, "thirst": 133, "crimsonArmor": 134, "warCouncil": 135, "seizeChance": 136, "command": 137,
+  "formation": 138, "silverArrow": 139, "blessedWater": 140, "purifyingLight": 141, "judgment": 142, "bookmark": 143,
+  "indexCard": 144, "heavyTome": 145, "transcribe": 146, "healingHand": 147, "sanctuary": 148, "purifyPrayer": 149,
+  "sufferFor": 150, "weaveCurse": 151, "linkPain": 152, "witherSong": 153, "curseBurst": 154, "takeAim": 155,
+  "thrustRetreat": 156, "parry": 157, "showdown": 158, "manaShot": 159, "condense": 160, "ashStorm": 161,
+  "manaVeil": 162, "readStars": 163, "meteor": 164, "starShield": 165, "advanceOrder": 166, "warBanner": 167,
+  "knightSword": 168, "lastOrder": 169, "foresight": 170, "fateTwist": 171, "ashRain": 172, "rewind": 173,
+  "stolenBreath": 174, "sandFlip": 175, "stoppedMoment": 176, "timeBlade": 177, "turnBack": 178,
+  "layHands": 179, "guardLight": 180, "bearBurden": 181, "saintsMarch": 182, "lastMiracle": 183,
+  "potionVital": 184, "potionVitalUp": 185, "potionAwaken": 186, "potionCatalyst": 187, "restBeat": 188,
+  "kgRampart": 189, "kgCleave": 190, "kgMarch": 191, "bpShards": 193, "bpRestack": 194,
+  "spThrust": 195, "spJavelin": 196, "spTrip": 197, "zlFrenzy": 198, "zlLash": 199, "zlMartyr": 200,
+  "rqRequiem": 201, "rqLyric": 202, "rqHigh": 203, "xbBolt": 204, "xbApBolt": 205, "xbMark": 206,
+  "emEmbalm": 207, "emShroud": 208, "emOil": 209, "iqAccuse": 210, "iqConfess": 211, "iqStake": 212,
+  "cmChallenge": 213, "cmCharge": 214, "cmOath": 215, "cmSword": 216, "rdLance": 217, "rdTrample": 218,
+  "rdWheel": 219, "abRelic": 220, "abExcom": 221, "abConsecrate": 222, "abRelics": 223, "smSunMoon": 224,
+  "smNoon": 225, "smEclipse": 226, "smShield": 227, "jdRecord": 228, "jdInterrogate": 229, "jdPyre": 230,
+  "jdClose": 231, "cdBaton": 232, "cdTempo": 233, "cdChorus": 234, "cdFinale": 235,
+  "gladiator": 237, "throwNet": 238, "crowdCheer": 239, "gearKnife": 240,
+  "reachOut": 241, "wail": 242, "emptyPalanquin": 243, "sinCharge": 244,
+  "chainWhip": 245, "frozenHand": 246, "shortcut": 247, "freeStep": 248,
+  "carryPalanquin": 249, "raiseLantern": 250, "lateFarewell": 251, "burnLetter": 252, "ledgerWrit": 253,
+  "signLetter": 254, "fatherHand": 255, "latePenance": 256, "becomeAsh": 257, "ledgerWrit2": 258,
+  "tapeThrow": 259, "drawMap": 260, "marginName": 261, "lastMark": 262
+};
+
+// 시작 번호가 큰 원화부터 찾는다.
+const CARD_SHEETS = [
+  { start: 249, sheet: 15, cols: 5, rows: 3 },
+  { start: 237, sheet: 14, cols: 4, rows: 3 },
+  { start: 213, sheet: 13, cols: 6, rows: 4 },
+  { start: 189, sheet: 12, cols: 6, rows: 4 },
+  { start: 174, sheet: 11, cols: 5, rows: 3 },
+  { start: 150, sheet: 10, cols: 6, rows: 4 },
+  { start: 126, sheet: 9, cols: 6, rows: 4 },
+  { start: 102, sheet: 8, cols: 6, rows: 4 },
+  { start: 78, sheet: 7, cols: 6, rows: 4 },
+  { start: 54, sheet: 6, cols: 6, rows: 4 },
+  { start: 42, sheet: 5, cols: 4, rows: 3 },
+  { start: 30, sheet: 4, cols: 4 },
+  { start: 18, sheet: 3, cols: 4 },
+  { start: 9, sheet: 2, cols: 3 },
+  { start: 0, sheet: 1, cols: 3 }
+];
+
+function cardArt(index) {
+  const { start, sheet, cols, rows = 3 } = CARD_SHEETS.find(function (s) { return index >= s.start; });
+  const tile = index - start;
+  const x = tile % cols * 100 / (cols - 1), y = Math.floor(tile / cols) * 100 / (rows - 1);
+  return '<span aria-hidden="true" class="item-art card-art" style="background-image:url(img/cards/sheet' + sheet +
+    '.webp);background-size:' + cols * 100 + '% ' + rows * 100 + '%;background-position:' + x + '% ' + y + '%"></span>';
 }
