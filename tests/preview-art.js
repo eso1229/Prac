@@ -9,7 +9,8 @@ const sprites = JSON.parse(html.match(/const embeddedSprites=(\{[^<]+\});<\/scri
 const foes = ['graveKeeper', 'ghoul', 'ashBride', 'crusher', 'archer', 'corpsePriest', 'graveWitch'];
 const sources = { ...sprites };
 const sheets = [['party', '.b2-portrait'], ['party2', '.sheet-2'], ['party3', '.sheet-3'], ['party4', '.sheet-4']];
-const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'], ['cards3', '.b2-etch.cards-3::before']];
+const assets = [['ashChapel', '#battle2'], ...sheets, ['cards', '.b2-etch::before'], ['cards2', '.b2-etch.cards-2::before'],
+  ['cards3', '.b2-etch.cards-3::before'], ['cards4', '.b2-etch.cards-4::before']];
 for (const [key, selector] of assets) {
   const rule = html.split(selector + ' {').slice(1).map(s => s.split('}')[0]).find(s => s.includes('data:image/webp'));
   assert.ok(rule, key);
@@ -34,8 +35,11 @@ const cards = JSON.parse(html.match(/const CARD_ART\s*=\s*(\{[^;]+\});/)[1]);
 const order = ['bite', 'shieldUp', 'boneBreak', 'burst', 'crush', 'basicAttack', 'basicDefense', 'fireArrow',
   null, 'shieldBash', 'blessing', 'bpArmor', 'breathe', 'keeperCry', 'rotBreath', 'blackPrayer', null, null,
   'claw', 'hunger', 'arrowRain', 'funeralPrayer', 'witherTouch', 'rotCurse', 'curseShift', 'swell',
-  'sob', 'grudgeWail', 'netherHand'];
+  'sob', 'grudgeWail', 'netherHand', null,
+  'shieldWall', 'counterStance', 'spearThrust', null, 'axeChop', 'chainPull', 'sentence', 'behead',
+  'raiseBone', 'lifeDrain', 'boneBurst', 'bloodPrice'];
 order.forEach((key, index) => { if (key) assert.equal(cards[key], index, key); });
-assert.equal(new Set([sources.cards, sources.cards2, sources.cards3]).size, 3);
+assert.equal(new Set([sources.cards, sources.cards2, sources.cards3, sources.cards4]).size, 4);
+assert.equal(Object.keys(cards).length, order.filter(Boolean).length);
 assert.equal(new Set(Object.values(cards)).size, Object.keys(cards).length);
-console.log('미리보기 원화와 내장 그림 15개, 대원 30명과 카드 26종 확인');
+console.log('미리보기 원화와 내장 그림 16개, 대원 30명과 카드 37종 확인');
