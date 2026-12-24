@@ -4,6 +4,8 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
+**미리보기 대원 30명 적용 완료** · [전체 그림](battle/roster.png) · [선술집](battle/tavern.png) · [정비](battle/party-screen.png)
+
 <a name="start"></a>
 ## 첫 작업 · 한 화면에서 함께 검수할 14종
 
