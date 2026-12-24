@@ -44,7 +44,7 @@ function devCombo(c, act) {
   devEnsureRun();
   BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, act || 1, "battle"); }) }, DEV.seed);
 }
-[1, 2].forEach(function (act) { // 막 엘리트 (2막은 구현 53번)
+[1, 2, 4].forEach(function (act) { // 막 엘리트 (2막은 구현 53번)
   GAME_ENCOUNTERS[act].elite.forEach(function (e) {
     ["base", "strong"].forEach(function (v) {
       DEV.add(act + "막 엘리트", e.name + (v === "strong" ? " (강화)" : ""), function () {
@@ -57,7 +57,7 @@ function devCombo(c, act) {
 ["first", "two", "three"].forEach(function (pool) {
   GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
 });
-[2, 3].forEach(function (act) { BOSS_POOL[act].forEach(function (k) { // 2막 보스 (구현 55번): 보스 보정으로 바로 싸운다 (런에 반영하지 않는다)
+[2, 3, 4].forEach(function (act) { BOSS_POOL[act].forEach(function (k) { // 2막 보스 (구현 55번): 보스 보정으로 바로 싸운다 (런에 반영하지 않는다)
   DEV.add(act + "막 보스", GAME_ENEMIES[k].title || GAME_ENEMIES[k].name, function () {
     devEnsureRun();
     const d = GAME_ENEMIES[k], keys = d.lineup ? d.lineup : [k].concat(d.companions || []);
@@ -65,7 +65,7 @@ function devCombo(c, act) {
   });
 }); });
 ["first", "two", "three"].forEach(function (pool) { // 2막 (구현 52번)
-  GAME_ENCOUNTERS[2][pool].forEach(function (c) { DEV.add("2막 조합", c.name, function () { devCombo(c, 2); }); });
+  [2, 4].forEach(function (act) { GAME_ENCOUNTERS[act][pool].forEach(function (c) { DEV.add(act + "막 조합", c.name, function () { devCombo(c, act); }); }); });
 });
 DEV.add("새 전투 (개발 중)", "2명 대 3명", function () { BattleView.open(DEV_SETUPS.small, DEV.seed); });
 DEV.add("새 전투 (개발 중)", "4명 대 4명", function () { BattleView.open(DEV_SETUPS.full, DEV.seed); });

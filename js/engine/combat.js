@@ -260,7 +260,7 @@ const Combat = {
   },
   // 적의 단일 대상 공격이 노릴 수 있는 아군: 묻힘은 빠진다 (모두 묻힘이면 모두)
   aimable: function (st) {
-    const A = BattleState.living(st, "ally"), free = A.filter(function (a) { return !Status.has(a, "buried"); });
+    const A = BattleState.living(st, "ally"), free = A.filter(function (a) { return !Status.has(a, "buried") && !Status.has(a, "vessel"); });
     return free.length ? free : A;
   },
   // 적이 행동의 대상을 정한다 (실행 순간)
@@ -282,6 +282,8 @@ const Combat = {
         return [l[0] || u];
       }
       case "enemyHost": { const t = Host.farthest(st, u); return t ? [t] : []; } // 살 베어 바치기 (4막): 깃듦이 가장 많이 남은 다른 사람
+      case "enemyCrown": return [Crown.wearer(st) || u]; // 어명 (왕의 대역)
+      case "vessel": { const t = Rite.vessel(st, u) || Combat.aimAlly(st, u); return t ? [t] : []; } // 이마 짚기 (대관식의 사제): 그릇, 없으면 아군 1명
       case "allyWhisper": return [Host.mostWhispered(st)]; // 소리 없는 말 (4막)
       case "enemyDebuffed": { // 방부 처리: 디버프가 가장 많은 적 (같으면 앞 칸)
         const t = BattleState.living(st, "enemy").slice().sort(function (a, b) { return Status.debuffs(b).length - Status.debuffs(a).length || a.pos - b.pos; })[0];
@@ -350,7 +352,7 @@ const Combat = {
   CHOOSE: { enemy12: 1, enemyAny: 1, enemyN: 1, ally: 1, allyOther: 1, allyN: 1, allyThenEnemy: 1, enemySlot: 1, allyAdj: 1 },
   // 단일 대상 공격 (뼈 하수인이 대신 맞는다): 카드 대상 종류, 적 행동 대상 종류
   SINGLE: { enemy1: 1, enemy12: 1, enemyAny: 1, enemyBack: 1, enemyRandom: 1, graveEnemy: 1, ally: 1, allyOther: 1 },
-  SINGLE_ACT: ["ally", "allyFront", "allyBack", "graveSlot", "mostBroken"],
+  SINGLE_ACT: ["ally", "vessel", "allyFront", "allyBack", "graveSlot", "mostBroken"],
   // 이 카드의 지금 대상 종류와 고를 수 { type, n }
   spec: function (st, c) {
     const d = Combat.data(c);
@@ -413,6 +415,7 @@ const Combat = {
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
     if (!Status.canAct(owner)) return TEXT.battle.stunnedCard;
     if (Status.has(owner, "buried")) return TEXT.battle.buriedCard;
+    if (Status.has(owner, "vessel")) return TEXT.host.vesselCard;
     if (owner.locked) return TEXT.battle.lockedCard; // 숨 고르기
     if (owner.noDefense && Combat.data(c).type === "defense") return TEXT.battle.noDefense; // 응축
     const cost = Combat.cost(st, c), debt = Trait.debt(st) + GearFx3.credit(owner); // 외상 (장화), 빌린 시간: 행동력 0 아래로 debt까지

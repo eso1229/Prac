@@ -30,6 +30,8 @@ const Boss = {
     if (st.phase === "player" || st.phase === "choose") u.turnDmg = (u.turnDmg || 0) + hpLoss;
     if (st.phase === "enemy") u.phaseDue = true; // 적 턴이면 지금 행동이 끝난 뒤
     else Boss.advance(st, u);
+    const h = Boss.gimmicks[Mon.data(u).gimmick];
+    if (h && h.onDamage && u.hp > 0) h.onDamage(st, u, hpLoss); // 의식 끊기·떨어져 나온 사람 (4막)
   },
   // 문턱을 넘었으면 다음 페이즈로 (여러 문턱이면 차례로 모두). 전환 효과를 바로 실행한다
   advance: function (st, u) {
@@ -100,11 +102,12 @@ const Boss = {
   },
   // 칸 위에 늘 보여 줄 기믹 수치: [{ key, value, max }] (max가 없으면 값만). 빈 관은 열릴 때까지 남은 턴
   gauges: function (u) {
-    if (u.side === "ally") return Trait.gauges(u).concat(GearFx.gauges(u)); // 타종 (조종의 정수), 종추 (장비)
+    if (u.side === "ally") return (u.riteLeft ? [{ key: "chosen", value: u.riteLeft }] : []).concat(Trait.gauges(u), GearFx.gauges(u)); // 타종 (조종의 정수), 종추 (장비)
     if (u.openIn) return [{ key: "open", value: u.openIn }];
     const h = Boss.gimmicks[Mon.data(u).gimmick], fr = Frost.gauges(u);
     if (fr.length) return fr; // 3막 엘리트
-    const ho = Host.gauges(u);
+    if (u.joinIn) return [{ key: "join", value: u.joinIn }]; // 떨어져 나온 사람 (4막)
+    const ho = Host.gauges(u).concat(Crown.gauges(u));
     if (ho.length) return ho; // 깃듦까지 (4막)
     return h && h.gauges ? h.gauges(u) : [];
   },

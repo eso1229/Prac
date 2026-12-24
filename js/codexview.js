@@ -48,10 +48,12 @@ const CodexView = {
   fx: function (u, list) {
     const T = TEXT.codex;
     return list.map(function (f) {
+      f = Crowd.fx(u, f);
       let s = T.fx[f.op] ? T.fx[f.op](f) : CardInfo.fxText(u, [Object.assign({}, f, { to: undefined })], null, null).replace(/<\/?b[^>]*>/g, "").replace("무작위 적", "무작위 아군");
       if (!s) return "";
       if (f.ignoreShield) s += T.ignoreShield;
       if (f.shieldMul) s += T.shieldMul;
+      if (f.byHands) s += T.perHand;
       if (f.op === "status" && f.max) s += " (최대 " + f.max + "겹)";
       if (f.perDebt) s += T.perDebt(Math.floor(u.mag * f.perDebt));
       if (f.brokenCut) s += T.brokenCut(f.brokenCut);
