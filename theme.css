@@ -363,7 +363,6 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .p2-info:empty {display:none}
 .p2-members:has(.p2-slots>:nth-child(5)) .p2-hpbar {margin:2px 0 3px;height:4px}
 .p2-members:has(.p2-slots>:nth-child(5)) .p2-release {margin-left:3px;padding-block:2px}
-.p2-members:has(.p2-slots>:nth-child(5)) .p2-slots > * {height:21px;line-height:19px}
 
 /* 여섯 장부터 두 줄. 카드를 고르면 효과가 대상 안내 위에 나온다. */
 .b2-hand.compact {
@@ -384,4 +383,18 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .b2-summary { display:block; padding:3px 5px 0; white-space:normal; color:var(--gold); line-height:15px; }
 @media (max-width:370px) {
   .b2-hand.compact { grid-template-columns:repeat(var(--cols),minmax(0,65px)); }
+}
+
+/* 정수와 장비 모두 왼쪽 문양을 고정하고 긴 이름은 두 줄까지 자연스럽게 감싼다. */
+.p2-slots > .p2-chip, .p2-slots > .p2-slot {
+  height:auto; min-height:28px; display:flex; align-items:center; justify-content:center;
+  white-space:normal; line-height:1.2; overflow-wrap:anywhere; word-break:keep-all;
+}
+.p2-slots > .p2-chip { font-size:11px; letter-spacing:-.5px; padding:1px; }
+.p2-slots .item-art { flex:none; margin:0 2px 0 0; }
+.p2-inv .p2-chip { white-space:normal; height:auto; min-height:24px; line-height:1.25; overflow-wrap:anywhere; }
+.p2-inv .p2-chip:has(.item-art) { height:auto; padding-bottom:3px; }
+@media (max-width:350px) {
+  .p2-slots > .p2-chip { font-size:10px; }
+  .p2-slots .item-art { width:14px; }
 }
