@@ -131,6 +131,7 @@ const Status = {
     if (key === "regen") delete u.regenRate;
     if (key === "freeze") delete u.freezeHold;
     Events.emit(st, "status", { unit: u.uid, key: key, value: 0 });
+    if (key === "iceShell") Frost.shellGone(st, u); // 얼어 있던 적이 깨어난다 (3막)
   },
 
   // 피해·방어막 계산에 더할 % (효과의 pct에서 부른다). field = dmgOut | dmgIn | magIn(받는 마법 피해) | shield

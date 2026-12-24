@@ -138,3 +138,63 @@ test('3막 조합마다 자동 전투가 끝까지 간다', () => {
   const bad = ev('(function () { var out = []; ["first", "two", "three"].forEach(function (p) { GAME_ENCOUNTERS[3][p].forEach(function (c, i) { var r = run1(c.enemies, 7 + i); if (r === "none") out.push(c.id); }); }); return out; })()');
   eq(bad, []);
 });
+
+test('3막 엘리트 조합: 3종, 기본·강화 모두 데이터에 있는 적', () => {
+  const ev = load();
+  eq(ev('GAME_ENCOUNTERS[3].elite.map(function (e) { return e.id; })'), ['frozenCaptain', 'blizzardHunter', 'frostMidwife']);
+  ok(ev('GAME_ENCOUNTERS[3].elite.every(function (e) { return e.base.length === 2 && e.strong.length === 3 && e.base.concat(e.strong).every(function (k) { return !!GAME_ENEMIES[k]; }) && GAME_ENEMIES[e.id].elite; })'));
+});
+
+test('근위대장: 껍질을 깨면 깨어나되 그 턴은 쉰다. 두 번째 적 턴까지 못 깨면 스스로 깨어나 바로 움직이고 격앙', () => {
+  const ev = setup(['frozenCaptain']);
+  eq(ev('[E[0].sleep, E[0].intent.act, Boss.gauges(E[0])[0].key]'), [2, 'iceStance', 'wake']);
+  ev('Combat.endTurn(st)');
+  eq(ev('[300 - A.hp - B.hp - C.hp, E[0].sleep, E[0].intent.act !== "iceStance"]'), [0, 1, true], '깨어나서 할 행동을 미리 보여 준다');
+  ev('for (var i = 0; i < 3; i++) hit(E[0], 0.1)');
+  eq(ev('[E[0].sleep, E[0].intent.act]'), [0, 'iceStance']);
+  ev('Combat.endTurn(st)');
+  eq(ev('[300 - A.hp - B.hp - C.hp, Status.has(E[0], "rage"), E[0].intent.act !== "iceStance"]'), [0, false, true]);
+  const e2 = setup(['frozenCaptain']);
+  e2('Combat.endTurn(st); E[0].intent = { act: "guardSpear", target: null }; Combat.endTurn(st)');
+  eq(e2('[300 - A.hp - B.hp - C.hp, E[0].status.rage, E[0].status.iceShell]'), [29, 2, 3], '17 × (1 + 기세 50% + 격앙 25%)');
+});
+
+test('흐트러짐 없이: 체력을 1이라도 잃으면 +50%가 사라진다. 방어막만 깎으면 남는다. 적 턴이 끝나면 다시', () => {
+  const ev = setup(['frozenCaptain']);
+  eq(ev('Mon.dmgPct(E[0], A, {})'), 0, '얼어 있는 동안에는 없다');
+  ev('Status.remove(st, E[0], "iceShell"); E[0].shield = 5; Combat.damage(st, A, E[0], 5, "phys")');
+  eq(ev('Mon.dmgPct(E[0], A, {})'), 50);
+  ev('Combat.damage(st, null, E[0], 1, "poison", true)');
+  eq(ev('Mon.dmgPct(E[0], A, {})'), 0);
+  ev('Frost.enemyTurnEnd(st)');
+  eq(ev('[Mon.dmgPct(E[0], A, {}), Boss.gauges(E[0])[0].value]'), [50, '+50%']);
+});
+
+test('눈발: 2로 시작해 적 턴 끝마다 +2(최대 5), 맞을 때마다 -1, 1마다 +10%. 휘몰아치기는 네 번', () => {
+  const ev = setup(['blizzardHunter']);
+  eq(ev('[E[0].snow, Mon.dmgPct(E[0], A, {})]'), [2, 20]);
+  ev('Fx.run(st, { owner: A, targets: [E[0]], kills: 0 }, [{ op: "dmg", stat: "atk", k: 0.1, hits: 3 }])');
+  eq(ev('E[0].snow'), 0);
+  ev('act(E[0], "flurry")');
+  eq(ev('[300 - A.hp - B.hp - C.hp, st.events.filter(function (e) { return e.type === "damage" && e.src === E[0].uid; }).length]'), [16, 4]);
+  ev('for (var i = 0; i < 3; i++) Frost.enemyTurnEnd(st)');
+  eq(ev('E[0].snow'), 5);
+});
+
+test('산파: 다른 적이 처음 40% 아래로 내려가면 껍질 2. 아이를 공격으로 잡으면 격앙, 소환은 전투에 3번·동시에 2마리. 산파가 쓰러지면 아이도', () => {
+  const ev = setup(['iceGorger', 'frostMidwife']);
+  ev('E[0].hp = 50; Combat.damage(st, A, E[0], 10, "phys")');
+  eq(ev('E[0].status.iceShell'), 2);
+  ev('Status.remove(st, E[0], "iceShell"); Combat.damage(st, A, E[0], 1, "phys"); E[1].hp = 10; Combat.damage(st, A, E[1], 1, "phys")');
+  eq(ev('[Status.has(E[0], "iceShell"), Status.has(E[1], "iceShell")]'), [false, false], '한 번만, 산파 자신은 아니다');
+  ev('E[1].hp = 90; act(E[1], "deliver"); act(E[1], "deliver"); act(E[1], "deliver")');
+  eq(ev('E.map(function (u) { return u.key; })'), ['iceGorger', 'frostMidwife', 'frostChild', 'frostChild']);
+  ev('Combat.damage(st, null, E[2], 99, "poison", true)');
+  eq(ev('Status.has(E[1], "rage")'), false, '중독으로 쓰러지면 아니다');
+  ev('Combat.damage(st, A, E[3], 99, "phys")');
+  eq(ev('E[1].status.rage'), 1);
+  ev('act(E[1], "deliver"); act(E[1], "deliver")');
+  eq(ev('E.length'), 5, '네 번째는 없다');
+  ev('Combat.damage(st, A, E[1], 999, "phys")');
+  eq(ev('BattleState.living(st, "enemy").map(function (u) { return u.key; })'), ['iceGorger']);
+});

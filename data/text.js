@@ -47,7 +47,7 @@ const TEXT = {
     logShield: function (who, n) { return who + " 방어막 +" + n; },
     logDeath: function (who) { return who + " 쓰러짐"; },
     logHeal: function (who, n) { return who + " 회복 " + n; },
-    logRevive: function (who) { return who + " 되살아남"; }, revived: "되살아남",
+    logRevive: function (who) { return who + " 되살아남"; }, revived: "되살아남", woke: "깨어났다!",
     logTransfer: function (who, st) { return who + "에게 " + st + " 옮겨짐"; },
     passive: "패시브", acts: "행동",
     logSacrifice: function (who, n) { return who + " 희생 " + n; },
@@ -58,7 +58,7 @@ const TEXT = {
     logGuard: function (g, t, n) { return Josa.add(g, "이") + " " + Josa.add(t, "을") + " 호위해 " + n + " 피해를 대신 받았다"; },
     logSeize: function (u, from, s) { return Josa.add(u, "이") + " " + from + "의 " + Josa.add(s, "을") + " 빼앗았다"; },
     logSummon: function (who) { return who + " 나타남"; },
-    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시",
+    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시", tagIced: "언 카드",
     chooseDiscard: function (n) { return "버릴 카드 " + n + "장을 고른다"; },
     chooseSearch: "덱에서 가져올 카드를 고른다",
     chooseOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; },
@@ -72,7 +72,7 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로" },
+    gauge: { toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", snow: "눈발" },
     balance: "균형", alone: "홀로 남음", sin: "죄목", sinPunish: "죄목의 벌", // 2막 보스 (구현 55번)
     logBalance: function (u, n) { return Josa.add(u, "이") + " 균형을 맞춘다 (회복 " + n + ")"; },
     logSin: function (u, who, hand) { return Josa.add(u, "이") + " 죄목을 적었다 · " + who + (hand ? " (손패)" : " (덱 맨 위)"); },
@@ -295,7 +295,8 @@ const TEXT = {
     see: "설명",
     intentTitle: "다음 행동", intentDark: "어두워서 보이지 않는다", intentBig: "큰 행동이라 누구를 노리는지 미리 보인다.",
     intent: { attack: "공격한다. 숫자는 예상 피해다", defense: "방어막을 얻는다", buff: "자신이나 다른 적을 강하게 한다", debuff: "아군에게 디버프를 건다", charge: "힘을 모은다. 다음 턴에 큰 행동을 한다", summon: "소환체를 불러낸다" },
-    gauge: { toll: "많이 쌓일수록 장송이 강해진다. 장송의 종은 가득 차면 장송을 예고한다", stop: "이번 턴에 체력을 이만큼 깎으면 타종이 1 줄어든다. 장송을 예고한 뒤라면 장송이 취소된다", open: "적 턴마다 1씩 줄고, 0이 되면 열린다",
+    gauge: { wake: "얼어 있다. 적 턴마다 1씩 줄고, 0이 되면 스스로 깨어나 격앙을 얻는다. 그 전에 얼음 껍질을 모두 깨면 깨어나되 그 턴에는 움직이지 못한다", poise: "이번 턴에 체력을 조금이라도 깎으면 사라진다. 남아 있으면 그만큼 더 아프게 때린다", snow: "1마다 주는 피해가 10% 늘어난다. 공격에 한 번 맞을 때마다 1씩 흩어지고, 적 턴이 끝날 때마다 2씩 쌓인다",
+      toll: "많이 쌓일수록 장송이 강해진다. 장송의 종은 가득 차면 장송을 예고한다", stop: "이번 턴에 체력을 이만큼 깎으면 타종이 1 줄어든다. 장송을 예고한 뒤라면 장송이 취소된다", open: "적 턴마다 1씩 줄고, 0이 되면 열린다",
       gToll: "카드를 쓸 때마다 1씩 쌓인다. 가득 차면 다음 공격 카드가 강해지고 0으로 돌아간다", verdict: "쌓일수록 주는 피해가 커진다", alone: "혼자 남아 한 턴에 행동을 2번 한다" },
     note: {
       food: { t: "식량", d: function () { return ["새로운 방에 들어갈 때마다 대원 한 명이 1개씩 먹는다. " + ECONOMY.maxFood + "개까지 들 수 있다.", "식량이 없으면 굶주려서 대원 모두 체력을 " + ECONOMY.hunger + " 잃는다."]; } },

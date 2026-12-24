@@ -92,7 +92,11 @@ const GAME_ENCOUNTERS = {
       { id: "driveSlaughter", name: "몰이와 도살", w: 13, enemies: ["glacierButcher", "snowHound", "breathThief"] },
       { id: "unmeltingWall", name: "녹지 않는 성벽", w: 13, enemies: ["frostWarden", "iceCarver", "icicleThrower"] },
     ],
-    elite: [],
+    elite: [
+      { id: "frozenCaptain", name: "얼어붙은 근위대장", base: ["frozenCaptain", "glacierButcher"], strong: ["frozenCaptain", "iceCarver", "glacierButcher"] },
+      { id: "blizzardHunter", name: "눈보라 사냥꾼", base: ["frostWarden", "blizzardHunter"], strong: ["frostWarden", "breathThief", "blizzardHunter"] },
+      { id: "frostMidwife", name: "서리 산파", base: ["iceGorger", "frostMidwife"], strong: ["iceGorger", "frostBreath", "frostMidwife"] }, // 네 번째 칸은 서리 아이의 자리
+    ],
   },
 };
 

@@ -282,7 +282,7 @@ const BattleView = {
     a.fx.forEach(function (f) {
       if (f.op !== "dmg" || f.to === "sides") return; // 옆 칸이 맞는 피해는 더하지 않는다
       if (f.perStatus && aimed) f = Object.assign({}, f, { k: f.k + f.perStatus.k * (aimed.status[f.perStatus.key] || 0), perStatus: null }); // 깨뜨리기: 예고한 대상의 지금 스택으로
-      n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || 1);
+      n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || f.randomHits || 1);
     });
     return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
       (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>!</b>" : "") + "</span>";
@@ -331,7 +331,7 @@ const BattleView = {
   },
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
-    return c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : "";
+    return [Frost.iced(BattleView.st, c) ? T.tagIced : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
   },
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
   showCard: function (uid) {

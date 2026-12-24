@@ -140,6 +140,7 @@ const Combat = {
     Status.minionTurn(st, "enemy");
     if (Combat.result(st)) return;
     Boss.enemyTurnEnd(st); // 타종 +1 등
+    Frost.enemyTurnEnd(st); // 눈발 (3막)
     GearFx.enemyTurnEnd(st); // 망루
     Status.turnEnd(st, "enemy");
   },
@@ -181,7 +182,7 @@ const Combat = {
   // again = 운명 비틀기 (skip = 지금 행동을 빼고 다시 뽑는다)
   pickIntent: function (st, u, skip, again) {
     const list = Combat.acts(u);
-    let a = !skip && u.nextAct ? Combat.act(u, u.nextAct) : null;
+    let a = Frost.sleepAct(u) || (!skip && u.nextAct ? Combat.act(u, u.nextAct) : null); // 언 자세 (근위대장)
     const chain = !!a; // 확정 연계 (운명 비틀기로 바꿀 수 없다)
     if (!a) {
       const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
@@ -511,6 +512,7 @@ const Combat = {
       Pos.fill(st, t.side);
       Mon.refresh(st);
     }
+    Frost.afterDamage(st, src, t, hpLoss); // 받아 내는 손·울지 않는 아이 (3막)
     if (t.hp > 0 && hpLoss > 0) Boss.onDamage(st, t, hpLoss); // 종 멈추기 피해, 페이즈 문턱
     if (hold) {
       Events.emit(st, "undying", { unit: t.uid });
