@@ -382,3 +382,6 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .b2-hand.compact .b2-cvow { top:auto; bottom:0; left:0; transform:none; padding:0 1px; }
 .b2-log.hint:has(.b2-summary) { flex:none; line-height:29px; }
 .b2-summary { display:block; padding:3px 5px 0; white-space:normal; color:var(--gold); line-height:15px; }
+@media (max-width:370px) {
+  .b2-hand.compact { grid-template-columns:repeat(var(--cols),minmax(0,65px)); }
+}
