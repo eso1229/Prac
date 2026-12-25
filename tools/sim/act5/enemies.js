@@ -1,0 +1,54 @@
+// 5막 일반 8종과 엘리트 3종 흉내 (게임에 들어가지 않는다)
+module.exports = String.raw`
+function lg(st, k, n) { st.LOG = st.LOG || {}; st.LOG[k] = (st.LOG[k] || 0) + (n === undefined ? 1 : n); }
+function D(k, x) { return Object.assign({ op: 'dmg', stat: 'atk', k: k }, x); } function M(k, x) { return Object.assign({ op: 'dmg', kind: 'mag', stat: 'mag', k: k }, x); } function S_(key, n) { return { op: 'status', key: key, n: n }; } function SH(k) { return { op: 'shield', stat: 'def', k: k }; }
+function A_(id, w, target, fx, x) { return Object.assign({ id: id, name: id, w: w, target: target, fx: fx }, x); }
+var R3 = function (n, f) { return { op: 'zEach', n: n, f: f }; }, SOOT = function (n) { return { op: 'zSoot', n: n }; };
+var P5 = Object.assign({ hurt: .05, share: .3, ash: 15, tally: 15, eat: .06, doll: .3, order: 100 }, TUNE);
+Object.assign(GAME_ENEMIES, {
+  att: { name: '시종', hp: 58, atk: 15, def: 4, mag: 0, pr: 3, acts: [A_('horn', 50, 'ally', [D(1.1)]), A_('tray', 30, 'ally', [D(.8), S_('weak', 1)]), A_('bow', 20, 'self', [SH(5), S_('rage', 1)])] },
+  maid: { name: '하녀', hp: 46, atk: 0, def: 0, mag: 13, pr: 2, acts: [A_('dust', 45, 'allyAll', [M(.3), SOOT(1)]), A_('broom', 35, 'ally', [M(1)]), A_('stove', 20, 'self', [SOOT(2)], { kind: 'debuff' })] },
+  guard: { name: '근위', hp: 110, atk: 14, def: 12, mag: 0, pr: 4, acts: [A_('push', 45, 'ally', [D(1)]), A_('spin', 25, 'allyAll', [D(.5)]), A_('hold', 30, 'self', [SH(3)])] },
+  jest: { name: '광대', hp: 60, atk: 15, def: 0, mag: 0, pr: 3, acts: [A_('balls', 35, 'self', [R3(3, D(.45))], { kind: 'attack' }), A_('stab', 35, 'ally', [D(1.4)]), A_('paper', 30, 'allyAll', [D(.3), SOOT(1)])] },
+  treas: { name: '재무관', hp: 62, atk: 0, def: 6, mag: 14, pr: 3, acts: [A_('book', 40, 'ally', [M(1.1)]), A_('levy', 30, 'allyAll', [M(.4), { op: 'zLevy' }]), A_('pay', 30, 'enemyAll', [SH(2)])] },
+  herald: { name: '전령', hp: 48, atk: 15, def: 0, mag: 0, pr: 3, acts: [A_('feather', 45, 'self', [{ op: 'zLow', f: [D(1)] }], { kind: 'attack' }), A_('news', 30, 'self', [{ op: 'zLow', f: [D(.7), S_('brand', 1)] }], { kind: 'attack' }), A_('dive', 25, 'self', [{ op: 'zLow', f: [D(1.5)], half: 1 }], { kind: 'attack' })] },
+  cook: { name: '요리사', hp: 78, atk: 15, def: 4, mag: 0, pr: 3, acts: [A_('knife', 40, 'ally', [D(1.2)]), A_('oil', 30, 'allyAll', [D(.35), S_('burn', 2)]), A_('spoon', 30, 'enemyLow', [{ op: 'zHeal', k: .12 }], { kind: 'buff' })] },
+  wax: { name: '조각가', hp: 56, atk: 0, def: 6, mag: 13, pr: 3, acts: [A_('pour', 45, 'ally', [M(1), S_('weak', 1)]), A_('pot', 25, 'allyAll', [M(.45)]), A_('mold', 30, 'enemyLow', [SH(5)], { kind: 'defense' })] },
+  chan: Object.assign({ name: '재상', hp: 92, atk: 20, def: 6, mag: 0, pr: 3, elite: true }, { acts: [A_('order', 55, 'self', [{ op: 'zOrder' }], { kind: 'attack' }), A_('seal', 25, 'ally', [D(.9), S_('brand', 1)]), A_('urge', 20, 'enemyAll', [SH(3), S_('rage', 1)])], solo: [A_('red', 55, 'ally', [D(1.5)]), A_('fell', 45, 'allyAll', [D(.6)])] }),
+  scribe: { name: '서기관', hp: 90, atk: 0, def: 4, mag: 15, pr: 3, elite: true, acts: [A_('copy', 40, 'allyAll', [M(.35), SOOT(1)]), A_('line', 30, 'ally', [M(1), SOOT(1)]), A_('read', 60, 'self', [{ op: 'zRead' }], { kind: 'attack' })] },
+  sword: { name: '검', hp: 105, atk: 17, def: 14, mag: 0, pr: 4, elite: true, acts: [A_('aim', 100, 'ally', [D(.9)], { next: 'lift' }), A_('lift', 0, 'self', [SH(2)], { kind: 'charge', next: 'judge' }), A_('judge', 0, 'allyAll', [D(1.1)], { telegraph: true })] },
+});
+Object.assign(GAME_ENEMIES.chan, OVR.chan || {}); Object.assign(GAME_ENEMIES.scribe, OVR.scribe || {}); Object.assign(GAME_ENEMIES.sword, OVR.sword || {});
+function E(st) { return BattleState.living(st, 'enemy'); } function A(st) { return BattleState.living(st, 'ally'); }
+['att', 'maid', 'guard', 'jest', 'treas', 'herald', 'cook'].forEach(function (k) { var d = GAME_ENEMIES[k]; GAME_ENEMIES['doll_' + k] = { name: '인형', summon: true, hp: 10, atk: d.atk, def: d.def, mag: d.mag, acts: [Object.assign({}, d.acts[0], { w: 100 })] }; });
+var a0 = Combat.acts; Combat.acts = function (u) { if (u.key === 'scribe' && !(u.ash5 || []).length) return GAME_ENEMIES.scribe.acts.slice(0, 2); return u.key === 'chan' && u.solo ? GAME_ENEMIES.chan.solo : a0.call(Combat, u); }; var a1 = Combat.act; Combat.act = function (u, id) { return a1.call(Combat, u, id) || (u.key === 'chan' ? GAME_ENEMIES.chan.solo.find(function (x) { return x.id === id; }) : null) || null; };
+var p0 = Mon.prepare; Mon.prepare = function (u) { p0.call(Mon, u); var d = GAME_ENEMIES[u.key]; if (d && d.pr) { u.pr = d.pr; u.seen = []; } if (u.key === 'scribe') u.ash5 = [{ type: 'attack', cost: 20 }]; };
+var o8 = Fx.one;
+Fx.one = function (st, ctx, f) { var u = ctx.owner, t = ctx.targets[0], one = function (x, g) { if (x && x.hp > 0) o8.call(Fx, st, Object.assign({}, ctx, { targets: [x] }), g); }; switch (f.op) {
+  case 'zEach': for (var i = 0; i < f.n; i++) one(Combat.aimAlly(st, u), f.f); return;
+  case 'zSoot': st.soot = Math.min(2, (st.soot || 0) + f.n); return;
+  case 'zLevy': st.levy = 5; return;
+  case 'zHeal': if (t) t.hp = Math.min(t.maxHp, t.hp + Math.floor(t.maxHp * f.k)); return;
+  case 'zLow': var L = Combat.aimable(st), ta = L.filter(function (a) { return a.status.taunt > 0; }), x = ta[0] || L.slice().sort(function (p, q) { return p.hp / p.maxHp - q.hp / q.maxHp; })[0]; if (!x) return; (f.half && x.hp / x.maxHp > .5 ? [D(1)] : f.f).forEach(function (g) { one(x, g); }); return;
+  case 'zOrder': var v = E(st).find(function (e) { return e !== u && !e.knel && Status.canAct(e) && e.last; }); if (!v) { lg(st, '헛명'); return; } lg(st, '명'); v.ordered = 1; v.intent = { act: v.last }; v.lock = 1; Combat.enemyActOne(st, v); v.lock = 0; v.ordered = 0; return;
+  case 'zRead': var c = (u.ash5 || []).shift(); if (!c) { A(st).forEach(function (y) { one(y, M(.35)); }); return; } lg(st, '되읽기'); if (c.type === 'attack') { one(Combat.aimAlly(st, u), M(Math.min(2, .7 + .04 * c.cost))); } else if (c.type === 'defense') Combat.gainShield(st, u, Math.floor(u.def * 8)); else { st.soot = 2; A(st).forEach(function (y) { one(y, M(.4)); }); } return;
+  } return o8.call(Fx, st, ctx, f); };
+var e1 = Combat.enemyActOne; Combat.enemyActOne = function (st, u) { if (u.hp <= 0) return; if (!u.lock && u.intent) {
+    if (u.key === 'att') { var w = E(st).filter(function (e) { return e !== u && e.knel === 2; }).sort(function (a, b) { return b.hp - a.hp; })[0]; if (w) { w.knel = 3; lg(st, '일으킴'); } }
+    if (u.key === 'wax' && u.mold && !E(st).some(function (e) { return e.doll; })) { var q = u.mold; u.mold = null; var x = Mon.summon(st, u, 'doll_' + q.key); if (x) { x.doll = 1; x.hp = x.maxHp = Math.max(1, Math.floor(q.hp * P5.doll)); x.atk = Math.round(q.atk * .6); x.mag = Math.round(q.mag * .6); lg(st, '인형'); u.intent = null; return; } }
+    u.last = u.intent.act; }
+  var had = u.tally && u.intent && ['book', 'levy'].indexOf(u.intent.act) >= 0; e1.call(Combat, st, u); if (had) u.tally = 0; };
+var d0 = Mon.dmgPct; Mon.dmgPct = function (s, t, f) { var p = d0.apply(Mon, arguments); if (t && (t.knel === 1 || t.knel === 2)) p += 40; if (s) { if (s.key === 'maid') p += Math.min(90, (s.ashN || 0) * P5.ash); if (s.tally) p += s.tally; if (s.ordered) p -= 100 - P5.order; } return p; };
+var c0 = Status.canAct; Status.canAct = function (u) { return u.knel !== 2 && u.knel !== 3 && !u.rest && c0.call(Status, u); };
+var l0 = Combat.lay; Combat.lay = function (st, c, owner, tl, cost) { l0.call(Combat, st, c, owner, tl, cost);
+  tl.forEach(function (u) { if (u.side !== 'enemy' || u.hp <= 0 || u.knel || !u.pr) return; if (u.seen.indexOf(owner.uid) < 0) u.seen.push(owner.uid); if (u.seen.length >= Math.min(u.pr, A(st).length)) { u.knel = 2; u.seen = []; lg(st, '무릎'); if (u.key === 'sword') { if (u.intent && u.intent.act === 'judge') lg(st, '심판막음'); u.nextAct = null; } } }); };
+var dm0 = Combat.damage; Combat.damage = function (st, src, t, n, kind, pierce, sm) { if (src && src.side === 'ally' && t.side === 'enemy' && t.key !== 'guard' && t.hp > 0) { var g = E(st).find(function (e) { return e.key === 'guard' && !e.knel; }); if (g && n > 1) { var s = Math.floor(n * P5.share); n -= s; dm0.call(Combat, st, null, g, s, kind); } } return dm0.call(Combat, st, src, t, n, kind, pierce, sm); };
+var s0 = Status.apply; Status.apply = function (st, t, key) { var r = s0.apply(Status, arguments); if (t.doll && key === 'burn' && t.hp > 0) { dm0.call(Combat, st, null, t, t.hp + t.shield, 'mag', true); lg(st, '녹음'); } return r; };
+var od = Mon.onDeath; Mon.onDeath = function (st, u) { od.call(Mon, st, u); if (u.side !== 'enemy' || u.doll) return; E(st).forEach(function (e) { if (e.key === 'wax' && e !== u && GAME_ENEMIES['doll_' + u.key]) e.mold = { key: u.key, hp: u.maxHp, atk: u.atk, mag: u.mag }; if (e.key === 'chan' && !E(st).some(function (x) { return x !== e; })) { e.solo = 1; e.hist = []; e.nextAct = null; } }); };
+var et = Mon.enemyTurnStart; Mon.enemyTurnStart = function (st) { et.call(Mon, st); E(st).forEach(function (u) { if (u.key !== 'cook' || u.knel === 2) return; var n = 0; E(st).forEach(function (e) { ['burn', 'poison'].forEach(function (k) { if (e.status[k] > 0) { Status.remove(st, e, k); n++; } }); }); if (n) { u.hp = Math.min(u.maxHp, u.hp + Math.floor(u.maxHp * P5.eat * n)); lg(st, '먹음', n); if (n >= 3) { u.rest = 1; lg(st, '배부름'); } } }); };
+var z0 = Frost.freezeHand; Frost.freezeHand = function (st) { z0.call(Frost, st); if (st.levy) { st.ap = Math.max(0, st.ap - st.levy); st.levy = 0; } var p = st.hand.slice(); for (var i = 0; i < (st.soot || 0) && p.length; i++) { var c = Rng.pick(st.rng, p); p.splice(p.indexOf(c), 1); c.soot = st.turn; } st.soot = 0; };
+var k0 = Frost.countLeft; Frost.countLeft = function (st) { k0.call(Frost, st); E(st).forEach(function (u) { if (u.key === 'treas') u.tally = Math.min(90, Math.floor(Math.max(0, st.ap) / 5) * P5.tally); });
+  st.hand.slice().forEach(function (c) { if (c.soot !== st.turn || c.retain || Combat.data(c).retain) return; st.hand.splice(st.hand.indexOf(c), 1); st.exile.push(c); lg(st, '재'); var o = BattleState.unitById(st, c.owner), h = o ? Math.min(o.hp - 1, Math.floor(o.maxHp * P5.hurt)) : 0; if (h > 0) o.hp -= h; E(st).forEach(function (u) { if (u.key === 'maid') u.ashN = (u.ashN || 0) + 1; if (u.key === 'scribe') u.ash5 = (u.ash5 || []).concat({ type: Combat.data(c).type, cost: Combat.data(c).cost }).slice(-3); }); }); };
+var h1 = Host.allyTurnEnd; Host.allyTurnEnd = function (st) { h1.call(Host, st); st.enemies.forEach(function (u) { if (u.knel === 1) delete u.knel; }); lg(st, '적턴', E(st).length); lg(st, '멈춤', E(st).filter(function (u) { return u.knel === 2; }).length); };
+var h2 = Host.enemyTurnEnd; Host.enemyTurnEnd = function (st) { h2.call(Host, st); st.enemies.forEach(function (u) { if (u.knel === 2) u.knel = 1; else if (u.knel === 3) delete u.knel; delete u.rest; }); };
+`;

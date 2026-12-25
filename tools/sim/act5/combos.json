@@ -1,0 +1,4 @@
+[{"id":"F1 문 앞의 근위","k":["guard","att"]},{"id":"F2 빈 접시","k":["att","cook"]},{"id":"F3 늦은 전갈","k":["att","herald"]},
+{"id":"D1 재와 웃음","k":["jest","maid"]},{"id":"D2 빚과 재","k":["maid","treas"]},{"id":"D3 식기 전에","k":["cook","herald"]},{"id":"D4 붉은 금고","k":["guard","treas"]},{"id":"D5 밀랍 시중","k":["att","wax"]},
+{"id":"T1 다시 서는 근위","k":["guard","att","herald"]},{"id":"T2 타는 장부","k":["guard","maid","treas"]},{"id":"T3 복도의 웃음","k":["att","jest","maid"]},{"id":"T4 끝나지 않는 연회","k":["cook","jest","herald"]},{"id":"T5 본뜬 얼굴","k":["guard","herald","wax"]},{"id":"T6 녹봉 받는 날","k":["att","treas","wax"]},{"id":"T7 부엌의 불","k":["att","cook","maid"]},
+{"id":"재상 기본","k":["guard","chan"],"e":1},{"id":"재상 강화","k":["att","chan","herald"],"e":1},{"id":"서기관 기본","k":["jest","scribe"],"e":1},{"id":"서기관 강화","k":["att","maid","scribe"],"e":1},{"id":"검 기본","k":["sword","treas"],"e":1},{"id":"검 강화","k":["sword","att","wax"],"e":1}]

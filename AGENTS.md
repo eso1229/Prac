@@ -8,10 +8,11 @@
 | **GPT** | 그림 만들기, 그림을 게임에 넣기, 화면(UI) 모양과 배치, 연출 | `art/`, `img/`, `*.css`, `js/*view.js`, `js/mapboard.js`, `js/townart.js`, `js/icons.js`, `js/battlefx*.js`, `js/result.js` |
 | **Claude** | 규칙, 콘텐츠, 이벤트 글, 밸런스, 저장 | `data/`, `js/engine/`, `js/run*.js`, `content/`, `tests/rules/` |
 
-- 화면 작업에 규칙이나 데이터 변경이 필요하면 직접 고치지 말고 `art/GPT_UI.md` 8장에 적고 사용자에게 알린다.
+- **5막은 예외다 (2026-12-25 사용자 결정).** 5막은 GPT가 규칙, 데이터, 화면, 그림을 모두 넣는다. `data/`와 `js/engine/`, `js/run*.js`, `tests/rules/`도 고친다. **`art/GPT_ACT5.md`를 읽고 한 번에 한 단계씩** 한다. Claude는 정해진 곳에서 점검하고 난이도를 맞춘다.
+- 5막이 아닌 화면 작업에 규칙이나 데이터 변경이 필요하면 직접 고치지 말고 `art/GPT_UI.md` 8장에 적고 사용자에게 알린다.
 
 ## 읽는 순서
-1. 이 문서 → 2. `CLAUDE.md` (규칙은 GPT도 똑같이 지킨다) → 3. 그림이면 `art/GPT_ENEMIES.md`, 화면이면 `art/GPT_UI.md` → 4. 필요할 때만 `HANDOFF.md` 3장(파일 역할)과 `content/ui.md`(화면 결정)
+1. 이 문서 → 2. `CLAUDE.md` (규칙은 GPT도 똑같이 지킨다) → 3. 5막이면 `art/GPT_ACT5.md`, 그림이면 `art/GPT_ENEMIES.md`, 화면이면 `art/GPT_UI.md` → 4. 필요할 때만 `HANDOFF.md` 3장(파일 역할)과 `content/ui.md`(화면 결정)
 
 ## 꼭 지킬 것
 - 사용자는 코딩 초보이고 폰으로만 작업한다. 쉬운 한국어로 짧게 말하고, 끝나면 "폰에서 무엇을 눌러 확인하는지"를 적는다.
