@@ -655,13 +655,18 @@ const BattleView = {
     }
     if (BattleView.sel === null) { BattleView.showUnit(uid); return; } // 카드를 고르지 않았으면 유닛 상세
     const c = Combat.card(st, BattleView.sel);
-    if (!Combat.needsTarget(st, c)) {
-      if (BattleView.useSpots(c).indexOf(uid) < 0) return;
-      Combat.play(st, c.uid); BattleView.cancel(); BattleView.refresh(); return;
-    }
     const i = BattleView.picks.indexOf(uid);
     if (i >= 0) { BattleView.picks.splice(i, 1); BattleView.render(); return; }
-    if (Combat.targets(st, c, BattleView.picks).indexOf(uid) < 0) return;
+    const manual = Combat.needsTarget(st, c);
+    const spots = manual ? Combat.targets(st, c, BattleView.picks) : BattleView.useSpots(c);
+    if (!spots.includes(uid)) {
+      // 대상이 아닌 대원은 카드와 이미 고른 대상을 유지한 채 살펴본다.
+      if (BattleState.unitById(st, uid).side === "ally") BattleView.showUnit(uid);
+      return;
+    }
+    if (!manual) {
+      Combat.play(st, c.uid); BattleView.cancel(); BattleView.refresh(); return;
+    }
     BattleView.picks.push(uid);
     if (BattleView.picks.length >= Combat.pickCount(st, c)) {
       Combat.play(st, c.uid, BattleView.picks);
