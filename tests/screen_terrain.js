@@ -56,6 +56,8 @@ module.exports = async function terrainCheck(page, w, h) {
         const buttons = document.querySelectorAll(".ess-offer");
         if (buttons.length !== keys.length) errors.push("정수 누락");
         buttons.forEach(btn => {
+          const see = btn.nextElementSibling;
+          if (!see?.matches(".ess-see") || Math.abs(see.offsetHeight - btn.offsetHeight) > 1) errors.push("카드 보기 높이 " + btn.dataset.id);
           const line = btn.querySelector(".offer-cards");
           const k = btn.dataset.id, kind = GAME_ENEMIES[k] ? TEXT.run.monster : TEXT.run.common;
           if (!line || line.textContent !== TEXT.party.cardList(GAME_ESSENCES[k].cards) ||

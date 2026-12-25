@@ -118,6 +118,8 @@ const FoodView = {
 // 마을에 있으면 마을 상점 (구현 49번): 정수 제거 없음, 진열 새로고침, 닫으면 마을로
 function showShop() {
   const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result"), town = !!run.town, W = TEXT.town;
+  const priceTag = (price, sold) => sold ? '<strong class="shop-sold">' + S.sold + '</strong>' :
+    '<strong class="shop-price">' + S.price(price) + '</strong>';
   let view = "list", idx = -1, pick = null, msg = "";
   const draw = function () {
     const sh = Run.shop();
@@ -126,17 +128,17 @@ function showShop() {
       h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
-          return essOffer(it.key, ' data-buy="' + i + '"', { price: it.sold ? S.sold : S.price(it.price), off: it.sold || run.gold < it.price });
+          return essOffer(it.key, ' data-buy="' + i + '"', { priceTag: priceTag(it.price, it.sold), off: it.sold || run.gold < it.price });
         }).join("") +
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {
           const d = Gear.data(it.key);
-          return Explain.row(essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', itemArt("gear", it.key) + '<span class="g-' + d.grade + '">' + d.name + '</span> <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
+          return Explain.row(essBtn("g-" + d.grade, ' data-gbuy="' + i + '"', itemArt("gear", it.key) + '<span class="g-' + d.grade + '">' + d.name + '</span> ' + priceTag(it.price, it.sold),
             G2line(it.key) + (d.fxText ? " · " + d.fxText.map(function (x) { return x[0]; }).join(", ") : ""), it.sold || run.gold < it.price), "gear", it.key);
         }).join("") +
-        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', itemArt("relic", sh.relic.key) + '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
+        (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', itemArt("relic", sh.relic.key) + '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> ' + priceTag(sh.relic.price, sh.relic.sold),
           TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price), "relic", sh.relic.key) : "") +
-        (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' <em class="rkind">' + (sh.key ? S.sold : S.price(SHOP_CONFIG.keyPrice)) + "</em>", S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
+        (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' ' + priceTag(SHOP_CONFIG.keyPrice, sh.key), S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
         FoodView.shop(town) +
         (town ? "" : '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed)) +
         '<div class="shop-h">' + G.sellH + "</div>" + essBtn("", ' id="shop-sell"', G.sellBtn(Gear.fix(run.party).gear.length), G.sellNote, !run.party.gear.length) +

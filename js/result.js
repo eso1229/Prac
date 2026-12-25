@@ -46,13 +46,13 @@ function resourceStrip(gold, food, soul) {
   return '<div class="rgold resource-strip">' + [gold, food, soul].map((v, i) =>
     v ? '<span class="' + ["rb-gold", "rb-food", "rb-gold rb-soul"][i] + '">' + v + '</span>' : '').join("") + '</div>';
 }
-function essOffer(k, attrs, { price, off } = {}) {
+function essOffer(k, attrs, { priceTag = "", off } = {}) {
   const d = GAME_ESSENCES[k], grade = TEXT.grade[d.grade];
   const tag = (GAME_ENEMIES[k] ? TEXT.run.monster : TEXT.run.common) + ' · <b>' + grade + '</b>';
   const title = '<span class="offer-title">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + '</span>' +
-    '<span class="offer-meta"><em class="rkind">' + tag + '</em>' + (price ? '<strong>' + price + '</strong>' : '') + '</span></span>';
+    '<span class="offer-meta"><em class="rkind">' + tag + '</em>' + priceTag + '</span></span>';
   const info = '<span class="offer-cards">' + TEXT.party.cardList(d.cards) + '</span>';
-  return essRow(essBtn((!price ? "rflip " : "") + "ess-offer g-" + d.grade, attrs, title, info, off), { key: k });
+  return essRow(essBtn((!priceTag ? "rflip " : "") + "ess-offer g-" + d.grade, attrs, title, info, off), { key: k });
 }
 // 전투 보상과 상점 모두 카드명과 장수를 한 줄에 표시한다. 넘치는 줄만 실제 폭에 맞춘다.
 function fitOfferCards() {
