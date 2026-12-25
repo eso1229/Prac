@@ -367,7 +367,7 @@ const TEXT = {
     readAgain: "다시 읽기", restore: "이전 저장으로 복구", notSaved: "저장 실패 · 다시 저장", clearFailed: "종료 기록 실패 · 다시 시도",
     resume: "이어하기", newRun: "새 원정", newAsk: "하던 원정이 지워진다. 되돌릴 수 없다.", newNo: "돌아간다", newOk: "지우고 새로 시작",
     act: function (a, n) { return "막 " + a + " / " + n; },
-    battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스", chase: "뒤쫓는 것" }[type] || ""); },
+    battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스", chase: "뒤쫓는 것", remnant: "잔당" }[type] || ""); },
     toParty: "정비 (원정대·정수)", toMap: "탐색으로",
     room: { keepsake: "왕의 흔적", battle: "전투", elite: "엘리트", event: "이벤트", rest: "야영지", treasure: "보물방", shop: "방랑 상인", boss: "보스", unknown: "알 수 없음" },
     invNotice: function (n) { return "장착하지 않은 정수 " + n + "개 · 정비에서 장착"; },
@@ -435,7 +435,7 @@ const TEXT = {
       toll: "많이 쌓일수록 장송이 강해진다. 장송의 종은 가득 차면 장송을 예고한다", stop: "이번 턴에 체력을 이만큼 깎으면 타종이 1 줄어든다. 장송을 예고한 뒤라면 장송이 취소된다", open: "적 턴마다 1씩 줄고, 0이 되면 열린다",
       gToll: "카드를 쓸 때마다 1씩 쌓인다. 가득 차면 다음 공격 카드가 강해지고 0으로 돌아간다", verdict: "쌓일수록 주는 피해가 커진다", alone: "혼자 남아 한 턴에 행동을 2번 한다" },
     note: {
-      food: { t: "식량", d: function () { return ["새 방에 들어가면 대원 한 명당 식량 1개를 쓴다. 다녀온 방은 한 칸에 식량 1개를 쓴다. 가끔 새로운 일이 생긴다. " + ECONOMY.maxFood + "개까지 들 수 있다.", "식량이 없으면 굶주려서 대원 모두 체력을 " + ECONOMY.hunger + " 잃는다."]; } },
+      food: { t: "식량", d: function () { return ["새 방에 들어가면 대원 한 명당 식량 1개를 쓴다. 다녀온 방은 한 칸에 식량 1개를 쓴다. 잔당과 마주칠 수 있다. " + ECONOMY.maxFood + "개까지 들 수 있다.", "식량이 없으면 굶주려서 대원 모두 체력을 " + ECONOMY.hunger + " 잃는다."]; } },
       gold: { t: "골드", d: function () { return ["상인과 거래하거나 마을에서 대원을 고용하고 장비를 강화할 때 쓴다. 일부 이벤트에서도 필요하다."]; } },
       soul: { t: "혼불", d: function () { return ["전투와 이벤트에서 얻는다. 정비에서 남는 정수를 태워도 얻을 수 있다.", "정비에서 대원의 레벨을 올리는 데 쓴다. 최대 체력과 선택한 능력치가 오르며, 특정 레벨에 정수 칸이 열린다.", "원정대 전체의 레벨 상승 횟수에 따라 손패와 행동력도 늘어난다. 이 보너스는 대원이 쓰러져도 유지된다."]; } },
       piece: { t: "지도 조각과 열쇠", d: function () { return ["<b>지도 조각</b> · " + PIECE_CONFIG.need + "개를 모으면 보스방이 열린다. 조각이 있는 곳은 지도에서 빛난다.", "<b>열쇠</b> · 잠긴 방을 다치지 않고 열 수 있다. 전투와 이벤트에서 가끔 얻고, 방랑 상인에게 살 수도 있다."]; } },
@@ -529,10 +529,17 @@ const TEXT = {
     road: function (r) { // 길 위의 한마디·작은 일 (data/road.js)
       const f = r.fx || {}, n = function (v) { return (v > 0 ? "+" : "") + v; };
       const got = [f.food && "식량 " + n(f.food), f.gold && "골드 " + n(f.gold), f.hp && f.who + " 체력 " + n(f.hp), f.chase && (f.chase < 0 ? "뒤쫓는 것이 멀어졌다" : "뒤쫓는 것이 가까워졌다")].filter(Boolean).join(" · ");
-      return (r.who ? "<em>" + r.who + '</em> <span class="spoken">“' + r.t + "”</span>" : r.t) + (got ? ' <span class="' + (f.food < 0 || f.hp < 0 || f.chase > 0 ? "bad" : "good") + '">' + got + "</span>" : "");
+      return (r.who ? "<em>" + r.who + '</em> <span class="spoken">“' + r.t + "”</span>" : r.t) + (got ? ' <span class="' + (f.food < 0 || f.gold < 0 || f.hp < 0 || f.chase > 0 ? "bad" : "good") + '">' + got + "</span>" : "");
     },
     first: "밝게 표시된 방을 골라 출발한다.", line: "다녀온 방도 다시 갈 수 있다. 한 칸에 식량 1개가 든다.",
     entrance: "입구", step: "한 칸 이동", returnTitle: "다시 찾은 방", blocked: "길목에 뒤쫓는 것이 있다",
+    remnant: "길목의 잔당", remnantWin: "잔당을 물리쳤다", leave: "지나친다",
+    evade: function (n) { return "돌아서 피한다 · 식량 -" + n; },
+    prize: function (n) { return "승리 보상 · 골드 " + n; },
+    exchange: function (f, m) {
+      return [f.gold && TEXT.event.gold(f.gold), f.food && TEXT.event.food(f.food),
+        f.heal && m.name + " 체력 +" + Math.min(m.maxHp - m.hp, Math.round(m.maxHp * f.heal))].filter(Boolean).join(" · ");
+    },
     route: function (steps, food, left) { return steps + "칸 · 총 식량 " + food + "개" + (food > left ? " · 부족" : ""); }, done4: "지도가 완성됐다. 보스방까지 길을 열어야 한다.", bossOpen: "보스방에 들어갈 수 있다.",
     look: "멀리 살펴보기", lookNone: "더 볼 곳이 없다", go: "들어간다", food: function (n) { return "식량 -" + n; }, hungry: "식량이 없다 · 굶주림",
     echo: "지난 일의 흔적", echoLine: "지난 선택의 결과가 드러나는 곳", warped: "낯선 곳에 섰다. 앞에 방이 하나 있다.",

@@ -20,17 +20,65 @@ Object.assign(Run, {
   returnEvent: function (c) {
     if (c.returnSeen) return;
     const M = run.map, rng = M.returnRng || (M.returnRng = Rng.make((run.seed + 1009 * run.act + 81031) >>> 0));
-    if (Rng.next(rng) >= ROAD_CONFIG.revisit) return;
+    const roll = Rng.next(rng), cfg = ROAD_CONFIG.remnant;
+    if (roll >= ROAD_CONFIG.revisit) return;
+    c.returnSeen = true;
+    if (roll < ROAD_CONFIG.revisit * cfg.share) {
+      // 일반 전투의 조합 기록이나 다음 방의 난수를 소비하지 않는다.
+      const scene = Rng.pick(rng, ROAD_REMNANTS), tab = GAME_ENCOUNTERS[run.act];
+      const pair = !Run.soloLeft() && Rng.next(rng) < cfg.pair;
+      const group = Rng.pick(rng, pair ? tab.two : tab.solo || tab.first).enemies;
+      const keys = pair ? group.slice(0, 2) : [Rng.pick(rng, group)];
+      M.returnStory = { t: scene.t, evade: !!scene.evade, enemies: keys, seed: Rng.int(rng, 1, 999999999) };
+      return;
+    }
     const members = function (f) {
       return run.party.members.filter(function (m) { return (!f.heal || m.hp < m.maxHp) && (!f.hurt || m.hp > 1); });
     };
     const choices = ROAD_RETURN.filter(function (d) {
       const f = d.fx;
-      return !(f.food < 0 && !run.food || f.food > 0 && run.food >= ECONOMY.maxFood) && members(f).length;
+      if (f.chase) {
+        const dist = Run.chaseDist();
+        if (dist === null) return false;
+        if (f.chase > 0) return dist > 1;
+        const D = Run.mapDist(M.cells, M.at);
+        return Run.node(Run.chaseAt()).to.some(id => D[id] > dist && Run.node(id).goal !== "boss");
+      }
+      if (f.gold < 0 && run.gold < -f.gold) return false;
+      if (f.food && (run.food + f.food < 0 || run.food + f.food > ECONOMY.maxFood)) return false;
+      return members(f).length;
     });
-    const d = Rng.pick(rng, choices);
-    c.returnSeen = true;
-    M.returnStory = { t: d.t, fx: Run.roadFx(d.fx, Rng.pick(rng, members(d.fx))) };
+    const seen = M.returnLog || (M.returnLog = []), fresh = choices.filter(d => !seen.includes(d.t));
+    if (!fresh.length) seen.length = 0;
+    const d = Rng.pick(rng, fresh.length ? fresh : choices), m = Rng.pick(rng, members(d.fx));
+    seen.push(d.t);
+    M.returnStory = d.offer ? { t: d.t, offer: d.offer, cost: d.fx, member: m.key } : { t: d.t, fx: Run.roadFx(d.fx, m) };
+  },
+
+  remnantGold: function () { return Math.round(Run.battleGold("battle", run.act) * ROAD_CONFIG.remnant.gold); },
+  // 이미 지불한 이동 비용과 방의 진행 상태는 그대로 둔다. 옛 저장의 단순 사건도 계속 읽는다.
+  returnAction: function (action) {
+    const r = run.map && run.map.returnStory;
+    if (!r || run.over || run.inNode || run.pendingReward) return false;
+    if (r.enemies) {
+      if (action === "evade") {
+        const cost = ROAD_CONFIG.remnant.evadeFood;
+        if (!r.evade || run.food < cost) return false;
+        run.food -= cost;
+      } else if (action === "fight") {
+        const id = "remnant-" + run.map.at;
+        run.room = { id: id, type: "battle", act: run.act, remnant: r.enemies, seed: r.seed };
+        run.inNode = id;
+        Run.buildIndex();
+      } else return false;
+    } else if (action === "accept" && r.offer) {
+      const m = Party.member(run.party, r.member), f = r.cost;
+      if (!m || run.gold + (f.gold || 0) < 0 || run.food + (f.food || 0) < 0 || run.food + (f.food || 0) > ECONOMY.maxFood) return false;
+      run.map.returnStory = { t: r.t, fx: Run.roadFx(f, m) };
+      return true;
+    } else if (action !== "leave") return false;
+    run.map.returnStory = null;
+    return true;
   },
   lastRoom: function () { return run.last || {}; },
   // 이 글을 할 수 있는 대원들

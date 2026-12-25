@@ -96,7 +96,7 @@ function choosePending(st) {
 }
 function fight(setup) {
   aiSeed = Rng.make(run.seed + run.roomNo * 31 + 7);
-  var st = Combat.begin(Object.assign({ seed: Run.battleSeed() }, setup)), plays = 0;
+  var st = Combat.begin(Object.assign({ seed: setup.seed || Run.battleSeed() }, setup)), plays = 0;
   for (var t = 0; t < 80 && !st.over; t++) {
     for (var g = 0; g < 40 && !st.over; g++) {
       choosePending(st); if (st.over) break;
@@ -269,9 +269,22 @@ function realRun(seed, saved) { // saved = 이 저장에서 이어서 (3~5막)
     var hung = Run.walk(id);
     while (hung && hung.revisit && !run.over && !Run.caught()) {
       if (hung.hunger) L.starve[a]++;
-      run.map.returnStory = null;
+      var story = run.map.returnStory;
+      if (story && story.enemies) {
+        if (story.evade && run.food >= ROAD_CONFIG.remnant.evadeFood && (avgHp() < 0.6 || run.food > 10)) Run.returnAction('evade');
+        else {
+          Run.returnAction('fight');
+          doBattle(Run.battleSetup(run.inNode), 'remnant', L);
+          if (run.over) { where = a + 'remnant'; break; }
+          Run.takeReward();
+        }
+      } else if (story) {
+        if (story.offer && (story.cost.food > 0 || story.cost.heal || run.food > 10)) Run.returnAction('accept');
+        Run.returnAction('leave');
+      }
       hung = Run.walk(id);
     }
+    if (run.over && where === a + 'remnant') break;
     if (hung && hung.revisit) {
       if (hung.hunger) L.starve[a]++;
       if (run.over) { where = a + 'starve'; break; }

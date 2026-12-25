@@ -1,6 +1,9 @@
 // 사진을 찍을 화면 목록 (tests/screen.js가 읽는다). [이름, 브라우저에서 실행할 코드]. 새 화면은 여기에 더한다
 'use strict';
 // 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
+const returnScene = seed => `startNewRun(7); var firstRoom=run.rooms[0], nextRoom=run.rooms[1]; Run.walk(firstRoom.id);
+  firstRoom.terrain=[]; Run.resolve(); Run.explore(); run.gold=40; run.food=12; run.party.members[0].hp=80;
+  run.map.returnRng=Rng.make(${seed}); showMap(); startNode(nextRoom.id)`;
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
   ['load-error', 'startNewRun(5); run.gold++; saveRun(); localStorage.setItem(SaveData.KEY, "invalid"); showTitle(); tryResume(false)'],
@@ -54,6 +57,8 @@ const SCREENS = [
     ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
   ['map-walk', 'startNewRun(7); var firstRoom = run.rooms[0], nextRoom = run.rooms[1]; Run.walk(firstRoom.id); firstRoom.terrain = []; Run.resolve(); Run.explore(); MapBoard.sel = nextRoom.id; showMap()'],
   ['map-return', 'ROAD_CONFIG.revisit = 1; document.getElementById("mb-go").click(); ROAD_CONFIG.revisit = 0.2'],
+  ['map-remnant', returnScene(35)],
+  ['map-trade', returnScene(53)],
   ['run-map-level', 'startNewRun(5); run.party.soul = 99; run.gold = 1234; Object.keys(GAME_RELICS).slice(0, 12).forEach(function (k) { run.relics.push(k); }); showMap()'],
   ['run-event-lamp', 'startNewRun(5); run.party.soul = 6; Party.gain(run.party, "giant"); var ln = Run.addRoom("event", true); Run.enter(ln.id); RunEvent.start("lampKeeper"); eventScene()'],
   ['party-level', 'var pl = Party.create(5); Party.recruit(pl); Party.recruit(pl); pl.soul = 999; var kl = ESSENCE_GROUPS.common; pl.members.forEach(function (m, j) { for (var i = 0; i < 5 - j; i++) Level.up(pl, m.key, "atk"); kl.slice(j * 6, j * 6 + 6).forEach(function (k) { Party.equipNew(pl, m.key, k); }); }); for (var i = 0; i < 20; i++) Party.gain(pl, kl[(24 + i) % kl.length]); pl.soul = 8; PartyView.open(pl, "", function () {});'],
