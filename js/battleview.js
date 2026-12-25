@@ -481,7 +481,7 @@ const BattleView = {
           path.changes.map(function (x) { return '<small>' + T.moveNote(x) + '</small>'; }).join("") + "</button>";
       }).join("") + '</div><button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1 }, title = { exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1, sweep: 1, burn: 1 }, title = { sweep: T.chooseSweep, burn: T.chooseBurn, exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: p.normalCost ? T.chooseRead : T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
     const pool = fromHand[p.kind] ? st.hand : p.kind === "back" ? st.discard : p.kind === "unexile" ? st.exile : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
@@ -498,7 +498,7 @@ const BattleView = {
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
     const o = BattleState.unitById(BattleView.st, c.owner);
-    return [Court.isMarked(BattleView.st, c) ? TEXT.court.tag : "", Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
+    return [Court.isMarked(BattleView.st, c) ? TEXT.court.tag : "", Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.falseRate ? T.tagFalse : c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
   },
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글과 누를 수 있는 키워드
   showCard: function (uid) {

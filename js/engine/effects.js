@@ -59,6 +59,7 @@ const Fx = {
   pct: function (src, t, kind, f, card) {
     let p = 0;
     if (kind === "dmg") {
+      if (src) p += (src.ashPower || 0) + (src.stepPower || 0) + (f && f.wingPct || 0);
       p += Mon.dmgPct(src, t, f); // 몬스터 패시브: 비물질·처형자·강령
       p += Trait.dmgPct(src, t, f, card); // 정수 특성: 실체 없음·힘 모으기
       p += Epithet.dmgPct(src, t, f, card); // 수식어
@@ -106,6 +107,9 @@ const Fx = {
   perStatus: function (u, t, f) { return f.perStatus && t ? (u[f.stat] || 0) * f.perStatus.k * (t.status[f.perStatus.key] || 0) : 0; },
   // 최종 수치. t가 없으면 받는 쪽 증감과 더하는 피해(plusShield·plusStatus)는 빼고 계산한다 (카드에 보여 줄 값)
   calc: function (src, t, f, card) {
+    if (card && card.falseRate && f.op === "dmg") {
+      return Math.floor(Fx.calc(src, t, f, Object.assign({}, card, { falseRate: 0 })) * card.falseRate);
+    }
     const kind = f.op === "dmg" ? "dmg" : f.op;
     if (f.echo) return Math.floor(Fx.calc(src, t, Object.assign({}, f, { echo: 0 }), card) * f.echo); // 비침 (거울의 정수): 절반의 힘
     return Math.floor((Fx.base(src, f) + Fx.perStatus(src, t, f)) * Math.max(0, 1 + Fx.pct(src, t, kind, f, card) / 100)) + (t ? Fx.flat(src, t, f) : 0) + GearFx.flat(src, f, card); // 가벼운 손
@@ -187,7 +191,8 @@ const Fx = {
           for (let h = 0; h < hits; h++) { // 연타: 타격마다 따로 계산
             if (t.hp <= 0) break;
             const pre = h ? GearFx.before(st, t) : pre0;
-            let n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card);
+            const wing = Trait5.wing(st, owner, t), hit = Fx.adjust(st, f, t);
+            let n = Fx.calc(owner, t, wing ? Object.assign({}, hit, { wingPct: wing }) : hit, ctx.card);
             if (more && h === hits - 1) n = Math.floor(n * more);
             n = GearFx4.layer(ctx, owner, t, n); // 겹친 소매 (4막 고유 장비)
             if (h === 0) n += Trait3.body(ctx, owner, t, f) + Trait4.shedHit(ctx, owner, t, f); // 거신의 몸, 벗어 던진 방패
@@ -238,6 +243,7 @@ const Fx = {
           if (t.hp <= 0) return;
           const n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card), share = Trait.get(owner).shareShield; // 나눠 막기 (방패 기사): 다른 아군에게 주면 자신도 절반
           Combat.gainShield(st, t, n);
+          Trait5.wax(st, ctx, tl, n);
           if (share && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
         });
         break;
@@ -445,15 +451,23 @@ const Fx = {
       case "toBack": Mon.toBack(st, owner); break; // 선회
       case "drawIfIn": if (tl.indexOf(owner) >= 0) Piles.draw(st, f.n); break; // 박자 바꾸기
       case "finale": owner.finale = true; Events.emit(st, "finale", { unit: owner.uid }); break; // 마지막 악장
+      case "courtBreak":
+        for (const t of tl) {
+          if (!t.hp || t.kneelUntil) continue;
+          if (!t.authority) Status.apply(st, t, "weak", f.n, owner);
+          else t.extraTouch = (t.extraTouch || 0) + f.n;
+        }
+        break;
+      case "burnPick":
       case "exilePick": { // 죄목 기록: 손패 n장을 골라 제외
         if (!st.hand.length || ctx.noWait) break;
-        st.pending = { kind: "exile", n: f.n, options: st.hand.map(function (c) { return c.uid; }) };
+        st.pending = { kind: f.op === "burnPick" ? "burn" : "exile", by: owner.uid, n: f.n, options: st.hand.map(function (c) { return c.uid; }) };
         return "wait";
       }
       case "fromExile": { // 장부 덮기: 제외 더미의 카드 1장(일회용 제외)을 손패로, 이번 턴 비용 0
         const opts = st.exile.filter(function (c) { return !GAME_CARDS[c.id].once && BattleState.unitById(st, c.owner) && BattleState.unitById(st, c.owner).hp > 0; });
         if (!opts.length || ctx.noWait || st.hand.length >= GAME_RULES.handMax) break;
-        st.pending = { kind: "unexile", n: 1, options: opts.map(function (c) { return c.uid; }) };
+        st.pending = { kind: "unexile", normalCost: f.normalCost, n: 1, options: opts.map(function (c) { return c.uid; }) };
         return "wait";
       }
       case "wheel": { const L = BattleState.living(st, owner.side); if (L[L.length - 1] === owner) Pos.toFront(st, owner); else Mon.toBack(st, owner); break; } // 선회 (질풍의 정수)

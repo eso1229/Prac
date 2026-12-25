@@ -127,11 +127,23 @@ const CARD_ART = {
   "faTurn": 289, "seWhisper": 290, "seListen": 291, "seRecite": 292, "taNeedle": 293,
   "taSweep": 294, "taMend": 295, "siCrown": 296, "siOrder": 297, "siScepter": 298,
   "siCup": 299, "cpBrow": 300, "cpOil": 301, "cpSong": 302, "cpLay": 303,
-  "mcPour": 304, "mcHug": 305, "mcPray": 306
+  "mcPour": 304, "mcHug": 305, "mcPray": 306,
+  "hsHorn": 307, "hsHelp": 308, "hsBow": 309, "amBroom": 310,
+  "amDust": 311, "amFire": 312, "rgPush": 313, "rgRed": 314,
+  "rgRoll": 315, "ljBall": 316, "ljStab": 317, "ljTear": 318,
+  "ctLedger": 319, "ctPay": 320, "ctTax": 321, "trFeather": 322,
+  "trDive": 323, "trNews": 324, "fkKnife": 325, "fkOil": 326,
+  "fkSoup": 327, "wsPour": 328, "wsCast": 329, "wsPot": 330,
+  "rcStamp": 331, "rcHurry": 332, "rcBlade": 333, "rcOrder": 334,
+  "bsLine": 335, "bsWrite": 336, "bsRead": 337, "tsAim": 338,
+  "tsLift": 339, "tsJudge": 340, "tsSlash": 341
 };
 
 // 시작 번호가 큰 원화부터 찾는다.
 const CARD_SHEETS = [
+  { start: 331, sheet: 21, cols: 4 },
+  { start: 319, sheet: 20, cols: 4 },
+  { start: 307, sheet: 19, cols: 4 },
   { start: 294, sheet: 18, cols: 5 },
   { start: 279, sheet: 17, cols: 5 },
   { start: 264, sheet: 16, cols: 5 },
@@ -266,6 +278,7 @@ function sheetItem(kind, key) {
     '%;background-position:' + x + '% ' + y + '%"></span>';
 }
 
+const COURT_ESSENCES = ESSENCE_GROUPS.act5.concat(ESSENCE_GROUPS.act5Elite);
 const CITY_ESSENCES = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "censerBearer", "throneBearer", "mutePreacher", "hollowBody", "twoFaced", "secretKeeper", "fleshTailor", "standIn", "crownPriest", "mergedCrowd"];
 const FROST_ESSENCES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher", "icicleThrower", "frostBreath", "iceCarver", "breathThief", "frozenCaptain", "blizzardHunter", "frostMidwife", "frozenColossus", "mirrorLady", "frostBroker"];
 const ESSENCE_ART = [
@@ -285,12 +298,12 @@ const ESSENCE_ART = [
 ];
 function essenceArt(k) {
   const token = ITEM_ART.ess.has(k);
-  const frost = FROST_ESSENCES.includes(k), city = CITY_ESSENCES.includes(k);
-  const cols = frost || city ? 4 : 10, rows = frost || city ? 4 : 8;
-  const i = (city ? CITY_ESSENCES : frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
+  const court = COURT_ESSENCES.includes(k), frost = FROST_ESSENCES.includes(k), city = CITY_ESSENCES.includes(k);
+  const cols = frost || city || court ? 4 : 10, rows = court ? 3 : frost || city ? 4 : 8;
+  const i = (court ? COURT_ESSENCES : city ? CITY_ESSENCES : frost ? FROST_ESSENCES : ESSENCE_ART).indexOf(k);
   if (i < 0 && !token) return "";
   const mark = token ? 'url(img/tokens/' + k + '.webp)' : (i % cols * 100 / (cols - 1)) + '% ' + (Math.floor(i / cols) * 100 / (rows - 1)) + '%';
-  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (token ? ' token-sigil' : city ? ' city-sigil' : frost ? ' frost-sigil' : '') + '" data-essence="' + k +
+  return '<span aria-hidden="true" class="item-art ess-art gem-' + GAME_ESSENCES[k].grade + (token ? ' token-sigil' : court ? ' court-sigil' : city ? ' city-sigil' : frost ? ' frost-sigil' : '') + '" data-essence="' + k +
     '" style="--mark:' + mark + '"></span>';
 }
 

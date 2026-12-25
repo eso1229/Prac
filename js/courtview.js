@@ -56,6 +56,7 @@ const CourtView = {
     if (!u.authority) return [];
     const st = BattleView.st, T = TEXT.court;
     const who = u.touchedBy.map(id => BattleState.unitById(st, id).name);
+    if (u.extraTouch) who.push(TEXT.court.extraTouch + u.extraTouch);
     const desc = u.kneelUntil ? GAME_STATUS.kneeling : GAME_STATUS.authority;
     const line = '<b>' + desc.name + (u.kneelUntil ? "" : " " + Court.left(st, u) + " / " + u.authority) + '</b> · ' + desc.desc;
     const notes = [];
