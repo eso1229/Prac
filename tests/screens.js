@@ -288,6 +288,7 @@ const SCREENS = [
   ['run-lose', 'startNewRun(5); var id = Run.explore()[0]; Run.enter(id); Run.log().rooms = 4; Run.log().kills = 5; run.wins = 2; Run.log().cards = { basicDefense: 9 }; var st = Combat.begin(Object.assign({ seed: 1 }, Run.battleSetup(id))); st.allies.forEach(function (a) { a.hp = 0; }); Combat.result(st); onBattleEnd(st)'],
   ['run-town-board5', 'startNewRun(7); run.act = 5; Run.arriveTown(4); showTown(); showBoard()'],
   ['run-map5', 'startNewRun(7); run.act = 5; Run.arriveTown(4); Run.leaveTown(); showMap()'],
+  ...[1,2,3,4].map(a => ['keep-room-'+a, `startNewRun(3);run.act=${a};run.keep=[1,2,3,4].slice(0,${a-1});Run.makeMap(Run.need());var kr=run.map.cells.find(c=>c.goal==="keepsake");run.rooms=[kr];startNode(kr.id)`]),
   ['run-clear', 'startNewRun(5); run.act = 5; Run.log().rooms = 21; Run.log().kills = 37; run.wins = 15; Run.log().cards = { basicAttack: 52 }; showRunOver("clear")'],
   ['run-town-act2', 'startNewRun(5); Party.recruit(run.party); run.act = 3; Run.arriveTown(2); showTown()'],
   ['run-town-board3', 'startNewRun(5); run.act = 3; run.bosses = ["funeralBell", "sunStatue", "frozenColossus"]; Run.arriveTown(2); showTown(); showBoard()'],

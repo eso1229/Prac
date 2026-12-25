@@ -232,6 +232,18 @@ Object.keys(MARK_DATA).forEach(function (k) {
     if (!document.getElementById("map").hidden) showMap(); return ok ? Party.fullName(m) + " · " + MARK_DATA[k].name : "붙지 않았다 (4개 한도)";
   });
 });
+[1,2,3,4].forEach(a => DEV.add("유품 시험", a + "막 · " + EVENT_CONFIG.keep.rooms[a].name, () => {
+  startNewRun(DEV.seed);
+  run.act = a;
+  run.keep = [1,2,3,4].filter(n => n < a);
+  if (a === 1) Run.gainRelic("funeralWeight");
+  if (a === 2) Party.recruit(run.party);
+  if (a === 4) Party.gain(run.party, "crownPriest");
+  Run.makeMap(Run.need());
+  const r = run.map.cells.find(c => c.goal === "keepsake");
+  r.known = true; run.rooms = [r];
+  startNode(r.id);
+}));
 DEV.add("런", "새 판", function () { startNewRun(); });
 [1, 4].forEach(act => DEV.add("런", "마을 (" + act + "막 돌파 뒤)", function () {
   startNewRun(DEV.seed); run.act = act + 1; Run.arriveTown(act); saveRun(); showTown();

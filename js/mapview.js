@@ -81,7 +81,7 @@ function startNode(id) {
   const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
   if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
   const go = function () {
-    const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
+    const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent, keepsake: showKeep }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
     if (room) { showMap(move && move.ate); room(); return; }
     BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd, settleBattle);
   };
@@ -119,8 +119,8 @@ function showMap(loss) {
   const from = mapShown.act === act ? Math.min(mapShown.pieces, run.pieces) : 0, pct = function (v) { return Math.min(100, v / need * 100); };
   mapShown = { act: act, pieces: run.pieces };
   if (!run.rooms.length && Run.explore().length) saveRun(); // 막에 처음 들어왔거나 방을 끝냈다: 가까운 방이 드러난다
-  if (!Run.node(MapBoard.sel) || run.inNode || Run.node(MapBoard.sel).done) MapBoard.sel = null;
-  root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + Settings.btnHtml() + "</h2>" +
+  if (!Run.node(MapBoard.sel) || run.inNode || MapBoard.look(Run.node(MapBoard.sel)) === "done") MapBoard.sel = null;
+  root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + KeepView.badge() + Settings.btnHtml() + "</h2>" +
     '<div class="ex-gauge" data-i="note:piece"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
     '<div class="mb-chase lv' + Run.chaseLevel() + '" data-i="note:chase"><i style="width:' + Math.round((Run.chaseAt() ? 1 / Math.max(1, Run.chaseDist()) : 0) * 100) + '%"></i><span>' + TEXT.map.chase(Run.chaseDist(), Run.chase()) + (Run.chaseLevel() ? TEXT.map.chaseFx(Run.chaseFx()) : "") + "</span></div>" +
     '<div class="mb-box"></div><div class="mb-info"></div>';

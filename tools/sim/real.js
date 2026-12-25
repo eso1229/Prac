@@ -220,6 +220,7 @@ function doTown(L) {
 // 갈 방의 점수: 방 자체의 값 - 조각을 모두 모아 보스방까지 가는 길이 길어지는 만큼 (STEP = 한 걸음의 값) - 되돌아가는 식량
 var STEP = 6;
 function roomScore(n) {
+  if (n.keepLeft) return -Infinity;
   var h = avgHp(), al = run.party.members.length, len = Run.inMap(n) ? Run.tourFrom(n.id) + 1 + Run.backSteps(n) : 0;
   var meet = Run.chaseMeets(n) ? (h > 0.8 ? 5 : -60) : 0; // 뒤쫓는 것이 있는 방은 튼튼할 때만
   return baseScore(n, h, al) - len * STEP + meet;
@@ -255,6 +256,7 @@ function realRun(seed, saved) { // saved = 이 저장에서 이어서 (3~5막)
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood && avgHp() < 0.95);
     else if (n.type === 'treasure') { Run.openChest(); if (run.tongs) Run.tongsRemove(); takeReward(); }
     else if (n.type === 'shop') { buyStuff(14); Run.leaveShop(); }
+    else if (n.type === 'keepsake') RunKeep.leave();
     else if (n.type === 'event') doEvent(L);
     tidy();
     if (run.inNode && !run.over) throw new Error(n.type + ' 방이 끝나지 않음');

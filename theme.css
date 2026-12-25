@@ -439,3 +439,11 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .food-depart div { margin:3px 0; }
 .shop-row .rchoice[data-food] { flex:1; min-width:0; padding:7px 2px; line-height:1.45; word-break:keep-all; }
 .shop-row [data-food] small { display:block; font-size:12px; color:inherit; }
+
+/* 왕의 흔적 */
+.keep-icon { width:32px; height:32px; object-fit:contain; vertical-align:middle; margin-right:6px; border-radius:50%; }
+.keep-count { color:#e1c898; font-size:12px; border:1px solid #756345; padding:4px 7px; background:#121416; margin-left:8px; vertical-align:middle; }
+.mb-room.keepsake:not(.done)::after { display:none; }
+.mb-room.keepsake .keep-icon { margin:0; pointer-events:none; }
+.mb-room.keepsake.at.go::before { display:none; }
+.mb-room.keepsake.at.go { outline:2px solid #ffe4a6; }
