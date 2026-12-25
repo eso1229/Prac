@@ -93,3 +93,11 @@ test('심장은 대속보다 먼저 체력 절반과 다음 턴 행동력을 두
   eq(e('a.hp'),85);
   eq(e('st.ap=0;Combat.endTurn(st);st.ap'),80);
 });
+test('깃펜은 쓰러진 대원의 카드를 다 옮긴 뒤에 쏜다. 그 피해로 왕의 페이즈가 바뀌어도 사라진 죄목이 돌아오지 않는다',()=>{
+  const e=load();
+  e(`var st=Combat.begin({seed:1,bosses:["funeralBell","heresyJudge","frozenColossus","standIn"],enemies:[{key:"lateKing",hp:3000}],
+      allies:[0,1,2,3].map(i=>({key:'a'+i,hp:1000,atk:20,mag:20,gear:i?[]:["eternalQuill"]}))}),u=King.get(st),b=st.allies[1];
+    Combat.endTurn(st);const sin=st.hand.find(c=>c.sin);sin.owner=st.allies[0].uid;
+    st.deck=[];st.discard=[];st.hand=[sin,{uid:st.nextUid++,id:"ctLedger",owner:b.uid}];u.hp=1955;Combat.damage(st,null,b,5000,"phys",true)`);
+  eq(e('[u.phase,st.hand.length,st.exile.filter(c=>c.owner===b.uid).length]'),[1,0,1]);
+});
