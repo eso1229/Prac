@@ -16,7 +16,7 @@ if (part === undefined) {
 } else {
   const { load } = require('../../../tests/lib'), real = require('../real.js'), ev = load(), J = JSON.stringify;
   const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'parties.json.gz')))), combos = JSON.parse(fs.readFileSync(path.join(__dirname, 'combos.json'))).filter(c => !process.env.ONLY || c.id.includes(process.env.ONLY)), out = [];
-  ev(real.AI); ev('var TUNE = ' + (process.env.TUNE || '{}') + ', OVR = {}, KNEXT = null; ENEMY_SCALE.act[5] = { hp: 6.2, atk: 8.5 };'); ev(require('./' + PRE[mode]));
+  ev(real.AI); ev('var TUNE = ' + (process.env.TUNE || '{}') + ', OVR = {}, KNEXT = null; ENEMY_SCALE.act[5] = { hp: ENEMY_SCALE.act[5].hp, atk: ENEMY_SCALE.act[5].atk };'); ev(require('./' + PRE[mode]));
   const A = ['bell', 'bury', 'bride'], B = ['statue', 'judge', 'choir'], C = ['colossus', 'lady', 'broker'], D = ['standin', 'priest', 'crowd'];
   for (let q = +part; q < count; q += 4) {
     let K = null, id, party, foes, prep;

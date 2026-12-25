@@ -1,7 +1,7 @@
 // 진짜 게임 코드(js/, data/)를 신중한 사람처럼 자동으로 플레이해 난이도를 잰다 (구현 64번). 개발용, 게임에 들어가지 않는다.
 // 사용: node tools/sim/real.js [판 수] [씨앗]      실험: REAL_SET='ENEMY_SCALE.act[1].atk = 1.3' node tools/sim/real.js 200 1
 // 보스만: DOORS=파일 node tools/sim/real.js 300 1 (보스방 앞 파티를 파일에 저장) → node tools/sim/real.js boss 파일 '실험 1' '실험 2' … (같은 파티로 보스마다 승률)
-// 3~5막부터: 위의 DOORS=파일이 3~5막을 시작하는 저장도 '파일.act3', '파일.act4', '파일.act5'에 남긴다 → node tools/sim/real.js act3 파일.act3 [한 저장을 몇 번] (같은 파티로 3막만, 실험은 REAL_SET)
+// 3~5막부터: 위의 DOORS=파일이 3~5막을 시작하는 저장도 '파일.act3', '파일.act4', '파일.act5'에 남긴다 → node tools/sim/real.js act3 파일.act3 [한 저장을 몇 번] (같은 파티로 그 막부터 끝까지, 실험은 REAL_SET. DOORS=파일2를 함께 주면 다음 막의 시작 저장도 남는다)
 // 정수만: node tools/sim/real.js ess 파일 키1,키2 (같은 파티에 정수 1개를 더 줬을 때 그 막 보스의 승률·남은 체력). 유물 키를 적으면 유물 1개를 더 준다
 // 전투: 쓸 수 있는 카드·대상마다 상태를 복사해 "쓰고 턴을 끝내 본" 결과를 견줘 가장 좋은 것을 쓴다. 난수는 따로 뽑아 앞일을 훔쳐보지 않는다.
 //   싼 스킬(뽑기·강화·행동력)은 이어 쓸 카드 1장까지 내다본다. 예전 방식은 REAL_SET='SETUP = false'
@@ -330,11 +330,11 @@ async function bossMode(file, sets) {
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a[0] === 'act3part') { // 저장마다 3막을 이어서 한다. 되풀이마다 전투의 난수가 달라지게 run.seed를 바꾼다 (지도는 3막 첫 방에서 만들어진다)
-    const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET);
+    const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET); if (process.env.DOORS) ev('doors = []');
     const L = JSON.parse(require('fs').readFileSync(a[1], 'utf8')), out = [], errs = [];
     for (let k = 0; k < +a[3]; k++) L.forEach((t, i) => { if (i % CPU !== +a[2]) return; try { out.push(JSON.parse(ev(`realRun(${i * 97 + k * 13 + 5}, ${JSON.stringify(k ? t.replace(/"seed":(\d+)/, (m, n) => `"seed":${(+n + k * 7919) >>> 0}`) : t)})`))); } catch (e) { errs.push(i + ': ' + e.message); } });
-    process.stdout.write(JSON.stringify({ out, errs }));
-  } else if (a[0] === 'act3') Promise.all(Array.from({ length: CPU }, (_, i) => child(['act3part', a[1], i, a[2] || 1]))).then(L => console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)).split('\n').filter(l => !/^[12]막|마을/.test(l)).join('\n')));
+    process.stdout.write(JSON.stringify({ out, errs, gates: JSON.parse(ev('JSON.stringify(gates)')) }));
+  } else if (a[0] === 'act3') Promise.all(Array.from({ length: CPU }, (_, i) => child(['act3part', a[1], i, a[2] || 1]))).then(L => { if (process.env.DOORS) [4, 5].forEach(k => { const g = L.flatMap(x => x.gates).filter(x => x[0] === k).map(x => x[1]); if (g.length) require('fs').writeFileSync(process.env.DOORS + '.act' + k, JSON.stringify(g)); }); console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)).split('\n').filter(l => !/^[12]막|마을/.test(l)).join('\n')); });
   else if (a[0] === 'boss') bossMode(a[1], a.slice(2));
   else if (a[0] === 'ess') essMode(a[1], a[2]);
   else if (a[0] === 'bosspart' || a[0] === 'esspart') {
