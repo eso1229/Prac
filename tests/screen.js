@@ -155,6 +155,17 @@ async function battle2Check(page, w, h) {
   const idle = () => page.waitForFunction(() => !BattleFx.busy, null, { timeout: 8000 });
   await page.evaluate('BattleFx.instant = false; BattleFx.speed = 2; BattleView.open(DEV_SETUPS.small, 3)');
   await idle();
+  const inspectAlly = async () => {
+    const snapshot = () => page.evaluate(() => JSON.stringify([BattleView.sel, BattleView.picks, BattleView.st.ap, BattleView.st.hand]));
+    const before = await snapshot();
+    await page.click('.b2-row.ally .b2-slot[data-pos="1"]');
+    if (!await page.isVisible('#battle2 .b2-pop') || !await page.evaluate(() =>
+      document.querySelector('.b2-pop h3').textContent.includes(BattleState.unitAt(BattleView.st, 'ally', 1).name))) {
+      bad.push('카드 선택 중 대원 상세가 안 뜬다'); return;
+    }
+    await page.click('#battle2 .b2-pop h3');
+    if (before !== await snapshot()) bad.push('상세를 닫으면 카드나 대상이 바뀐다');
+  };
   const atk = await page.evaluate(() => { const c = BattleView.st.hand.find(c => c.id === 'basicAttack'); return c && c.uid; });
   if (!atk) bad.push('손패에 공격 카드가 없음 (시드 3)');
   else {
@@ -163,18 +174,31 @@ async function battle2Check(page, w, h) {
     await page.click(`.b2-card[data-uid="${atk}"]`);
     if (await page.$$eval('.b2-slot.can', l => l.length) !== last || last < 3) bad.push('공격 대상(살아 있는 적 모두)이 빛나야 한다');
     await page.screenshot({ path: path.join(OUT, `battle2-select-${w}x${h}.png`) });
+    await inspectAlly();
     await page.click(`.b2-row.enemy .b2-slot[data-pos="${last}"]`);
     if (!(await page.evaluate(() => BattleFx.busy))) bad.push('카드를 쓰면 연출이 재생돼야 한다');
     await idle();
     const hp1 = await page.evaluate(p => BattleState.unitAt(BattleView.st, 'enemy', p).hp, last);
     if (hp1 !== hp0 - 10) bad.push(`공격 뒤 체력 ${hp0} → ${hp1} (10 줄어야 한다)`);
   }
+  await page.evaluate(() => {
+    const st = BattleView.st;
+    st.ap = 100;
+    st.hand = [{ uid: 998, id: "basicDefense", owner: st.allies[0].uid }];
+    BattleView.render();
+  });
+  await page.click('.b2-card[data-uid="998"]');
+  await page.click('.b2-row.ally .b2-slot[data-pos="1"]');
+  await idle();
+  if (await page.isVisible('#battle2 .b2-pop') || !await page.evaluate(() =>
+    !BattleView.st.hand.length && BattleState.unitAt(BattleView.st, 'ally', 1).shield > 0)) bad.push('방어 카드는 대원에게 바로 써야 한다');
   // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 빛나는 칸을 탭
   await page.evaluate('BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 900, id: "devFan", owner: BattleView.st.allies[0].uid }, { uid: 901, id: "devCleave", owner: BattleView.st.allies[0].uid }); BattleView.render()');
   await idle();
   await page.click('.b2-card[data-uid="900"]');
   await page.click('.b2-row.enemy .b2-slot[data-pos="1"]');
   if (await page.$$eval('.b2-pick', l => l.length) !== 1) bad.push('고른 대상에 번호가 안 뜬다');
+  await inspectAlly();
   await page.click('.b2-row.enemy .b2-slot[data-pos="4"]');
   await idle();
   const fan = await page.evaluate(() => BattleView.st.enemies.map(u => u.maxHp - u.hp));
@@ -185,6 +209,7 @@ async function battle2Check(page, w, h) {
   if (!(await page.evaluate(() => BattleView.sel === null && BattleView.st.hand.some(c => c.uid === 901)))) bad.push('카드를 두 번 누르면 쓰이지 않고 내려놓아야 한다');
   await page.click('.b2-card[data-uid="901"]');
   if (await page.$$eval('.b2-slot.can', l => l.length) !== 2) bad.push('휩쓸기가 맞힐 1·2열 두 칸이 빛나야 한다');
+  await inspectAlly();
   await page.click('.b2-slot.can');
   if (await page.evaluate(() => BattleView.st.hand.some(c => c.uid === 901))) bad.push('빛나는 칸을 눌러도 휩쓸기가 안 쓰인다');
   await idle();
