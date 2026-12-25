@@ -44,7 +44,7 @@ const CardInfo = {
     const T = TEXT.battle, text = (tag ? "[" + tag + "] " : "") + CardInfo.text(d, owner, card, st) + fallback;
     const head = [T.costLabel(cost === undefined ? d.cost : cost, d.cost), TEXT.cardType[d.type], CardInfo.targetLabel(d)];
     // 설명 창에서 효과 이름과 수치가 서로 다른 줄로 떨어지지 않게 한다. 키워드는 계속 누를 수 있다.
-    const grouped = text.replace(/(?:마법 피해|피해|방어막|회복|행동력|뽑기|비축|연타|희생|밀기|당기기) [+-]?(?:<b class="(?:up|down)">\d+<\/b>|\d+)(?:%|턴|장|회|칸)?/g, '<span class="fx-value">$&</span>');
+    const grouped = text.replace(/(?:물리 피해|마법 피해|피해|방어막|회복|행동력|뽑기|비축|연타|희생|밀기|당기기) [+-]?(?:<b class="(?:up|down)">\d+<\/b>|\d+)(?:%|턴|장|회|칸)?/g, '<span class="fx-value">$&</span>');
     return ['<span class="ci-head">' + head.filter(Boolean).map(part => "<span>" + part + "</span>").join(" · ") + "</span>",
       '<span class="ci-text">' + Kw.mark(grouped) + "</span>"];
   },

@@ -123,10 +123,10 @@ function showShop() {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
+      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
-          return essOffer(it.key, it.sold ? S.sold : S.price(it.price), ' data-buy="' + i + '"', it.sold || run.gold < it.price);
+          return essOffer(it.key, ' data-buy="' + i + '"', { price: it.sold ? S.sold : S.price(it.price), off: it.sold || run.gold < it.price });
         }).join("") +
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {
@@ -147,6 +147,8 @@ function showShop() {
     else h = essRemoveView(pick, pick ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
     box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
     msg = "";
+    box.hidden = false;
+    if (view === "list") fitOfferCards();
     wire();
   };
   const bg = function () { if (town) showTown(); else showMap(); }; // 뒤 화면 (위쪽 바의 골드·식량도 새로)

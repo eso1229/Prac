@@ -31,7 +31,10 @@ module.exports = async function explainCheck(page, w, h) {
       }
     }
     box.innerHTML = eventText(RunEvent.fill('앞에서 "{앞:이} 온다." 뒤에서 “조심해.”'));
+    if (box.querySelectorAll(".ev-ln > br").length !== 1 || box.querySelector(".spoken br")) errors.push("대사 뒤 줄바꿈");
     if (box.querySelectorAll(".spoken").length !== 2 || !box.querySelector(".spoken .ev-n") || box.textContent.includes('"')) errors.push("대사와 대원 이름");
+    box.innerHTML = eventText('목소리가 들렸다. “거기 누구냐? 멈춰!”<br>길은 1.5칸 남았다.');
+    if (box.querySelectorAll(".ev-ln").length !== 2 || box.querySelectorAll("br").length !== 2) errors.push("문장과 문단 구분");
     if (document.querySelector("#title .cempty")) errors.push("타이틀 아래 문구");
     return errors;
   }));
@@ -51,6 +54,18 @@ module.exports = async function explainCheck(page, w, h) {
   if (split.length) bad.push('큰 글자에서 갈라진 키워드와 수치 ' + split.join(', '));
   await see('마법 공격', '#codex .p2-pop [data-kw="마법 공격"]:visible', '강화');
   await see('마법 피해', '#codex .ci-text [data-kw="마법 피해"]:visible', '마력');
+  if (await page.evaluate(() => Kw.get('마법 피해').desc.includes('물리'))) bad.push('마법 피해에 물리 설명이 남음');
+  await page.click('#codex .p2-no');
+  await page.evaluate('CodexView.show("hunter","ess")');
+  const phys = '#codex .ci-text [data-kw="물리 피해"]:visible';
+  await see('물리 피해', phys, '공격력');
+  await see('물리 피해 다시 열기', phys, '공격력');
+  if (!await page.evaluate(() => {
+    const b = document.querySelector('#codex .ci-text [data-kw="물리 피해"]');
+    return b?.parentElement.classList.contains('fx-value') && !document.querySelector('.explain-pop') &&
+      TEXT.fx.dmg(5, GAME_CARDS.shieldCharge.fx[0]).startsWith('물리 피해 5') &&
+      TEXT.fx.dmg(5, {}).startsWith('피해 5') && !TEXT.gear.drop('검', true).includes('정비');
+  })) bad.push('피해 종류, 수치 묶음, 설명 닫기 또는 장비 보상 문구');
   await page.click('#codex .p2-no');
   await page.click('#codex .cx-close');
   // 탐색 화면: 지형을 눌러도 방에 들어가지 않는다
