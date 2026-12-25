@@ -845,6 +845,40 @@ async function epic1Check(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 유품 넷으로 왕을 이긴 뒤: 결과 창 없이 숨은 보스로 이어지고, 앱을 껐다 켜도 왕과 다시 싸우지 않는다. 진짜 결말
+async function wearerCheck(browser, w, h) { // 새로 고침을 하므로 다른 시험과 화면을 나눈다
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  const bad = [], win = 'var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()';
+  const foe = () => page.evaluate('BattleView.st ? BattleView.st.enemies[0].key : ""');
+  await page.evaluate('startNewRun(7); run.act = 5; run.keep = [1, 2, 3, 4]; Run.nearBoss(); showMap()');
+  await page.click('#map .mb-room.go.boss');
+  await page.click('#mb-go');
+  await page.evaluate(win);
+  await page.click('.b2-close');
+  page.on('pageerror', e => bad.push(e.message));
+  if (await page.isVisible('#new-run-btn') || await foe() !== 'kingWearer') bad.push('왕을 이기면 바로 왕을 입은 것과 싸워야 한다: ' + await foe());
+  const hand = () => page.evaluate('BattleView.st.hand.map(function (c) { return c.id + c.owner; }).join()'), first = await hand();
+  await page.reload();
+  await page.click('#title .cstart >> text=이어하기');
+  await page.waitForSelector('#battle2:not([hidden])', { timeout: 5000 }).catch(() => {});
+  if (await foe() !== 'kingWearer') bad.push('껐다 켜면 왕을 입은 것과 처음부터 싸워야 한다: ' + await foe());
+  else {
+    if (await hand() !== first) bad.push('이어해도 첫 손패가 같아야 한다');
+    await page.waitForFunction(() => !BattleFx.busy, null, { timeout: 8000 });
+    await page.click('.wear-items [data-use="4"]'); await page.click('#wear-use');
+    if (!(await page.evaluate('BattleView.st.wearer.used.join() === "4"')) || !(await page.isDisabled('.wear-items [data-use="3"]'))) bad.push('유품을 쓰면 그 턴에는 나머지 단추가 꺼져야 한다');
+    await page.evaluate(win);
+    await page.click('.b2-close');
+    const t = await page.textContent('#result');
+    if (!t.includes('막힌 창 하나가 깨졌다.') || !t.includes('4/4')) bad.push('진짜 결말 글과 유품 4/4');
+    if (await page.evaluate('hasSave()')) bad.push('원정이 끝나면 저장이 지워져야 한다');
+  }
+  console.log(`  ${bad.length ? '실패' : '통과'}  왕 → 껐다 켜기 → 왕을 입은 것 → 진짜 결말 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+  await page.close();
+  return bad.length ? 1 : 0;
+}
+
 // 붐비는 3막 전투 (2026-12-24): 유물 9개, 골드 세 자리, 대원 4명, 긴 적 이름. 위쪽 줄이 꺾이거나 이름과 수치가 잘리면 안 된다
 async function crowdedCheck(page, w, h) {
   const bad = await page.evaluate(() => {
@@ -1052,6 +1086,7 @@ async function cardNameCheck(page, w, h) {
     fail += await require('./screen_save')(page, w, h);
     await page.close();
     fail += await devCheck(browser, w, h);
+    fail += await wearerCheck(browser, w, h);
   }
   await browser.close();
   console.log(`\n화면 점검 끝 (실패 ${fail}), 사진: ${OUT}`);
