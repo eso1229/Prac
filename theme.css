@@ -504,3 +504,10 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .return-story .bad { color:#eda394 }
 .mb-btn.go small { color:#473729; font-size:12px; line-height:1.15 }
 .mb-btn.go small.low { color:#84281e }
+
+/* 도감에서 선택해 읽는 조합 예시 */
+.cx-combo { word-break:keep-all; text-wrap:pretty }
+.cx-combo summary { cursor:pointer; color:#ecd29e; padding:8px; border-bottom:1px solid #786445; background:#201e1c }
+.cx-combo p { color:#e1daca; margin:9px 2px; line-height:1.55 }
+.cx-combo > div { display:flex; flex-wrap:wrap; gap:5px }
+.cx-combo .cx-link { min-height:36px; padding:6px 8px; font-size:13px }

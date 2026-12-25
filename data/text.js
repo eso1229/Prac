@@ -453,6 +453,28 @@ const TEXT = {
     next: "화면을 누르면 다음", done: "화면을 누르면 시작", skip: "건너뛰기",
   },
   codex: {
+    comboTitle: "조합 힌트",
+    combos: {
+      ess: {
+        lantern: { note: "카드 효과로 등불을 지닌 대원의 ‘빈 가마’를 버리면 마법 피해와 함께 방어막을 얻고 한 장을 뽑는다. 턴이 끝나 저절로 버려진 카드는 해당하지 않는다.",
+          links: [["ess", "porter", "dropLoad"], ["ess", "alchemist", "distill"], ["ess", "coachman", "pullReins"], ["relic", "funeralWeight"]] },
+        porter: { note: "‘짐 내려놓기’로 등불을 지닌 대원의 카드를 버리면 다음 턴을 준비하면서 적에게 피해를 줄 수 있다.", links: [["ess", "lantern"], ["relic", "funeralWeight"]] },
+        alchemist: { note: "‘증류’로 ‘빈 가마’를 버리면 행동력을 얻고 방어막과 추가 뽑기도 챙길 수 있다.", links: [["ess", "lantern"], ["relic", "funeralWeight"]] },
+        coachman: { note: "‘고삐 당기기’로 두 장을 뽑은 뒤 버릴 카드를 고른다. 새로 뽑은 ‘빈 가마’도 버릴 수 있다.", links: [["ess", "lantern"], ["relic", "funeralWeight"]] },
+        silentMonk: { note: "묵언은 원정대 전체가 쓴 카드를 센다. ‘묵직한 일격’과 ‘명상’만 쓰고 턴을 끝내면 두 장으로 묵언과 명상의 효과를 함께 받는다.",
+          links: [["relic", "ramHead"], ["relic", "doffedCrown"]] },
+      },
+      relic: {
+        funeralWeight: { note: "등불을 지닌 대원의 카드를 아래 기술로 버리면 행동력을 얻으면서 적에게 마법 피해를 준다. 턴이 끝나 손패가 버려질 때는 발동하지 않는다.",
+          links: [["ess", "lantern"], ["ess", "porter", "dropLoad"], ["ess", "alchemist", "distill"], ["ess", "coachman", "pullReins"]] },
+        ramHead: { note: function () { return TEXT.codex.costExample(); }, links: [["ess", "silentMonk", "heavyBlow"], ["relic", "doffedCrown"]] },
+        doffedCrown: { note: function () { return TEXT.codex.costExample(); }, links: [["ess", "silentMonk", "heavyBlow"], ["relic", "ramHead"]] },
+      },
+    },
+    costExample: function () {
+      const base = GAME_CARDS.heavyBlow.cost, paid = base - GAME_RELICS.doffedCrown.fx.bigCut.n;
+      return "‘묵직한 일격’에 행동력 " + base + "을 내면 쇠머리로 한 장을 뽑는다. 왕관으로 비용이 " + paid + "로 줄면 쇠머리는 발동하지 않는다.";
+    },
     title: "도감", tab: { enemy: "적", ess: "정수", epi: "수식어", event: "이벤트", relic: "유물", gear: "아이템" },
     group: { normal: function (a) { return a + "막 일반"; }, elite: function (a) { return a + "막 엘리트"; }, boss: function (a) { return a + "막 보스"; }, chase: "뒤쫓는 것", summon: "소환체", eventFoe: "이벤트의 적",
       common: function (g) { return "공용 · " + g; }, unique: function (a) { return a + "막 고유 (엘리트·보스)"; }, eventOnly: "이벤트 전용",

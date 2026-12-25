@@ -400,6 +400,13 @@ async function codexCheck(page, w, h) {
     }));
   }
   await page.click('#codex [data-tab="ess"]');
+  await page.click('#codex [data-key="lantern"]');
+  await page.click('#codex .cx-combo summary');
+  await page.click('#codex .cx-combo [data-ref="porter"]');
+  if (!(await page.textContent('#codex .ci-box h3')).includes('짐꾼')) bad.push('버리기 조합에서 짐꾼으로 연결');
+  await page.click('#codex .cx-back');
+  if (!await page.isVisible('#codex .cx-combo[open] [data-ref="porter"]')) bad.push('뒤로 가면 열었던 조합이 보여야 한다');
+  await page.click('#codex .p2-no');
   await page.click('#codex [data-key="torchbearer"]');
   const card = page.locator('#codex .ci-card:visible').first();
   const effect = await card.innerText();
