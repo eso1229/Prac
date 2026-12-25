@@ -47,7 +47,7 @@ button:focus-visible {outline:2px solid #ffe3a1;outline-offset:-3px}
 }
 .ev-title { letter-spacing: .05em; }
 .ev-text { font-size: 15px; line-height: 1.7; color: #ebe2d5; margin: 12px 4px 16px; }
-.ev-ln + .ev-ln { margin-top: .7em; }
+.ev-ln + .ev-ln { margin-top: 1em; }
 .ev-choice {
   font: 700 14px/1.45 var(--display);
   word-break: keep-all; overflow-wrap: anywhere;
@@ -567,6 +567,7 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .popup .reward-pick {text-align:center; margin:5px 0}
 .popup .ptrait:not(.hunger,.reward-pick) {color:#bcd1dc}
 .popup .rgear {font-size:12px; font-weight:500}
+.popup .rgear, .popup .ess-head + .ptrait {text-align:center}
 .resource-strip {display:flex; justify-content:center; flex-wrap:wrap; gap:5px 0; font-size:13px; padding-inline:4px}
 .resource-strip > span {flex:auto; text-align:center; padding-inline:3px; color:#eed190}
 .resource-strip > span + span {border-left:1px solid #635847}
@@ -589,9 +590,9 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .ess-offer .offer-title .item-art {width:34px;flex:none}
 .ess-offer .rkind {margin-left:auto; white-space:nowrap;color:#e0c596;font-size:12px}
 .popup .ess-offer small {margin:1px 0 0; line-height:1.45; font-size:12px; word-break:keep-all;overflow-wrap:anywhere}
-.ess-offer .offer-trait {color:#e4d8c4; margin-right:6px}
-.ess-offer .offer-trait b {color:var(--g);margin-right:4px}
-.ess-offer .offer-cards {color:#bfc7cc; border-left:1px solid #756857; padding-left:6px}
+.ess-offer .offer-cards {color:#bfc7cc}
+.ess-offer .offer-meta {display:flex;align-items:center;justify-content:space-between;gap:2px 6px;flex-wrap:wrap}
+.ess-offer .offer-meta strong {font-size:12px;color:#f1cd87;white-space:nowrap}
 .ess-offer + .ess-see {
   border:none; border-left:1px solid #665a46; border-radius:0;
   background:var(--grain),linear-gradient(90deg,#211e19,#302a23);color:#ebd7b2;
@@ -600,17 +601,33 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .rchoice[data-m] .b2-portrait {float:left; width:40px; margin:0 8px 0 0; background-color:#090c10}
 .rchoice.sel[data-m] {box-shadow:inset 0 0 0 2px #e2be7c}
 
-/* 합산 보상은 후보 여섯을 나란히 비교한다. 카드 전체는 각 칸의 상세 단추에서 연다. */
-.grave-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin-bottom:5px}
-.popup .grave-grid .ess-row {flex-direction:column; text-align:center; margin:0}
-.popup .grave-grid .ess-offer {text-align:center; padding:3px 2px; border:none; background:radial-gradient(ellipse at 50% 0,#ffffff0a,#0c1116b3)}
-.grave-grid .offer-title {display:grid; grid-template-columns:31px 1fr; gap:0 4px; text-align:left; font-size:13px; font-family:var(--display)}
-.grave-grid .offer-title .item-art {grid-row:1/3; width:31px}
-.grave-grid .rkind {margin:0; font:11px/1.35 var(--body,sans-serif);color:#b8b3a7}
-.grave-grid .offer-cards,.grave-grid .ess-see br {display:none}
-.grave-grid .ess-see {width:100%; min-height:34px; padding:0; font-size:12px; border:0; border-top:1px solid #665a46}
-.grave-grid .ess-see::before {display:inline-block; margin:-2px 4px 0 0; --size:16px}
-.popup .grave-grid .ess-offer small {margin-top:4px; background:#0003; padding:2px 1px}
+/* 보상 수에 관계없이 한 후보가 한 줄을 차지한다. 카드 명단은 상세 버튼 아래까지 쓴다. */
+.popup .ess-row:has(.ess-offer) {position:relative}
+.popup .ess-offer {container-type:inline-size; padding:5px 6px 3px}
+.popup .ess-offer .offer-title {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 7px;min-height:44px;
+  margin-right:51px;align-content:center;
+}
+.ess-offer .offer-title .item-art {grid-row:1/3; width:36px;margin:0}
+.ess-offer .rkind {margin-left:0}
+.ess-offer .rkind b {color:var(--g)}
+.ess-offer .offer-title > span[class^="g-"] {
+  white-space:nowrap; font-size:min(14px,calc(10cqi - 9.5px)); letter-spacing:-.02em;
+}
+.ess-offer + .ess-see {position:absolute;right:4px;top:4px;min-height:48px; height:48px}
+.ess-offer + .ess-see::before {--size:15px}
+.popup .ess-offer small {line-height:18px;margin-top:4px}
+.ess-offer .offer-cards {display:block; white-space:nowrap; letter-spacing:-.02em}
+@container (max-width:226px) {
+  .popup .ess-offer .offer-title {column-gap:5px; min-height:50px}
+  .ess-offer .offer-title .item-art {width:28px}
+  .ess-offer .offer-title > span[class^="g-"] {font-size:min(13px,calc(10cqi - 8.5px))}
+  .ess-offer .rkind {font-size:11px}
+}
+@container (max-width:198px) {
+  .popup .ess-offer .offer-title > span[class^="g-"] {grid-column:1/-1;grid-row:1;font-size:min(13px,calc(10cqi - 5.2px))}
+  .popup .ess-offer .offer-title .item-art {grid-row:2}
+}
 .popup .ess-head h3:has(.item-art) {display:flex;align-items:center;gap:9px;margin:0;flex:1}
 .popup .ess-head h3 .item-art {margin:0;width:52px}
 .popup .ess-head {margin-bottom:6px}
@@ -619,3 +636,28 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 #map {height:100dvh}
 #map > :not(.mb-box) {flex-shrink:0}
 @media (max-height:650px) {#town {gap:4px}}
+.popup.reward > h3 {display:flex; align-items:center;justify-content:center;word-break:keep-all}
+.popup.reward > h3::before,.popup.reward > h3::after {width:min(29px,6%);margin-inline:4px}
+.explain-pop > .ci-box {border-image:var(--iron); padding:14px; background:var(--slate)}
+.popup.room:has(.ev-text) {overscroll-behavior:contain;scrollbar-color:#81745b #11161b}
+
+/* 마을의 지붕 위에 검은 먹만 남긴다. 장식은 시설 버튼의 터치 범위에 포함하지 않는다. */
+#town .tw-sign {
+  bottom:7px; border:0; background:none; isolation:isolate; text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+#town .tw-sign::before {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  inset:-11px -18px -10px; background:url("img/ui/ink-wash.svg") center/100% 100% no-repeat;
+}
+.tw-fac:is(.smith,.board) .tw-sign::before {transform:scaleX(-1) rotate(-2deg)}
+.tw-fac:is(.shop,.tavern) .tw-sign::before {transform:rotate(-2deg) scaleY(-1)}
+#town .tw-sign b {color:#f5e4bf; font-size:14px;letter-spacing:.05em}
+#town .tw-sign small {color:#ded2bb;font-size:11px}
+.popup.room .ex-line {text-wrap:pretty}
+/* 대원 선택 단계에서도 긴 정수 이름에는 제목 한 줄을 온전히 내준다. */
+.popup .ess-head .ess-row {container-type:inline-size}
+.popup .ess-head h3 span[class^="g-"] {white-space:nowrap; font-size:min(15px,calc(10cqi - 11.5px))}
+@container (max-width:240px) {
+  .popup .ess-head h3:has(.item-art) {flex-direction:column;justify-content:center;gap:4px}
+  .popup .ess-head h3 span[class^="g-"] {font-size:min(15px,calc(10cqi - 5.5px))}
+}

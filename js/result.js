@@ -46,12 +46,27 @@ function resourceStrip(gold, food, soul) {
   return '<div class="rgold resource-strip">' + [gold, food, soul].map((v, i) =>
     v ? '<span class="' + ["rb-gold", "rb-food", "rb-gold rb-soul"][i] + '">' + v + '</span>' : '').join("") + '</div>';
 }
-function essOffer(k, tag, attrs, off, flip) {
-  const d = GAME_ESSENCES[k];
-  const title = '<span class="offer-title">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + '</span><em class="rkind">' + tag + '</em></span>';
-  const info = '<span class="offer-trait"><b>' + TEXT.grade[d.grade] + '</b>' + d.trait.name + '</span><span class="offer-cards">' + TEXT.party.cardList(d.cards) + '</span>';
-  return essRow(essBtn((flip ? "rflip " : "") + "ess-offer g-" + d.grade, attrs, title, info, off), { key: k });
+function essOffer(k, attrs, { price, off } = {}) {
+  const d = GAME_ESSENCES[k], grade = TEXT.grade[d.grade];
+  const tag = (GAME_ENEMIES[k] ? TEXT.run.monster : TEXT.run.common) + ' · <b>' + grade + '</b>';
+  const title = '<span class="offer-title">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + '</span>' +
+    '<span class="offer-meta"><em class="rkind">' + tag + '</em>' + (price ? '<strong>' + price + '</strong>' : '') + '</span></span>';
+  const info = '<span class="offer-cards">' + TEXT.party.cardList(d.cards) + '</span>';
+  return essRow(essBtn((!price ? "rflip " : "") + "ess-offer g-" + d.grade, attrs, title, info, off), { key: k });
 }
+// 전투 보상과 상점 모두 카드명과 장수를 한 줄에 표시한다. 넘치는 줄만 실제 폭에 맞춘다.
+function fitOfferCards() {
+  const rows = Array.from(document.querySelectorAll("#result:not([hidden]) .offer-cards"));
+  rows.forEach(row => { row.style.fontSize = ""; });
+  const sizes = rows.map(row => {
+    const width = row.clientWidth, full = row.scrollWidth;
+    return width && full > width ? (width - 1) / full : 1;
+  });
+  rows.forEach((row, i) => { if (sizes[i] < 1) row.style.fontSize = sizes[i] + "em"; });
+}
+window.addEventListener("resize", fitOfferCards);
+document.fonts?.addEventListener("loadingdone", fitOfferCards);
+
 function essName(k) { const d = GAME_ESSENCES[k]; return itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span>"; }
 // 받을 대원 고르기 (U62): 대원 버튼(미리보기, 안 되는 이유) + 보유 칸 + 확인(#reward-ok) + 뒤로(#reward-back). pick = 고른 대원 키 또는 "inv"
 function essMemberView(key, pick, okLabel) {
@@ -108,13 +123,14 @@ function showReward(note) {
           const d = Gear.data(g.key);
           return '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + d.grade + '">' + d.name + "</span>"), g.got) + "</div>";
         }).join("") + '<div class="ptrait reward-pick">' + (R.picks ? T.gravePick(R.picks) : T.rewardPick) + "</div>" +
-        '<div class="' + (R.picks ? "grave-grid" : "reward-list") + '">' +
-        R.choices.map(k => essOffer(k, GAME_ENEMIES[k] ? T.monster : T.common, ' data-id="' + k + '"', false, !R.picks)).join("") + "</div>" +
+        '<div class="reward-list">' + R.choices.map(k => essOffer(k, ' data-id="' + k + '"')).join("") + "</div>" +
         (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', R.picks ? T.graveSkip : T.skip);
     } else if (view === "member") h = essMemberView(key, pick);
     else if (view === "skip") h = "<h3>" + T.skipTitle + '</h3><div class="ptrait">' + T.skipAsk + '</div><button class="punequip" id="reward-skip-ok">' + T.skipOk + "</button>" + btn("rest-go", ' id="reward-back"', T.back);
     else h = essRemoveView(pick, T.removeOk);
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
+    box.hidden = false;
+    if (view === "list") fitOfferCards();
     wire();
   };
   const finish = function () { saveRun(); box.hidden = true; if (run.town) { showTown(); return; } showMap(); if (run.inNode && !run.over) startNode(run.inNode); }; // 보스 보상 뒤에는 마을로 // 이벤트가 이어지면 (이벤트 전투 뒤 장면) 그 방으로
@@ -134,7 +150,6 @@ function showReward(note) {
     });
   };
   draw();
-  box.hidden = false;
 }
 
 // 원정 기록 (U66): 도달한 막, 지나온 방, 쓰러뜨린 적, 이긴 전투, 가장 많이 쓴 카드, 잃은 대원, 실패 원인(실패일 때)

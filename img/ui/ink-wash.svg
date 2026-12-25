@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 110" preserveAspectRatio="none">
+  <defs>
+    <filter id="bleed" x="-15%" y="-30%" width="130%" height="160%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".042 .093" numOctaves="4" seed="11" result="fibers"/>
+      <feDisplacementMap in="SourceGraphic" in2="fibers" scale="23" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="1.05"/>
+    </filter>
+    <filter id="wash" x="-25%" y="-45%" width="150%" height="190%">
+      <feGaussianBlur stdDeviation="7 5"/>
+    </filter>
+    <path id="brush" d="M11 51 34 37 17 39 50 28 31 28 89 19 79 17 136 16 171 21 158 17 207 27 199 29 225 36 211 40 231 49 222 55 229 64 199 70 225 72 183 80 194 82 157 89 112 86 88 92 47 86 55 84 19 80 35 73 9 71 23 62 14 57 26 51Z"/>
+  </defs>
+  <g fill="#050507">
+    <use href="#brush" opacity=".83" filter="url(#wash)"/>
+    <g filter="url(#bleed)">
+      <use href="#brush" opacity=".86"/>
+      <path opacity=".55" d="m6 36 84-21-34 12zm57-21 118-5-42 5zM4 80l76 6-23 5zm85 17 128-23-44 14zm72-80 74 14-20 1zM8 59l26-11-9 8z"/>
+      <path opacity=".72" d="M25 47 69 24l88-4 46 10 18 26-19 18-94 9-79-9-10-9Z"/>
+    </g>
+    <ellipse cx="120" cy="54" rx="84" ry="33" filter="url(#wash)"/>
+  </g>
+</svg>

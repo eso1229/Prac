@@ -51,7 +51,7 @@ test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독�
   ev('play("poisonBlade", A, [E[0]])'); eq(ev('[E[0].hp, E[0].status.poison]'), [992, 5]);
   ev('play("poisonFog")'); eq(ev('E.map(function (e) { return e.status.poison; })'), [10, 5, 5]);
   ev('play("venom", A, [E[0]])'); eq(ev('E[0].status.poison'), 20);
-  eq(ev('text("poisonBlade")'), '피해 8, 중독 5');
+  eq(ev('text("poisonBlade")'), '물리 피해 8, 중독 5');
   eq(ev('text("venom")'), '중독 2배');
   ev('play("poisonBlade", B, [E[1]])'); eq(ev('E[1].status.poison'), 8, '특성이 없는 대원은 3');
   ev('play("venom", A, [E[2]]); E[2].status = {}; play("venom", A, [E[2]])'); ok(ev('!E[2].status.poison'), '중독이 없으면 아무 일도 없다');
@@ -105,7 +105,7 @@ test('망치 수도사: 흔들기 14 + 이번 턴 정수리 치기 비용 -10 (2
   ev('play("rattle", A, [E[0]])'); eq(ev('E[0].hp'), 952 - 18, '기절한 적 14 → 18');
   ev('Trait.turnEnd(st); var cs2 = give("crownStrike")'); eq(ev('Combat.cost(st, cs2)'), 30);
   ev('play("discipline")'); eq(ev('[A.shield, A.status.ward]'), [18, 1]);
-  eq(ev('text("rattle")'), '피해 14, 이번 턴 정수리 치기 비용 -10');
+  eq(ev('text("rattle")'), '물리 피해 14, 이번 턴 정수리 치기 비용 -10');
 });
 
 test('벼락 기사: 전류 창 13 + 감전 1, 도체 = 감전 걸린 적을 치면 +1 (턴당 2번), 낙뢰 35 + 감전 2배 (5가 되면 기절 2턴), 도체 갑옷 16 + 반격', () => {

@@ -62,7 +62,6 @@ button.ev-more {
 @media (max-height:700px) {
   .popup.room > .ev-fold .ev-art { max-height:16vh; max-height:16dvh; }
   .popup.room > .ev-fold ~ .ev-text { line-height:1.5; margin-block:6px 10px; }
-  .popup.room > .ev-fold ~ .ev-text .ev-ln + .ev-ln { margin-top:.35em; }
 }
 
 .card-art { display:inline-block; background-repeat:no-repeat; }

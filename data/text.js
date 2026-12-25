@@ -203,7 +203,7 @@ const TEXT = {
     statList: function (s) { return Object.keys(s).map(function (k) { return TEXT.gear.stat[k] + " +" + s[k]; }).join(" · "); },
     cards: function (list) { return "카드: " + list.map(function (c) { return GAME_CARDS[c.id].name + (c.n > 1 ? " ×" + c.n : ""); }).join(", "); },
     sellH: "장비 팔기", sellBtn: function (n) { return "장비 팔기 (보유 " + n + ")"; }, sellNote: "착용하지 않은 장비만 팔 수 있다",
-    drop: function (name, got) { return got ? "장비 " + name + " — 보유 칸으로 (정비 → 장비)" : "장비 " + name + " — 두고 왔다"; },
+    drop: function (name, got) { return "장비 " + name + (got ? " 획득" : " — 두고 왔다"); },
     fxUp3: "3강", fxDetail: "장비",
     sellOk: function (g) { return "판다 (+" + g + "골드)"; }, sold: function (name, g) { return name + " 팔았다 (+" + g + "골드)"; }, sellNone: "팔 장비가 없다",
   },
@@ -375,13 +375,13 @@ const TEXT = {
     campText: function (pct) { return "모든 대원이 최대 체력의 " + pct + "%를 회복한다."; },
     campRest: function (food) { return "쉰다 (식량 -" + food + ")"; },
     shop: {
-      line: "등이 굽은 이종족 상인이 짐을 푼다. 말없이 값을 가리킨다.", essences: "정수", sold: "팔림", price: function (n) { return n + "골드"; },
+      line: "등 굽은 이종족이 짐을 푼다. 말없이 값을 가리킨다.", essences: "정수", sold: "팔림", price: function (n) { return n + "골드"; },
       foodH: function (p) { return "식량 (1개 " + p + "골드)"; }, buyFood: function (n, g) { return "식량 +" + n + " <small>" + g + "골드</small>"; }, gotFood: function (n) { return "식량 +" + n; },
       removeH: "정수 제거", removeBtn: "장착한 정수 제거 (방문당 1회)", removeNote: "정수의 카드가 사라지고 기본 카드가 돌아온다", removed: "이번 방문에는 이미 제거했다",
       removeOk: function (g) { return "제거 (" + g + "골드)"; }, buyOk: function (g) { return "사서 장착 (" + g + "골드)"; }, buyInv: function (g) { return "사서 보유 칸으로 (" + g + "골드)"; }, noGold: "골드가 모자라다", leave: "떠난다",
       relicH: "유물 (원정대 전체)", gotRelic: function (name) { return Josa.add(name, "을") + " 손에 넣었다"; },
       keyH: function (n) { return "열쇠 (가진 열쇠 " + n + ")"; }, keyBtn: "녹슨 열쇠", keyNote: "잠긴 방을 다치지 않고 열 수 있다", gotKey: function (n) { return "열쇠 +1 (가진 열쇠 " + n + ")"; },
-      gearH: "장비 (보유 칸으로)", gotGear: function (name) { return name + " — 보유 칸으로 (정비 → 장비)"; },
+      gearH: "장비", gotGear: function (name) { return name + " 구매 완료"; },
     },
     chestLine: "자물쇠가 녹슬어 부스러진다.", chestOpen: "연다", chestEssTitle: "정수 상자",
     chest: {
@@ -397,7 +397,7 @@ const TEXT = {
     gold: function (n, loot) { return "골드 +" + n + (loot ? " · 전투 중 +" + loot : ""); },
     food: "식량", goldLabel: "골드",
     hungerTitle: "굶주림", hungerText: function (n) { return "식량이 떨어졌다. 굶주림이 몸을 갉는다. (각자 피해 " + n + ")"; }, go: "계속",
-    pickMember: "받을 대원을 고른다. 장착하면 해제할 수 없다", slots: function (n, max) { return "정수 " + n + "/" + max; },
+    pickMember: "받을 대원을 고른다", slots: function (n, max) { return "정수 " + n + "/" + max; },
     toInv: function (n, max) { return "보유 칸으로 (" + n + "/" + max + ")"; }, back: "뒤로", equipOk: "장착", monster: "몬스터", common: "공용",
     removeBtn: "정수를 받는 대신 하나 제거하기", removeTitle: "정수 제거", removeOk: "제거",
     removeText: "제거할 정수를 고른다. 정수의 카드가 사라지고 기본 카드가 돌아온다", noEquipped: "장착한 정수가 없다",
@@ -565,9 +565,10 @@ const TEXT = {
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {
-      if (f.fromShield) return "피해 " + v + " (내 방어막만큼, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
-      if (f.k === 0 && f.perStatus) return (f.kind === "mag" ? "마법 피해 " : "피해 ") + TEXT.fxPer(f, o).replace(/^ \(|\)$/g, "").replace("+", ""); // 방전: 상태 1당만
-      return (f.kind === "mag" ? "마법 피해 " : "피해 ") + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.ifSacK ? " (이번 턴 희생했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifSacK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
+      const label = f.kind === "mag" ? "마법 피해 " : f.kind === "phys" ? "물리 피해 " : "피해 ";
+      if (f.fromShield) return label + v + " (내 방어막만큼, 최대 " + Math.floor((o ? o.def : 10) * f.fromShield) + ")";
+      if (f.k === 0 && f.perStatus) return label + TEXT.fxPer(f, o).replace(/^ \(|\)$/g, "").replace("+", ""); // 방전: 상태 1당만
+      return label + v + (f.ifIcedK ? " (이번 턴 언 카드를 썼으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifIcedK) + ")" : "") + (f.ifSacK ? " (이번 턴 희생했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifSacK) + ")" : "") + (f.perPlayed ? " (이번 턴 쓴 카드마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perPlayed) + ")" : "") + (f.perDebuffK ? " (디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perDebuffK) + ")" : "") + (f.plusShield ? " +방어막의 " + Math.round(f.plusShield * 100) + "%" : "") +
         (f.plusStatus ? " (+대상의 " + GAME_STATUS[f.plusStatus].name + " 수치)" : "") + (f.hits > 1 ? "×" + f.hits : "") + (f.drain ? " 흡수 " + Math.round(f.drain * 100) + "%" : "") +
         (f.drainTo ? (f.drainToK ? " (" + Math.round(f.drainToK * 100) + "%만큼 약한 아군 회복)" : " 흡수") : "") + (f.perVerdictK ? " (판결마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perVerdictK) + ")" : "") + (f.perAllyK ? " (다른 아군마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perAllyK) + ")" : "") + (f.ifMovedK ? " (이번 턴 이동했으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifMovedK) + ")" : "") +
         (f.byPos ? " (1열, 2~4열은 " + f.byPos.slice(1).map(function (k) { return Math.floor((o ? o[f.stat] : 10) * k); }).join("/") + ")" : "") + (f.randomHits ? "×" + (f.essHits ? "장착한 정수 수" : f.randomHits) + " (매번 무작위 적)" : "") + (f.perLostPct ? " (잃은 체력 " + Math.round(f.perLostPct.per * 100) + "%마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.k) + ", 최대 +" + Math.floor((o ? o[f.stat] : 10) * f.perLostPct.max) + ")" : "") + (f.to === "randomFoe" ? " (무작위 적)" : "") + TEXT.fxPer(f, o) + (f.ifStatus ? " (" + GAME_STATUS[f.ifStatus.key].name + " 걸린 적 +" + f.ifStatus.dmgOut + "%)" : "") +

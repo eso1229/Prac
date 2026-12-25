@@ -56,7 +56,7 @@ test('방패 기사: 다른 아군에게 막아서기 15 → 자신도 7, 자신
   const ev = setup(['shieldKnight']);
   ev('play("stepIn", A, [B])'); eq(ev('[B.shield, A.shield]'), [15, 7]);
   ev('play("stepIn", A, [A])'); eq(ev('A.shield'), 22);
-  eq(ev('text("shieldCharge")'), '피해 22 (내 방어막만큼, 최대 30)');
+  eq(ev('text("shieldCharge")'), '물리 피해 22 (내 방어막만큼, 최대 30)');
   ev('play("shieldCharge", A, [E[0]])'); eq(ev('[E[0].hp, A.shield]'), [978, 22]);
   ev('A.shield = 50; play("shieldCharge", A, [E[0]])'); eq(ev('E[0].hp'), 948);
   ev('play("steadfast")'); eq(ev('[A.status.counter, A.status.ward]'), [2, 2]);
