@@ -36,7 +36,7 @@ const BattleView = {
     BattleView.outcome = null;
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
+    BattleView.st = Combat.begin({ seed: seed, bosses: setup.bosses, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.chosen = [];
@@ -131,6 +131,7 @@ const BattleView = {
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
+      else if (e.type === "king") BattleView.logs.push(KingView.log(st,e));
       else if (e.type === "court") BattleView.logs.push(TEXT.court.log(u.name, e));
       else if (e.type === "guard" && u.key === "redGuard") BattleView.logs.push(TEXT.court.log(u.name, { what: "guard", n: e.amount }));
       else if (e.type === "stunned") BattleView.logs.push(T.logStunned(u.name));
@@ -192,6 +193,7 @@ const BattleView = {
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
+      KingView.bar(st) +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + CourtView.warning(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
@@ -284,7 +286,7 @@ const BattleView = {
     const traits = (u.ess || []).map(function (k) { const e = GAME_ESSENCES[k]; return e && e.trait ? Object.assign({ grade: e.grade }, e.trait) : null; }).filter(Boolean); // 등급 색 (U56)
     const statuses = BattleView.statusRows(u);
     const warnings = statuses.filter(s => s.warning).map(s => '<b class="b2-risk">! ' + s.warning + '</b>');
-    const lines = [TEXT.party.stats(u)].concat(warnings, CourtView.lines(u), BattleView.intentLines(u), BattleView.gaugeLines(u))
+    const lines = [TEXT.party.stats(u)].concat(warnings, CourtView.lines(u), KingView.lines(u), BattleView.intentLines(u), BattleView.gaugeLines(u))
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + Kw.mark(d.passiveDesc)] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
       .concat(u.epi ? [Explain.epiLine(u.epi)] : [])
@@ -418,6 +420,7 @@ const BattleView = {
       power + (a.target === "allyAll" && power ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>" + (TEXT.battle.zone[a.target] || "!") + "</b>" : "") + "</span>";
   },
   intentPower: function (u, it, a) {
+    if (u.king) a = King.preview(BattleView.st,u,it.act);
     let n = 0;
     let hits = 1;
     Trait.aura(BattleView.st, u); // 쇠약 (저주 직조사)

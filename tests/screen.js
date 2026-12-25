@@ -112,6 +112,22 @@ async function courtCheck(page, w, h, bad) {
     await page.screenshot({ path: path.join(OUT, `court-${label}-${w}x${h}.png`) });
   }
   await courtEliteCheck(page, w, h, bad);
+  await page.click('#dev-btn');
+  for (const [i,key] of ['ashBride','heresyJudge','frostBroker','crownPriest'].entries())
+    await page.locator('.king-past').nth(i).selectOption(key);
+  await page.click('.dev-cmd >> text=왕과 싸우기');
+  await page.waitForSelector('.king-bar');
+  await page.click('.king-bar b');
+  if (!(await page.locator('.explain-pop').innerText()).includes('푸는 법')) bad.push('왕의 벌 설명');
+  await page.click('.explain-pop .ess-close button');
+  for (let i=0;i<2;i++) { await page.click('.b2-end'); await page.waitForFunction(()=>!BattleFx.busy); }
+  if (!await page.evaluate(() => {
+    const st=BattleView.st, k=King.get(st).king, text=document.querySelector('.king-bar').innerText;
+    return text.includes('고백') && text.includes('죄목') && k.step===3 &&
+      k.past[3]==='crownPriest' && !st.hand.some(c=>c.sin && Court.isMarked(st,c)) &&
+      document.querySelector('#battle2').dataset.scene==='throneHall' && document.documentElement.scrollHeight<=innerHeight;
+  })) bad.push('고백의 서약 또는 죄목');
+  await page.screenshot({path:path.join(OUT, `king-vow-${w}x${h}.png`)});
   if (await page.evaluate(() => JSON.stringify(localStorage)) !== before) bad.push('5막 시험 전투가 저장을 바꿈');
 }
 

@@ -38,6 +38,7 @@ const Combat = {
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.owed = opt.owed || null; // 이벤트에서 진 빚 (이름을 맡기는 책상): { k, turn }
     st.enemies.forEach(Mon.prepare);
+    King.prepare(st, opt);
     Mon.refresh(st); // 결속·강령
     BattleState.start(st);
     Relic.begin(st, opt.relics); // 유물 (낡은 성의)
@@ -174,6 +175,7 @@ const Combat = {
   acts: function (u) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return [];
+    if (u.king) return King.acts(u);
     if (d.soloActs || u.ashCards) return CourtElite.acts(u, d);
     if (u.waxModel) return [GAME_ENEMIES[u.waxModel].acts[0]];
     if (d.posActs) return d.posActs[Math.min(u.pos, Math.max.apply(null, Object.keys(d.posActs).map(Number)))] || []; // 지휘대 (성가대장): 서 있는 칸의 행동표 (마지막 표는 그 뒤 칸 모두)
@@ -184,6 +186,7 @@ const Combat = {
   act: function (u, id) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return null;
+    if (u.king) return King.acts(u).find(a => a.id === id) || null;
     if (u.waxModel) return Combat.acts(u).find(a => a.id === id) || null;
     let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []): (d.acts || []).concat(d.demonActs || []);
     if (d.soloActs) all = all.concat(d.soloActs);
@@ -203,6 +206,7 @@ const Combat = {
   // 같은 행동은 actRepeatMax번까지만 연속 (다음은 그 행동을 빼고 다시 뽑는다, 연계는 예외)
   chooseIntents: function (st) {
     BattleState.living(st, "enemy").forEach(function (u) {
+      if (u.king) { King.intent(st, u); return; }
       u.intent2 = null;
       if (!Combat.acts(u).length) { u.intent = null; return; }
       u.intent = Combat.pickIntent(st, u, null);
@@ -295,6 +299,10 @@ const Combat = {
   // 적이 행동의 대상을 정한다 (실행 순간)
   enemyTargets: function (st, u, a) {
     const A = a.target === "allyAll" ? BattleState.living(st, "ally") : Combat.aimable(st);
+    if (a.id === "kingGrave") {
+      const target = BattleState.unitById(st, u.king.aim);
+      return [target && target.hp > 0 ? target : Combat.aimAlly(st, u)];
+    }
     switch (a.target) {
       case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
       case "allyFront": return A.length ? [A[0]] : [];
@@ -327,9 +335,11 @@ const Combat = {
   enemyAct: function (st, u) {
     if (u.kneelUntil) return;
     if (u.intent) Court.beforeAct(st, u);
+    const phase = u.phase;
     const list = [u.intent, u.intent2].filter(Boolean);
     u.intent2 = null;
     list.forEach(function (it, i) {
+      if (u.king && phase !== u.phase) return;
       if (u.hp <= 0 || st.over || (i > 0 && !Status.canAct(u))) return;
       const chain = u.nextAct, aim = u.nextTarget; // 첫 행동이 정한 다음 턴 행동 (화형 선고 → 화형)은 두 번째 행동이 지우지 않는다
       u.intent = it;
@@ -351,6 +361,7 @@ const Combat = {
     Frost.actStart(u);
     const ctx = { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 };
     Fx.run(st, ctx, a.fx);
+    if (u.king) King.acted(st, u, a, tl);
     if (u.tally && a.fx.some(f => f.op === "dmg")) u.tally = 0;
     u.aoeAct = false;
     Frost.actEnd(st, u); // 벼린 얼음 (3막)
@@ -539,6 +550,7 @@ const Combat = {
     GearFx3.lay(st, c, owner, d); // 3막 고유 장비
     GearFx4.lay(st, c, owner, d, tl); // 4막 고유 장비
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
+    if (st.kingId) King.play(st, owner, d);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두

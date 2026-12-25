@@ -28,7 +28,7 @@ const Boss = {
   onDamage: function (st, u, hpLoss) {
     if (!Boss.is(u)) return;
     if (st.phase === "player" || st.phase === "choose") u.turnDmg = (u.turnDmg || 0) + hpLoss;
-    if (st.phase === "enemy") u.phaseDue = true; // 적 턴이면 지금 행동이 끝난 뒤
+    if (!u.king && st.phase === "enemy") u.phaseDue = true; // 적 턴이면 지금 행동이 끝난 뒤
     else Boss.advance(st, u);
     const h = Boss.gimmicks[Mon.data(u).gimmick];
     if (h && h.onDamage && u.hp > 0) h.onDamage(st, u, hpLoss); // 의식 끊기·떨어져 나온 사람 (4막)
@@ -42,6 +42,7 @@ const Boss = {
       u.phase = (u.phase || 0) + 1;
       const p = ph[u.phase];
       Events.emit(st, "phase", { unit: u.uid, phase: u.phase + 1, line: p.line || "" });
+      if (u.king) King.enter(st,u);
       if (p.enter) Fx.run(st, { owner: u, targets: [], kills: 0, noWait: true }, p.enter);
     }
   },

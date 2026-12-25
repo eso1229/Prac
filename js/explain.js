@@ -16,6 +16,7 @@ const Explain = {
 
   // 종류마다 { title, lines }. arg = data-i의 ":" 뒤, lv = 두 번째 ":" 뒤
   kinds: {
+    king: function () { const u = King.get(BattleView.st); return {title: King.pair(u)[0], lines:KingView.lines(u)}; },
     word: function (k) { const w = Kw.get(k); return w && { title: signArt(w.statusKey) + w.name, lines: [Explain.other(w.desc, w.name)] }; },
     terrain: function (k) { const l = k.split(",").filter(function (x) { return GAME_TERRAIN[x]; }); return l.length && { title: TEXT.terrain.title, lines: l.map(function (x) { return Explain.terrainLine(x); }) }; },
     relic: function (k) { const d = GAME_RELICS[k]; return d && { title: itemArt("relic", k) + Explain.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.relic.title, lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },

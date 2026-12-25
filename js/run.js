@@ -191,6 +191,7 @@ const Run = {
       eventNotes: type === "boss" ? RunEvent.bossNotes(Run.bossKey(n.act)) : [],
       owed: type === "boss" ? Run.owed(n.act) : null,
       title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
+      ...(keys.includes("lateKing") ? {bosses:run.bosses.slice(0,4)} : {}),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
