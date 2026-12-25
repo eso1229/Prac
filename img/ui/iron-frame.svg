@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <!-- Nine-slice, 18 px caps. Blackened iron, with small hammered brass corner plates. -->
+  <defs>
+    <linearGradient id="metal" x2=".34" y2="1">
+      <stop stop-color="#d9c59d"/><stop offset=".28" stop-color="#89785f"/>
+      <stop offset=".5" stop-color="#665845"/><stop offset=".83" stop-color="#a79573"/><stop offset="1" stop-color="#50483c"/>
+    </linearGradient>
+    <g id="rim">
+      <path d="M6 0h84v4H6z" fill="#090a0c"/>
+      <path d="M7 1h82" stroke="#a19377" stroke-width="1.5" opacity=".8"/>
+      <path d="M13 4h70" stroke="#49443c"/>
+      <path d="M5 0h16l-3 3h-6l-4 4-2 4v6l-4 4-2-2V5z" fill="#121317"/>
+      <path d="M1 6 6 1h11l-3 2H8L3 8v6l-2 3zM4 12l2-4 5-4h4l-5 3-3 4-3 4z" fill="url(#metal)"/>
+      <path d="m8 8 4 1-3 3z" fill="#ad9466"/>
+      <path d="m4 5 2-2L8 4 5 7zM16 1h7l-5 1z" fill="#d1c29f"/>
+    </g>
+  </defs>
+  <use href="#rim"/><use href="#rim" transform="rotate(90 48 48)"/>
+  <use href="#rim" transform="rotate(180 48 48)"/><use href="#rim" transform="rotate(270 48 48)"/>
+</svg>

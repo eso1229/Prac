@@ -142,9 +142,13 @@ const BattleView = {
       else if (e.type === "turn" && e.side === "enemy") BattleView.logs.push(T.logEnemyTurn);
     });
     BattleFx.play(events, function () {
-      document.getElementById("battle2").classList.remove("b2-intro");
+      if (BattleView.st !== st) return;
+      const opening = document.getElementById("battle2").classList;
+      const intro = opening.contains("b2-intro");
+      opening.remove("b2-intro");
       BattleView.render();
-      setTimeout(Tips.battle, BattleFx.ms(900)); // 첫 전투 안내 (U70): 카드가 손에 다 들어온 뒤
+      if (intro && !st.over && st.terrain?.length) BattleView.terrainNotice(st);
+      setTimeout(function () { if (BattleView.st === st) Tips.battle(); }, BattleFx.ms(900)); // 첫 전투 안내 (U70): 카드가 손에 다 들어온 뒤
     });
   },
 
@@ -341,11 +345,26 @@ const BattleView = {
   },
   // 지형 (구현 59번): 이 전투의 환경 효과 이름. 누르면 설명
   terrainHtml: function (st) {
-    return st.terrain && st.terrain.length ? '<button class="b2-terrain">' + TEXT.terrain.label + " · " + st.terrain.map(function (k) { return "<b>" + GAME_TERRAIN[k].name + "</b>"; }).join(" · ") + "</button>" : "";
+    return st.terrain?.length ? '<button class="b2-terrain">' + TEXT.terrain.label + st.terrain.map(function (k) {
+      return "<b>" + terrainSign(k) + GAME_TERRAIN[k].name + (k === "graveyard" && BattleView.setup.graveRound ? " " + BattleView.setup.graveRound + "/2" : "") + "</b>";
+    }).join("") + "</button>" : "";
+  },
+  terrainNotice: function (st) {
+    const el = document.createElement("div"), ms = st.terrain.length > 1 ? 4800 : 3200;
+    el.className = "terrain-notice";
+    el.setAttribute("role", "status");
+    el.style.setProperty("--duration", ms + "ms");
+    el.innerHTML = "<h3>" + TEXT.terrain.title + "</h3>" + st.terrain.map(k => Explain.terrainLine(k, BattleView.setup, true)).join("");
+    document.getElementById("battle2").appendChild(el);
+    setTimeout(function () {
+      if (!el.isConnected) return;
+      el.remove();
+      if (BattleView.st === st) Tips.battle();
+    }, ms);
   },
   showTerrain: function () {
     const st = BattleView.st;
-    BattleView.popup(TEXT.terrain.title, st.terrain.map(Explain.terrainLine));
+    BattleView.popup(TEXT.terrain.title, st.terrain.map(k => Explain.terrainLine(k, BattleView.setup)));
   },
   vowHtml: function (st) {
     return Vow.holders(st).map(function (h) {
@@ -559,6 +578,12 @@ const BattleView = {
 
   resultHtml: function () {
     const T = TEXT.battle, win = BattleView.st.over === "win";
+    if (win && BattleView.setup.graveRound === 1) {
+      const r = BattleView.outcome, R = TEXT.run;
+      return '<div class="b2-result"><div class="b2-rbox">' + terrainSign("graveyard") + '<h3>' + R.graveWon + '</h3><p>' + R.graveWait +
+        (r?.dead.length ? '<br>' + TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
+        (r?.care?.total ? '<br>' + R.care(r.care.pct, r.care.total) : "") + '</p><button class="b2-close">' + R.graveNext + '</button></div></div>';
+    }
     return '<div class="b2-result"><div class="b2-rbox"><h3>' + (win ? T.winTitle : T.loseTitle) + "</h3><p>" + (win ? T.win : T.lose) + "</p>" +
       (BattleView.onClose ? "" : '<button class="b2-again">' + T.again + "</button>") + '<button class="b2-close">' + T.close + "</button></div></div>";
   },
@@ -708,6 +733,7 @@ const BattleView = {
   },
 
   popup: function (title, lines) {
+    document.querySelector(".terrain-notice")?.remove();
     const p = document.querySelector("#battle2 .b2-pop");
     p.innerHTML = '<div class="b2-pbox"><h3>' + title + "</h3>" + (lines.length ? lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") : "<div>" + TEXT.battle.pileEmpty + "</div>") + "</div>";
     p.hidden = false;

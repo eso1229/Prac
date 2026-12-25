@@ -10,7 +10,7 @@ function settleBattle(st) {
 // 닫기는 정산된 결과를 보여주기만 한다. 화면 시험은 전투 창을 거치지 않고 직접 부르기도 한다.
 function onBattleEnd(st, outcome) {
   const r = outcome || settleBattle(st);
-  if (r.result === "wearer") return startNode(run.inNode);
+  if (r.nextBattle || r.result === "wearer") return startNode(run.inNode);
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
   if (r.result === "win" && r.actClear) { showTown(); showReward(actNote(r.actClear) + (died ? "<br>" + died : "")); } // 막 돌파: 보스 보상을 받고 마을로
@@ -41,6 +41,17 @@ document.addEventListener("click", function (ev) {
   const b = ev.target.closest && ev.target.closest(".ess-see");
   if (b) showEssCards({ key: b.dataset.see, lv: +b.dataset.lv }, b.dataset.who || null);
 });
+// 정산과 상점에서 공유하는 자원 띠, 정수 정보판
+function resourceStrip(gold, food, soul) {
+  return '<div class="rgold resource-strip">' + [gold, food, soul].map((v, i) =>
+    v ? '<span class="' + ["rb-gold", "rb-food", "rb-gold rb-soul"][i] + '">' + v + '</span>' : '').join("") + '</div>';
+}
+function essOffer(k, tag, attrs, off, flip) {
+  const d = GAME_ESSENCES[k];
+  const title = '<span class="offer-title">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + '</span><em class="rkind">' + tag + '</em></span>';
+  const info = '<span class="offer-trait"><b>' + TEXT.grade[d.grade] + '</b>' + d.trait.name + '</span><span class="offer-cards">' + TEXT.party.cardList(d.cards) + '</span>';
+  return essRow(essBtn((flip ? "rflip " : "") + "ess-offer g-" + d.grade, attrs, title, info, off), { key: k });
+}
 function essName(k) { const d = GAME_ESSENCES[k]; return itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span>"; }
 // 받을 대원 고르기 (U62): 대원 버튼(미리보기, 안 되는 이유) + 보유 칸 + 확인(#reward-ok) + 뒤로(#reward-back). pick = 고른 대원 키 또는 "inv"
 function essMemberView(key, pick, okLabel) {
@@ -48,7 +59,7 @@ function essMemberView(key, pick, okLabel) {
   return '<div class="ess-head">' + essRow("<h3>" + essName(key) + "</h3>", { key: key }, Party.member(party, pick) ? pick : null) + '</div><div class="ptrait">' + T.pickMember + "</div>" +
     party.members.map(function (m) {
       const why = Party.blockFor(m, key), pv = why ? null : Party.equipPreview(party, m.key, key);
-      return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, Level.slots(m)) + "</em>", why || P.equipChange(pv), !!why);
+      return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', partyPortrait(m.name) + Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, Level.slots(m)) + "</em>", why || P.equipChange(pv), !!why);
     }).join("") +
     essBtn("rest-go" + (pick === "inv" ? " sel" : ""), ' data-m="inv"', inv, null, party.inv.length >= GAME_RULES.essInvMax) +
     (pick && pick !== "inv" ? PartyView.deckPreview(party, pick, { key: key, lv: 0 }) :
@@ -88,18 +99,18 @@ function showReward(note) {
   const draw = function () {
     let h = "";
     if (view === "list") {
-      h = (R.src === "chest" ? placeArt("opened") : "") + "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+      h = (R.src === "chest" ? placeArt("opened") : "") + "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : R.picks ? T.graveTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
         (R.keepAct ? '<h3>' + KeepView.icon(R.keepAct) + EVENT_CONFIG.keep.rooms[R.keepAct].name + '</h3>' : "") +
         (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
-        (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + (R.soul ? " · " + TEXT.level.got(R.soul) : "") + "</div>" : "") +
+        (R.gold || R.loot ? resourceStrip(T.gold(R.gold, R.loot), R.food && T.gotFood(R.food), R.soul && TEXT.level.got(R.soul)) : "") +
         RelicView.gotHtml(R.relic) +
-        (R.gear ? '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + Gear.data(R.gear.key).grade + '">' + Gear.data(R.gear.key).name + "</span>"), R.gear.got) + "</div>" : "") + '<div class="ptrait">' + T.rewardPick + "</div>" +
-        R.choices.map(function (k, i) {
-          const d = GAME_ESSENCES[k];
-          return essRow(btn("rflip g-" + d.grade, ' data-id="' + k + '" style="animation-delay:calc(' + i * 0.15 + 's / var(--fx, 1))"', essName(k) + ' <em class="rkind">' + (GAME_ENEMIES[k] ? T.monster : T.common) + "</em>",
-            TEXT.grade[d.grade] + " · " + d.trait.name + " · " + P.cardList(d.cards)), { key: k });
-        }).join("") +
-        (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', T.skip);
+        [R.firstGear, R.gear].filter(Boolean).map(function (g) {
+          const d = Gear.data(g.key);
+          return '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + d.grade + '">' + d.name + "</span>"), g.got) + "</div>";
+        }).join("") + '<div class="ptrait reward-pick">' + (R.picks ? T.gravePick(R.picks) : T.rewardPick) + "</div>" +
+        '<div class="' + (R.picks ? "grave-grid" : "reward-list") + '">' +
+        R.choices.map(k => essOffer(k, GAME_ENEMIES[k] ? T.monster : T.common, ' data-id="' + k + '"', false, !R.picks)).join("") + "</div>" +
+        (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', R.picks ? T.graveSkip : T.skip);
     } else if (view === "member") h = essMemberView(key, pick);
     else if (view === "skip") h = "<h3>" + T.skipTitle + '</h3><div class="ptrait">' + T.skipAsk + '</div><button class="punequip" id="reward-skip-ok">' + T.skipOk + "</button>" + btn("rest-go", ' id="reward-back"', T.back);
     else h = essRemoveView(pick, T.removeOk);
@@ -118,7 +129,8 @@ function showReward(note) {
     on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
     on("#reward-ok", function () {
       const ok = view === "remove" ? Run.removeReward(pick[0], pick[1]) : Run.takeReward(key, pick);
-      if (ok) finish(); else document.getElementById("reward-msg").textContent = P.invFull;
+      if (ok && run.pendingReward) { saveRun(); pick = key = null; view = "list"; draw(); }
+      else if (ok) finish(); else document.getElementById("reward-msg").textContent = P.invFull;
     });
   };
   draw();

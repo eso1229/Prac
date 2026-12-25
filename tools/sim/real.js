@@ -170,6 +170,7 @@ function takeReward() {
   // 슬롯이 가득하면 후보 대신 약한 정수 제거 (보유 칸에 훨씬 좋은 정수가 있을 때)
   if (R.remove) run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { var v = trial(function () { return Run.removeReward(m.key, i) ? 0 : null; }); if (v > best.v + 2) best = { v: v, rm: [m.key, i] }; }); });
   if (best.rm) Run.removeReward(best.rm[0], best.rm[1]); else if (!Run.takeReward(best.o[0], best.o[1])) Run.takeReward();
+  if (run.pendingReward && run.pendingReward.picks === 1) takeReward();
   tidy();
 }
 function avgHp() { var M = run.party.members; return M.reduce(function (s, m) { return s + m.hp / m.maxHp; }, 0) / M.length; }

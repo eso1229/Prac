@@ -16,7 +16,7 @@ const GAME_TERRAIN = {
   maze: { name: "미로", group: "common", food: -2, desc: "길을 헤맨다. 방을 끝내면 식량을 2개 잃는다", line: "같은 벽을 두 번 지난 것 같다." },
   mutation: { name: "돌연변이", group: "common", stat: 0.2, desc: "적의 모든 스탯이 20% 높다", line: "적의 몸이 뒤틀려 있다." },
   stench: { name: "시취", group: "undead", pct: 0.01, desc: "턴마다 아군 전원이 최대 체력의 1%만큼 피해를 입는다. 방어막으로 막을 수 없다", line: "썩은 냄새가 코를 찌른다." },
-  graveyard: { name: "공동묘지", group: "undead", desc: "전투에서 이기면 이어서 한 번 더 싸운다. 보상도 두 번 받는다", line: "무덤이 끝없이 이어진다." },
+  graveyard: { name: "공동묘지", group: "undead", desc: "두 번 연달아 이기면 보상을 한꺼번에 받고 정수 6개 중 2개를 고른다", line: "무덤이 끝없이 이어진다." },
   graverob: { name: "도굴 가능", group: "undead", desc: "방을 끝내면 보물상자를 하나 연다", line: "파헤쳐진 무덤 사이로 무언가 반짝인다." },
   blizzard: { name: "눈보라", group: "ice", desc: "아군과 적 모두 빙결이 저절로 줄어들지 않는다", line: "눈보라가 몰아친다." },
   iceRoad: { name: "빙판길", group: "ice", desc: "아군도 적도 자리를 옮길 수 없다. 밀기, 당기기, 자리 교환이 모두 듣지 않는다", line: "발밑이 얼어붙었다." },

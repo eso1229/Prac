@@ -177,7 +177,7 @@ test('일반 전투 드랍: 35%로 공용 장비 1개 (1막 등급 60/30/9/1), �
 test('일반 전투를 이기면 보상에 장비가 붙을 수 있고, 엘리트는 공용 장비를 주지 않는다 (고유 장비만)', () => {
   const ev = load();
   ev(`run = Run.create(5);
-      function winAt(type, enemies) { run.rooms = []; var nd = Run.addRoom(type, true); run.inNode = nd.id;
+      function winAt(type, enemies) { run.rooms = []; var nd = Run.addRoom(type, true); nd.terrain = []; run.inNode = nd.id; // 전투 한 번의 드롭률. 연전의 두 장비는 terrain.test에서 따로 확인
         var st = { over: 'win', gold: 0, food: 0, allies: run.party.members.map(function (m) { return { key: m.key, hp: m.hp }; }), enemies: enemies.map(function (k) { return { key: k }; }) };
         return Run.afterBattle(st); }
       var got = 0; for (var i = 0; i < 40; i++) { run.party.gear = []; winAt('battle', ['ghoul']); if (run.pendingReward.gear) got++; run.pendingReward = null; }

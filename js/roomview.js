@@ -123,12 +123,10 @@ function showShop() {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
+      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
-          const d = GAME_ESSENCES[it.key];
-          return essRow(essBtn("g-" + d.grade, ' data-buy="' + i + '"', essName(it.key) + ' <em class="rkind">' + (it.sold ? S.sold : S.price(it.price)) + "</em>",
-            TEXT.grade[d.grade] + " · " + d.trait.name + " · " + TEXT.party.cardList(d.cards), it.sold || run.gold < it.price), { key: it.key });
+          return essOffer(it.key, it.sold ? S.sold : S.price(it.price), ' data-buy="' + i + '"', it.sold || run.gold < it.price);
         }).join("") +
         '<div class="shop-h">' + S.gearH + "</div>" +
         sh.gear.map(function (it, i) {

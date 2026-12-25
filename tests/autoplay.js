@@ -44,8 +44,10 @@ function autoLevel() {
 }
 function takeFirst() {
   var R = run.pendingReward; if (!R) { autoLevel(); return; }
-  var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
-  if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
+  while ((R = run.pendingReward)) {
+    var k = R.choices[0], m = k && run.party.members.find(function (x) { return !Party.blockFor(x, k); });
+    if (!Run.takeReward(k, k ? (m ? m.key : 'inv') : undefined)) Run.takeReward();
+  }
   autoLevel();
 }
 // 이벤트 자동 진행: 고를 수 있는 선택지 중 (step 번째로) 하나, 대원·정수·장비는 앞에서부터. 이벤트 전투는 autoBattle

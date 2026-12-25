@@ -390,6 +390,8 @@ const TEXT = {
       trap: { title: "함정 상자", text: function (n) { return "녹슨 바늘이 튀어나온다. (각자 피해 " + n + ", 체력 1은 남는다)"; } },
     }, restText: function (pct, n) { return "살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
+    graveTitle: "공동묘지 · 합산 보상", gravePick: n => n === 2 ? "정수 6개 중 2개 선택" : "정수를 하나 더 고른다", graveSkip: "남은 선택 넘기기",
+    graveNext: "다음 전투로", graveWon: "공동묘지 · 첫 전투 승리", graveWait: "한 번 더 이기면 두 전투의 보상을 함께 받는다.",
     winTitle: "승리", seeCards: "카드<br>보기", rewardPick: "정수를 하나 고르거나 넘긴다", skip: "넘기기", skipTitle: "정수를 받지 않을까요?", skipAsk: "넘기면 이 정수들은 다시 고를 수 없다.", skipOk: "받지 않고 넘긴다",
     gotFood: function (n) { return "식량 +" + n; },
     gold: function (n, loot) { return "골드 +" + n + (loot ? " · 전투 중 +" + loot : ""); },
@@ -557,7 +559,7 @@ const TEXT = {
     room: "지도 조각", kind: { toll: "대가", lock: "잠겨 있다", guard: "파수꾼" },
     got: function (v, need, f) { return "<b>지도 조각 +1</b> (" + v + " / " + need + ")" + (f ? " · 식량 +" + f : ""); }, key: function (n) { return "<b>열쇠 +1</b> (가진 열쇠 " + n + ")"; },
     soon: "가장 가까운 지도 조각까지 길이 드러난다" },
-  terrain: { label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
+  terrain: { round: n => "전투 " + n + " / 2", last: "이기면 두 전투의 보상을 합산한다. 정수 6개 중 2개를 고른다.", legacy: "마지막 전투다. 이기면 이번 전투의 보상을 받는다.", label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
     chestLine: "파헤쳐진 무덤 사이에 상자가 하나 있다." },
   fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)

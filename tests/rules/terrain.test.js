@@ -71,7 +71,7 @@ test('채집 장소 식량 +6, 미로 -2 (0 아래로는 안 내려간다), 지�
   eq(ev('[Run.mapPath(r.id).length, r.cut.length]'), [ev('len - 1'), 1]);
 });
 
-test('공동묘지: 이긴 뒤 같은 방에서 일반 전투 한 번 더 (전투마다 보상, 엘리트 방이어도 두 번째는 일반)', () => {
+test('공동묘지: 이긴 뒤 같은 방에서 일반 전투 한 번 더 (두 전투 합산 보상, 엘리트 방이어도 두 번째는 일반)', () => {
   const ev = load();
   ev('Run.create(6); run.done = 1; var r = Run.addRoom("elite", true); r.terrain = ["graveyard"]; Run.enter(r.id)');
   win(ev);
@@ -134,4 +134,39 @@ test('4막 도시 지형: 기도는 3턴마다 대원 모두 속삭임 1, 제단
   ev('var st = mk(["prayer"]), h = []; for (var i = 0; i < 4; i++) { st.enemies.forEach(function (u) { u.intent = null; }); Combat.endTurn(st); h.push(st.allies.map(function (u) { return u.status.whisper || 0; })); }');
   eq(ev('h'), [[0, 0], [0, 0], [1, 1], [1, 1]]);
   ev('Run.create(4); run.food = 10; run.gold = 5; var n = Run.addRoom("battle", true); n.terrain = ["market", "hiddenFolk"]; Run.enter(n.id); var f = run.food; Run.resolve()'); eq(ev('[run.gold, run.food - f]'), [45, 8]);
+});
+
+function graveRun(type = 'battle') {
+  const ev = load();
+  ev(`Run.create(8); run.done = 1; var n = Run.addRoom("${type}", true); n.terrain = ["graveyard"]; Run.enter(n.id);
+    function fight(over) {
+      var s = Combat.begin(Object.assign({seed: 1}, Run.battleSetup(run.inNode)));
+      s.enemies.forEach(e => e.hp = 0); s.over = over || 'win';
+      return Run.afterBattle(s);
+    }`);
+  return ev;
+}
+
+test('공동묘지 합산: 첫 승리 저장과 재개, 둘째 승리 뒤 6종 중 2개를 고르고 이중 지급 없음', () => {
+  const ev = graveRun();
+  eq(ev('var g=run.gold, f=run.food, soul=run.party.soul||0; [fight().nextBattle, run.pendingReward, run.gold-g, run.food-f, (run.party.soul||0)-soul]'), [true,null,0,0,0]);
+  ok(ev('Run.read(Run.write()) && Run.node(run.inNode).graveReward.choices.length===3'));
+  eq(ev('fight();var R=run.pendingReward;[R.picks,R.choices.length,new Set(R.choices).size,R.gold,run.gold-g,R.food,run.food-f,R.soul===run.party.soul-soul]'), [2,6,6,90,90,6,6,true]);
+  eq(ev('var k=R.choices[0];[Run.takeReward(k,"missing"), R.picks, Run.takeReward(k,"inv"), Run.read(Run.write()), run.pendingReward.picks, run.pendingReward.choices.length, Run.takeReward(k,"inv")]'), [false,2,true,true,1,5,false]);
+  eq(ev('var k2=run.pendingReward.choices[0];[Run.takeReward(k2,"inv"), run.pendingReward,run.party.inv.length,run.gold-g,Run.takeReward(k2,"inv")]'),[true,null,2,90,false]);
+});
+
+test('공동묘지 엘리트: 첫 유물과 고유 장비, 둘째 공용 장비, 무료 제거 한 번 뒤 정수 한 개', () => {
+  const ev = graveRun('elite');
+  ev(`GEAR_CONFIG.unique.elite.chance=1; GEAR_CONFIG.drop.battle=1; var m=run.party.members[0]; Party.equipNew(run.party,m.key,"hunter"); fight()`);
+  eq(ev('[run.party.gear.length,run.relics.length,run.pendingReward]'),[0,0,null]);
+  eq(ev('fight(); var R=run.pendingReward; [R.gold, !!R.relic, !!GAME_EQUIPMENT[R.firstGear.key].from, !GAME_EQUIPMENT[R.gear.key].from, R.remove, run.party.gear.length]'), [145,true,true,true,true,2]);
+  eq(ev('[!!Run.removeReward(m.key,0),R.remove,R.picks, Run.takeReward(R.choices[0],"inv"),run.pendingReward]'),[true,false,1,true,null]);
+});
+
+test('공동묘지 패배는 정산하지 않고, 첫 보상을 이미 받은 옛 저장은 둘째 보상만 준다', () => {
+  const ev = graveRun();
+  eq(ev('var g=run.gold;fight();[fight("lose").result,run.gold-g,run.pendingReward]'),['lose',0,null]);
+  const old = graveRun();
+  eq(old('n.grave=1;Run.read(Run.write());fight();[run.pendingReward.gold,run.pendingReward.choices.length]'),[45,3]);
 });

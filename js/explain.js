@@ -55,7 +55,13 @@ const Explain = {
   },
   // 다른 낱말만 굵게 (자기 설명 속의 자기 이름은 빼고)
   other: function (html, self) { return Kw.mark(html).split('<b class="kw" data-kw="' + self + '">' + self + "</b>").join(self); },
-  terrainLine: function (k) { const d = GAME_TERRAIN[k]; return '<b class="kw">' + d.name + "</b> · " + Kw.mark(d.desc) + Explain.flavor(d.line); },
+  terrainLine: function (k, setup, brief) {
+    const d = GAME_TERRAIN[k], round = k === "graveyard" && setup?.graveRound, T = TEXT.terrain;
+    const desc = round === 2 ? (setup.combined ? T.last : T.legacy) : d.desc;
+    return '<div class="terrain-line">' + terrainSign(k) + '<div><b class="kw">' + d.name + '</b>' +
+      (round ? '<strong>' + T.round(round) + '</strong>' : '') + '<div>' + (brief ? desc : Kw.mark(desc)) + '</div>' +
+      (brief ? '' : Explain.flavor(d.line)) + '</div></div>';
+  },
   epiLine: function (k) { const d = EPITHETS[k]; return '<b class="epi-' + d.type + '">' + TEXT.epi.title + " · " + d.name + "</b> " + Kw.mark(d.desc); },
   markLine: function (k) { const m = Mark.data(k); return '<b class="mk-' + m.type + '">' + signArt(k, true) + TEXT.event.markKind[m.type] + " · " + m.name + "</b> " + Kw.mark(m.desc); },
   // 장비: 스탯, 특수효과, 3강 효과, 카드, 글, 나온 키워드 설명
