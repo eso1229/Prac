@@ -158,7 +158,7 @@ test('공동묘지 합산: 첫 승리 저장과 재개, 둘째 승리 뒤 6종 �
 
 test('공동묘지 엘리트: 첫 유물과 고유 장비, 둘째 공용 장비, 무료 제거 한 번 뒤 정수 한 개', () => {
   const ev = graveRun('elite');
-  ev(`GEAR_CONFIG.unique.elite.chance=1; GEAR_CONFIG.drop.battle=1; var m=run.party.members[0]; Party.equipNew(run.party,m.key,"hunter"); fight()`);
+  ev(`GEAR_CONFIG.unique.elite.chance=1; GEAR_CONFIG.drop.battle[run.act]=1; var m=run.party.members[0]; Party.equipNew(run.party,m.key,"hunter"); fight()`);
   eq(ev('[run.party.gear.length,run.relics.length,run.pendingReward]'),[0,0,null]);
   eq(ev('fight(); var R=run.pendingReward; [R.gold, !!R.relic, !!GAME_EQUIPMENT[R.firstGear.key].from, !GAME_EQUIPMENT[R.gear.key].from, R.remove, run.party.gear.length]'), [145,true,true,true,true,2]);
   eq(ev('[!!Run.removeReward(m.key,0),R.remove,R.picks, Run.takeReward(R.choices[0],"inv"),run.pendingReward]'),[true,false,1,true,null]);

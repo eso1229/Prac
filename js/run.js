@@ -364,7 +364,7 @@ const Run = {
     if (keepLine) { found.push(keepLine); run.pendingReward.keepAct = act; }
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
-    run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
+    run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 공용 장비, 엘리트·보스: 고유 장비
     if (RELIC_CONFIG.grades[type] && !(n.keepFight && act === 1)) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type], act); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1; // 첫 전투의 정수를 뽑은 뒤 센다
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
@@ -437,11 +437,11 @@ const Run = {
     run.gearOffers.shift();
     return true;
   },
-  // 일반 전투 장비 드랍 (equipment-common.md): 35%로 공용 장비 1개를 보유 칸에. { key, got: 보유 칸에 들어갔나 } 또는 null
+  // 일반 전투 장비 드랍 (equipment-common.md): 막별 확률로 공용 장비 1개를 보유 칸에. { key, got: 보유 칸에 들어갔나 } 또는 null
   gearDrop: function (act, more) {
-    const D = GEAR_CONFIG.drop, w = D.grades[act] || D.grades[Math.max.apply(null, Object.keys(D.grades).map(Number))];
-    if (Rng.next(run.rng) >= D.battle + (more || 0)) return null;
-    const key = Gear.rollCommon(run.rng, w);
+    const D = GEAR_CONFIG.drop, a = D.grades[act] ? act : Math.max(...Object.keys(D.grades));
+    if (Rng.next(run.rng) >= D.battle[a] + (more || 0)) return null;
+    const key = Gear.rollCommon(run.rng, D.grades[a]);
     return key ? Run.offerGear(key, act) : null;
   },
   // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 엘리트 50%·보스 80%, 같은 종류로 연속 미드랍하면 +10%p씩 (받으면 0으로)
