@@ -8,8 +8,8 @@ Object.assign(GAME_EQUIPMENT, {
   // 눈보라 사냥꾼
   blizzardBow: { name: "눈보라 활", slot: "weapon", grade: "epic", from: "blizzardHunter", price: 215, stats: { atk: 9, hp: 20 }, fx: { oneMore: 0.5, whiteMark: 10 },
     fxText: [["한 발 더", "이 대원의 연타 카드가 한 번 더 때린다. 더해진 타격의 피해는 절반이다"], ["흰 표적", "빙결에 걸린 적에게 주는 피해가 10% 늘어난다"]], desc: "시위를 놓은 뒤에도 바람이 멎지 않는다." },
-  snowShoes: { name: "눈신발", slot: "legs", grade: "rare", from: "blizzardHunter", price: 115, stats: { hp: 50, atk: 2 }, fx: { frozenGround: 1 },
-    fxText: [["언 땅", "이 대원에게 걸리는 빙결이 1스택 줄어든다 (한 턴에 1번)"]], desc: "발자국이 남지 않는다." },
+  snowShoes: { name: "눈신발", slot: "legs", grade: "rare", from: "blizzardHunter", price: 115, stats: { hp: 50, atk: 2 }, fx: { frozenGround: 1, snowStep: 8 },
+    fxText: [["언 땅", "이 대원에게 걸리는 빙결이 1스택 줄어든다 (한 턴에 1번)"], ["눈발자국", "전투에서 처음 자리를 옮길 때 방어막을 8 얻는다"]], desc: "발자국이 남지 않는다." },
   // 서리 산파
   midScissors: { name: "산파의 가위", slot: "weapon", grade: "epic", from: "frostMidwife", price: 205, stats: { mag: 8, hp: 30 }, fx: { cutHand: { k: 0.5, perTurn: 2 }, tieHand: 15 },
     fxText: [["끊는 손", "디버프가 걸린 적을 공격하면 체력이 가장 적게 남은 아군이 마력의 50%만큼 회복한다 (한 턴에 2번까지)"], ["잇는 손", "재생하는 아군에게 주는 방어막이 15% 늘어난다"]], desc: "잇는 데도 끊는 데도 쓴다." },

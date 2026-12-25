@@ -46,8 +46,8 @@ const GAME_EQUIPMENT = {
     fxText: [["굳은 발", "골절과 탈진에 걸리지 않는다"]], desc: "밑창을 세 번 갈았다." },
   herbBelt: { name: "약초 허리띠", slot: "legs", grade: "rare", stats: { hp: 30, def: 1 }, fx: { herbIn: 20 },
     fxText: [["약초 냄새", "받는 회복이 20% 늘어난다"]], desc: "마른 잎이 바스러진다." },
-  gamblerPants: { name: "도박꾼의 바지", slot: "legs", grade: "rare", stats: { hp: 30, mag: 1 }, fx: { emptyHand: { max: 4, n: 1 } },
-    fxText: [["빈손", "턴이 시작될 때 손패가 4장 이하이면 카드를 1장 더 뽑는다"]], desc: "주머니가 비면 손이 빨라진다." },
+  gamblerPants: { name: "도박꾼의 바지", slot: "legs", grade: "rare", stats: { hp: 30, mag: 1 }, fx: { emptyHand: { n: 1 } },
+    fxText: [["빈손", "턴 시작에 카드를 뽑은 뒤 손패가 기본 장수(레벨 보너스 포함)보다 적으면 1장 더 뽑는다"]], desc: "주머니가 비면 손이 빨라진다." },
   // 에픽 (특수효과 1~2개)
   heavyBlade: { name: "무거운 대검", slot: "weapon", grade: "epic", stats: { atk: 7, hp: 10 }, fx: { crush: { cost: 30, n: 1 }, overkill: 0.5 },
     fxText: [["짓누름", "비용이 30 이상인 공격 카드로 맞힌 적에게 부패를 1턴 건다"], ["남은 힘", "적을 쓰러뜨리고 남은 피해의 절반을 그 뒤의 적에게 준다"]], desc: "들기만 해도 땅이 꺼진다." },

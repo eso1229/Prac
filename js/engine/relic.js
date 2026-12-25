@@ -85,6 +85,15 @@ const Relic = {
     const k = Relic.fx(st).thawShield;
     if (k && u.side === "ally" && u.hp > 0 && Relic.count(st, "thaw", k.perTurn)) { Relic.emit(st, "meltlessKey"); Combat.gainShield(st, u, k.n); }
   },
+  // 같은 대원의 빙결까지 함께 해제했다면 기존 해빙 보상만 적용한다.
+  onCure: function (st, u, before, frozen) {
+    const k = Relic.fx(st).thawShield;
+    if (!k || u.side !== "ally" || u.hp <= 0 || (frozen && !Status.has(u, "freeze"))) return;
+    if (Trait.debuffSum(u) < before && Relic.count(st, "keyCure", k.cureLimit)) {
+      Relic.emit(st, "meltlessKey");
+      Combat.gainShield(st, u, k.cure);
+    }
+  },
   // 카드의 타격 하나 뒤 (Fx dmg): 사냥개의 목줄. ctx.hitN = 이 카드가 대상마다 때린 횟수
   onCardHit: function (st, ctx, owner, t) {
     const l = Relic.fx(st).leash;

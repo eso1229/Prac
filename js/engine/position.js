@@ -21,6 +21,7 @@ const Pos = {
     if (why !== "fill") u.moved = true; // 창 돌격 (질풍의 정수): 이번 턴 자리를 옮겼나 (앞칸 채우기는 빼고)
     u.movedAll = true; // 기병의 창: 앞칸 채우기도 이동
     GearFx2.onMove(st, u); // 말발굽 장화
+    GearFx3.onMove(st, u); // 눈신발
   },
   // 당기기 비용과 실제 이동이 같은 이웃 칸을 검사한다.
   neighbor: function (st, u, dir) {

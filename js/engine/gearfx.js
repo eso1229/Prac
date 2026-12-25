@@ -119,11 +119,11 @@ const GearFx = {
     GearFx4.turnStart(st); // 4막 고유 장비
     return ap;
   },
-  // 아군 턴 시작 뽑기 뒤: 빈손 (손패가 max장 이하면 n장 더)
+  // 아군 턴 시작 뽑기 뒤: 빈손 (성장으로 늘어난 기본 손패를 넘기지 않는다)
   afterDraw: function (st) {
     GearFx.allies(st).forEach(function (u) {
       const e = GearFx.get(u).emptyHand;
-      if (e && st.hand.length <= e.max) { Events.emit(st, "gear_fx", { unit: u.uid, fx: "emptyHand" }); Piles.draw(st, e.n); }
+      if (e && st.hand.length < GAME_RULES.handSize + st.grow.hand) { Events.emit(st, "gear_fx", { unit: u.uid, fx: "emptyHand" }); Piles.draw(st, e.n); }
     });
     GearFx2.afterDraw(st); // 판결문 (재판장의 장부)
   },
