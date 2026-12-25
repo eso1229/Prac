@@ -267,7 +267,14 @@ const RELIC_ART = [
 ];
 
 // 장비 5×3, 유물 4열. 같은 이름이 있어도 종류별로 다른 원화를 쓴다.
+const COURT_RELICS = ["coldPlate", "rustyBar", "fourChairs", "feastList", "heavyCandle", "beatingHeart"];
 function sheetItem(kind, key) {
+  const court = kind === "gear" ? GEAR_GROUPS.act5 : COURT_RELICS;
+  if (court.includes(key)) {
+    const tile = court.indexOf(key) + (kind === "gear" ? 0 : GEAR_GROUPS.act5.length);
+    return '<span aria-hidden="true" class="item-art ' + kind + '-art" style="background-image:url(img/items/court-items.webp);background-size:400% 300%;background-position:' +
+      (tile % 4 * 100 / 3) + '% ' + (Math.floor(tile / 4) * 50) + '%"></span>';
+  }
   const gear = kind === "gear", sheets = gear ? GEAR_ART : RELIC_ART;
   const sheet = sheets.findIndex(keys => keys.includes(key));
   if (sheet < 0) return "";

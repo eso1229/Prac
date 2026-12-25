@@ -8,7 +8,7 @@
 5. **콘텐츠 작업(2차 플랜)은 `content/README.md`(인덱스)를 먼저 읽고, 지금 단계에 필요한 `content/*.md` 파일만 연다.** 전부 읽지 않는다(토큰 절약).
 
 ## 2. 현재 상태
-- **5막 5/10 완료**. Claude 점검 ①② 통과. 다음은 6단계 장비·유물. DEV → 5막 시험 → 궁정 정수 11종에서 확인한다. 8단계에 정식 원정을 연결하고 9단계에 유품 수를 넘긴다.
+- **5막 6/10 완료**. Claude 점검 ①② 통과. 다음은 7단계 이벤트. DEV → 5막 시험 → 궁정 장비와 유물에서 확인한다. 8단계에 정식 원정을 연결하고 9단계에 유품 수를 넘긴다.
 - 마을 식량 안내와 상점 구매 한도 표시를 추가했다. 추가 보급·되돌아가기를 제외한 예상 거리다. 가격·소비량·보스 수치는 유지했다.
 - 점검 5-5 · 도감의 적과 보상을 양방향 연결. 현재 마지막 막 보상 제한, 유물 획득처, 정수 최대 강화 카드·장비 강화 수치 확인.
 - 점검 5-4 · 전투 카드 선택 시 주인·현재 비용·원래 비용·위치별 대상·효과를 크게 표시. 적 상세에서 방어 전 피해와 대상 확인. 장비 포기 버튼 자리 확보.
@@ -34,6 +34,7 @@
 | 파일 | 역할 |
 |---|---|
 | `data/game_enemies5.js`, `data/encounters.js` | 5막 일반 적·엘리트와 조합 및 막 보정. 시험 파티는 `data/game_dev.js`의 court |
+| `data/game_equipment5.js`, `js/engine/gearfx5.js`, `js/engine/relic5.js` | 5막 엘리트 장비 6개와 유물 6개. 연회표·촛대는 턴 시작에 카드를 뽑은 뒤 계산한다. 첫 턴에 쓰러진 적이 아직 없으면 은접시가 발동한다. |
 | `data/game_essences5.js`, `js/engine/trait5.js` | 5막 정수 11종과 카드 35장. 어명은 정수 목록 12의 효과대로 다음 카드 비용을 자동으로 줄인다. 탄 자리 읽기는 장부 덮기와 달리 비용을 없애지 않는다. |
 | `js/engine/court.js`, `js/courtview.js`, `tests/rules/act5*.test.js` | 궁정 규칙과 표시, 단계별 검사. 그림은 img/enemy, img/tokens, img/scene/courtHall.webp |
 | `data/game_bosses5.js`, `js/engine/king.js`, `js/engine/king2.js`, `js/kingview.js`, `tests/rules/king*.test.js` | 전대 왕의 벌과 순서, 전환, 예고와 대응법 |

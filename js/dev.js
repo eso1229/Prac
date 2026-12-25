@@ -162,6 +162,18 @@ DEV.add("장비 받기 (런)", "3막 고유 모두", function () { // 3막 구�
   devEnsureRun(); const got = GEAR_GROUPS.act3.filter(function (k) { return Gear.gain(run.party, k); });
   saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act3.length ? " · " + TEXT.gear.full : "");
 });
+DEV.add("5막 시험", "궁정 장비와 유물", function () {
+  const gear = [["throneBlade", "hollowGreaves"], ["courtRing", "longSleeves"], ["eternalQuill", "burntCover"], []];
+  const allies = DEV_SETUPS.courtEss.allies.map((u, i) => ({ ...u, gear: gear[i] }));
+  BattleView.open({ ...DEV_SETUPS.courtEss, title: "궁정 장비와 유물", allies, relics: COURT_RELICS,
+    scale: Run.scale(5, "elite"), enemies: ["redChancellor", "redGuard", "laughingJester"].map(k => Run.scaled(k, 5, "elite")) }, DEV.seed);
+});
+DEV.add("장비 받기 (런)", "5막 고유 모두", function () {
+  devEnsureRun();
+  const got = GEAR_GROUPS.act5.filter(k => Gear.gain(run.party, k));
+  saveRun();
+  return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act5.length ? " · " + TEXT.gear.full : "");
+});
 DEV.add("장비 받기 (런)", "4막 고유 모두", function () { // 4막 구현 5번
   devEnsureRun(); const got = GEAR_GROUPS.act4.filter(function (k) { return Gear.gain(run.party, k); });
   saveRun(); return got.length + "개 받음 (정비 → 장비)" + (got.length < GEAR_GROUPS.act4.length ? " · " + TEXT.gear.full : "");
