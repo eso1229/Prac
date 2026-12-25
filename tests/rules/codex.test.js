@@ -30,3 +30,14 @@ test('화면 코드가 쓰는 글(TEXT.묶음.이름)이 data/text.js에 모두 
   }));
   eq(bad, []);
 });
+
+test('도감에서 마지막 막 보상은 다음 막이 열린 뒤에만 등장한다', () => {
+  const ev = load();
+  eq(ev('BOSS_POOL[MAP_CONFIG.acts].every(Codex.finalDrop)'), true);
+  eq(ev('Codex.finalDrop("graveKeeper") || Codex.finalDrop("moonStatue")'), false);
+  eq(ev('const last = MAP_CONFIG.acts; MAP_CONFIG.acts++; BOSS_POOL[last].some(Codex.finalDrop)'), false);
+});
+test('도감 유물에 등장 막과 등급에 맞는 획득처가 있다', () => {
+  const ev = load();
+  eq(ev('RELIC_GROUPS.all.every(k => Codex.relicSources(k).includes(TEXT.codex.fromAct(GAME_RELICS[k].from || 1)))'), true);
+});

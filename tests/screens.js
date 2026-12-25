@@ -21,6 +21,8 @@ const SCREENS = [
   ['codex-event-one', 'CodexView.open(); CodexView.tab = "event"; CodexView.render(); CodexView.show("bridal1")'],
   ['codex-relic', 'CodexView.open(); CodexView.tab = "relic"; CodexView.render()'],
   ['codex-relic2', 'CodexView.open(); CodexView.tab = "relic"; CodexView.render(); var b = Array.from(document.querySelectorAll("button")).find(function (x) { return x.textContent.indexOf("마르지 않는 우물") >= 0; }); b.scrollIntoView(); b.click()'],
+  ['codex-final', 'CodexView.open(); CodexView.show("giltCrown","gear")'],
+  ['codex-max', 'CodexView.open(); CodexView.show("wanderSoldier","ess");document.querySelector("#codex .cx-max").open=true'],
   ['codex-gear-one', 'CodexView.open(); CodexView.tab = "gear"; CodexView.render(); CodexView.show(GEAR_GROUPS.act1[0])'],
   ['map', 'startNewRun(5)'],
   ['run-battle', 'startNewRun(5); startNode(Run.explore()[0])'],

@@ -51,11 +51,29 @@ const CodexView = {
     gear: function (k) { const d = GAME_EQUIPMENT[k]; return { name: d.name, sub: TEXT.gear.slot[d.slot] + (d.fxText ? " · " + d.fxText[0][0] : ""), grade: d.grade }; },
   },
   // 설명 창
-  show: function (key) {
-    const pop = document.querySelector("#codex .p2-pop"), r = CodexView.detail[CodexView.tab](key);
-    pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt(CodexView.tab, key) + r.title + " <small>" + r.sub + "</small></h3>" + r.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") +
-      '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";
+  link: function (tab, key, text) {
+    return '<button class="cx-link" data-to="' + tab + '" data-ref="' + key + '">' + text + ' ›</button>';
+  },
+  origin: function (k, gear) {
+    const T = TEXT.codex, p = Codex.place(k), foe = GAME_ENEMIES[k];
+    const label = T.where(p.act) + " " + T.kind[p.type] + " · " + CodexView.link("enemy", k, foe.title || foe.name);
+    if (Codex.finalDrop(k)) return label + '<div class="cx-locked">' + T.finalDrop + "</div>";
+    return label + (gear ? " · " + T.gearChance : p.type === "elite" && p.act < MAP_CONFIG.acts ? " · " + T.moreElite : "");
+  },
+  show: function (key, tab, history) {
+    tab = tab || CodexView.tab;
+    history = history || [];
+    const pop = document.querySelector("#codex .p2-pop"), r = CodexView.detail[tab](key);
+    pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt(tab, key) + r.title + " <small>" + r.sub + "</small></h3>" + r.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") +
+      '<div class="p2-pbtns">' + (history.length ? '<button class="cx-back">' + TEXT.codex.backDetail + '</button>' : '') + '<button class="p2-no">' + TEXT.party.close + "</button></div></div>";
     pop.hidden = false;
+    pop.querySelectorAll(".cx-link").forEach(function (b) {
+      b.onclick = function () { CodexView.show(b.dataset.ref, b.dataset.to, history.concat([{ key: key, tab: tab }])); };
+    });
+    if (history.length) pop.querySelector(".cx-back").onclick = function () {
+      const prev = history.pop();
+      CodexView.show(prev.key, prev.tab, history);
+    };
     pop.onclick = function (ev) { if (ev.target === pop || ev.target.closest(".p2-no")) pop.hidden = true; }; // 글을 읽다 눌러도 닫히지 않는다
   },
   gradeName: function (d) { return '<span class="g-' + d.grade + '">' + d.name + "</span>"; },
@@ -113,13 +131,21 @@ const CodexView = {
       if (!Codex.tables(k).length) out.push(T.noActs);
       const kws = CodexView.words(out.join(" ")); // 드랍 이름은 빼고 찾는다
       const ess = Codex.dropEss(k), gear = Codex.dropGear(k);
-      if (ess || gear.length) out.push('<div class="cx-sub">' + T.drop + "</div>" + (ess ? [V.gradeName(GAME_ESSENCES[ess])] : []).concat(gear.map(function (g) { return V.gradeName(GAME_EQUIPMENT[g]); })).map(Explain.names).join(", "));
+      if (ess || gear.length) {
+        const final = Codex.finalDrop(k), links = ess ? [V.link("ess", ess, V.gradeName(GAME_ESSENCES[ess]))] : [];
+        gear.forEach(function (g) { links.push(V.link("gear", g, V.gradeName(GAME_EQUIPMENT[g]))); });
+        out.push('<div class="cx-sub">' + (final ? T.related : T.drop) + "</div>" + links.join(" ") + (final ? '<div class="cx-locked">' + T.finalDrop + "</div>" : ""));
+      }
       return { title: d.name, sub: d.summon ? T.kind.summon : T.where(p.act) + " · " + (onlyEv ? T.kind.event(GAME_EVENTS[from].name) : T.kind[p.type]), lines: out.concat(kws.length ? ['<div class="cx-sub">' + T.words + "</div>"] : [], kws.map(Kw.line)) };
     },
     ess: function (k) {
       const T = TEXT.codex, d = GAME_ESSENCES[k], ev = Codex.fromEvents("essGain", k);
-      const src = ESSENCE_GROUPS.common.indexOf(k) >= 0 ? T.src.common : ESSENCE_GROUPS.event.indexOf(k) >= 0 ? T.src.event(ev) : T.src.foe(GAME_ENEMIES[k].title || GAME_ENEMIES[k].name);
-      return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: [T.src.label + src].concat(CardInfo.essLines(k, CardInfo.unitOf(null, null)), ['<small class="cx-line">' + T.baseNote + "</small>"]) };
+      const src = ESSENCE_GROUPS.common.includes(k) ? T.src.common : ESSENCE_GROUPS.event.includes(k) ? T.src.event(ev) : CodexView.origin(k);
+      const owner = CardInfo.unitOf(null, null), lines = [T.src.label + src], max = EssUp.max(k);
+      if (k === "lateLetter") lines.push(T.letter);
+      if (max) lines.push('<details class="cx-max"><summary>' + T.maxCards(max) + '</summary>' +
+        CardInfo.essCards({ key: k, lv: max }, owner).join("") + '</details>');
+      return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: lines.concat(CardInfo.essLines(k, owner), ['<small class="cx-line">' + T.baseNote + "</small>"]) };
     },
     event: function (k) {
       const T = TEXT.codex, d = GAME_EVENTS[k], marks = [], foes = [];
@@ -138,14 +164,18 @@ const CodexView = {
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
     epi: function (k) { const r = Explain.kinds.epi(k), d = EPITHETS[k]; return { title: r.title, sub: TEXT.epi.type[d.type], lines: r.lines.slice(0, 2).concat(d.turn ? [TEXT.epi.turn(epiName(EPITHETS[d.turn]))] : [], CodexView.words(d.desc).map(Kw.line)) }; },
-    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + (d.from ? " · " + TEXT.codex.fromAct(d.from) : ""), lines: [Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
+    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + (d.from ? " · " + TEXT.codex.fromAct(d.from) : ""), lines: [TEXT.codex.src.label + Codex.relicSources(k), Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
     gear: function (k) {
-      const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [G.statList(d.stats)];
+      const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [T.src.label + (foe ? CodexView.origin(d.from, true) : d.event ? T.src.event(Codex.fromEvents("gearKey", k)) : T.src.gear), G.statList(d.stats)];
+      const max = GEAR_CONFIG.upMax, stats = function (act) { return G.statList(Gear.stats({ key: k, lv: max, act: act })); };
+      if (foe) out.push(CodexView.head(T.maxStats(max)) + stats());
+      else out.push('<details class="cx-max"><summary>' + T.maxStats(max) + '</summary>' + T.byAct +
+        Array.from({ length: MAP_CONFIG.acts }, function (_, i) { return "<div>" + T.where(i + 1) + " · " + stats(i + 1) + "</div>"; }).join("") + "</details>");
       (d.fxText || []).forEach(function (x) { out.push(CodexView.head(x[0]) + Kw.mark(x[1])); });
       if (d.up3Text) out.push(CodexView.head(G.fxUp3) + Kw.mark(d.up3Text));
       if (d.cards) d.cards.forEach(function (c) { const cd = GAME_CARDS[c.id]; out.push('<div class="ci-card t-' + cd.type + '"><b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, CardInfo.unitOf(null, null), null, null, cd.once ? TEXT.battle.tagOnce : cd.retain ? TEXT.battle.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>"); });
       if (d.desc) out.push('<i class="cx-line">' + d.desc + "</i>");
-      out.push(T.src.label + (foe ? T.src.foe(foe.title || foe.name) : d.event ? T.src.event(Codex.fromEvents("gearKey", k)) : T.src.gear), T.sell(Gear.sellPrice({ key: k })));
+      out.push(T.sell(Gear.sellPrice({ key: k })));
       const kws = CodexView.words((d.fxText || []).map(function (x) { return x[1]; }).concat(d.up3Text || "").join(" "));
       return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + " · " + G.slot[d.slot], lines: out.concat(kws.map(Kw.line)) };
     },
