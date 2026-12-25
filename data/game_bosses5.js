@@ -2,6 +2,32 @@
 const KING = {
   resist: 40, sinPct: 10, sinMax: 3, spare: 0.6, broken: 1, maxPlays: 5, maxKind: 1,
   forget: 2, lightForget: 1, bury: 1,
+  keepsake:0.04, growth:12, shell:3, sharedShell:1, crownHp:0.11, crownCut:50, crownTurns:1,
+  servantHp:0.06, servantAtk:0.09, servants:2, rite:0.08, vesselHit:0.40, mirroredRite:2,
+  mirror:[2,3,3,4], cap:0.40, broker:1.15, debtShield:0.10, debtAp:20,
+  deals:{
+    standIn:{delay:2, gain:"왕관을 거둔다", price:"왕에게 최대 체력 10%의 방어막"},
+    crownPriest:{delay:3, gain:"의식을 끊는다", price:"행동력 −20"},
+    mergedCrowd:{delay:2, gain:"신하 하나를 돌려보낸다", price:"신하 하나가 돌아온다"},
+  },
+  second:{
+    frozenColossus:{
+      standIn:["얼음 왕관","왕관만 얼음 껍질 세 겹을 두른다.","싼 공격으로 왕관부터 깬다."],
+      crownPriest:["언 그릇","왕의 얼음 껍질 세 겹을 모두 깨야 의식이 끊긴다.","여러 번 때리는 카드를 모아 둔다."],
+      mergedCrowd:["얼음 속의 신하","왕과 신하가 얼음 껍질 한 겹씩을 두른다. 신하가 쓰러지면 왕의 껍질도 깨진다.","신하를 치우거나 전체 공격을 쓴다."],
+    },
+    mirrorLady:{
+      standIn:["비친 왕관","왕관에 준 피해는 돌아오지 않는다.","비치는 순서에 왕관을 친다."],
+      crownPriest:["거울 속의 그릇","비친 카드로 왕이 잃은 체력은 의식을 끊는 데 두 배로 센다.","돌려받을 피해를 방어막으로 막고 의식을 끊는다."],
+      mergedCrowd:["늘어선 얼굴","신하가 서 있을 때만 카드가 비친다.","신하를 모두 치워 비침을 멈춘다."],
+    },
+    frostBroker:{
+      standIn:["저당 잡힌 왕관","왕관을 거두면 2턴 뒤 왕이 최대 체력의 10%만큼 방어막을 얻는다.","공격을 몰아칠 턴에 거래한다."],
+      crownPriest:["몸을 담보로","의식을 끊으면 3턴 뒤 행동력 20을 잃는다.","힘이 모자란 턴에 거래한다."],
+      mergedCrowd:["삯꾼","신하 하나를 돌려보내면 2턴 뒤 한 명이 돌아온다.","급한 턴을 넘긴다."],
+    },
+  },
+  last:["금이 간 그릇","빌린 힘을 모두 버렸다. 매 턴 전원에게 마법 피해를 주고 한 명을 벤다. 첫 턴부터 피해가 12%씩 늘어난다.","위세를 무너뜨려 두 행동을 함께 끊는다."],
   first: {
     funeralBell: {
       sunStatue: ["정오의 종", "해는 물리, 달은 마법 피해를 40% 줄인다. 종을 치는 턴에는 방어가 풀리고 해는 물리, 달은 마법으로 전원을 친다.", "종이 울리기 직전에 힘을 쏟는다."],
@@ -31,17 +57,29 @@ GAME_ENEMIES.lateKing = {
   intro:"옥좌에 앉은 것이 고개를 들었다. 오래 기다렸다는 얼굴이었다.",
   outro:"왕의 입이 움직였다. 이번에는 왕의 목소리였다. “…고맙네.”",
   passiveName:"빌린 힘", passiveDesc:"쓰러뜨린 보스 넷의 힘을 두 벌로 엮는다. 무릎을 꿇어도 순서는 흐른다.",
+  boardNote:"벽보에는 이번 원정에서 쓰러뜨린 자들의 이름이 겹쳐 적혀 있다.",
   phases:[
     { below:1, acts:[
       {id:"kingBind", name:"내려다보기", step:1, target:"allyAll", fx:[{op:"dmg",kind:"mag",stat:"mag",k:0.3}]},
       {id:"kingStrike", name:"홀 내려치기", step:2, target:"ally", fx:[{op:"dmg",stat:"atk",k:1.1},{op:"soot",n:1}]},
       {id:"kingFinish", name:"큰 한 방", step:3, target:"allyAll", fx:[{op:"note",text:"종, 매장, 서약 중 이번 원정의 첫 보스에 따라 정해진다"}]},
     ]},
-    { below:0.65, line:"왕이 일어섰다. 옥좌가 따라 일어서려다 부서졌다.", acts:[
+    { below:0.65, line:"왕이 일어섰다. 옥좌가 따라 일어서려다 부서졌다.", actions:2, acts:[
+      {id:"kingSweep",name:"쓸어 베기",target:"allyAll",fx:[{op:"dmg",stat:"atk",k:0.35}]},
+      {id:"kingSide",name:"곁의 힘",step:1,target:"self",kind:"buff",fx:[]},
+      {id:"kingSoot",name:"그을음",step:2,target:"allyAll",kind:"debuff",fx:[{op:"soot",n:1}]},
+      {id:"kingStab",name:"찌르기",step:3,target:"ally",fx:[{op:"dmg",stat:"atk",k:0.6}]},
       {id:"kingSlash",name:"베기",target:"ally",fx:[{op:"dmg",stat:"atk",k:0.95}]},
     ]},
-    { below:0.30, line:"왕의 목에 금이 갔다. 금 안쪽이 바깥보다 어두웠다.", acts:[
+    { below:0.30, line:"왕의 목에 금이 갔다. 금 안쪽이 바깥보다 어두웠다.", actions:2, acts:[
+      {id:"kingLeak",name:"새어 나오는 것",target:"allyAll",fx:[{op:"dmg",kind:"mag",stat:"mag",k:0.4}]},
       {id:"kingEmpty",name:"텅 빈 칼",target:"ally",fx:[{op:"dmg",stat:"atk",k:0.8}]},
     ]},
   ],
 };
+
+GAME_ENEMIES.kingCrown = {name:"벗어 던진 왕관", summon:true, hp:1, acts:[],
+  passiveName:"왕의 보호", passiveDesc:"왕 최대 체력의 11%. 다음 적 턴 끝까지 왕이 받는 피해를 50% 줄인다."};
+GAME_ENEMIES.courtServant = {name:"불려 온 신하", summon:true, hp:1,
+  passiveName:"부름", passiveDesc:"체력은 왕 최대 체력의 6%, 공격은 왕 공격력의 9%.",
+  acts:[{id:"servantHit",name:"받들기",w:100,target:"ally",fx:[{op:"dmg",stat:"atk",k:1}]}]};

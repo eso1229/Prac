@@ -24,6 +24,7 @@ function showBoard() {
   const box = document.getElementById("result"), T = TEXT.town, b = Run.board();
   box.innerHTML = '<div class="popup room">' + placeArt("board") + "<h3>" + T.fac.board + "</h3>" + (b.note ? '<div class="tw-note">' + b.note + "</div>" : "") +
     '<div class="ptrait">' + T.nextBoss(run.act, b.name) + "</div>" + (b.hint ? '<div class="ptrait">' + Kw.mark(b.hint) + "</div>" : "") +
+    (b.key === "lateKing" ? KingView.board(run.bosses) : "") +
     '<button class="punequip" id="board-ok">' + TEXT.run.back + "</button></div>";
   box.hidden = false;
   document.getElementById("board-ok").onclick = function () { box.hidden = true; };

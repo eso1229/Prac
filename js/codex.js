@@ -41,6 +41,11 @@ const Codex = {
   // 게임에서 만나는 스탯의 유닛 (행동 글의 숫자 계산용)
   unit: function (key) {
     const d = GAME_ENEMIES[key], p = Codex.place(key), s = Run.scaled(key, p.act, p.type);
+    if (key === "kingCrown" || key === "courtServant") {
+      const king = Run.scaled("lateKing",5,"boss");
+      s.hp = Math.floor(king.hp*(key === "kingCrown" ? KING.crownHp : KING.servantHp));
+      s.atk = key === "courtServant" ? Math.round(king.atk*KING.servantAtk) : 0;
+    }
     return BattleState.makeUnit({ nextUid: 0 }, "enemy", { key: key, name: d.name, hp: s.hp || d.hp, atk: s.atk === undefined ? d.atk || 0 : s.atk, def: d.def || 0, mag: s.mag === undefined ? d.mag || 0 : s.mag, size: d.size }, 1);
   },
   // 행동표 묶음 [{ kind: 'acts'|'pos'|'phase'|'extra', n?, below?, line?, actions?, enter?, acts }]
