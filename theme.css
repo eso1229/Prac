@@ -389,11 +389,15 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 }
 .p2-slots > .p2-chip { font-size:11px; letter-spacing:-.5px; padding:1px; }
 .p2-slots .item-art { flex:none; margin:0 2px 0 0; }
+/* 장착한 정수만 키운다. 장비, 보유 목록, 도감의 크기는 유지한다. */
+.p2-slots .ess-art { width:clamp(18px, 5.6vw, 21px); margin-right:1px; }
+.p2-slots .ess-art::after { inset:10%; }
+.p2-inv:has(> .p2-none) { min-height:20px; }
 .p2-inv .p2-chip { white-space:normal; height:auto; min-height:24px; line-height:1.25; overflow-wrap:anywhere; }
 .p2-inv .p2-chip:has(.item-art) { height:auto; padding-bottom:3px; }
 @media (max-width:350px) {
   .p2-slots > .p2-chip { font-size:10px; }
-  .p2-slots .item-art { width:14px; }
+  .p2-slots .item-art:not(.ess-art) { width:14px; }
 }
 
 /* 이동 카드를 고른 동안 각 후보의 결과를 그림 위에 표시한다. */
