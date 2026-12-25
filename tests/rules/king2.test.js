@@ -104,6 +104,7 @@ test('왕 · 보스 81조합 모두 저장 복사와 실제 전투 완주',()=>{
   eq(ev(`var count=0, names=[new Set(),new Set()];
     for(const a of BOSS_POOL[1])for(const b of BOSS_POOL[2])for(const c of BOSS_POOL[3])for(const d of BOSS_POOL[4]){
       let s=Combat.begin({...DEV_SETUPS.court, seed:count+1, bosses:[a,b,c,d],
+        allies:DEV_SETUPS.court.allies.map(x=>({...x,hp:x.hp*2})), // 난이도가 아니라 흐름을 보는 시험: 막 보정이 올라도 2페이즈까지 가게
         enemies:[Run.scaled("lateKing",5,"boss")],scale:Run.scale(5,"boss")});
       for(let j=0;j<500 && !s.over;j++){
         s=JSON.parse(JSON.stringify(s));
