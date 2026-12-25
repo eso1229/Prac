@@ -349,7 +349,7 @@ async function bossCheck(page, w, h) {
   await page.waitForTimeout(2500);
   if (await page.$$eval('.b2-row.enemy .b2-slot.big', l => l.length) !== 1) bad.push('큰 보스 칸(2칸 넓이)이 없다');
   if (!(await page.textContent('.b2-gauge')).includes('타종 0/4')) bad.push('타종 수치가 안 보인다');
-  await page.evaluate('startNewRun(5); var b = Run.addRoom("boss", true); Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd)');
+  await page.evaluate('startNewRun(5); var b = Run.addRoom("boss", true); Run.enter(b.id); BattleView.open(Run.battleSetup(b.id), 3, onBattleEnd, settleBattle)');
   const bossName = await page.evaluate('GAME_ENEMIES[Run.bossKey(1)].name');
   if (!(await page.textContent('.b2-top')).includes(bossName)) bad.push('보스방 전투 제목에 보스 이름이 없다');
   // 끌어내기: 묘혈 칸(2열) 대원의 버튼 → 옆 칸 2명이 후보 → 하나를 누르면 자리가 바뀌고 행동력 -10
@@ -765,6 +765,7 @@ async function cardNameCheck(page, w, h) {
     fail += await settingsCheck(page, w, h);
     fail += await require('./screen_explain')(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
+    fail += await require('./screen_save')(page, w, h);
     await page.close();
     fail += await devCheck(browser, w, h);
   }

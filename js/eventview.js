@@ -174,7 +174,7 @@ function eventResult(out) {
 }
 // 이벤트 전투: 이기면 보상 창(일반 전투와 같다) → 다음 장면이 있으면 이벤트로 돌아온다 (showReward의 끝에서 startNode)
 function eventBattle() {
-  BattleView.open(RunEvent.battleSetup(), Run.battleSeed(), onBattleEnd);
+  BattleView.open(RunEvent.battleSetup(), Run.battleSeed(), onBattleEnd, settleBattle);
 }
 // 대원의 각인 한 줄 (축복은 초록, 저주는 보라): 이름(남은 지속)
 // 수식어: 색으로 긍정·중립·부정을 나눈 이름, 특성 한 줄 (버튼 안에 쓰는 글이라 키워드를 누를 수 없게 그대로 둔다)

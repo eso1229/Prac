@@ -86,19 +86,19 @@ const GearView = {
         if (!s || s.m === row.dataset.key) return;
         if (s.inv !== undefined) Gear.equip(p, row.dataset.key, s.inv); else Gear.move(p, s.m, s.slot, row.dataset.key);
         GearView.sel = null;
-        redraw();
+        PartyView.changed();
       };
     });
     const un = el.querySelector(".g2-unequip");
     if (un) un.onclick = function () {
       if (!Gear.unequip(p, GearView.sel.m, GearView.sel.slot)) { PartyView.toast(T.full); return; }
       GearView.sel = null;
-      redraw();
+      PartyView.changed();
     };
     const dis = el.querySelector(".g2-discard");
     if (dis) dis.onclick = function () {
       const i = GearView.sel.inv, d = Gear.data(p.gear[i].key);
-      PartyView.confirm(T.discardTitle(d.name), [T.discardNote], T.discard, function () { Gear.discard(p, i); GearView.sel = null; redraw(); });
+      PartyView.confirm(T.discardTitle(d.name), [T.discardNote], T.discard, function () { Gear.discard(p, i); GearView.sel = null; PartyView.changed(); });
     };
   },
 };

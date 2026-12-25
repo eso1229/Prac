@@ -16,6 +16,12 @@ const PartyView = {
     PartyView.render();
   },
 
+  // 확정한 변경만 저장한다. 개발용 시험 파티는 원정 저장을 건드리지 않는다.
+  changed: function () {
+    if (PartyView.onClose && run && PartyView.party === run.party) saveRun();
+    PartyView.render();
+  },
+
   render: function () {
     const p = PartyView.party, T = TEXT.party, el = document.getElementById("party2");
     const selEss = PartyView.sel !== null ? p.inv[PartyView.sel] : null, gear = PartyView.tab === "gear";
@@ -119,7 +125,7 @@ const PartyView = {
     PartyView.confirm(T.equipTitle(d.name, Party.fullName(m)), [T.equipChange(Party.equipPreview(p, memberKey, e.key)), PartyView.essInfo(e.key), "<b>" + T.noUnequip + "</b>"], T.equip, function () {
       Party.equip(p, memberKey, invIdx);
       PartyView.sel = null;
-      PartyView.render();
+      PartyView.changed();
     });
   },
   // 합치기 (구현 51번): 합칠 곳(장착한 대원·보유 칸)을 고르고 확인
@@ -132,7 +138,7 @@ const PartyView = {
     pop.hidden = false;
     pop.querySelectorAll(".p2-mt").forEach(function (b) { b.onclick = function () {
       const e = Party.merge(p, invIdx, Number(b.dataset.j));
-      pop.hidden = true; PartyView.sel = null; PartyView.render();
+      pop.hidden = true; PartyView.sel = null; PartyView.changed();
       if (e) PartyView.toast(T.merged(d.name, e.lv));
     }; });
     pop.querySelector(".p2-no").onclick = function () { pop.hidden = true; };
@@ -142,7 +148,7 @@ const PartyView = {
     const p = PartyView.party, T = TEXT.party, m = Party.member(p, memberKey);
     PartyView.confirm(T.releaseTitle(Party.fullName(m)), [T.releaseNote(m.essences.length, Gear.worn(m).length)], T.release, function () {
       Party.release(p, memberKey);
-      PartyView.render();
+      PartyView.changed();
       PartyView.toast(T.released(Party.fullName(m)));
     });
   },
@@ -155,7 +161,7 @@ const PartyView = {
       (c === null ? "" : "<p>" + (can ? L.pick : L.short) + '</p><div class="p2-pbtns">' + Level.STATS.map(function (s) { return '<button class="p2-ok p2-stat" data-s="' + s + '"' + (can ? "" : " disabled") + ">" + L.stat[s] + " +" + Level.gives(lv + 1).stat + "</button>"; }).join("") + "</div>") +
       '<div class="p2-pbtns"><button class="p2-no">' + (c === null ? TEXT.party.close : TEXT.party.cancel) + "</button></div></div>";
     pop.hidden = false; pop.onclick = null;
-    pop.querySelectorAll(".p2-stat").forEach(function (b) { b.onclick = function () { if (!Level.up(p, memberKey, b.dataset.s)) return; pop.hidden = true; PartyView.render(); PartyView.toast(L.done(m.name, Level.of(m))); }; });
+    pop.querySelectorAll(".p2-stat").forEach(function (b) { b.onclick = function () { if (!Level.up(p, memberKey, b.dataset.s)) return; pop.hidden = true; PartyView.changed(); PartyView.toast(L.done(m.name, Level.of(m))); }; });
     pop.querySelector(".p2-no").onclick = function () { pop.hidden = true; };
   },
   askDiscard: function (invIdx) {
@@ -163,7 +169,7 @@ const PartyView = {
     PartyView.confirm(T.discardTitle(d.name), [TEXT.level.burnNote(Level.burnValue(p.inv[invIdx]))], T.discard, function () {
       const n = Level.burn(p, invIdx);
       PartyView.sel = null;
-      PartyView.render();
+      PartyView.changed();
       PartyView.toast(TEXT.level.got(n));
     });
   },

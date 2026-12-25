@@ -30,7 +30,10 @@ const BattleView = {
 
   // 전투 열기. setup = { allies, enemies, deck?, title? } (title이 없으면 "시험 전투")
   // onClose(st): 결과 화면의 [닫기]에서 부른다 (파티 전투). 주면 [다시]는 없다
-  open: function (setup, seed, onClose) {
+  // onFinish는 승패가 난 순간에 한 번만 호출하고 돌려준 정산 결과를 닫기에 넘긴다.
+  open: function (setup, seed, onClose, onFinish) {
+    BattleView.onFinish = onFinish || null;
+    BattleView.outcome = null;
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
     BattleView.st = Combat.begin({ seed: seed, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
@@ -49,6 +52,11 @@ const BattleView = {
   // 엔진 이벤트를 꺼내 로그로 바꾸고, 연출(js/battlefx.js)로 재생한 뒤 다시 그린다
   refresh: function () {
     const st = BattleView.st, T = TEXT.battle, events = Events.take(st);
+    if (st.over && BattleView.onFinish) {
+      const finish = BattleView.onFinish;
+      BattleView.onFinish = null;
+      BattleView.outcome = finish(st);
+    }
     events.forEach(function (e) {
       const u = e.unit ? BattleState.unitById(st, e.unit) : null;
       if (e.type === "turn" && e.side === "ally") BattleView.logs.push(T.logTurn(e.turn));
@@ -570,7 +578,7 @@ const BattleView = {
     el.querySelector(".b2-speed").onclick = function (ev) { ev.stopPropagation(); BattleFx.toggleSpeed(); ev.target.textContent = BattleFx.speed + "×"; };
     const again = el.querySelector(".b2-again"), close = el.querySelector(".b2-close");
     if (again) again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
-    if (close) close.onclick = function () { if (BattleView.onClose) BattleView.onClose(st); else showTitle(); };
+    if (close) close.onclick = function () { if (BattleView.onClose) BattleView.onClose(st, BattleView.outcome); else showTitle(); };
     el.onclick = function () { if ((BattleView.sel !== null || BattleView.pulling) && !BattleFx.busy) { BattleView.cancel(); BattleView.render(); } }; // 빈 곳: 취소 (U18)
   },
 
