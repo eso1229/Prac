@@ -2,7 +2,7 @@
 const Tips = {
   // 원정의 전투이고 아직 안 봤을 때만 (시험 전투·개발자 메뉴·연출 끔에서는 뜨지 않는다)
   battle: function () {
-    if (Settings.get("tips") || BattleFx.instant || BattleFx.busy || document.getElementById("battle2").hidden || !BattleView.onClose || BattleView.st.over || (typeof DEV !== "undefined" && DEV.on) || document.getElementById("tips")) return;
+    if (document.querySelector(".terrain-notice") || Settings.get("tips") || BattleFx.instant || BattleFx.busy || document.getElementById("battle2").hidden || !BattleView.onClose || BattleView.st.over || (typeof DEV !== "undefined" && DEV.on) || document.getElementById("tips")) return;
     Tips.show([["#battle2 .b2-hand", TEXT.tips.card], ["#battle2 .b2-ap", TEXT.tips.ap(GAME_RULES.apGain + BattleView.st.grow.ap, BattleView.st.apMax)], ["#battle2 .b2-row.enemy .b2-slot[data-uid] .b2-intent", TEXT.tips.intent]], 0);
   },
   show: function (list, i) {

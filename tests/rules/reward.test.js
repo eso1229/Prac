@@ -48,7 +48,7 @@ test('일반 전투: 1번 자리 70%·2번 자리 30%(따로 굴림)가 몬스�
 test('런의 첫 전투: 1번 자리가 반드시 그 전투의 몬스터 정수', () => {
   for (let s = 1; s <= 15; s++) {
     const ev = newRun(s);
-    const c = ev('winAt("battle", ["ghoul", "archer"]); run.pendingReward.choices');
+    const c = ev('winAt("battle", ["ghoul", "archer"]); (Run.node(run.inNode)?.graveReward || run.pendingReward).choices');
     ok(c[0] === 'ghoul' || c[0] === 'archer', s + ' ' + JSON.stringify(c));
     eq(ev('run.wins'), 1);
   }

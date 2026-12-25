@@ -231,6 +231,8 @@ const Run = {
         if (bell && k === "funeralBell") e.gimmick = { toll: bell };
         return k === "ashBride" ? bride(e) : type === "boss" ? byFlag(e) : e;
       }),
+      graveRound: Run.hasTerrain(n, "graveyard") ? (n.grave === 1 ? 2 : 1) : 0,
+      combined: !!n.graveReward,
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },
@@ -323,19 +325,42 @@ const Run = {
     }
     const bonus = key => Run.terrainOf(n).reduce((sum, k) => sum + (GAME_TERRAIN[k]?.[key] || 0), 0);
     const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Epithet.traits(m).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
-    run.gold += gold;
-    const soul = Level.gain(n.chase ? "chase" : type, act) + (Relic.fxOf(run.relics || []).winSoul || 0) + bonus("winSoul"); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
-    const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food + Relic4.winFood(run.relics, st.turn) + bonus("winFood")); const food = run.food - food0; // 적에게서 챙긴 식량
+    const soul = Level.gain(n.chase ? "chase" : type, act) + (Relic.fxOf(run.relics || []).winSoul || 0) + bonus("winSoul");
+    const provisions = REWARD_CONFIG.food + Relic4.winFood(run.relics, st.turn) + bonus("winFood");
+    // 공동묘지 첫 승리에는 대원 상태와 전투 중 쓴 자원만 반영한다. 전리품은 두 번째 승리까지 방에 보관한다.
+    if (!n.grave && Run.hasTerrain(n, "graveyard")) {
+      n.grave = 1;
+      run.pick = null;
+      n.graveReward = { gold, soul, provisions, loot: st.gold || 0, type, gearBonus: hot.gear,
+        choices: Run.rewardChoices(st, type, act), enemies: st.enemies.map(e => ({ key: e.key })) };
+      run.wins = (run.wins || 0) + 1;
+      return { result: "win", nextBattle: true, dead, care };
+    }
+    // 옛 저장에서 이미 첫 보상을 받았다면 이번 전투만 정산한다.
+    const first = extra && n.graveReward;
+    if (extra) { n.grave = 2; delete n.graveReward; }
+    const total = { gold: gold + (first?.gold || 0), soul: soul + (first?.soul || 0), loot: (st.gold || 0) + (first?.loot || 0) };
+    run.gold += total.gold;
+    run.party.soul = (run.party.soul || 0) + total.soul;
+    const food0 = run.food;
+    run.food = Math.min(ECONOMY.maxFood, food0 + provisions + (first?.provisions || 0));
+    total.food = run.food - food0;
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
-    const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
-    if (more) { n.grave = 1; run.pick = null; }
-    else if (extra) n.grave = 2;
-    const chest = !more && Run.hasTerrain(n, "graverob") && !n.chestDone; // 도굴 가능: 마지막 전투 뒤 보물상자 (상자를 열거나 지나가면 방이 끝난다)
+    const chest = Run.hasTerrain(n, "graverob") && !n.chestDone; // 도굴 가능: 마지막 전투 뒤 보물상자 (상자를 열거나 지나가면 방이 끝난다)
     if (chest) n.chest = true;
-    const found = [n.piece === "guard" ? Run.gainPiece(n) : null, type === "boss" ? null : Run.rollKey(type)].filter(Boolean); // 파수꾼의 지도 조각, 열쇠
+    const found = [first ? Run.rollKey(first.type) : null, n.piece === "guard" ? Run.gainPiece(n) : null, type === "boss" ? null : Run.rollKey(type)].filter(Boolean); // 파수꾼의 지도 조각, 열쇠
     const keepLine = n.keepFight ? RunKeep.gain(n) : null;
-    if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
-    run.pendingReward = { gold: gold, food: food, soul: soul, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    if ((!evWin || !evWin.keep) && !chest) Run.resolve();
+    const choices = Run.rewardChoices(st, type, act, first?.choices);
+    run.pendingReward = { ...total, choices, remove: !!REWARD_CONFIG.removeAt[type] };
+    if (first) {
+      const r = run.pendingReward;
+      r.choices = first.choices.concat(choices);
+      r.picks = 2;
+      r.remove = !!REWARD_CONFIG.removeAt[first.type];
+      r.firstGear = first.type === "battle" ? Run.gearDrop(act, first.gearBonus) : Run.uniqueDrop(first, first.type);
+      if (RELIC_CONFIG.grades[first.type]) r.relic = Run.relicDrop(RELIC_CONFIG.grades[first.type], act);
+    }
     if (keepLine) { found.push(keepLine); run.pendingReward.keepAct = act; }
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
@@ -368,7 +393,7 @@ const Run = {
   // 정수 후보 3개 (서로 다르다). type = battle | elite | boss
   //   일반: 1번 자리 70%(런의 첫 전투는 반드시) 이 전투의 몬스터 정수, 2번 자리 30% 다른 몬스터 정수, 나머지는 공용
   //   엘리트: 1번 자리 그 엘리트 정수, 나머지 공용 / 보스: 1번 그 보스 정수, 2번 이번 막 엘리트 정수 중 1개, 3번 공용
-  rewardChoices: function (st, type, act) {
+  rewardChoices: function (st, type, act, excluded = []) {
     const C = REWARD_CONFIG, out = [], mons = [], big = [];
     type = type || "battle"; act = act || 1;
     ((st && st.enemies) || []).forEach(function (u) {
@@ -376,7 +401,7 @@ const Run = {
       const d = GAME_ENEMIES[u.key] || {};
       ((type === "elite" && d.elite) || (type === "boss" && d.boss) ? big : mons).push(u.key);
     });
-    const add = function (k) { if (k && out.indexOf(k) < 0 && out.length < C.choices) out.push(k); };
+    const add = function (k) { if (k && !excluded.includes(k) && out.indexOf(k) < 0 && out.length < C.choices) out.push(k); };
     if (type === "battle") {
       const m = Rng.shuffle(run.rng, mons);
       if (m.length && (!run.wins || Rng.next(run.rng) < C.monsterFirst)) add(m.shift());
@@ -389,7 +414,7 @@ const Run = {
       }
     }
     const tab = C.grades[type] || C.grades.battle, w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
-    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, out));
+    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, excluded.concat(out)));
     return out;
   },
   // 넘친 장비는 추첨 결과 그대로 저장한다. 여러 개면 먼저 나온 것부터 고른다.
@@ -406,8 +431,9 @@ const Run = {
       if (!Gear.gain(run.party, o.key, 0, o.act, index)) return false;
       if (o.unique) run.gearMiss[o.unique] = 0;
     }
-    const gear = run.pendingReward && run.pendingReward.gear;
-    if (gear && !gear.got && gear.key === o.key && run.gearOffers.length === 1) gear.got = index !== null;
+    const drops = [run.pendingReward?.firstGear, run.pendingReward?.gear].filter(g => g && !g.got);
+    const gear = drops[drops.length - run.gearOffers.length];
+    if (gear && gear.key === o.key) gear.got = index !== null;
     run.gearOffers.shift();
     return true;
   },
@@ -474,15 +500,23 @@ const Run = {
     if (key) {
       if (!r || r.choices.indexOf(key) < 0) return false;
       if (memberKey && memberKey !== "inv" ? !Party.equipNew(run.party, memberKey, key) : !Party.gain(run.party, key)) return false;
-    }
-    run.pendingReward = null;
+      Run.spendPick(key);
+    } else run.pendingReward = null;
     return true;
+  },
+  // 공동묘지는 한 번 고른 정수를 빼고 남은 후보에서 다시 고른다. 무료 제거는 한 번만 가능하다.
+  spendPick: function (key) {
+    const r = run.pendingReward;
+    if (!(r.picks > 1)) { run.pendingReward = null; return; }
+    r.picks--;
+    if (key) r.choices.splice(r.choices.indexOf(key), 1);
+    else r.remove = false;
   },
   // 엘리트·보스 보상: 후보를 받지 않고 장착 정수 1개 제거 (무료). 제거한 정수 또는 null
   removeReward: function (memberKey, idx) {
     if (!run.pendingReward || !run.pendingReward.remove) return null;
     const e = Party.removeEssence(run.party, memberKey, idx);
-    if (e) run.pendingReward = null;
+    if (e) Run.spendPick();
     return e;
   },
 
