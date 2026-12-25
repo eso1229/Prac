@@ -15,6 +15,7 @@ const Codex = {
       add(T.elite(a), E.elite.map(function (e) { return e.id; }));
       add(T.boss(a), [].concat.apply([], (BOSS_POOL[a] || []).map(function (k) { return [k, GAME_ENEMIES[k].twin]; })));
     });
+    add(TEXT.wearer.secret, ["kingWearer"]);
     add(T.chase, [CHASE_CONFIG.enemy]);
     add(T.summon, Object.keys(GAME_ENEMIES).filter(function (k) { return GAME_ENEMIES[k].summon; }));
     add(T.eventFoe, Object.keys(Codex.eventFoes()));
@@ -28,6 +29,7 @@ const Codex = {
   },
   // 그 적이 처음 나오는 곳 { act, type }: 스탯을 게임에서 보이는 값(막·종류 보정)으로 보여 주려고 쓴다
   place: function (key) {
+    if (key === "kingWearer") return {act:5,type:"boss"};
     const d = GAME_ENEMIES[key], type = d.boss ? "boss" : d.elite ? "elite" : "battle";
     const act = Object.keys(GAME_ENCOUNTERS).find(function (a) {
       const E = GAME_ENCOUNTERS[a];

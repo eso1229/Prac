@@ -171,6 +171,7 @@ const Run = {
   // 칸의 전투 구성 → BattleView.open 재료. kind를 주면 그 종류로 (개발자 메뉴)
   // 일반 전투는 조합표에서 뽑고(한 번 뽑은 칸은 이어하기에도 같은 조합), 적 스탯에 막 보정 × 종류 보정을 곱한다
   battleSetup: function (id, kind) {
+    if (runIndex[id].wearer) return RunWearer.setup();
     const n = runIndex[id], type = kind || (n.grave === 1 ? "battle" : n.type); // 공동묘지의 두 번째 전투는 일반 전투
     let keys;
     if (type === "battle") keys = Run.pickCombo(n).enemies;
@@ -271,9 +272,11 @@ const Run = {
     L.kills += st.enemies.filter(function (e) { return e.hp <= 0 && !e.vanished; }).length;
     Object.keys(st.played || {}).forEach(function (k) { L.cards[k] = (L.cards[k] || 0) + st.played[k]; });
     dead.forEach(function (m) { L.lost.push(Party.fullName(m)); });
+    if (n.wearer) return RunWearer.finish(st, dead);
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; L.cause = n.type || type; return { result: "lose", dead: dead }; }
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
+    if (RunWearer.eligible(n)) return RunWearer.begin(n, dead);
     const care = Run.care();
     if (type === "boss" && act >= MAP_CONFIG.acts) {
       run.wins = (run.wins || 0) + 1;

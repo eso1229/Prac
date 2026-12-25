@@ -196,7 +196,7 @@ const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher"
 const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher", "twoFaced"];
 const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody", "secretKeeper", "fleshTailor",
   "standIn", "crownPriest", "mergedCrowd", "fallenPerson"];
-const COURT_ENEMIES = ["hornedServant", "ashMaid", "redGuard", "laughingJester", "courtTreasurer", "tornHerald", "fireCook", "waxSculptor", "waxDoll", "redChancellor", "burningScribe", "throneSword", "lateKing", "kingCrown", "courtServant"];
+const COURT_ENEMIES = ["kingWearer", "hornedServant", "ashMaid", "redGuard", "laughingJester", "courtTreasurer", "tornHerald", "fireCook", "waxSculptor", "waxDoll", "redChancellor", "burningScribe", "throneSword", "lateKing", "kingCrown", "courtServant"];
 const ENEMY_ART = new Set([...COURT_ENEMIES, ...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
   "gatekeeper", "executioner", "necromancer", "risenBone",
@@ -209,6 +209,7 @@ const ENEMY_ART = new Set([...COURT_ENEMIES, ...FROST_ENEMIES, ...CITY_ENEMIES, 
 // 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
 function battleScene(enemies) {
   const keys = enemies.map(u => u.key);
+  if (keys.includes("kingWearer")) return "brokenHall";
   if (keys.includes("lateKing")) return "throneHall";
   if (keys.some(k => COURT_ENEMIES.includes(k))) return "courtHall";
   if (keys.some(k => CITY_ENEMIES.includes(k))) return "kneelingCity";
@@ -239,7 +240,7 @@ function enemyFigureSrc(key, demon) {
 function battleFigure(u) {
   if (u.side === "ally") return partyPortrait(u.name);
   if (ENEMY_ART.has(u.key)) {
-    return '<img class="b2-art" data-foe="' + u.key + '" src="' + enemyFigureSrc(u.king ? ["lateKing","lateKing-stand","lateKing-crack"][u.phase] : u.key, u.demon) + '" alt="" draggable="false">';
+    return '<img class="b2-art" data-foe="' + u.key + '" src="' + enemyFigureSrc(u.key === "kingWearer" && u.phase ? "kingWearer-hungry" : u.king ? ["lateKing","lateKing-stand","lateKing-crack"][u.phase] : u.key, u.demon) + '" alt="" draggable="false">';
   }
   return '<svg class="b2-icon" viewBox="0 0 24 24">' + UNIT_ICONS.enemy + "</svg>";
 }

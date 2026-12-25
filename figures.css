@@ -188,3 +188,22 @@
 #battle2[data-scene="throneHall"] .b2-slot .b2-int {font-size:11px; padding:2px;}
 .king-bar small {display:block; font-size:11px; margin-top:2px; color:#e6c293;}
 #battle2[data-scene="throneHall"] .b2-row.enemy:has([data-pos="3"]:not(.empty)) .b2-int {font-size:10px;padding:1px;}
+
+/* 비어 버린 방 */
+#battle2[data-scene="brokenHall"] { --scene:url("img/scene/brokenHall.webp"); }
+.wear-bar {flex:none; background:#100e11ed; border-bottom:1px solid #665444; color:#eee0c8}
+.wear-bar button {font:inherit; color:inherit; background:none; border:none; padding:1px}
+.wear-bar .wear-plan {width:100%; font-size:13px; color:#ffd599; padding:3px}
+.wear-plan b {text-decoration:underline dotted; text-underline-offset:2px}
+.wear-plan small {display:block; font-size:12px; color:#decbc1; margin-top:3px}
+.wear-items {display:flex; border-top:1px solid #443633}
+.wear-items button {flex:1;min-height:36px;font-size:12px;border-right:1px solid #453931;background:linear-gradient(#3a2b20,#1e1714)}
+.wear-items button:disabled {opacity:.42;filter:grayscale(1)}
+.wear-items .keep-icon {width:28px;height:28px;margin:0 4px 0 0}
+.wear-aim,.wear-lock,.wear-disabled {font:bold 11px serif; color:#ffedbf; background:#671f16; padding:3px; border:1px solid #bc6644; white-space:nowrap}
+.wear-aim {background:#49331b; border-color:#cf9854}
+.wear-lock,.wear-disabled {background:#20172a; border-color:#9683b7; color:#e6d5ff}
+.wear-disabled {position:absolute;top:44%;z-index:4;left:50%;transform:translateX(-50%)}
+.b2-intent:has(.wear-aim,.wear-lock) .b2-front {display:none}
+.b2-slot:has(.wear-aim) .b2-art {filter:drop-shadow(0 0 5px #e25333)}
+.b2-slot:has(.wear-lock) .b2-art {filter:grayscale(1) brightness(.6)}

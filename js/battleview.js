@@ -56,6 +56,7 @@ const BattleView = {
       const finish = BattleView.onFinish;
       BattleView.onFinish = null;
       BattleView.outcome = finish(st);
+      if (BattleView.outcome?.result === "wearer") return onBattleEnd(st, BattleView.outcome);
     }
     events.forEach(function (e) {
       const u = e.unit ? BattleState.unitById(st, e.unit) : null;
@@ -131,6 +132,7 @@ const BattleView = {
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
+      else if (e.type === "wearer") BattleView.logs.push(WearView.log(e,u));
       else if (e.type === "king") BattleView.logs.push(KingView.log(st,e));
       else if (e.type === "court") BattleView.logs.push(TEXT.court.log(u.name, e));
       else if (e.type === "guard" && u.key === "redGuard") BattleView.logs.push(TEXT.court.log(u.name, { what: "guard", n: e.amount }));
@@ -164,10 +166,17 @@ const BattleView = {
     let prev = {};
     const swapping = selCard && Combat.data(selCard).fx.some(function (f) { return f.op === "swap"; });
     const chain = selCard && (swapping || Combat.spec(st, selCard).type === "allyThenEnemy") ? BattleView.picks : [];
-    if (selCard && choose) targets.forEach(function (id) { if (chain.includes(id)) return; const p = Combat.preview(st, selCard.uid, chain.concat(id)); if (p[id]) prev[id] = p[id]; });
+    if (selCard && choose) targets.forEach(function (id) {
+      if (chain.includes(id)) return;
+      const p = Combat.preview(st, selCard.uid, chain.concat(id));
+      if (p[id]) prev[id] = p[id];
+      const w = st.wearer;
+      if (w && id === w.uid && w.host && p[w.host]) prev[w.host] = p[w.host];
+    });
     else if (selCard) prev = Combat.preview(st, selCard.uid);
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
     const aimed = {}, zone = Combat.zones(st);
+    if (st.wearer && !st.over) Wearer.plan(st).targets.forEach(a=>aimed[a.uid]=1);
     BattleState.living(st, "enemy").forEach(function (u) {
       if (Terrain.dark(st) || !Status.canAct(u) || Mon.willHide(st, u)) return;
       CourtView.intents(u).forEach(function (it) {
@@ -193,7 +202,7 @@ const BattleView = {
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
-      KingView.bar(st) +
+      KingView.bar(st) + WearView.bar(st) +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + CourtView.warning(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
@@ -226,7 +235,7 @@ const BattleView = {
       (view.aimed[u.uid] || view.zone.has(u.uid) ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
     return '<div class="b2-slot ' + side + cls + (u.kneelUntil ? " kneeling" : "") + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
-      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] || view.zone.has(u.uid) ? '<span class="b2-aim">' + (view.aimed[u.uid] ? TEXT.battle.aimed : TEXT.battle.zoneAlert) + "</span>" : "") +
+      '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : WearView.badge(BattleView.st,u) || (view.aimed[u.uid] || view.zone.has(u.uid) ? '<span class="b2-aim">' + (view.aimed[u.uid] ? (BattleView.st.wearer ? TEXT.wearer.incoming : TEXT.battle.aimed) : TEXT.battle.zoneAlert) + "</span>" : "")) +
         (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
       BattleView.previewHtml(view.prev[u.uid]) +
@@ -519,6 +528,7 @@ const BattleView = {
     const cls = (Court.isMarked(st, c) ? " scorched" : "") + (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + '">' +
+      (st.wearer?.host && c.owner===st.wearer.host ? '<b class="wear-disabled">'+TEXT.wearer.locked+'</b>' : "") +
       '<div class="b2-band"></div><span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
       '<div class="b2-cost' + (Combat.cost(st, c) < d.cost ? " down" : "") + '">' + Combat.cost(st, c) + (Combat.cost(st, c) < d.cost ? "<s>" + d.cost + "</s>" : "") + "</div>" + // 비용이 줄면 색과 원래 값 (U31)
       (tag ? '<div class="b2-ctag">' + tag + "</div>" : "") +
@@ -586,6 +596,7 @@ const BattleView = {
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
+    if (st.wearer) WearView.bind(el,st);
     const deal = el.querySelector(".king-take");
     if (deal) deal.onclick = function (ev) {
       ev.stopPropagation();

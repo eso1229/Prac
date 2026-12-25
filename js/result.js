@@ -10,6 +10,7 @@ function settleBattle(st) {
 // 닫기는 정산된 결과를 보여주기만 한다. 화면 시험은 전투 창을 거치지 않고 직접 부르기도 한다.
 function onBattleEnd(st, outcome) {
   const r = outcome || settleBattle(st);
+  if (r.result === "wearer") return startNode(run.inNode);
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
   if (r.result === "win" && r.actClear) { showTown(); showReward(actNote(r.actClear) + (died ? "<br>" + died : "")); } // 막 돌파: 보스 보상을 받고 마을로
@@ -119,7 +120,7 @@ function recordHtml(lose) {
   const R = Run.record(), T = TEXT.run.rec, row = function (k, v) { return '<div class="rec-row"><span>' + k + "</span><b>" + v + "</b></div>"; };
   const where = R.cause === "hunger" ? T.hunger : R.cause ? T.fell(R.act + "막 " + TEXT.run.room[R.cause]) : null;
   return '<div class="rec"><div class="shop-h">' + T.title + "</div>" + row(T.act, R.act + "막") + row(T.rooms, R.rooms) + row(T.kills, R.kills) + row(T.wins, R.wins) +
-    (run.keep ? row(TEXT.keep.label, run.keep.length + "/4") : "") + row(T.top, R.top ? GAME_CARDS[R.top[0]].name + " · " + T.times(R.top[1]) : T.none) + row(T.lost, R.lost.length ? R.lost.join(", ") : T.none) +
+    (run.keep ? row(TEXT.keep.label, run.keep.length + "/4") : "") + (run.ending === "fallen" ? row(TEXT.wearer.last, TEXT.wearer.lost) : "") + row(T.top, R.top ? GAME_CARDS[R.top[0]].name + " · " + T.times(R.top[1]) : T.none) + row(T.lost, R.lost.length ? R.lost.join(", ") : T.none) +
     (lose && where ? row(T.cause, where) : "") + "</div>";
 }
 // 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다
@@ -127,9 +128,10 @@ function recordHtml(lose) {
 function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(Run.bossName(act)) + "<br>" + TEXT.run.actSum(Run.actRecord()); }
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
+  const dawn = clear && run.ending === "true";
   showTitle();
-  box.innerHTML = '<div class="popup room">' + (clear ? placeArt("kingGrave") : "") + '<h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
-    (clear ? '<div class="epilogue">' + T.clearText : '<div class="ptrait">' + T.loseText) + "</div>" + recordHtml(!clear) + '<button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
+  box.innerHTML = '<div class="popup room">' + (clear ? placeArt(dawn ? "daybreak" : "kingGrave") : "") + '<h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+    (clear ? '<div class="epilogue">' + (dawn ? WEARER.lastLine + "<br>" + TEXT.wearer.ending : T.clearText) : '<div class="ptrait">' + T.loseText) + "</div>" + recordHtml(!clear) + '<button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
   box.hidden = false;
   document.getElementById("new-run-btn").onclick = function () { box.hidden = true; startNewRun(); };
 }

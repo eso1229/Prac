@@ -16,6 +16,7 @@ const Explain = {
 
   // 종류마다 { title, lines }. arg = data-i의 ":" 뒤, lv = 두 번째 ":" 뒤
   kinds: {
+    wearer: () => WearView.help(BattleView.st),
     keepsakes: () => KeepView.list(),
     royal: function (key) {
       const [phase,a,b] = key.split(",");

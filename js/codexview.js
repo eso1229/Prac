@@ -19,6 +19,7 @@ const CodexView = {
     el.innerHTML = '<div class="p2-top"><span>' + T.title + "</span></div>" +
       '<div class="p2-tabs">' + Codex.TABS.map(function (t) { return '<button class="p2-tab' + (t === V.tab ? " on" : "") + '" data-tab="' + t + '">' + T.tab[t] + "</button>"; }).join("") + "</div>" +
       '<div class="cx-list">' + Codex.groups(V.tab).map(function (g) {
+        if (g.keys[0] === "kingWearer" && !(run && run.ending)) return "";
         return '<div class="cx-h">' + g.title + " <small>" + g.keys.length + '</small></div><div class="cx-grid">' + g.keys.map(function (k) {
           const c = V.cell[V.tab](k);
           return '<button class="cx-cell' + (c.grade ? " g-" + c.grade : "") + (c.cls || "") + '" data-key="' + k + '">' + itemArt(V.tab, k, defer) + '<b>' + c.name + "</b><small>" + c.sub + "</small></button>";

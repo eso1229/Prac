@@ -63,7 +63,7 @@ const Court = {
   addSoot(st, n) { st.soot = Math.min(COURT_RULES.sootMax, (st.soot || 0) + n); },
   mark(st) {
     if (!st.soot) return;
-    const pool = st.hand.filter(c => c.owner && !c.sin && !Court.retained(c));
+    const pool = st.hand.filter(c => c.owner && c.owner !== st.wearer?.host && !c.sin && !Court.retained(c));
     const cards = Rng.shuffle(st.rng, pool).slice(0, st.soot);
     delete st.soot;
     for (const c of cards) {
