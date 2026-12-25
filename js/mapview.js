@@ -82,7 +82,7 @@ function startNode(id) {
   const go = function () {
     const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
     if (room) { showMap(move && move.ate); room(); return; }
-    BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd);
+    BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), Run.battleSeed(), onBattleEnd, settleBattle);
   };
   if (move && move.hunger) showHunger(move, died, go); else go();
 }

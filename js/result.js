@@ -1,9 +1,15 @@
 // 전투가 끝난 뒤 화면: 승리(골드 + 정수 후보 3개 중 1개·넘기기, 엘리트·보스는 제거) / 패배(런 끝) / 마지막 보스 클리어. 규칙은 js/run.js
 
-// BattleView 결과 창의 [닫기]에서 부른다
-function onBattleEnd(st) {
+// 결과 창을 띄우기 전에 원정 종료 또는 미수령 보상까지 저장한다.
+function settleBattle(st) {
   const r = Run.afterBattle(st);
   saveRun();
+  return r;
+}
+
+// 닫기는 정산된 결과를 보여주기만 한다. 화면 시험은 전투 창을 거치지 않고 직접 부르기도 한다.
+function onBattleEnd(st, outcome) {
+  const r = outcome || settleBattle(st);
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
   if (r.result === "win" && r.actClear) { showTown(); showReward(actNote(r.actClear) + (died ? "<br>" + died : "")); } // 막 돌파: 보스 보상을 받고 마을로

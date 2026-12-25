@@ -27,7 +27,7 @@ function devBattle(kind) {
   const id = run.inNode || Run.explore()[0];
   Run.node(id).type = kind; // 그 종류의 방에 들어간 것으로 (보스를 이기면 다음 막)
   Run.enter(id);
-  BattleView.open(Run.battleSetup(id, kind), Run.battleSeed(), onBattleEnd);
+  BattleView.open(Run.battleSetup(id, kind), Run.battleSeed(), onBattleEnd, settleBattle);
 }
 DEV.add("전투", "일반 전투", function () { devBattle("battle"); });
 DEV.add("전투", "엘리트", function () { devBattle("elite"); });
