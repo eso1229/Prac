@@ -47,6 +47,7 @@ const Codex = {
   tables: function (key) {
     const d = GAME_ENEMIES[key], out = [];
     if (d.acts && d.acts.length) out.push({ kind: d.demonActs ? "person" : "acts", n: d.host, acts: d.acts });
+    if (d.soloActs) out.push({ kind: "solo", acts: d.soloActs });
     if (d.demonActs) out.push({ kind: "demon", face: !!Mon.passive({ side: "enemy", key: key }).face, acts: d.demonActs }); // 4막: 악마로 변한 뒤
     if (d.posActs) Object.keys(d.posActs).reverse().forEach(function (n) { out.push({ kind: "pos", n: Number(n), acts: d.posActs[n] }); });
     (d.phases || []).forEach(function (p, i) { if (i || p.acts) out.push({ kind: "phase", n: i + 1, below: p.below, line: p.line, actions: p.actions, enter: p.enter, acts: p.acts || [] }); });

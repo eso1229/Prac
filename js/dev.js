@@ -41,19 +41,20 @@ DEV.add("전투", "즉시 승리", function () {
 });
 DEV.add("전투", DEV_SETUPS.movement.title, function () { BattleView.open(DEV_SETUPS.movement, DEV.seed); });
 // 막 조합을 골라 바로 싸운다 (그 막의 일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
-function devCombo(c, act) {
+function devCombo(c, act, kind = "battle") {
   if (act === 5) {
     const setup = DEV_SETUPS.court;
-    return BattleView.open({ title: c.name, allies: setup.allies, grow: setup.grow, scale: Run.scale(act, "battle"),
-      enemies: c.enemies.map(k => Run.scaled(k, act, "battle")) }, DEV.seed);
+    return BattleView.open({ title: c.name, allies: setup.allies, grow: setup.grow, scale: Run.scale(act, kind),
+      enemies: c.enemies.map(k => Run.scaled(k, act, kind)) }, DEV.seed);
   }
   devEnsureRun();
   BattleView.open({ title: c.name, allies: Party.battleAllies(run.party), enemies: c.enemies.map(function (k) { return Run.scaled(k, act || 1, "battle"); }) }, DEV.seed);
 }
-[1, 2, 4].forEach(function (act) { // 막 엘리트 (2막은 구현 53번)
+[1, 2, 4, 5].forEach(function (act) { // 막 엘리트 (2막은 구현 53번)
   GAME_ENCOUNTERS[act].elite.forEach(function (e) {
     ["base", "strong"].forEach(function (v) {
       DEV.add(act + "막 엘리트", e.name + (v === "strong" ? " (강화)" : ""), function () {
+        if (act === 5) return devCombo({ name: e.name, enemies: e[v] }, act, "elite");
         devEnsureRun();
         BattleView.open({ title: e.name, allies: Party.battleAllies(run.party), enemies: e[v].map(function (k) { return Run.scaled(k, act, "elite"); }) }, DEV.seed);
       });

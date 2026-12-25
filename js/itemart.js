@@ -182,7 +182,7 @@ const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher"
 const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher", "twoFaced"];
 const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody", "secretKeeper", "fleshTailor",
   "standIn", "crownPriest", "mergedCrowd", "fallenPerson"];
-const COURT_ENEMIES = ["hornedServant", "ashMaid", "redGuard", "laughingJester", "courtTreasurer", "tornHerald", "fireCook", "waxSculptor", "waxDoll"];
+const COURT_ENEMIES = ["hornedServant", "ashMaid", "redGuard", "laughingJester", "courtTreasurer", "tornHerald", "fireCook", "waxSculptor", "waxDoll", "redChancellor", "burningScribe", "throneSword"];
 const ENEMY_ART = new Set([...COURT_ENEMIES, ...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
   "gatekeeper", "executioner", "necromancer", "risenBone",

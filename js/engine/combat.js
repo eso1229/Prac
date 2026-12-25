@@ -159,6 +159,7 @@ const Combat = {
       Boss.flush(st); // 적 턴 중의 페이즈 전환은 행동이 끝난 뒤
     });
     if (st.over) return;
+    CourtElite.end(st);
     Status.minionTurn(st, "enemy");
     if (Combat.result(st)) return;
     Boss.enemyTurnEnd(st); // 타종 +1 등
@@ -173,6 +174,7 @@ const Combat = {
   acts: function (u) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return [];
+    if (d.soloActs || u.ashCards) return CourtElite.acts(u, d);
     if (u.waxModel) return [GAME_ENEMIES[u.waxModel].acts[0]];
     if (d.posActs) return d.posActs[Math.min(u.pos, Math.max.apply(null, Object.keys(d.posActs).map(Number)))] || []; // 지휘대 (성가대장): 서 있는 칸의 행동표 (마지막 표는 그 뒤 칸 모두)
     if (u.demon && d.demonActs) return d.demonActs; // 악마가 된 적 (4막)
@@ -184,9 +186,11 @@ const Combat = {
     if (!d) return null;
     if (u.waxModel) return Combat.acts(u).find(a => a.id === id) || null;
     let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []): (d.acts || []).concat(d.demonActs || []);
+    if (d.soloActs) all = all.concat(d.soloActs);
     all = all.concat(d.extraActs || []);
     if (d.posActs) Object.keys(d.posActs).forEach(function (k) { all = all.concat(d.posActs[k]); });
-    return all.find(function (a) { return a.id === id; }) || null;
+    const a = all.find(function (a) { return a.id === id; }) || null;
+    return u.ashCards ? CourtElite.read(u, a) : a;
   },
   // 예고 아이콘 종류: 적어 둔 kind, 없으면 효과로 (피해 = 공격, 방어막 = 방어)
   actKind: function (a) {
@@ -210,7 +214,7 @@ const Combat = {
   // again = 운명 비틀기 (skip = 지금 행동을 빼고 다시 뽑는다)
   pickIntent: function (st, u, skip, again) {
     const list = Combat.acts(u);
-    let a = Frost.sleepAct(u) || (!skip && u.nextAct ? Combat.act(u, u.nextAct) : null); // 언 자세 (근위대장)
+    let a = CourtElite.step(u) || Frost.sleepAct(u) || (!skip && u.nextAct ? Combat.act(u, u.nextAct) : null); // 언 자세 (근위대장)
     const chain = !!a; // 확정 연계 (운명 비틀기로 바꿀 수 없다)
     if (!a) {
       const hist = u.hist || [], max = GAME_RULES.actRepeatMax;
@@ -224,6 +228,7 @@ const Combat = {
       if (first && Rng.next(st.rng) < first.prefer.p) a = first;
       else a = pool.length ? Rng.weighted(st.rng, pool.map(function (x) { return [x, x.w]; })) : list[0];
     }
+    if (u.ashCards) a = CourtElite.read(u, a);
     a = Mon.resolve(st, u, a) || a; // 조건이 맞지 않으면 대체 행동
     if (!skip) u.nextAct = null;
     u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
@@ -334,8 +339,8 @@ const Combat = {
     });
   },
   // 행동 하나: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
-  enemyActOne: function (st, u) {
-    const a = u.intent ? Court.herald(st, u, Mon.resolve(st, u, Combat.act(u, u.intent.act))) : null;
+  enemyActOne: function (st, u, repeat) {
+    const a = repeat ? Combat.act(u, repeat) : u.intent ? Court.herald(st, u, Mon.resolve(st, u, Combat.act(u, u.intent.act))) : null;
     if (!a) return;
     if (a.once || a.limit) { u.used = u.used || {}; u.used[a.id] = (u.used[a.id] || 0) + 1; }
     const tl = Combat.enemyTargets(st, u, a);
@@ -353,6 +358,7 @@ const Combat = {
     u.nextTarget = u.nextAct && !a.needShift && u.intent && u.intent.target ? u.intent.target : null; // 예고 대상은 다음 행동까지 그대로
     u.intent = null;
     Combat.result(st);
+    if (!repeat && (u.authority || u.waxModel)) CourtElite.acted(st, u, a);
   },
 
   // ---- 카드 ----

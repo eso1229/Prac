@@ -64,3 +64,38 @@ Object.assign(GAME_ENEMIES, {
   waxDoll: { name: "밀랍 인형", summon: true, hp: 1, atk: 0, def: 0, mag: 0, acts: [],
     passiveName: "밀랍", passiveDesc: "본뜬 악마의 첫 행동만 쓰며 주는 피해가 40% 적다. 위세가 없고 화상에 걸리면 녹는다" },
 });
+
+// 5막 엘리트. 주운 재는 할인 전 비용을 쓰고, 겨누기부터 심판까지는 추첨하지 않는다.
+const COURT_ASH = {
+  limit: 3, first: { type: "attack", cost: 20 },
+  attack: { base: 0.7, perCost: 0.04, max: 2 },
+  defense: { op: "shield", stat: "def", k: 8 },
+  skill: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.4 }, { op: "soot", n: 2 }],
+};
+Object.assign(GAME_ENEMIES, {
+  redChancellor: { name: "붉은 재상", elite: true, hp: 92, atk: 20, def: 6, mag: 0, authority: 3,
+    passiveName: "명", passiveDesc: "어명으로 다른 악마 하나가 이번 턴의 행동을 한 번 더 한다. 움직일 수 있는 맨 앞 악마부터 고른다. 모두 무릎을 꿇으면 명은 헛된다. 홀로 남으면 직접 칼을 든다",
+    acts: [
+      { id: "courtOrder", name: "어명", w: 55, target: "self", kind: "buff", fx: [{ op: "courtOrder" }] },
+      { id: "redSeal", name: "붉은 인장", w: 25, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }, { op: "status", key: "brand", n: 1 }] },
+      { id: "urge", name: "재촉", w: 20, target: "enemyAll", fx: [{ op: "shield", stat: "def", k: 3 }, { op: "status", key: "rage", n: 1 }] },
+    ],
+    soloActs: [
+      { id: "redBlade", name: "붉은 칼", w: 55, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 1.5 }] },
+      { id: "fell", name: "베어 넘기기", w: 45, target: "allyAll", fx: [{ op: "dmg", stat: "atk", k: 0.6 }] },
+    ] },
+  burningScribe: { name: "불타는 서기관", elite: true, hp: 90, atk: 0, def: 4, mag: 15, authority: 3,
+    passiveName: "주운 재", passiveDesc: "비용 20인 공격 카드로 시작한다. 그을음으로 재가 된 카드를 3장까지 줍고 넘치면 가장 오래된 것을 버린다. 되읽기는 맨 앞 카드를 한 번 쓴다. 빈손이면 되읽지 않는다",
+    acts: [
+      { id: "reread", name: "되읽기", w: 46, target: "self", kind: "attack", fx: [{ op: "reread" }] },
+      { id: "emberCopy", name: "불씨 필사", w: 31, target: "allyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0.35 }, { op: "soot", n: 1 }] },
+      { id: "underline", name: "붉은 밑줄", w: 23, target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1 }, { op: "soot", n: 1 }] },
+    ] },
+  throneSword: { name: "옥좌의 검", elite: true, hp: 105, atk: 17, def: 14, mag: 0, authority: 4,
+    passiveName: "세 걸음", passiveDesc: "겨누기, 높이 들기, 옥좌의 심판을 반복한다. 무릎을 꿇으면 칼을 놓친다. 시종이 일으켜도 다음 행동은 겨누기다",
+    acts: [
+      { id: "swordAim", name: "겨누기", w: 0, step: 1, target: "ally", fx: [{ op: "dmg", stat: "atk", k: 0.9 }] },
+      { id: "swordLift", name: "높이 들기", w: 0, step: 2, target: "self", kind: "charge", fx: [{ op: "shield", stat: "def", k: 2 }] },
+      { id: "throneJudgment", name: "옥좌의 심판", w: 0, step: 3, target: "allyAll", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 1.1 }] },
+    ] },
+});

@@ -113,7 +113,7 @@ const CodexView = {
     return acts.map(function (a) {
       const nx = a.next && all.find(function (x) { return x.id === a.next; }), fx = CodexView.fx(u, a.fx), to = a.target === "self" && a.fx[0] && T.fx[a.fx[0].op] ? "" : T.target[a.aim || a.target]; // 관 놓기처럼 글이 스스로 말하면 "자신"을 뺀다
       const body = [to && fx ? to + " · " + fx : fx, nx ? (a.needShift ? TEXT.battle.shiftNext(nx.name) : T.next(nx.name)) : "", a.once ? T.limit(1) : a.limit ? T.limit(a.limit) : ""].filter(Boolean).join(" · ");
-      return '<div class="cx-act"><b>' + a.name + "</b> <em>" + (a.w ? Math.round(100 * a.w / total) + "%" : all.some(function (x) { return x.next === a.id; }) ? T.chain : all.some(function (x) { return x.alt === a.id; }) ? T.instead : T.special) + "</em><div>" + Kw.mark(body || T.noFx) + "</div></div>";
+      return '<div class="cx-act"><b>' + a.name + "</b> <em>" + (a.step ? TEXT.court.stepTitle(a.step) : a.w ? Math.round(100 * a.w / total) + "%" : all.some(function (x) { return x.next === a.id; }) ? T.chain : all.some(function (x) { return x.alt === a.id; }) ? T.instead : T.special) + "</em><div>" + Kw.mark(body || T.noFx) + "</div></div>";
     }).join("");
   },
 

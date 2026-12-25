@@ -310,6 +310,7 @@ const BattleView = {
     return CourtView.intents(u).map(function (it) {
       const a = Court.herald(BattleView.st, u, Combat.act(u, it.act));
       if (!a) return "";
+      if (a.id === "courtOrder") return title + a.name + " · " + TEXT.court.orderHint;
       const aimed = CourtView.aim(u, it);
       const target = a.id === "threeBalls" ? TEXT.court.random : aimed ? aimed.name : TEXT.codex.target[a.aim || a.target];
       const power = BattleView.intentPower(u, it, a);
@@ -401,6 +402,9 @@ const BattleView = {
     if (Terrain.dark(BattleView.st)) return u.intent ? '<span class="b2-int k-dark">' + TEXT.terrain.hidden + "</span>" : ""; // 어두움 (지형)
     if (Mon.willHide(BattleView.st, u)) return '<span class="b2-int">' + TEXT.battle.avoidFront + "</span>";
     if (u.kneelUntil && !u.intent) return '<span class="b2-int k-stun">' + GAME_STATUS.kneeling.name + '</span>';
+    if (u.intent && u.intent.act === "courtOrder") return CourtView.command(u);
+    if (u.intent && u.intent.act === "reread") return CourtView.read(u);
+    if (u.intent && u.intent.act === "swordLift") return '<span class="b2-int k-charge">' + TEXT.court.judgment + '</span>';
     if (u.intent && (u.key === "tornHerald" || u.key === "laughingJester")) return '<span class="court-acts">' + CourtView.intents(u).map(it => CourtView.intent(u, it)).join("<em>?</em>") + "</span>";
     return [u.intent, u.intent2].map(function (it) { return it ? BattleView.intentOne(u, it) : ""; }).join("");
   },

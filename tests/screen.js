@@ -101,7 +101,42 @@ async function courtCheck(page, w, h, bad) {
     await page.evaluate(() => Promise.all([...document.querySelectorAll('#battle2 img')].map(img => img.decode())));
     await page.screenshot({ path: path.join(OUT, `court-${label}-${w}x${h}.png`) });
   }
+  await courtEliteCheck(page, w, h, bad);
   if (await page.evaluate(() => JSON.stringify(localStorage)) !== before) bad.push('5막 시험 전투가 저장을 바꿈');
+}
+
+async function courtEliteCheck(page, w, h, bad) {
+  const labels = await page.evaluate(() => DEV.commands.filter(c => c.group === '5막 엘리트').map(c => c.label));
+  if (labels.length !== 6) bad.push('5막 엘리트 조합 ' + labels.length);
+  for (const [i, label] of labels.entries()) {
+    const err = await page.evaluate(async label => {
+      const saved = DEV.seed;
+      DEV.seed = 1;
+      DEV.commands.find(c => c.group === '5막 엘리트' && c.label === label).run();
+      DEV.seed = saved;
+      const st = BattleView.st, key = st.enemies.find(e => GAME_ENEMIES[e.key].elite).key;
+      if (key === 'redChancellor' && !document.querySelector('.court-chosen')) return '어명 대상';
+      if (key === 'burningScribe') {
+        for (const c of st.hand.slice(0,2)) CourtElite.collect(st,c);
+        BattleView.render();
+        if (document.querySelectorAll('.court-ashes span').length !== 3) return '주운 재';
+      }
+      if (key === 'throneSword') {
+        for (let step = 1; step <= 3; step++) {
+          if (step > 1) { Combat.endTurn(st); BattleView.render(); }
+          if (document.querySelector('.court-steps')?.textContent !== TEXT.court.step(step)) return '걸음 ' + step;
+        }
+      }
+      await Promise.all([...document.querySelectorAll('#battle2 img')].map(img => img.decode()));
+      if (!document.querySelector('[data-foe="' + key + '"]')) return '적 그림';
+      if (document.documentElement.scrollHeight > innerHeight || document.querySelector('#battle2').innerText.includes('NaN')) return '화면 크기 또는 수치';
+      for (const mark of document.querySelectorAll('.court-chosen,.court-ashes,.court-steps')) {
+        if (mark.getBoundingClientRect().bottom > mark.closest('.b2-slot').querySelector('.b2-name').getBoundingClientRect().top + 1) return '표시와 이름 겹침';
+      }
+    }, label);
+    if (err) bad.push(label + ' ' + err);
+    await page.screenshot({ path: path.join(OUT, `court-elite-${i}-${w}x${h}.png`) });
+  }
 }
 
 // 새 전투 화면: 카드 탭 → 대상 탭으로 공격, 못 쓰는 카드 이유, 턴 종료
