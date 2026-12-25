@@ -1,4 +1,6 @@
-# 재의 원정 · 이벤트 그림 91장
+# 재의 원정 · 기존 화랑의 이벤트 그림 91장
+
+[기본판 목록](../list/events.md)에는 5막 궁정 6장이 추가되어 도감 97장이다. 유품 방 전용 4장은 별도로 표시한다.
 
 [화랑에서 한 장씩 보기](https://eso1229.github.io/Prac/preview/gallery/#events) · [미리보기](https://eso1229.github.io/Prac/preview/) · [이벤트 제작표](../list/events.md)
 
