@@ -33,13 +33,16 @@ const Vow = {
     const d = Combat.data(c), t = Combat.spec(st, c).type;
     const allyCard = t === "self" || t.indexOf("ally") === 0;
     return d.fx.some(function (f) {
-      if (["push", "pull", "swap", "swapOwner", "toFront"].indexOf(f.op) < 0) return false;
+      if (!Pos.isMove(f)) return false;
+      if (Pos.moveOps[f.op] === "owner") return true;
       return f.to ? (f.to === "self" || f.to === "allies") : allyCard;
     });
   },
   // holder의 서약 중 이 카드를 지금 쓰면 어기는 것
-  breaksOf: function (st, h, c) {
-    const d = Combat.data(c), V = Vow.kinds(h), cost = Combat.cost(st, c), t = h.vowTurn || {};
+  breaksOf: function (st, h, c, paid) {
+    // 사용 시점에는 일회성 할인이 사라졌으므로, 예고할 때만 비용을 계산한다.
+    const cost = paid === undefined ? Combat.cost(st, c) : paid;
+    const d = Combat.data(c), V = Vow.kinds(h), t = h.vowTurn || {};
     return (h.vows || []).filter(function (k) {
       if (k === "silence") return d.type === "skill";
       if (k === "peace") return d.type === "attack" && (t.attack || 0) >= 1;
@@ -53,7 +56,7 @@ const Vow = {
   // 카드를 쓸 때 (Combat.play, 비용을 낸 뒤): 어겼는지 보고 이번 턴 기록을 더한다. 벌은 카드 효과가 끝난 뒤 (afterPlay)
   onPlay: function (st, c, owner, cost) {
     Vow.holders(st).forEach(function (h) {
-      const broke = Vow.breaksOf(st, h, c), t = h.vowTurn = h.vowTurn || { attack: 0, cost: 0, broke: 0, brokeKeys: {} };
+      const broke = Vow.breaksOf(st, h, c, cost), t = h.vowTurn = h.vowTurn || { attack: 0, cost: 0, broke: 0, brokeKeys: {} };
       t.brokeKeys = t.brokeKeys || {};
       if (Combat.data(c).type === "attack") t.attack++;
       t.cost += cost;

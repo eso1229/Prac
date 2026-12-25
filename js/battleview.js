@@ -413,6 +413,7 @@ const BattleView = {
     if (p.hp || p.blocked) parts.push('<b class="pv-dmg">' + (p.lethal ? '<svg class="pv-skull" viewBox="0 0 24 24">' + INTENT_ICONS.debuff + "</svg>" : "") + "-" + p.hp + "</b>" + (p.blocked ? '<i class="pv-blk">막' + p.blocked + "</i>" : ""));
     if (p.shield) parts.push('<b class="pv-sh">+' + p.shield + "</b>");
     if (p.heal) parts.push('<b class="pv-heal">+' + p.heal + "</b>");
+    if (p.chooseDirection) parts.push('<span class="pv-path">' + TEXT.battle.directionHint + '</span>');
     if (p.move) {
       const m = p.move, T = TEXT.battle;
       // 효과가 한꺼번에 바뀌면 범위와 직접 고른 대상의 변화를 먼저 보여 준다.
@@ -445,7 +446,10 @@ const BattleView = {
     }
     if (p.kind === "dir") { // 줄자 던지기: 밀기·당기기 버튼
       return '<div class="b2-choose"><div class="b2-chbox"><h3>' + T.chooseDir + '</h3><div class="b2-chstatus">' + p.options.map(function (k) {
-        return '<button class="b2-chst' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' + T.dirName[k] + "</button>";
+        const path = Pos.direction(st, k);
+        return '<button class="b2-chst b2-dir' + (BattleView.chosen.indexOf(k) >= 0 ? " chosen" : "") + '" data-key="' + k + '">' +
+          T.dirName[k] + '<b>' + T.movePath(path) + '</b>' +
+          path.changes.map(function (x) { return '<small>' + T.moveNote(x) + '</small>'; }).join("") + "</button>";
       }).join("") + '</div><button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
     const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1 }, title = { exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };

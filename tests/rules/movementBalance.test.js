@@ -82,3 +82,62 @@ test('사슬과 창은 실제 이동에 성공해야 다음 턴 범위를 예고
     eq(blocked(`st.terrain=["iceRoad"];act("${id}",${i});E[0].nextAct`),null);
   }
 });
+
+test('절제는 일회성 할인 뒤 실제 비용 합 39·40·41과 비용 0의 예고대로 판정한다', () => {
+  for (const total of [39, 40, 41]) {
+    const ev = battle(['ashBride']);
+    ev(`E[0].vows=['temper']; E[0].vowTurn.cost=${total-5}; st.nextCut=5; var c=card("basicDefense")`);
+    eq(ev('[Combat.cost(st,c),Vow.breaks(st,c)]'), [5,total>40]);
+    ok(ev('Combat.play(st,c.uid,[A[0].uid])'));
+    eq(ev('[st.ap,E[0].vowTurn.cost,E[0].vowTurn.broke]'), [95,total,total>40?1:0]);
+  }
+  const ev = battle(['ashBride']);
+  ev('E[0].vows=["temper"]; E[0].vowTurn.cost=40;var c=card("basicDefense"), free=card("seizeChance")');
+  ok(ev('Combat.play(st,free.uid)'));
+  eq(ev('[Combat.cost(st,c),Vow.breaks(st,c)]'), [0,false]);
+  ok(ev('Combat.play(st,c.uid,[A[0].uid])'));
+  eq(ev('[st.ap,E[0].vowTurn.cost,E[0].vowTurn.broke,A[0].hp]'), [100,40,0,100]);
+});
+
+test('선회로 자리를 바꾸면 순종 경고와 벌이 모두 적용된다', () => {
+  const ev = battle(['ashBride']);
+  ev('E[0].vows=["obey"]; var c=card("rdWheel")');
+  ok(ev('Vow.breaks(st,c)'));
+  ok(ev('Combat.play(st,c.uid)'));
+  eq(ev('[A[0].pos,E[0].vowTurn.broke]'), [4,1]);
+});
+
+test('줄자 던지기 진흙 비용, 방향별 예고와 실행, 빙판길·끝 칸·처치', () => {
+  for (const dir of ['push','pull']) {
+    const ev = battle(['graveKeeper','archer','ghoul']);
+    ev('st.terrain=["mud"]; var c=card("tapeThrow")');
+    eq(ev('[Combat.cost(st,c),Vow.movesAllies(st,c)]'), [25,false]);
+    eq(ev('var p=Combat.preview(st,c.uid,[E[1].uid])[E[1].uid];[p.chooseDirection,!!p.move]'), [true,false]);
+    ok(ev('Combat.play(st,c.uid,[E[1].uid])'));
+    eq(ev('var before=JSON.stringify(st); [st.ap,Pos.direction(st,"push").to,Pos.direction(st,"pull").to]'), [75,3,1]);
+    ok(ev('Pos.direction(st,"pull").changes.some(x=>x.key==="hide"&&x.on)'));
+    ok(ev('before===JSON.stringify(st)'));
+    ok(ev('Piles.choose(st,["'+dir+'"])'));
+    eq(ev('E[1].pos'),dir==='pull'?1:3);
+  }
+  const ev=battle(['graveKeeper','archer']);
+  ev('var c=card("tapeThrow"); Combat.play(st,c.uid,[E[0].uid])');
+  eq(ev('Pos.direction(st,"pull").to'),1);
+  eq(ev('st.terrain=["iceRoad"];Pos.direction(st,"push").to'),1);
+  ev('Piles.choose(st,["pull"]);E[1].hp=1;var k=card("tapeThrow")');
+  eq(ev('Combat.play(st,k.uid,[E[1].uid]);[E[1].hp,!!st.pending]'),[0,false]);
+});
+
+test('아군 이동 8종과 적 이동 13종의 진흙 비용과 순종 대상을 구분한다', () => {
+  const ev=battle(['ashBride','archer','ghoul']);
+  ev('E[0].vows=["obey"]');
+  for (const [allies, ids] of [
+    [true, ['rdWheel','cdTempo','fallBack','dash','lendShoulder','formation','shortcut','freeStep']],
+    [false, ['shieldBash','spTrip','cmCharge','spearThrust','chainPull','digSwing','chainHook','kick','bodySlam','throwNet','chainWhip','tapeThrow','gbHook']]
+  ]) {
+    for (const id of ids) {
+      eq(ev(`var c=card("${id}"); st.terrain=[]; var cost=Combat.cost(st,c); st.terrain=["mud"];
+        [Combat.cost(st,c)-cost,Vow.breaks(st,c)]`), [10,allies], id);
+    }
+  }
+});
