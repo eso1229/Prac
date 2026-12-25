@@ -127,8 +127,8 @@ function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEX
 function showRunOver(kind, note) {
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   showTitle();
-  box.innerHTML = '<div class="popup room"><h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
-    '<div class="ptrait">' + (clear ? T.clearText : T.loseText) + "</div>" + recordHtml(!clear) + '<button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
+  box.innerHTML = '<div class="popup room">' + (clear ? placeArt("kingGrave") : "") + '<h3>' + (clear ? T.clearTitle : T.loseTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+    (clear ? '<div class="epilogue">' + T.clearText : '<div class="ptrait">' + T.loseText) + "</div>" + recordHtml(!clear) + '<button class="punequip" id="new-run-btn">' + T.again + "</button></div>";
   box.hidden = false;
   document.getElementById("new-run-btn").onclick = function () { box.hidden = true; startNewRun(); };
 }

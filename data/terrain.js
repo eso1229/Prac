@@ -5,7 +5,7 @@ const TERRAIN_CONFIG = {
   count: [[0, 40], [1, 40], [2, 20]],  // [개수, 확률 %]
   themePct: 55,                        // 테마 지형을 고를 확률 % (나머지는 공용)
   apart: [["shortcut", "maze"]],       // 함께 붙지 않는 짝
-  theme: { 1: "undead", 2: "undead", 3: "ice", 4: "city" }, // 막마다 테마
+  theme: { 1: "undead", 2: "undead", 3: "ice", 4: "city", 5: "court" }, // 막마다 테마
 };
 // group: common(공용) | 테마 이름. line = 전투가 시작될 때 기록에 남는 글
 const GAME_TERRAIN = {
@@ -26,5 +26,9 @@ const GAME_TERRAIN = {
   stainedAltar: { name: "피 묻은 제단", group: "city", host: 1, desc: "사람인 적의 깃듦이 1턴 빨리 온다", line: "제단의 피가 아직 마르지 않았다." },
   market: { name: "버려진 장터", group: "city", gold: 40, desc: "방을 끝내면 골드를 40 얻는다", line: "좌판마다 동전이 그대로 놓여 있다." },
   hiddenFolk: { name: "숨은 주민", group: "city", food: 8, desc: "방을 끝내면 식량을 8개 얻는다", line: "닫힌 창 뒤에서 누군가 이쪽을 보고 있다." },
+  fallingAsh: { name: "흩날리는 재", group: "court", every: 3, n: 1, desc: "3턴마다 손에 든 카드 1장에 그을음이 묻는다", line: "천장 틈으로 재가 흩날린다." },
+  throneGaze: { name: "빈 옥좌의 눈길", group: "court", n: 1, max: 4, desc: "악마의 위세가 1 높아진다. 최대 4까지 오른다", line: "빈 옥좌에서 누군가 내려다본다." },
+  warmFeast: { name: "식지 않은 연회상", group: "court", winFood: 8, desc: "이기면 식량을 8개 더 얻는다", line: "주인 없는 접시에서 김이 피어오른다." },
+  sealedVault: { name: "닫힌 보물고", group: "court", winSoul: 4, desc: "이기면 혼불을 4개 더 얻는다", line: "잠긴 문틈으로 혼불이 새어 나온다." },
   wail: { name: "귀곡성", group: "undead", ap: -10, desc: "첫 턴에 받는 행동력이 10 줄어든다", line: "어딘가에서 울음소리가 들린다." },
 };

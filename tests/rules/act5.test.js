@@ -103,10 +103,10 @@ test('5막 조각가 · 빈 자리에 첫 행동만 쓰는 인형 하나, 위세
   eq(ev('x.shield=100;Status.apply(st,x,"burn",1,A[0]);[x.hp,!!E[2].mold]'),[0,false]);
   eq(ev('Combat.chooseIntents(st);act(E[2],"pourWax");E.length'),4);
 });
-test('5막 일반 조합 15개 · 4막 원정 유지, 보정, 도감, 저장 복사 및 자동 전투 완주', () => {
+test('5막 일반 조합 15개 · 5막 개방, 보정, 도감, 저장 복사 및 자동 전투 완주', () => {
   const ev=load();
   eq(ev('var pools=GAME_ENCOUNTERS[5];[MAP_CONFIG.acts,pools.first.length,pools.two.length,pools.three.length,ENEMY_SCALE.act[5]]'),
-    [4,3,5,7,{hp:6.2,atk:8.5,kind:{boss:{hp:1.2,atk:1.35}}}]);
+    [5,3,5,7,{hp:6.2,atk:8.5,kind:{boss:{hp:1.2,atk:1.35}}}]);
   eq(ev(`var combos=pools.first.concat(pools.two,pools.three);
     var foes=[...new Set(combos.flatMap(c=>c.enemies))];foes.length`),8);
   ok(ev('Codex.groups("enemy").some(g=>g.keys.length===8 && foes.every(k=>g.keys.includes(k)))'));

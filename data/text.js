@@ -375,7 +375,7 @@ const TEXT = {
     rec: { title: "원정 기록", act: "도달한 막", rooms: "지나온 방", kills: "쓰러뜨린 적", wins: "이긴 전투", top: "가장 많이 쓴 카드", lost: "잃은 대원", cause: "실패 원인",
       none: "없음", times: function (n) { return n + "번"; }, hunger: "굶주림", fell: function (where) { return where + "에서 전멸"; } },
     loseTitle: "원정 실패", loseText: "원정대가 모두 쓰러졌다. 이번 원정은 여기서 끝난다.",
-    clearTitle: "원정 완료", clearText: "마지막 보스를 쓰러뜨렸다.", again: "새 원정 시작",
+    clearTitle: "원정 완료", clearText: "종이 멎었다. 원정대는 왕을 묻고 돌아왔다. 그날 밤, 묘지기가 흙이 조금 들썩이는 것을 보았다고 했다.", again: "새 원정 시작",
   },
   // 도감 (구현 60번). fx·to·target = 적 행동 글: 적 쪽 대상을 "아군"(우리)·"적"(몬스터)으로 쓴다
   settings: {

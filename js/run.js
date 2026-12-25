@@ -191,7 +191,7 @@ const Run = {
       eventNotes: type === "boss" ? RunEvent.bossNotes(Run.bossKey(n.act)) : [],
       owed: type === "boss" ? Run.owed(n.act) : null,
       title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
-      ...(keys.includes("lateKing") ? {bosses:run.bosses.slice(0,4), kingDoor:EVENT_CONFIG.act5.doors.find(RunEvent.flag), keepsakeCount:(run.keep || []).length} : {}),
+      ...(keys.includes("lateKing") ? Run.kingSetup() : {}),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
@@ -203,6 +203,9 @@ const Run = {
   owed: function (act) { const n = RunEvent.num("debt3"), C = EVENT_CONFIG.act3; return n ? { k: C.debt[n - 1], turn: Run.bossKey(act) === "frostBroker" ? C.debtLate : 1 } : null; },
   // 그 막의 보스 키 (옛 저장에 없으면 후보의 첫 보스)
   bossName: function (act) { const d = GAME_ENEMIES[Run.bossKey(act)]; return d.title || d.name; }, // 해와 달의 성상처럼 둘이 한 보스면 title
+  kingSetup: function () {
+    return { bosses: run.bosses.slice(0, 4), kingDoor: EVENT_CONFIG.act5.doors.find(RunEvent.flag), keepsakeCount: (run.keep || []).length };
+  },
   bossKey: function (act) { return (run.bosses && run.bosses[act - 1]) || (BOSS_POOL[act] || BOSS_POOL[1])[0]; },
   // 보스 전투의 적: 보스 + 함께 나오는 적 (조합표를 쓰지 않는다)
   bossLineup: function (act) {
@@ -266,10 +269,16 @@ const Run = {
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
     const care = Run.care();
+    if (type === "boss" && act >= MAP_CONFIG.acts) {
+      run.wins = (run.wins || 0) + 1;
+      Run.resolve();
+      return { result: "clear", dead: dead, care: care };
+    }
+    const bonus = key => Run.terrainOf(n).reduce((sum, k) => sum + (GAME_TERRAIN[k]?.[key] || 0), 0);
     const gold = Math.round(Run.battleGold(type, act) * (1 + hot.gold)) + run.party.members.reduce(function (n, m) { return n + (Epithet.traits(m).winGold || 0); }, 0); // 넉넉한 지갑 (살아 있는 환전상)
     run.gold += gold;
-    const soul = Level.gain(n.chase ? "chase" : type, act) + (Relic.fxOf(run.relics || []).winSoul || 0); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
-    const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food + Relic4.winFood(run.relics, st.turn)); const food = run.food - food0; // 적에게서 챙긴 식량
+    const soul = Level.gain(n.chase ? "chase" : type, act) + (Relic.fxOf(run.relics || []).winSoul || 0) + bonus("winSoul"); run.party.soul = (run.party.soul || 0) + soul; // 혼불 (level.js)
+    const food0 = run.food; run.food = Math.min(ECONOMY.maxFood, run.food + REWARD_CONFIG.food + Relic4.winFood(run.relics, st.turn) + bonus("winFood")); const food = run.food - food0; // 적에게서 챙긴 식량
     const evWin = n.type === "event" && n.event && n.event.battle ? RunEvent.battleWon(n, st) : null; // 이벤트 전투: 더하는 결과, 다음 장면이 있으면 방이 이어진다
     const more = !extra && !n.grave && Run.hasTerrain(n, "graveyard"); // 공동묘지: 같은 방에서 일반 전투 한 번 더
     if (more) { n.grave = 1; run.pick = null; }
@@ -278,13 +287,12 @@ const Run = {
     if (chest) n.chest = true;
     const found = [n.piece === "guard" ? Run.gainPiece(n) : null, type === "boss" ? null : Run.rollKey(type)].filter(Boolean); // 파수꾼의 지도 조각, 열쇠
     if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
-    if (run.over === "clear") return { result: "clear", dead: dead, care: care };
     run.pendingReward = { gold: gold, food: food, soul: soul, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
-    if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type]); // 엘리트·보스: 유물 확정
-    run.wins = (run.wins || 0) + 1;
+    if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type], act); // 엘리트·보스: 유물 확정
+    run.wins = (run.wins || 0) + 1; // 첫 전투의 정수를 뽑은 뒤 센다
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },
   // 돌봄 (약초꾼·떠돌이 사제의 정수): 이긴 전투 뒤 살아 있는 대원이 최대 체력의 care% 회복. 여럿이면 가장 큰 값 하나. { pct, total } 또는 null
@@ -374,9 +382,9 @@ const Run = {
   },
   // ---- 유물 (relics.md): 엘리트·보스 확정, 유물 상자 ----
   // 등급 확률표 w로 유물 1개를 얻는다. { key } 또는 모두 가졌으면 { gold }. 장의사의 집게면 제거 대기
-  relicDrop: function (w) {
+  relicDrop: function (w, act = run.act) { // 보스 보상은 마을에 도착해도 방금 끝낸 막 기준
     run.relics = run.relics || [];
-    const key = Relic.roll(run.rng, w, run.relics, run.act);
+    const key = Relic.roll(run.rng, w, run.relics, act);
     if (!key) { run.gold += RELIC_CONFIG.allGold; return { gold: RELIC_CONFIG.allGold }; }
     Run.gainRelic(key);
     return { key: key };
@@ -440,7 +448,7 @@ const Run = {
     if (Array.isArray(run.pendingReward)) run.pendingReward = { gold: 0, loot: 0, choices: run.pendingReward, remove: false }; // 26번 전 저장
     run.gold = run.gold || 0; run.wins = run.wins || 0;
     if (run.food === undefined) run.food = ECONOMY.startFood; // 25번 전 저장
-    if (run.bosses && run.bosses.length) Run.pickBosses(Rng.make((run.seed + 7331) >>> 0)); // 2막까지만 있던 때의 저장 (2026-12-24)
+    if (run.bosses && run.bosses.length) Run.pickBosses(Rng.make((run.seed + 7331) >>> 0)); // 옛 저장은 이미 정한 보스를 그대로 두고 빠진 막만 채운다
     Level.fix(run.party, run.act); // 레벨이 없던 저장 (2026-12-23)
     Gear.fix(run.party); // 36번 전 저장: 장비 칸이 없다
     run.relics = run.relics || []; // 39번 전 저장
