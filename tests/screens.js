@@ -30,6 +30,8 @@ const SCREENS = [
   ['run-town', 'startNewRun(5); Party.recruit(run.party); run.act = 2; Run.arriveTown(1); showTown()'],
   ['run-town-tavern', 'startNewRun(5); run.gold = 200; RunEvent.ev().town = { brother: true }; run.act = 2; Run.arriveTown(1); showTown(); showTavern()'],
   ['run-town-tavern-ess', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showTavernEss(run.tavern.offers[0].essences[0])'],
+  ['food-depart', 'startNewRun(5); run.gold=200; run.food=14; run.act=2; Run.arriveTown(1); Party.recruit(run.party); Party.recruit(run.party); showTown(); showDepart()'],
+  ['food-shop', 'startNewRun(5); run.gold=12; run.food=14; run.act=2; Run.arriveTown(1); showTown(); showShop(); document.querySelector("[data-food]").scrollIntoView({block:"center"})'],
   ['run-town-shop', 'startNewRun(5); run.gold = 300; run.act = 2; Run.arriveTown(1); showTown(); showShop()'],
   ['run-town-smith', 'startNewRun(5); run.gold = 300; ["devSword", "devMail"].forEach(function (k) { Gear.gain(run.party, k, 0, 1); }); Gear.equip(run.party, run.party.members[0].key, 0); run.act = 2; Run.arriveTown(1); showTown(); showSmith("", Run.smithTargets()[0].ref)'],
   ['run-town-temple', 'startNewRun(5); run.gold = 300; var M = run.party.members; Party.equipNew(run.party, M[0].key, "porter"); Mark.add(M[0], "plague", 3); Mark.add(M[1], "frailty", "act"); run.act = 2; Run.arriveTown(1); showTown(); showTemple()'],

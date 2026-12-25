@@ -478,6 +478,53 @@ async function rewardCheck(page, w, h) {
   return bad.length ? 1 : 0;
 }
 
+// 식량 예상은 저장을 바꾸지 않고 실제 영입·구매 결과와 일치해야 한다.
+async function foodCheck(page, w, h) {
+  const bad = await page.evaluate(() => {
+    const errors = [];
+    startNewRun(5); run.gold = 600; run.act = 2; run.food = 14; Run.arriveTown(1); showTown();
+    for (const staff of [false, true]) for (const hungry of [false, true]) {
+      run.party.members.length = 1;
+      run.party.members[0].title = "";
+      run.relics = staff ? ["walkerStaff"] : [];
+      run.tavern.offers[0].title = hungry ? EPITHETS.starving.name : "";
+      const save = Run.write(), before = Run.eatNeed();
+      showTavern();
+      const hint = document.querySelector(".food-hire").textContent;
+      if (Run.write() !== save) errors.push("영입 예상이 원정을 변경함");
+      Run.hire(0);
+      const after = Run.eatNeed();
+      if (!hint.includes(before + " → " + after) || !hint.includes(Math.ceil(14 / before) + " → " + Math.ceil(14 / after) + "방")) errors.push("영입 예상 " + hint);
+      Run.read(save);
+    }
+    run.relics = []; run.party.members[0].title = EPITHETS.starving.name;
+    for (const n of [0, 1, 2, 3, 14]) {
+      run.food = n; showDepart();
+      const hint = document.querySelector(".food-depart").textContent;
+      if (!hint.includes(TEXT.foodPreview.first(Math.ceil(n / Run.eatNeed()) + 1, ECONOMY.hunger))) errors.push("첫 굶주림 " + hint);
+    }
+    for (const [town, food, gold, amounts] of [[true, 14, 12, "1,2"], [true, 58, 100, "1,2"], [true, 14, 50, "1,5,10"], [true, 60, 50, ""], [true, 1, 4, ""], [false, 24, 22, "1,3"]]) {
+      startNewRun(6);
+      if (town) { run.act = 2; Run.arriveTown(1); showTown(); }
+      else startNode(Run.addRoom("shop", true).id);
+      run.food = food; run.gold = gold; showShop();
+      const buttons = [...document.querySelectorAll("#result [data-food]")];
+      if (buttons.map(b => b.dataset.food).join() !== amounts) errors.push("구매 수량 " + amounts);
+      if (!amounts) {
+        if (!document.querySelector(".food-none")) errors.push("구매 불가 설명");
+        continue;
+      }
+      const btn = buttons[buttons.length - 1], k = Number(btn.dataset.food), price = k * Run.foodPrice();
+      if (!btn.textContent.includes(price + "골드")) errors.push("표시 가격");
+      btn.click();
+      if (run.food !== food + k || run.gold !== gold - price) errors.push("실제 구매량 또는 가격");
+    }
+    return errors;
+  });
+  console.log(`  ${bad.length ? '실패' : '통과'}  식량 예상과 구매 한도 ${w}×${h} ${bad.join(', ')}`);
+  return bad.length ? 1 : 0;
+}
+
 // 방랑 상인: 식량 사기 → 위쪽 바 갱신, 정수 사서 장착, 떠나면 탐색 화면
 async function shopCheck(page, w, h) {
   const bad = [];
@@ -751,6 +798,7 @@ async function cardNameCheck(page, w, h) {
     fail += await cardFitCheck(page, w, h);
     fail += await rewardCheck(page, w, h);
     fail += await shopCheck(page, w, h);
+    fail += await foodCheck(page, w, h);
     fail += await actCheck(page, w, h);
     fail += await act2Check(page, w, h);
     fail += await crowdedCheck(page, w, h);

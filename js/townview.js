@@ -33,6 +33,7 @@ function showBoard() {
 function showDepart() {
   const box = document.getElementById("result"), T = TEXT.town;
   box.innerHTML = '<div class="popup room"><h3>' + T.departTitle + '</h3><div class="ptrait">' + T.departText(run.act, run.food, run.party.members.length, GAME_RULES.partyMax) + "</div>" +
+    FoodView.depart() +
     '<button class="punequip" id="depart-ok">' + T.go(run.act) + '</button><button class="rchoice rest-go" id="depart-back">' + T.stay + "</button></div>";
   box.hidden = false;
   document.getElementById("depart-ok").onclick = function () { Run.leaveTown(); saveRun(); showMap(); };
@@ -42,12 +43,13 @@ function showDepart() {
 // 선술집 (구현 48번): 매물 4명 (이름·스탯·정수·영입가), 영입, 새로고침. 정수 이름을 누르면 그 정수 설명
 function showTavern(msg) {
   const box = document.getElementById("result"), T = TEXT.town, full = run.party.members.length >= GAME_RULES.partyMax;
-  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax)) + "</div>" +
+  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax) + '<small class="food-note">' + TEXT.foodPreview.note + '</small>') + "</div>" +
     run.tavern.offers.map(function (o, i) {
       const why = Run.hireWhy(i);
       return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '">' + partyPortrait(o.name) + '<div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
         '<div class="tw-ostat">' + T.stats(o) + "</div>" +
         '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
+        (full || o.hired ? "" : FoodView.hire(o)) +
         '<button class="punequip tw-hire" data-i="' + i + '"' + (why ? " disabled" : "") + ">" + (o.hired ? T.hired : T.hire(o.price)) + "</button></div>";
     }).join("") +
     '<div class="cnotice" id="tw-msg">' + (msg || "") + "</div>" +
