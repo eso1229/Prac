@@ -1,7 +1,6 @@
 // 지형 환경 효과 (구현 59번, content/terrain.md). 화면을 모른다. 데이터는 data/terrain.js
 // 방에 붙는 효과 추첨(Terrain.roll), 전투 안 효과(st.terrain = 효과 키 목록). 방을 끝낼 때의 효과(식량·조각 방 순서·상자·추가 전투)는 js/run.js가 부른다
 const Terrain = {
-  MOVE_OPS: ["swap", "swapOwner", "push", "pull", "stepBack", "toFront", "toBack", "wheel"], // 자리를 옮기는 효과 (진흙)
   data: function (k) { return GAME_TERRAIN[k]; },
   has: function (st, k) { return !!(st && st.terrain && st.terrain.indexOf(k) >= 0); },
   // 방 하나의 효과 추첨: 개수 → (테마 / 공용 → 그 안에서 균등). 같은 효과 두 번 없음, 함께 붙지 않는 짝은 피한다. rng = 방마다 따로 (런 난수를 바꾸지 않는다)
@@ -28,7 +27,7 @@ const Terrain = {
   // 진흙: 자리를 옮기는 카드 비용 +n
   costPlus: function (st, d) {
     if (!Terrain.has(st, "mud")) return 0;
-    return (d.fx || []).some(function (f) { return Terrain.MOVE_OPS.indexOf(f.op) >= 0; }) ? GAME_TERRAIN.mud.costPlus : 0;
+    return (d.fx || []).some(Pos.isMove) ? GAME_TERRAIN.mud.costPlus : 0;
   },
   // 귀곡성: 첫 턴 받는 행동력 ±n
   apGain: function (st) { return st.turn === 1 && Terrain.has(st, "wail") ? GAME_TERRAIN.wail.ap : 0; },

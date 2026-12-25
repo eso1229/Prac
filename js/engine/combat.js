@@ -485,7 +485,7 @@ const Combat = {
     GearFx3.payCost(copy, owner, cost);
     Combat.lay(copy, c, owner, tl, cost);
     if (full) c.multi = true; // 여럿을 고르는 카드: 한 명씩 미리 볼 때도 다 고른 것으로 본다 (균형)
-    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Trait3.echo(copy, c, owner));
+    Fx.run(copy, { owner: owner, targets: tl, kills: 0, noWait: true, preview: true, card: c, single: !!Combat.SINGLE[Combat.spec(copy, c).type] }, Trait3.echo(copy, c, owner));
     Trait4.settle(copy, owner); // 피 냄새
     copy.events.forEach(function (e) {
       if (!e.unit) return;
@@ -496,13 +496,14 @@ const Combat = {
       else if (e.type === "heal") o.heal += e.amount;
       else if (e.type === "death") o.lethal = true;
     });
-    const move = Combat.data(c).fx.find(function (f) { return Terrain.MOVE_OPS.includes(f.op); });
+    const move = Combat.data(c).fx.find(Pos.isMove);
     if (move && (move.op !== "swap" || tl.length === 2)) {
       tl.forEach(function (u) {
         const before = BattleState.unitById(st, u.uid);
         if (u.hp <= 0 || (move.tpos && !move.tpos.includes(before.pos))) return;
         const p = out[u.uid] || (out[u.uid] = {});
-        p.move = Pos.forecast(st, copy, before, u);
+        if (move.op === "pushPull") p.chooseDirection = true;
+        else p.move = Pos.forecast(st, copy, before, u);
       });
     }
     return out;

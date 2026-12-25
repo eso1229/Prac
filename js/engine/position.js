@@ -3,6 +3,17 @@
 // 쓰러지면 뒤 칸 유닛이 앞으로 당겨진다. 그래서 유닛은 늘 1번 칸부터 빈틈없이 선다.
 // 자리가 바뀌면 "move" 이벤트 { unit, from, to, why: 'push'|'pull'|'swap'|'fill' }
 const Pos = {
+  // 진흙·서약·이동 예고가 함께 쓰는 카드 효과 분류. 이동이 막혀도 카드 분류는 같다.
+  moveOps: { push: "target", pull: "target", pushPull: "target", swap: "target",
+    swapOwner: "owner", stepBack: "owner", toFront: "owner", toBack: "owner", wheel: "owner" },
+  isMove: function (f) { return !!Pos.moveOps[f.op]; },
+  // 방향 선택 직전 상태의 사본에서 실제 선택을 실행한다. 추가 당기기·빙판길도 반영한다.
+  direction: function (st, dir) {
+    const before = BattleState.unitById(st, st.pending.to);
+    const copy = JSON.parse(JSON.stringify(st));
+    Piles.choose(copy, [dir]);
+    return Pos.forecast(st, copy, before, BattleState.unitById(copy, before.uid));
+  },
   setPos: function (st, u, to, why) {
     if (u.pos === to) return;
     Events.emit(st, "move", { unit: u.uid, from: u.pos, to: to, why: why });

@@ -350,6 +350,7 @@ const Fx = {
       case "pushPull": { // 줄자 던지기: 밀기·당기기 중 고른다 (고르기 없이 쓰면 밀기)
         const t = tl.find(function (u) { return u.hp > 0; });
         if (!t) break;
+        if (ctx.preview) break; // 방향을 고르기 전에는 공통 피해만 예고
         if (ctx.noWait) { Fx.one(st, ctx, { op: "push", n: f.n }); break; }
         st.pending = { kind: "dir", n: 1, dirN: f.n, options: ["push", "pull"], to: t.uid };
         return "wait";

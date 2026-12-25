@@ -211,3 +211,7 @@
 /* 카드 효과의 문양. 대상의 그림 위에만 표시한다. */
 .ink-impact {position:absolute;width:116%;max-width:174px;aspect-ratio:1;left:50%;top:48%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
 .ink-impact svg {width:100%;height:100%;display:block;filter:drop-shadow(1px 2px 0 #0b0d12)}
+
+.b2-chstatus .b2-dir { flex: 1; height: auto; padding: 9px 4px; line-height: 1.5; }
+.b2-dir b, .b2-dir small { display: block; }
+.b2-dir b { color: var(--gold); }
