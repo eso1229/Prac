@@ -106,13 +106,13 @@ Object.assign(GAME_CARDS, {
   // 거신의 정수
   coSlam: { name: "내려찍기", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "breakShell", text: "" }, { op: "dmg", kind: "phys", stat: "atk", k: 6.2 }] },
   coSweep: { name: "팔 휩쓸기", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.9 }] },
-  coHold: { name: "떠받치기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "maxHp", k: 0.12 }, { op: "shield", stat: "def", k: 2.0, to: "behind" }] },
+  coHold: { name: "떠받치기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "maxHp", k: 0.12 }, { op: "shield", stat: "def", k: 2.0, to: "behind" }] },
   coPulse: { name: "언 맥박", type: "skill", cost: 15, target: "self", fx: [{ op: "status", key: "iceShell", n: 1 }, { op: "status", key: "rage", n: 1 }, { op: "draw", n: 1 }] },
   // 거울의 정수
   mlWave: { name: "거울 물결", type: "attack", cost: 20, target: "enemy12All", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },
   mlHand: { name: "부르는 손", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }, { op: "status", key: "freeze", n: 1 }] },
   mlDeep: { name: "깊은 비침", type: "skill", cost: 15, target: "self", fx: [{ op: "echoNext" }, { op: "draw", n: 1 }] },
-  mlShield: { name: "호수 방패", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "mag", k: 3.0 }] },
+  mlShield: { name: "호수 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 3.0 }] },
   // 계약의 정수
   brFire: { name: "불을 빌린다", type: "skill", cost: 0, target: "none", fx: [{ op: "ap", n: 20 }, { op: "debt", kind: "ap", n: 20, days: 2 }] },
   brBlade: { name: "칼을 빌린다", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 4.3 }, { op: "debt", kind: "hp", n: 0.08, days: 2 }] },

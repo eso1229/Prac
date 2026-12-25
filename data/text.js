@@ -575,7 +575,7 @@ const TEXT = {
         (f.ifTarget ? " (" + GAME_STATUS[f.ifTarget.key].name + " " + f.ifTarget.at + " 이상이면 +" + f.ifTarget.dmgOut + "%)" : "") +
         (f.perOwnDebuff ? " (내 디버프마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perOwnDebuff) + ")" : "") + (f.plusSac ? " (+희생한 체력의 " + Math.round(f.plusSac.k * 100) + "%, 최대 " + Math.floor((o ? o[f.stat] : 10) * f.plusSac.max) + ")" : "");
     },
-    shield: function (v, f, o) { return "방어막 " + v + (f.perKills ? " (쓰러뜨린 적마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perKills) + ")" : "") + (f.stat === "lostHp" ? " (잃은 체력의 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o) +
+    shield: function (v, f, o) { return "방어막 " + v + (f.perKills ? " (쓰러뜨린 적마다 +" + Math.floor((o ? o[f.stat] : 10) * f.perKills) + ")" : "") + (f.stat === "lostHp" ? " (" + (f.plus ? "방어력 + " : "") + "잃은 체력의 " + Math.round(f.k * 100) + "%)" : "") + TEXT.fxPer(f, o) +
       (f.ifDebuffK ? " (디버프가 있으면 +" + Math.floor((o ? o[f.stat] : 10) * f.ifDebuffK) + ")" : ""); }, // 수의 감기
     toll: function (v, f) { return f.set !== undefined ? "타종을 " + f.set + "으로" : "타종 +" + f.add; },
     moveGrave: function () { return "묘혈 옮기기"; },

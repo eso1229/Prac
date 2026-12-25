@@ -50,11 +50,11 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다 (행동�
   eq(bad, []);
 });
 
-test('피의 기사: 체력 50% 이하면 주는 피해·받는 회복 +30%. 갈증 20 → 26 (흡수 26 × 1.3 = 33), 붉은 갑주 = 잃은 체력 30%, 피의 서약 희생 10 + 행동력 30', () => {
+test('피의 기사: 체력 50% 이하면 주는 피해·받는 회복 +30%. 갈증 20 → 26 (흡수 26 × 1.3 = 33), 붉은 갑주 = 방어력 + 잃은 체력 30%, 피의 서약 희생 10 + 행동력 30', () => {
   const ev = setup(['bloodKnight']);
   ev('play("thirst", A, [E[0]])'); eq(ev('1000 - E[0].hp'), 20);
   ev('A.hp = 50; play("thirst", A, [E[0]])'); eq(ev('[1000 - E[0].hp, A.hp]'), [46, 83]);
-  ev('A.hp = 40; play("crimsonArmor")'); eq(ev('A.shield'), 18);
+  ev('A.hp = 40; play("crimsonArmor")'); eq(ev('A.shield'), 28);
   ev('A.hp = 100; st.ap = 0; play("bloodOath")'); eq(ev('[A.hp, st.ap]'), [90, 30]);
   ev('play("bloodStrike", A, [E[1]])'); eq(ev('[A.hp, 1000 - E[1].hp]'), [85, 22]);
 });
@@ -163,4 +163,41 @@ test('공용 에픽 정수 시험 파티로 여러 시드 전투: 무작위로 �
   out.total.forEach(n => eq(n, out.size, '카드가 사라지거나 늘지 않는다'));
   ok(out.keep > 0 && out.star > 0, JSON.stringify(Object.assign({}, out, { total: 0 })));
   ok(out.win > 0, '이기는 판이 있다');
+});
+
+test('저사용 카드 조정: 정화의 빛으로 전원 정화, 정화의 기도는 정화 뒤 마력 방어막을 주고 제외', () => {
+  const ev = setup([]);
+  ev('st.ap=20; A.status.weak=2; B.status.rot=1; play("purifyingLight")');
+  eq(ev('[st.ap,Status.debuffs(A).length,Status.debuffs(B).length]'), [0,0,0]);
+  ev('st.ap=20; B.status.rot=2; A.mag=12; play("purifyPrayer", A, [B])');
+  eq(ev('[st.ap, Status.debuffs(B).length, B.shield, A.shield, st.exile.some(c => c.id === "purifyPrayer")]'), [0,0,18,0,true]);
+});
+
+test('붉은 갑주는 체력이 가득 차도 방어력만큼 막고 명령 3강은 기본보다 저렴하다', () => {
+  const ev = setup([]);
+  ev('A.def=13; play("crimsonArmor")');
+  eq(ev('A.shield'),13);
+  eq(ev('[GAME_CARDS.command.cost, GAME_CARDS.sandFlip.cost, GAME_CARDS.coHold.cost]'), [15,10,15]);
+  eq(ev('GAME_CARDS[EssUp.cards({key:"tactician",lv:3}).find(c=>EssUp.baseId(c.id)==="command").id].cost'),10);
+});
+
+test('방어 후 남은 손패가 3장이면 한 장을 보충하고 4장이면 뽑지 않는다', () => {
+  const ev = setup([]);
+  for (const id of ['stepIn','iceShield','kgRampart']) {
+    for (const n of [3,4]) {
+      ev(`st.ap=100; st.hand=[]; st.deck=[]; filler(3); A.shield=B.shield=0;
+          for(let i=0;i<${n};i++) give('basicAttack');
+          play('${id}', A, GAME_CARDS['${id}'].target === 'ally' ? [B] : undefined)`);
+      eq(ev('[A.shield+B.shield>0,st.hand.length,st.deck.length]'),[true,4,n===3?2:3],id);
+    }
+  }
+});
+
+test('후반 방어막 6종은 15로 사용하고 원래 대상과 방어량을 유지한다', () => {
+  const ev = setup([]);
+  for (const [id, target, value] of [['faVow','self',30],['mlShield','ally',30],['thLend','ally',28],
+      ['cpLay','ally',32],['rgRed','self',30],['wsCast','ally',29]]) {
+    ev(`st.ap=15; A.shield=B.shield=0; play('${id}', A, '${target}'==='ally' ? [B] : undefined)`);
+    eq(ev('[st.ap,A.shield,B.shield]'),target==='ally'?[0,0,value]:[0,value,0],id);
+  }
 });
