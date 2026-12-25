@@ -97,6 +97,7 @@ const BattleFx = {
       case "move": return F.slide(e);
       case "discard_hand": return F.sweep();
       case "turn": F.actor = null; return F.banner(e.side === "enemy" ? TEXT.battle.bannerEnemy : TEXT.battle.bannerAlly(e.turn), e.side);
+      case "court": return e.what === "dropSword" ? F.bubbleAt(e.unit, TEXT.court.dropped) : null;
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
       case "status": return F.status(e);

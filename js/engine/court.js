@@ -1,6 +1,7 @@
 // 해 뜨지 않는 궁정. 대원과 적은 uid로만 기억한다. 선택 대기 중에도 그대로 저장할 수 있다.
 const Court = {
   prepare(u) {
+    CourtElite.prepare(u);
     const n = Mon.data(u).authority;
     if (n) { u.authority = n; u.touchedBy = []; }
   },
@@ -33,6 +34,7 @@ const Court = {
         u.intent = u.intent2 = null;
         delete u.mask;
         Court.note(st, u, "kneel");
+        CourtElite.drop(st, u);
       } else if (u.mask && u.touchedBy.length >= COURT_RULES.reveal) {
         delete u.mask;
         Court.note(st, u, "reveal");
@@ -72,6 +74,7 @@ const Court = {
       const n = a.hp > 0 ? Math.min(a.hp - 1, Math.floor(a.maxHp * R.ashCost)) : 0;
       if (n) a.hp -= n;
       Court.note(st, a, "ash", n);
+      CourtElite.collect(st, c);
       for (const u of BattleState.living(st, "enemy")) {
         if (u.key !== "ashMaid") continue;
         u.ashPct = Math.min(R.ashMax, (u.ashPct || 0) + R.ashPct);
@@ -171,5 +174,84 @@ const Court = {
     Court.note(st, u, "melt");
     Combat.damage(st, null, u, u.hp, "burn", true);
     Combat.result(st);
+  },
+};
+
+// 궁정 엘리트. 예고를 만들 때는 고른 행동이나 주운 카드를 소모하지 않는다.
+const CourtElite = {
+  prepare(u) {
+    if (u.key === "burningScribe") u.ashCards = [Object.assign({}, COURT_ASH.first)];
+    if (u.key === "throneSword") u.swordStep = 1;
+  },
+  acts(u, d) {
+    if (d.soloActs && u.allyN === 0) return d.soloActs;
+    if (u.ashCards && !u.ashCards.length) return d.acts.filter(a => a.id !== "reread");
+    return d.acts;
+  },
+  step(u) {
+    return u.swordStep ? Mon.data(u).acts[u.swordStep - 1] : null;
+  },
+  drop(st, u) {
+    if (!u.swordStep) return;
+    u.swordStep = 1;
+    Court.note(st, u, "dropSword");
+  },
+  // 그을음으로 재가 되는 경로에서만 부른다. 손패 비용에 붙는 일시적인 할인은 무시한다.
+  collect(st, c) {
+    const d = GAME_CARDS[c.id];
+    for (const s of BattleState.living(st, "enemy")) {
+      if (!s.ashCards) continue;
+      s.ashCards.push({ id: c.id, type: d.type, cost: d.cost });
+      if (s.ashCards.length > COURT_ASH.limit) s.ashCards.shift();
+      Court.note(st, s, "collect", c.id);
+    }
+  },
+  read(u, a) {
+    if (!a || a.id !== "reread") return a;
+    const c = u.ashCards && u.ashCards[0];
+    if (!c) return null;
+    const R = COURT_ASH;
+    if (c.type === "defense") return Object.assign({}, a, { kind: "defense", target: "self", fx: [R.defense] });
+    if (c.type === "skill") return Object.assign({}, a, { target: "allyAll", fx: R.skill });
+    const k = Math.min(R.attack.max, R.attack.base + c.cost * R.attack.perCost);
+    return Object.assign({}, a, { target: "ally", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: k }] });
+  },
+
+  // 예고는 이번 적 턴에 행동할 수 있는 악마, 실제 명은 이미 행동을 마친 악마만 본다.
+  receiver(st, chancellor, forecast) {
+    return BattleState.living(st, "enemy").find(t => {
+      if (t === chancellor || !Status.canAct(t) || (!t.authority && !t.waxModel)) return false;
+      if (forecast) return t.intent && !(t.kneelUntil > st.turn) && !t.mold;
+      return !t.kneelUntil && t.courtMove && t.courtMove.turn === st.turn;
+    });
+  },
+  order(st, u) {
+    // 강화 조합의 전령은 재상 뒤에 선다. 앞에 받을 이가 없으면 실제 행동이 나올 때까지 기다린다.
+    st.pendingOrder = u.uid;
+    CourtElite.fulfil(st);
+  },
+  fulfil(st) {
+    const master = BattleState.unitById(st, st.pendingOrder);
+    const t = CourtElite.receiver(st, master, false);
+    if (!t) return;
+    delete st.pendingOrder;
+    Court.note(st, t, "repeat");
+    // 행동표를 다시 뽑지 않는다. 시종의 일으키기 등 차례 시작 패시브도 두 번 쓰지 않는다.
+    Combat.enemyActOne(st, t, t.courtMove.act);
+  },
+  end(st) {
+    if (!st.pendingOrder) return;
+    Court.note(st, BattleState.unitById(st, st.pendingOrder), "wasted");
+    delete st.pendingOrder;
+  },
+  acted(st, u, a) {
+    if (u.swordStep) u.swordStep = a.step % Mon.data(u).acts.length + 1;
+    if (u.ashCards && a.id === "reread") {
+      const c = u.ashCards.shift();
+      Court.note(st, u, "read", c.id);
+    }
+    if (u.key === "redChancellor" || st.over) return;
+    u.courtMove = { turn: st.turn, act: a.id };
+    if (st.pendingOrder) CourtElite.fulfil(st);
   },
 };

@@ -1,6 +1,14 @@
 // 화면 문구 (content/world.md 글 톤: 짧고 건조하게). 화면을 새로 만들 때마다 여기에 모은다.
 const TEXT = {
   court: {
+    command: "어명", receive: "명 받음", emptyOrder: "헛명", commander: "명을 받을 악마 · ",
+    nobody: "없음", failed: "명을 받을 악마가 없다", solo: "홀로 남았을 때",
+    orderHint: "맨 앞의 다른 악마가 이번 턴의 행동을 한 번 더 한다. 대상은 다시 고른다",
+    ashes: "주운 재", empty: "빈손", initial: "처음 든 카드", read: "되읽기",
+    ashLabel: c => TEXT.cardType[c.type] + " " + c.cost,
+    ashName: c => (c.id ? GAME_CARDS[c.id].name : TEXT.court.initial) + " · " + TEXT.court.ashLabel(c),
+    ashHint: "가장 오래된 카드부터 읽는다. 공격은 비용 10마다 마력 배율이 0.7에서 0.4씩 올라 최대 2배가 된다. 방어는 방어력 8배만큼 방어막을 얻는다. 스킬은 전원에게 마력 40% 피해와 그을음 2를 준다",
+    step: n => n + " / 3", stepTitle: n => n + "걸음", judgment: "다음 심판", dropped: "칼을 놓쳤다",
     dollHp: () => "본체 체력의 " + Math.round(COURT_RULES.dollHp * 100) + "%",
     dollStats: () => "본뜬 악마 최대 체력의 " + Math.round(COURT_RULES.dollHp * 100) + "%. 공격·방어·마력은 본체와 같다.",
     down: "무릎", random: "무작위", pos: p => p + "열", counted: "이미 센 대원 · ",
@@ -8,6 +16,10 @@ const TEXT = {
     either: "두 예고 중 하나는 거짓이다.", mold: "다음 행동 대신 밀랍 인형을 세운다.",
     warning: "그을린 카드 · 이번 턴에 쓰지 않으면 재가 된다", tag: "그을음",
     log: (name, e) => name + " · " + ({
+      repeat: "어명을 받아 한 번 더 행동한다", wasted: "어명이 헛되이 흩어졌다",
+      collect: ((GAME_CARDS[e.n] || {}).name || "") + "의 재를 주웠다",
+      read: ((GAME_CARDS[e.n] || {}).name || TEXT.court.initial) + " 되읽기",
+      dropSword: "칼을 놓쳤다. 다음은 겨누기",
       kneel: "무릎 꿇음. 행동 취소, 받는 피해 +40%", rise: "다시 일어나 위세 회복", reveal: "거짓 예고가 사라졌다",
       soot: "카드 한 장에 그을음", ash: "카드가 재가 되었다. 체력 −" + e.n,
       gather: "모은 재로 피해 +" + e.n + "%", count: "다음 공격 +" + e.n + "%",
@@ -391,7 +403,7 @@ const TEXT = {
     kind: { battle: "일반", elite: "엘리트", boss: "보스", summon: "소환체", event: function (n) { return "이벤트 「" + n + "」"; } },
     short: function (u) { return "체력 " + u.maxHp + (u.atk ? " · 공격 " + u.atk : "") + (u.mag ? " · 마력 " + u.mag : ""); },
     stats: function (u) { return "체력 " + u.maxHp + " · 공격 " + u.atk + " · 방어 " + u.def + " · 마력 " + u.mag; },
-    table: { acts: function () { return "행동"; }, person: function (t) { return "사람일 때" + (t.n ? " · 깃듦까지 " + t.n : ""); }, demon: function (t) { return t.face ? "악마일 때" : "악마로 변한 뒤"; }, pos: function (t) { return (t.n === 3 ? "3·4" : t.n) + "열에 있을 때"; }, extra: function () { return "특별한 행동"; },
+    table: { solo: () => TEXT.court.solo, acts: function () { return "행동"; }, person: function (t) { return "사람일 때" + (t.n ? " · 깃듦까지 " + t.n : ""); }, demon: function (t) { return t.face ? "악마일 때" : "악마로 변한 뒤"; }, pos: function (t) { return (t.n === 3 ? "3·4" : t.n) + "열에 있을 때"; }, extra: function () { return "특별한 행동"; },
       phase: function (t) { return t.n + "페이즈" + (t.below < 1 ? " (체력 " + Math.round(t.below * 100) + "% 이하)" : "") + (t.actions ? " · 한 턴에 행동 " + t.actions + "개" : ""); } },
     enter: "시작할 때: ", chain: "연계", instead: "앞 행동을 못 할 때", special: "조건이 맞을 때", noActs: "행동하지 않는다.", next: function (n) { return "다음에 " + n; }, limit: function (n) { return "전투마다 " + n + "번"; }, noFx: "아무 일도 하지 않는다",
     target: { ally: "아군 1명", allyFront: "아군 맨 앞", allyFront2: "아군 1·2열", allyBack: "아군 맨 뒤", allyRear: "아군 3·4열 (없으면 맨 뒤)", allyAll: "아군 전원", allyHighHp: "체력이 가장 높은 아군", mostBroken: "서약을 가장 많이 어긴 아군", graveSlot: "묘혈 칸의 아군",
@@ -399,7 +411,7 @@ const TEXT = {
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
     ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     perHand: " (남은 체력 20%마다 1번)", ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
-    fx: { soot: f => "그을음 " + f.n, courtTax: f => "다음 턴 행동력 −" + f.n + " (중복 없음)", revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
+    fx: { courtOrder: () => TEXT.court.orderHint, reread: () => TEXT.court.ashHint, soot: f => "그을음 " + f.n, courtTax: f => "다음 턴 행동력 −" + f.n + " (중복 없음)", revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },

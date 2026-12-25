@@ -397,6 +397,7 @@ const Fx = {
       case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
+      case "courtOrder": CourtElite.order(st, owner); break;
       case "soot": st.soot = Math.min(COURT_RULES.sootMax, (st.soot || 0) + f.n); break;
       case "courtTax": st.courtTax = Math.max(st.courtTax || 0, f.n); Court.note(st, owner, "tax", f.n); break;
       case "hasten": tl.forEach(function (t) { Host.hasten(st, t, f.n, "offer"); }); break; // 살 베어 바치기 (4막)

@@ -149,7 +149,11 @@ const GAME_ENCOUNTERS = {
       { id: "salaryDay", name: "녹봉 받는 날", w: 13, enemies: ["hornedServant", "courtTreasurer", "waxSculptor"] },
       { id: "kitchenFire", name: "부엌의 불", w: 14, enemies: ["hornedServant", "fireCook", "ashMaid"] },
     ],
-    elite: [],
+    elite: [
+      { id: "redChancellor", name: "붉은 재상", base: ["redGuard", "redChancellor"], strong: ["hornedServant", "redChancellor", "tornHerald"] },
+      { id: "burningScribe", name: "불타는 서기관", base: ["laughingJester", "burningScribe"], strong: ["hornedServant", "ashMaid", "burningScribe"] },
+      { id: "throneSword", name: "옥좌의 검", base: ["throneSword", "courtTreasurer"], strong: ["throneSword", "hornedServant", "waxSculptor"] },
+    ],
   },
 };
 
