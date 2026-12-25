@@ -83,6 +83,38 @@ function gearSellView(pick) {
     (pick !== null && list[pick] ? '<button class="punequip" id="reward-ok">' + G.sellOk(Gear.sellPrice(list[pick])) + "</button>" : "") +
     essBtn("rest-go", ' id="reward-back"', TEXT.run.back);
 }
+// 식량이 조금이라도 남아 있으면 그 방까지는 굶지 않는다. 되돌아가는 비용은 지도에서 따로 보여 준다.
+const FoodView = {
+  rooms: function (food, need) { return Math.ceil(food / need); },
+  // 매물을 합친 임시 명단으로 Run.eatNeed와 같은 보정을 적용한다. 지팡이 할인 뒤에 최소 1개를 적용해야 한다.
+  hire: function (offer) {
+    const p = { members: run.party.members.concat(offer) }, T = TEXT.foodPreview, now = Run.eatNeed();
+    const cost = p.members.length + Mark.partySum(p, "hunger") + Epithet.partySum(p, "hunger") +
+      (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0) - (Relic.fxOf(run.relics).walker || 0);
+    const next = Math.max(1, cost);
+    return '<div class="food-hint food-hire"><span>' + T.per + ' <b>' + now + ' → ' + next + '</b></span><span>' +
+      T.range + ' <b>' + FoodView.rooms(run.food, now) + ' → ' + T.rooms(FoodView.rooms(run.food, next)) + '</b></span></div>';
+  },
+  depart: function () {
+    const T = TEXT.foodPreview, need = Run.eatNeed(), n = FoodView.rooms(run.food, need);
+    return '<div class="food-hint food-depart"><span>' + T.per + ' <b>' + need + '</b></span><span>' +
+      T.range + ' <b>' + T.rooms(n) + '</b></span><div' + (n ? "" : ' class="hunger"') + '>' +
+      T.first(n + 1, ECONOMY.hunger) + '</div><small>' + T.note + '</small></div>';
+  },
+  shop: function (town) {
+    const T = TEXT.foodPreview, S = TEXT.run.shop, price = Run.foodPrice(), room = ECONOMY.maxFood - run.food;
+    const limit = Math.min(room, Math.floor(run.gold / price)), need = Run.eatNeed();
+    const title = '<div class="shop-h">' + S.foodH(price) + '</div>';
+    if (limit <= 0) return title + '<div class="food-hint food-none">' + (room <= 0 ? T.full : T.noGold) + '</div>';
+    const amounts = [...new Set((town ? [1, 5, 10] : [1, 5]).map(n => Math.min(limit, n)))];
+    const largest = amounts[amounts.length - 1];
+    return title + '<div class="food-hint"><span>' + T.stock(run.food) + '</span><span>' + T.after(largest) +
+      ' <b>' + FoodView.rooms(run.food, need) + ' → ' + T.rooms(FoodView.rooms(run.food + largest, need)) +
+      '</b></span><small>' + T.note + '</small></div><div class="shop-row">' +
+      amounts.map(n => '<button class="rchoice" data-food="' + n + '">' + S.buyFood(n, n * price) + '</button>').join("") + '</div>';
+  },
+};
+
 // 마을에 있으면 마을 상점 (구현 49번): 정수 제거 없음, 진열 새로고침, 닫으면 마을로
 function showShop() {
   const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result"), town = !!run.town, W = TEXT.town;
@@ -91,7 +123,6 @@ function showShop() {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      const fp = Run.foodPrice(), room = ECONOMY.maxFood - run.food;
       h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + (town ? W.shopLine : S.line) + '</div><div class="rgold">' + T.goldLabel + " " + run.gold + " · " + T.food + " " + run.food + "</div>" +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
@@ -108,8 +139,7 @@ function showShop() {
         (sh.relic ? '<div class="shop-h">' + S.relicH + "</div>" + Explain.row(essBtn("g-" + GAME_RELICS[sh.relic.key].grade, ' id="shop-relic"', itemArt("relic", sh.relic.key) + '<span class="g-' + GAME_RELICS[sh.relic.key].grade + '">' + GAME_RELICS[sh.relic.key].name + '</span> <em class="rkind">' + (sh.relic.sold ? S.sold : S.price(sh.relic.price)) + "</em>",
           TEXT.grade[GAME_RELICS[sh.relic.key].grade] + " · " + GAME_RELICS[sh.relic.key].desc, sh.relic.sold || run.gold < sh.relic.price), "relic", sh.relic.key) : "") +
         (town ? "" : '<div class="shop-h">' + S.keyH(run.keys || 0) + "</div>" + essBtn("", ' id="shop-key"', S.keyBtn + ' <em class="rkind">' + (sh.key ? S.sold : S.price(SHOP_CONFIG.keyPrice)) + "</em>", S.keyNote, sh.key || run.gold < SHOP_CONFIG.keyPrice)) +
-        '<div class="shop-h">' + S.foodH(fp) + '</div><div class="shop-row">' +
-        (town ? [1, 5, 10] : [1, 5]).map(function (n) { return '<button class="rchoice" data-food="' + n + '"' + (run.gold < fp || room <= 0 ? " disabled" : "") + ">" + S.buyFood(n, n * fp) + "</button>"; }).join("") + "</div>" +
+        FoodView.shop(town) +
         (town ? "" : '<div class="shop-h">' + S.removeH + "</div>" + essBtn("", ' id="shop-remove"', sh.removed ? S.removed : S.removeBtn, S.removeNote, sh.removed)) +
         '<div class="shop-h">' + G.sellH + "</div>" + essBtn("", ' id="shop-sell"', G.sellBtn(Gear.fix(run.party).gear.length), G.sellNote, !run.party.gear.length) +
         essBtn("rest-go", ' id="shop-refresh"', W.shopRefresh(Run.shopRefreshPrice()), null, run.gold < Run.shopRefreshPrice()) +

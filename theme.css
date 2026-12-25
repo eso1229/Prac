@@ -428,3 +428,14 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .cx-link, .cx-max summary { cursor:pointer; color:#ecd29e; font:inherit; padding:6px 4px; border:0; border-bottom:1px solid #786445; background:#201e1c; }
 .cx-max summary { padding:8px; }
 .cx-locked { color:#e8b69a; border-left:2px solid #b57557; padding:4px 8px; margin-top:6px; }
+
+/* 선술집·출발·상점의 식량 예상 */
+.food-hint { text-align:center; padding:6px 4px; color:#d6cdbb; line-height:1.55; font-size:13px; border-top:1px solid #76603e; background:#0d1116aa; word-break:keep-all; }
+.food-hint span { display:inline-block; margin:0 5px; }
+.food-hint b { color:#f3cf91; font-variant-numeric:tabular-nums; }
+.food-hint small, .food-note { display:block; color:#9ac7bd; font-size:12px; }
+.food-hire { grid-column:1/-1; font-size:12px; }
+.food-depart { margin:10px 0 14px; padding:9px; border-bottom:1px solid #76603e; font-size:14px; }
+.food-depart div { margin:3px 0; }
+.shop-row .rchoice[data-food] { flex:1; min-width:0; padding:7px 2px; line-height:1.45; word-break:keep-all; }
+.shop-row [data-food] small { display:block; font-size:12px; color:inherit; }

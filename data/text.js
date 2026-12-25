@@ -243,6 +243,14 @@ const TEXT = {
     burnNote: function (n) { return "정수는 사라지고 혼불 " + n + "개가 남는다. 되돌릴 수 없다."; },
   },
   // 마을 (content/town.md, 구현 47번)
+  foodPreview: {
+    per: "방당 식량", range: "굶주리기 전", rooms: function (n) { return n + "방"; },
+    note: "보급과 되돌아가기 없이 이동할 때",
+    first: function (n, hp) { return (n === 1 ? "다음 방" : n + "번째 방") + "부터 전원 체력 −" + hp; },
+    stock: function (n) { return "보유 식량 " + n + "개"; },
+    after: function (n) { return n + "개 구매 시"; },
+    full: "식량이 가득 찼다.", noGold: "식량을 살 골드가 부족하다.",
+  },
   town: {
     title: "마을", arrive: function (boss) { return Josa.add(boss, "을") + " 쓰러뜨리고 마을로 돌아왔다."; },
     mood: "마을은 조용했다. 선술집에만 불이 켜져 있다.", healed: "살아 돌아온 대원 모두 상처를 돌봤다 (체력 최대).",
@@ -283,7 +291,7 @@ const TEXT = {
     campRest: function (food) { return "쉰다 (식량 -" + food + ")"; },
     shop: {
       line: "등이 굽은 이종족 상인이 짐을 푼다. 말없이 값을 가리킨다.", essences: "정수", sold: "팔림", price: function (n) { return n + "골드"; },
-      foodH: function (p) { return "식량 (1개 " + p + "골드)"; }, buyFood: function (n, g) { return "식량 +" + n + " (" + g + "골드)"; }, gotFood: function (n) { return "식량 +" + n; },
+      foodH: function (p) { return "식량 (1개 " + p + "골드)"; }, buyFood: function (n, g) { return "식량 +" + n + " <small>" + g + "골드</small>"; }, gotFood: function (n) { return "식량 +" + n; },
       removeH: "정수 제거", removeBtn: "장착한 정수 제거 (들를 때마다 1번)", removeNote: "정수의 카드가 사라지고 기본 카드가 돌아온다", removed: "이번에는 더 제거할 수 없다",
       removeOk: function (g) { return "제거 (" + g + "골드)"; }, buyOk: function (g) { return "사서 장착 (" + g + "골드)"; }, buyInv: function (g) { return "사서 보유 칸으로 (" + g + "골드)"; }, noGold: "골드가 모자라다", leave: "떠난다",
       relicH: "유물 (원정대 전체)", gotRelic: function (name) { return Josa.add(name, "을") + " 손에 넣었다"; },
