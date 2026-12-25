@@ -54,7 +54,7 @@ const Court = {
   retained(c) { return c.retain || GAME_CARDS[c.id].retain; },
   mark(st) {
     if (!st.soot) return;
-    const pool = st.hand.filter(c => c.owner && !Court.retained(c));
+    const pool = st.hand.filter(c => c.owner && !c.sin && !Court.retained(c));
     const cards = Rng.shuffle(st.rng, pool).slice(0, st.soot);
     delete st.soot;
     for (const c of cards) {

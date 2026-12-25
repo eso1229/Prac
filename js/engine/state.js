@@ -64,7 +64,7 @@ const BattleState = {
   draw: function (st, n, start) {
     let got = 0;
     for (let i = 0; i < n; i++) {
-      if (st.hand.length >= GAME_RULES.handMax) break;
+      if (st.hand.length >= GAME_RULES.handMax - (start && st.kingId && King.sinDue(st) ? 1 : 0)) break;
       if (!st.deck.length) {
         if (!st.discard.length) break;
         st.deck = Rng.shuffle(st.rng, st.discard);

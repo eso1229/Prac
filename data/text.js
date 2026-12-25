@@ -1,5 +1,16 @@
 // 화면 문구 (content/world.md 글 톤: 짧고 건조하게). 화면을 새로 만들 때마다 여기에 모은다.
 const TEXT = {
+  king: {
+    group:"5막 전대 왕", fight:"왕과 싸우기", choose:"앞 네 막의 보스", rule:"맞물린 규칙", hint:"푸는 법",
+    stages:["옥좌의 왕","일어선 왕","금이 간 그릇"], steps:["①","②","③"],
+    light:{phys:"해 · 물리 −40%",mag:"달 · 마법 −40%",eclipse:"일식 · 방어 해제"},
+    vows:{phys:"물리 1장까지",mag:"마법 1장까지",sin:"죄목 지우기",five:"5장까지"},
+    sin:"죄목", bell:"종", aim:"매장", broken:"서약 위반", vow:"서약", left:"남긴 죄목",
+    grave:"예고한 대원을 1턴 묻는다. 마지막 대원은 피해만 받는다.",
+    penalty:"셋째 걸음에 서약을 지키면 전원에게 마력의 50%, 어기면 100%의 마법 피해를 준다.",
+    cycle:"① 내려다보기 → ② 홀 내려치기와 그을음 → ③ 큰 한 방",
+    sinTip:"둘째와 셋째 걸음에 죄목이 한 장씩 들어온다. 행동력 10으로 지울 수 있다.",
+  },
   court: {
     command: "어명", receive: "명 받음", emptyOrder: "헛명", commander: "명을 받을 악마 · ",
     nobody: "없음", failed: "명을 받을 악마가 없다", solo: "홀로 남았을 때",

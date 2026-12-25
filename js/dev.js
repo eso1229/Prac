@@ -41,6 +41,11 @@ DEV.add("전투", "즉시 승리", function () {
 });
 DEV.add("전투", DEV_SETUPS.movement.title, function () { BattleView.open(DEV_SETUPS.movement, DEV.seed); });
 // 막 조합을 골라 바로 싸운다 (그 막의 일반 전투 보정, 지금 원정대로). 결과는 런에 반영하지 않는다
+DEV.add(TEXT.king.group, TEXT.king.fight, function () {
+  const bosses = Array.from(document.querySelectorAll("#dev-panel .king-past"), e => e.value);
+  BattleView.open({ ...DEV_SETUPS.court, title:GAME_ENEMIES.lateKing.name, bosses,
+    scale:Run.scale(5,"boss"), enemies:[Run.scaled("lateKing",5,"boss")] }, DEV.seed);
+});
 function devCombo(c, act, kind = "battle") {
   if (act === 5) {
     const setup = DEV_SETUPS.court;
@@ -221,7 +226,7 @@ function devOpen() {
   panel.innerHTML = '<div class="dev-box"><div class="dev-head">개발자 메뉴 · 시드 ' + DEV.seed +
     '<button class="dev-close">×</button></div>' +
     groups.map(function (g) {
-      return '<div class="dev-group">' + g + "</div>" + DEV.commands.map(function (c, i) {
+      return '<div class="dev-group">' + g + "</div>" + (g === TEXT.king.group ? KingView.picker() : "") + DEV.commands.map(function (c, i) {
         return c.group === g ? '<button class="dev-cmd" data-i="' + i + '">' + c.label + "</button>" : "";
       }).join("");
     }).join("") + "</div>";

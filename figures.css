@@ -171,3 +171,12 @@
 .court-ashes .ash-defense { color:#9dccf5; }
 .court-ashes .ash-skill { color:#cfde9f; }
 .b2-slot.kneeling [data-foe="throneSword"] { transform-origin:center bottom; transform:translateX(-45%) rotate(-13deg); }
+
+#battle2[data-scene="throneHall"] { --scene:url("img/scene/throneHall.webp"); }
+.king-bar { display:flex; flex:none; background:linear-gradient(90deg,transparent,#241818ed 20%,#151314ec 80%,transparent); border-block:1px solid #80634b88; }
+.king-bar button { flex:1; padding:4px; min-height:27px; font-size:12px; line-height:1.3; color:#f1e1cf; font-family:inherit; background:none; border:none; }
+.king-bar b { color:#eed0a1; text-decoration:underline dotted; text-underline-offset:3px; }
+.king-bar span:not(:empty) { margin-left:10px; }
+.king-picker { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:6px 0; }
+.king-picker label { color:#d8c2a1; font-size:12px; }
+.king-picker select { display:block; width:100%; font-size:12px; background:#16171b; color:#f9ecde; padding:6px 0; }
