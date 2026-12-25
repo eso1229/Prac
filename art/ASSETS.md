@@ -4,7 +4,7 @@
 
 [첫 작업](#start) · [분류별 목록](#all) · [배경과 UI](list/scenes.md) · [전체 계획](../PLAN3.md) · [현재 미리보기](https://eso1229.github.io/Prac/preview/)
 
-**[기본판 적용 현황](REMAINING.md)** · 1~3막 제작표 724종 및 전장 14곳 연결 · [4막 이벤트 6건 추가](events/README.md)
+**[1~5막 기본판 그림 점검](REMAINING.md)** · WebP 368개, 전장 18곳, [이벤트 97장과 유품 방 4장](list/events.md) · 아래는 단계별 제작 기록이다.
 
 **[신규 콘텐츠 12종, 장비 33종, 3막 카드 46종, 장소 9장과 게임 캡처](places/README.md)**
 
