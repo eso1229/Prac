@@ -150,7 +150,7 @@ test('유물이 없으면 아무 효과도 없다 (전투·런)', () => {
   eq(ev('[A.shield, E[0].status.weak]'), [0, undefined]);
 });
 
-test('장비 상자: 보유 칸이 가득 차면 두고 온다. 방랑 상인: 공용 장비 2개(서로 다름, 등급 가격), 사면 보유 칸으로, 2막이면 2막 장비, 옛 저장 진열에도 생긴다', () => {
+test('장비 상자: 보유 칸이 가득 차면 교체 대기. 방랑 상인: 공용 장비 2개(서로 다름, 등급 가격), 사면 보유 칸으로, 2막이면 2막 장비, 옛 저장 진열에도 생긴다', () => {
   const ev = load();
   ev('run = Run.create(8); TREASURE_CONFIG.chests = { equip: 1 }; function room(t) { run.rooms = []; var nd = Run.addRoom(t, true); run.inNode = nd.id; return nd; }');
   ev('room("treasure"); var o = Run.openChest()');

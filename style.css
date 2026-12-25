@@ -197,3 +197,8 @@ body {
 
 #save-error { position: fixed; top: 3px; left: 50%; transform: translateX(-50%); z-index: 100;
   padding: 7px 12px; background: #451e1b; color: #ffebc9; border: 1px solid #ce9261; white-space: nowrap; }
+
+.swap-info { padding: 7px 4px; border-bottom: 1px solid #594b3b; color: #e2d6c4; font-size: 13px; line-height: 1.5; text-align: left; }
+.swap-info b { display: block; color: var(--gold); }
+.swap-info .item-art, .swap-list .item-art { width: 32px; height: 32px; float: left; margin-right: 8px; }
+.swap-list { max-height: 37vh; overflow-y: auto; overscroll-behavior: contain; }

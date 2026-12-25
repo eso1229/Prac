@@ -53,9 +53,9 @@ Object.assign(Run, {
     } else if (kind === "relic") { // 유물 상자 (39번)
       out.relic = Run.relicDrop(Run.chestGrades("relic", n.act));
       if (out.relic.key) out.grade = GAME_RELICS[out.relic.key].grade;
-    } else { // 장비 상자 (41번): 공용 장비 1개, 보유 칸이 가득 차면 두고 온다
+    } else { // 장비 상자 (41번): 공용 장비 1개, 보유 칸이 가득 차면 교체 대기
       const key = Gear.rollCommon(run.rng, Run.chestGrades("equip", n.act));
-      out.gear = { key: key, got: Gear.gain(run.party, key, 0, n.act) };
+      out.gear = Run.offerGear(key, n.act);
       out.grade = GAME_EQUIPMENT[key].grade;
     }
     Run.resolve();
@@ -118,10 +118,9 @@ Object.assign(Run, {
     return true;
   },
   // 장비 사기: i번 진열 장비를 보유 칸으로 (그 막의 장비). 성공하면 true (골드가 모자라거나 보유 칸이 가득 차면 false)
-  buyGear: function (i) {
+  buyGear: function (i, replace) {
     const sh = Run.shop(), it = sh && sh.gear[i], act = run.town ? run.act : runIndex[run.inNode].act; // 마을에서 사면 다음 막의 장비
-    if (!it || it.sold || run.gold < it.price || Gear.invFull(run.party)) return false;
-    Gear.gain(run.party, it.key, 0, act);
+    if (!it || it.sold || run.gold < it.price || !Gear.gain(run.party, it.key, 0, act, replace)) return false;
     run.gold -= it.price;
     it.sold = true;
     return true;

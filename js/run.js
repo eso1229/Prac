@@ -333,14 +333,33 @@ const Run = {
     for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, out));
     return out;
   },
+  // 넘친 장비는 추첨 결과 그대로 저장한다. 여러 개면 먼저 나온 것부터 고른다.
+  offerGear: function (key, act, unique) {
+    const got = Gear.gain(run.party, key, 0, act);
+    if (!got) (run.gearOffers || (run.gearOffers = [])).push({ key: key, act: act, unique: unique });
+    if (got && unique) run.gearMiss[unique] = 0;
+    return { key: key, got: got };
+  },
+  decideGear: function (index) { // null = 포기
+    const o = run.gearOffers && run.gearOffers[0];
+    if (!o || index === undefined) return false;
+    if (index !== null) {
+      if (!Gear.gain(run.party, o.key, 0, o.act, index)) return false;
+      if (o.unique) run.gearMiss[o.unique] = 0;
+    }
+    const gear = run.pendingReward && run.pendingReward.gear;
+    if (gear && !gear.got && gear.key === o.key && run.gearOffers.length === 1) gear.got = index !== null;
+    run.gearOffers.shift();
+    return true;
+  },
   // 일반 전투 장비 드랍 (equipment-common.md): 35%로 공용 장비 1개를 보유 칸에. { key, got: 보유 칸에 들어갔나 } 또는 null
   gearDrop: function (act, more) {
     const D = GEAR_CONFIG.drop, w = D.grades[act] || D.grades[Math.max.apply(null, Object.keys(D.grades).map(Number))];
     if (Rng.next(run.rng) >= D.battle + (more || 0)) return null;
     const key = Gear.rollCommon(run.rng, w);
-    return key ? { key: key, got: Gear.gain(run.party, key, 0, act) } : null;
+    return key ? Run.offerGear(key, act) : null;
   },
-  // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 엘리트 50%·보스 80%, 같은 종류로 연속 미드랍하면 +10%p씩 (드랍되면 0으로)
+  // 엘리트·보스 고유 장비 드랍 (equipment.md "드랍 설계"): 엘리트 50%·보스 80%, 같은 종류로 연속 미드랍하면 +10%p씩 (받으면 0으로)
   // 드랍되면 그 몬스터의 고유 장비 중 등급 가중치로 1개. { key, got } 또는 null
   uniqueDrop: function (st, type) {
     const U = GEAR_CONFIG.unique, cfg = U[type], miss = run.gearMiss = run.gearMiss || { elite: 0, boss: 0 };
@@ -348,9 +367,8 @@ const Run = {
     const mon = cfg && ((st && st.enemies) || []).find(function (e) { return own(e.key).length; });
     if (!mon) return null;
     if (Rng.next(run.rng) >= cfg.chance + U.miss * miss[type]) { miss[type]++; return null; }
-    miss[type] = 0;
     const key = Rng.weighted(run.rng, own(mon.key).map(function (k) { return [k, cfg.w[GAME_EQUIPMENT[k].grade] || 1]; }));
-    return { key: key, got: Gear.gain(run.party, key) };
+    return Run.offerGear(key, undefined, type);
   },
   // ---- 유물 (relics.md): 엘리트·보스 확정, 유물 상자 ----
   // 등급 확률표 w로 유물 1개를 얻는다. { key } 또는 모두 가졌으면 { gold }. 장의사의 집게면 제거 대기

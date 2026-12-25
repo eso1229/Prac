@@ -52,11 +52,12 @@ const Gear = {
   invFull: function (p) { return Gear.fix(p).gear.length >= GEAR_CONFIG.invMax; },
 
   // 보유 칸에 넣기. 가득 차면 false (팔거나 버려서 비운다)
-  gain: function (p, key, lv, act) {
-    if (!Gear.data(key) || Gear.invFull(p)) return false;
+  gain: function (p, key, lv, act, replace) {
+    if (!Gear.data(key)) return false;
+    if (replace === undefined ? Gear.invFull(p) : !Number.isInteger(replace) || !p.gear[replace]) return false;
     const it = { key: key, lv: lv || 0 };
     if (act && GEAR_CONFIG.actMul[act]) it.act = act;
-    p.gear.push(it);
+    if (replace === undefined) p.gear.push(it); else p.gear[replace] = it;
     return true;
   },
   // 공용 장비 1개 고르기: 등급 확률표 w로 등급을 정하고 그 등급에서 무작위. rng = Rng 상태

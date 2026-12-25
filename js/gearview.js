@@ -102,3 +102,42 @@ const GearView = {
     };
   },
 };
+
+// 보상 창과 같은 영역에서 한 번에 하나만 처리한다. 새로고침해도 다음 선택부터 이어진다.
+function gearOverflow(done) {
+  const offer = run.gearOffers && run.gearOffers[0];
+  if (!offer) return false;
+  compareGear(offer, function (idx) {
+    if (offer !== run.gearOffers[0] || !Run.decideGear(idx)) return;
+    saveRun();
+    if (!gearOverflow(done)) done();
+  });
+  return true;
+}
+
+function compareGear(incoming, decide, price) {
+  const T = TEXT.gear, R = TEXT.run, items = run.party.gear;
+  function detail(item, label) {
+    return '<div class="swap-info"><b>' + label + '</b>' + itemArt("gear", item.key) + GearView.info(item) + '</div>';
+  }
+  function draw(idx) {
+    const picking = idx === undefined, cancel = idx === null;
+    const cost = price === undefined ? "" : " · " + R.shop.price(price);
+    const box = roomPopup('<h3>' + T.compare + cost + '</h3>' + detail(incoming, T.found) +
+      (picking ? '<div class="ptrait">' + T.compareHelp + '</div><div class="swap-list">' + items.map(function (g, i) {
+        const d = Gear.data(g.key);
+        return essBtn("g-" + d.grade, 'data-old="' + i + '"', itemArt("gear", g.key) + d.name + (g.lv ? "+" + g.lv : ""),
+          T.slot[d.slot] + " · " + T.statList(Gear.stats(g)));
+      }).join("") + '</div>' : cancel ? '<p>' + T.confirmLeave + '</p>' : detail(items[idx], T.owned)) +
+      (!picking ? '<button class="punequip" id="swap-ok">' + (cancel ? T.decline : T.replace + cost) + '</button>' : '') +
+      '<button class="rchoice rest-go" id="swap-back">' + (picking && price === undefined ? T.decline : R.back) + '</button>');
+    box.querySelectorAll("[data-old]").forEach(function (b) { b.onclick = function () { draw(+b.dataset.old); }; });
+    box.querySelector("#swap-back").onclick = function () {
+      if (!picking) draw();
+      else if (price === undefined) draw(null);
+      else decide(null);
+    };
+    if (!picking) box.querySelector("#swap-ok").onclick = function () { decide(idx); };
+  }
+  draw();
+}
