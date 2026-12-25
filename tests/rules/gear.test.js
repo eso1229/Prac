@@ -25,14 +25,14 @@ test('보유 칸: 30개까지, 가득 차면 얻지 못한다. 버리기', () =>
   ev('Gear.discard(P, 0)'); eq(ev('[P.gear.length, Gear.gain(P, "devHood")]'), [29, true]);
 });
 
-test('착용: 칸에 맞게 들어가고 체력 스탯은 최대·현재 체력에, 같은 칸이면 맞바꾼다. 벗기면 새 최대치로 깎인다 (최소 1)', () => {
+test('착용: 칸에 맞게 들어가고 같은 칸이면 맞바꾸며 체력 비율을 유지한다. 피해 뒤에도 새 비율로 벗는다', () => {
   const ev = newRun();
   ev('Gear.gain(P, "devMail"); Gear.gain(P, "devSword"); Gear.equip(P, A.key, 0)');
   eq(ev('[A.gear.body.key, A.maxHp, A.hp, P.gear.length]'), ['devMail', 160, 160, 1]);
   ev('Gear.equip(P, A.key, 0)'); eq(ev('[A.gear.weapon.key, P.gear.length]'), ['devSword', 0]);
   ev('Gear.gain(P, "devMail"); Gear.equip(P, A.key, 0)'); eq(ev('[A.maxHp, P.gear.length, P.gear[0].key]'), [160, 1, 'devMail'], '같은 칸은 맞바꾼다');
-  ev('A.hp = 150; Gear.unequip(P, A.key, "body")'); eq(ev('[A.maxHp, A.hp, A.gear.body]'), [100, 100, undefined]);
-  ev('Gear.equip(P, A.key, 0); A.hp = 30; Gear.unequip(P, A.key, "body")'); eq(ev('[A.maxHp, A.hp]'), [100, 30]);
+  ev('A.hp = 150; Gear.unequip(P, A.key, "body")'); eq(ev('[A.maxHp, A.hp, A.gear.body]'), [100, 94, undefined]);
+  ev('Gear.equip(P, A.key, 0); A.hp = 30; Gear.unequip(P, A.key, "body")'); eq(ev('[A.maxHp, A.hp]'), [100, 19]);
   ev('for (var i = P.gear.length; i < 30; i++) Gear.gain(P, "devHood")'); eq(ev('Gear.unequip(P, A.key, "weapon")'), false, '보유 칸이 가득 차면 벗을 수 없다');
 });
 
@@ -84,4 +84,28 @@ test('방랑 상인에서 장비 팔기: 기준 가격의 20% (버림), 골드�
   eq(ev('[Gear.sellPrice(P.gear[0]), Gear.sellPrice(P.gear[1])]'), [8, 48]);
   eq(ev('Run.sellGear(1)'), 48); eq(ev('[run.gold, P.gear.length]'), [48, 1]);
   eq(ev('Run.sellGear(5)'), 0);
+});
+
+test('모든 도감 장비를 100번 탈착하고 옮겨도 두 대원의 체력이 변하지 않는다', () => {
+  const ev = newRun();
+  eq(ev(`Codex.groups('gear').flatMap(g=>g.keys).filter(function (key) {
+    const p = Party.create(7), a = p.members[0], b = p.members[1], slot = Gear.data(key).slot;
+    a.hp = 20; b.hp = 1;
+    if (!Gear.gain(p, key)) return true;
+    for (let i = 0; i < 100; i++) {
+      if (!Gear.equip(p, a.key, 0) || !Gear.move(p, a.key, slot, b.key) || !Gear.unequip(p, b.key, slot)) return true;
+      if (a.hp !== 20 || b.hp !== 1 || a.maxHp !== 100 || b.maxHp !== 100) return true;
+    }
+    return false;
+  })`), []);
+});
+
+test('반올림 전 체력은 맞교환·강화·저장 후에도 보존하고 치료하면 새 비율을 쓴다', () => {
+  const ev = newRun();
+  ev(`Gear.gain(P, 'devMail'); Gear.gain(P,'quiltedArmor'); Gear.equip(P,A.key,0); Gear.equip(P,B.key,0);
+    A.hp=1; B.hp=47; Gear.move(P,A.key,'body',B.key); saveRun()`);
+  ok(ev('loadRun()'));
+  eq(ev(`P=run.party; A=P.members[0]; B=P.members[1]; Gear.move(P,A.key,'body',B.key); [A.hp,B.hp]`), [1,47]);
+  eq(ev("Gear.upgrade(A.gear.body,A); Gear.unequip(P,A.key,'body'); Gear.equip(P,A.key,0); A.hp"), 1);
+  eq(ev("A.hp=A.maxHp; Gear.unequip(P,A.key,'body'); A.hp"), 100);
 });
