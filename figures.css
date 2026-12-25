@@ -134,6 +134,10 @@
 /* 해 뜨지 않는 궁정. 수치는 그림 아래 모서리에 붙이고 예고와 대원 색을 분리한다. */
 #battle2[data-scene="courtHall"] { --scene:url("img/scene/courtHall.webp"); }
 #battle2[data-scene="courtHall"] .b2-art { width:110%; }
+/* 검은 기둥과 계단 위에서 옷자락과 가는 팔의 왼쪽 위에만 빛이 닿는다. */
+.b2-art:is([data-foe="redChancellor"], [data-foe="kingWearer"]) {
+  filter: drop-shadow(-1px -1px .45px #b5c3cbac) drop-shadow(1px 2px 1px #060507bf);
+}
 .b2-slot.kneeling .b2-art { height:72%; filter:brightness(.62) saturate(.65); }
 .court-badge,.court-block,.court-power {
   position:absolute; z-index:2; bottom:7px; left:0; display:flex; align-items:center; gap:3px;
