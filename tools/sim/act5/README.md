@@ -11,6 +11,7 @@ node tools/sim/act5/run.js battle 84    # 일반·엘리트 조합 21개
 **게임에 들어간 진짜 5막 전투**는 이것으로 잰다 (흉내 코드를 쓰지 않는다).
 ```
 node tools/sim/act5/game.js 84          # 조합 21개를 돌아가며
+node tools/sim/act5/game.js 162 왕       # 전대 왕 81가지를 두 번씩 (약 4분)
 node tools/sim/act5/game.js 60 강화      # 이름에 "강화"가 든 조합만. 흉내 쪽은 ONLY=강화 node tools/sim/act5/run.js battle 60
 ```
 

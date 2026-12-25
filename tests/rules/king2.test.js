@@ -81,6 +81,24 @@ test('왕 · 유품은 하나마다 최대 체력 4% 차감. 정식 원정은 4�
   const ev=load();
   eq(ev('var s=Combat.begin({seed:4,allies:[{key:"a"}],enemies:[{key:"lateKing"}],keepsakeCount:4});[s.enemies[0].maxHp,s.enemies[0].hp,MAP_CONFIG.acts]'),[504,504,4]);
 });
+test('왕 · 적 턴에 문턱을 넘을 때. 지속 피해면 새 페이즈의 ①부터 행동하고, 행동 중 반격이면 남은 행동을 버린다',()=>{
+  const at=(hp,prep)=>{
+    const ev=second(0,0);
+    ev(`var log=()=>Events.take(st).filter(e=>e.type==="enemy_act"||e.type==="phase").map(e=>e.act||e.type);
+      st=Combat.begin({seed:3,bosses:["funeralBell","heresyJudge","frozenColossus","mergedCrowd"],allies:Array.from({length:4},(_,i)=>({key:'a'+i,hp:3000,atk:100})),enemies:[{key:"lateKing",hp:4000,atk:50,mag:50}]});
+      u=King.get(st);${prep};u.hp=${hp};log();end()`);
+    return ev('[log(),u.phase,u.phase===2?u.king.turns:u.king.step]');
+  };
+  eq(at(2610,'u.status.poison=60'),[['phase','kingSlash','kingSide'],1,2]);
+  eq(at(2610,'st.allies.forEach(a=>a.status.counter=3)'),[['kingBind','phase'],1,1]);
+  eq(at(1205,'Combat.damage(st,null,u,1440,"phys",true);st.allies.forEach(a=>a.status.counter=3)'),[['kingSlash','phase'],2,1]);
+});
+test('왕 · 진짜 카드로 비침. 그 순서의 카드만 쓴 대원에게 돌아온다',()=>{
+  const ev=second(1,1);
+  eq(ev(`u.king.number=2;var from=[];
+    for(let i=0;i<3;i++){const c={uid:st.nextUid++,id:"devStab",owner:A[i].uid};st.hand.push(c);st.ap=100;const h=u.hp;Combat.play(st,c.uid,[u.uid]);from.push(h-u.hp)}
+    var hp=A.map(a=>a.hp);KingSide.allyEnd(st,u);A.map((a,i)=>hp[i]-a.hp).join()===[0,from[1],0,0].join()&&from[1]>0`),true);
+});
 test('왕 · 보스 81조합 모두 저장 복사와 실제 전투 완주',()=>{
   const ev=load();
   eq(ev(`var count=0, names=[new Set(),new Set()];
