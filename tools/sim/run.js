@@ -156,7 +156,7 @@ function battle(S, kind, forced) {
   S.gold += kind === 'elite' ? R.goldElite : R.goldBattle;
   essReward(S, kind, keys, eliteKey);
   S.firstFight = false;
-  if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle) gainEquip(S, pickW(S.rng, R.equipBattleG[Math.min(2, S.act)].map((w, i) => [i, w])));
+  if (kind !== 'elite' && R.equipBattle && S.rng() < R.equipBattle[Math.min(2, S.act)]) gainEquip(S, pickW(S.rng, R.equipBattleG[Math.min(2, S.act)].map((w, i) => [i, w])));
   if (kind === 'elite') { gainRelic(S, X.RELIC_GRADE.elite); if (S.rng() < R.equipElite) gainGear(S, eliteKey); }
   return true;
 }

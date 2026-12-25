@@ -162,11 +162,27 @@ test('레전더리: 성채의 투구(방어막이 남으면 4% 회복, 도발을
   eq(ev('Fx.statusAmount(A, { key: "counter", n: 2 })'), 3);
 });
 
-test('일반 전투 드랍: 35%로 공용 장비 1개 (1막 등급 60/30/9/1), 보유 칸이 가득 차면 교체 대기, 2막 장비는 표시가 남는다', () => {
+test('공용 장비 획득 경계는 1막 28%, 2~5막 33%이고 추적자 보너스를 더한다', () => {
+  const ev = load();
+  ev(`run = Run.create(5);
+      function drops(act, bonus, roll) {
+        run.party.gear = [];
+        Rng.next = () => roll;
+        return !!Run.gearDrop(act, bonus);
+      }`);
+  for (const act of [1, 2, 3, 4, 5]) {
+    for (const bonus of [0, 0.05, 0.10]) {
+      const rate = (act === 1 ? 0.28 : 0.33) + bonus;
+      eq(ev(`[drops(${act},${bonus},${rate - 0.00001}), drops(${act},${bonus},${rate})]`), [true, false], act + '막 보너스 ' + bonus);
+    }
+  }
+});
+
+test('일반 전투 드랍: 1막 28%로 공용 장비 1개 (1막 등급 60/30/9/1), 보유 칸이 가득 차면 교체 대기, 2막 장비는 표시가 남는다', () => {
   const ev = load();
   ev('run = Run.create(11); var n = 0, g = { common: 0, rare: 0, epic: 0, legend: 0 }; for (var i = 0; i < 4000; i++) { run.party.gear = []; var d = Run.gearDrop(1); if (d) { n++; g[GAME_EQUIPMENT[d.key].grade]++; } }');
   const n = ev('n'), g = ev('g');
-  ok(Math.abs(n / 4000 - 0.35) < 0.03, '드랍 ' + n);
+  ok(Math.abs(n / 4000 - 0.28) < 0.03, '드랍 ' + n);
   ok(Math.abs(g.common / n - 0.6) < 0.04 && Math.abs(g.rare / n - 0.3) < 0.04 && g.legend > 0, JSON.stringify(g));
   ev('run.party.gear = []; var d; do { d = Run.gearDrop(2); } while (!d)');
   eq(ev('[d.got, run.party.gear.length, run.party.gear[0].act]'), [true, 1, 2]);
