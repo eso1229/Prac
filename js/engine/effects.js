@@ -422,8 +422,16 @@ const Fx = {
       case "hush": BattleState.living(st, "ally").forEach(function (t) { Status.remove(st, t, "whisper"); }); break; // 비밀 낭독 (4막): 속삭임이 모두 사라진다
       case "mend": tl.forEach(function (t) { Fx.heal(st, t, Math.floor(t.maxHp * f.k)); }); break; // 붕대 감기 (4막): 대상 최대 체력의 k
       case "inhale": Frost.inhale(st, owner, tl, f); break; // 들이마시기 (3막)
-      case "cleanse": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cleanse(st, t); Trait.embalm(st, owner, t, b); }); break; // 방부: 해제하면 수호
-      case "cure": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key); Trait.embalm(st, owner, t, b); }); break;
+      case "cleanse":
+      case "cure":
+        tl.forEach(function (t) {
+          const before = Trait.debuffSum(t), frozen = Status.has(t, "freeze");
+          if (f.op === "cleanse") Status.cleanse(st, t);
+          else Status.cure(st, t, f.keys ? Fx.longestOf(t, f.keys) : f.key === "longest" ? Status.longest(t) : f.key);
+          if (ctx.card && owner.side === "ally") Relic.onCure(st, t, before, frozen);
+          Trait.embalm(st, owner, t, before);
+        });
+        break;
       case "killDraw":
         if (owner.killsTurn > 0) Piles.draw(st, f.n);
         else owner.killDraw = (owner.killDraw || 0) + f.n;

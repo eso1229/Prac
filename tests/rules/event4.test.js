@@ -10,9 +10,9 @@ function newRun(seed) {
   return ev;
 }
 
-test('1막 고유 이벤트는 1막에서만 나온다 (가중치 1.5)', () => {
+test('1막 고유 이벤트는 1막에서만 나온다 (가중치 2)', () => {
   const ev = newRun();
-  eq(ev('[RunEvent.can("bellRope", 1), RunEvent.can("bellRope", 2), RunEvent.weight(GAME_EVENTS.bellRope)]'), [true, false, 1.5]);
+  eq(ev('[RunEvent.can("bellRope", 1), RunEvent.can("bellRope", 2), RunEvent.weight(GAME_EVENTS.bellRope)]'), [true, false, 2]);
   eq(ev('Object.keys(GAME_EVENTS).filter(function (k) { return GAME_EVENTS[k].pool === 1; }).length'), 6);
 });
 

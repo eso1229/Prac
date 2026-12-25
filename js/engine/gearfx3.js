@@ -11,6 +11,10 @@ const GearFx3 = {
     GearFx.fire(st, u, key);
     return true;
   },
+  onMove: function (st, u) {
+    const n = GearFx3.get(u).snowStep;
+    if (n && u.hp > 0 && GearFx3.once(st, u, "snowStep")) Combat.gainShield(st, u, n);
+  },
   once: function (st, u, key) {
     u.g3once = u.g3once || {};
     if (u.g3once[key]) return false;

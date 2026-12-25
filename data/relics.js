@@ -79,8 +79,8 @@ const GAME_RELICS = {
 // 3막부터 나오는 유물 8 (3막 구현 5번, content/relics.md). from = 이 막부터 뽑는 풀에 들어온다. 그 막에서는 다른 유물보다 newMul배 잘 뽑힌다
 RELIC_CONFIG.newMul = 2;
 Object.assign(GAME_RELICS, {
-  meltlessKey: { name: "녹지 않는 열쇠", grade: "common", from: 3, fx: { thawShield: { n: 8, perTurn: 2 } },
-    desc: "대원의 빙결이 0이 되면 그 대원이 방어막을 8 얻는다 (한 턴에 2번까지)", line: "잠긴 것은 문이 아니라 손이었다." },
+  meltlessKey: { name: "녹지 않는 열쇠", grade: "common", from: 3, fx: { thawShield: { n: 8, perTurn: 2, cure: 4, cureLimit: 1 } },
+    desc: "대원의 빙결이 풀리면 방어막 8을 얻는다 (한 턴에 2회). 아군 카드로 다른 디버프를 해제하면 해당 대원이 방어막 4를 얻는다 (한 턴에 1회). 함께 풀리면 빙결만 적용된다", line: "잠긴 것은 문이 아니라 손이었다." },
   houndLeash: { name: "사냥개의 목줄", grade: "common", from: 3, fx: { leash: { hits: 2, n: 1, perTurn: 2 } },
     desc: "카드 한 장으로 같은 적을 2번 이상 때리면 그 적에게 약화를 1턴 건다 (한 턴에 2번까지)", line: "이름표에는 물린 자국뿐이다." },
   crackedMirror: { name: "금 간 손거울", grade: "rare", from: 3, fx: { thirdCut: 10 },
