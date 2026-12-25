@@ -301,6 +301,7 @@ const SCREENS = [
   ['map-caught', 'startNewRun(5); Run.chaseNow(); showMap()'],
   ['battle-chase', 'startNewRun(5); Run.chaseNow(); showMap(); document.getElementById("chase-go").click()'],
   ['run-bossmap', 'startNewRun(5); Run.nearBoss(); mapShown = { act: 1, pieces: 4 }; Run.explore(); MapBoard.sel = run.rooms[0].id; showMap()'],
+  ['battle2-ten', 'BattleView.open({allies:DEV_SETUPS.full.allies,enemies:["graveKeeper","archer","ghoul","icicleThrower"].map(key=>({key})),deck:[]},42); {const s=BattleView.st; s.ap=100;s.nextCut=5;s.hand=["shieldBash","swell","claw","burst","chainPull","dash","spTrip","shortcut","digSwing","spearThrust"].map((id,i)=>({uid:820+i,id,owner:s.allies[i%4].uid})); Object.assign(s.enemies[0].status,{poison:12,weak:2,burn:5,regen:1}); BattleView.tapCard(820)}'],
   ['battle2-preview', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 901, id: "devStorm", owner: BattleView.st.allies[2].uid }); BattleView.tapCard(901)'],
 ];
 
