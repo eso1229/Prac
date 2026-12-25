@@ -41,3 +41,21 @@ test('도감 유물에 등장 막과 등급에 맞는 획득처가 있다', () =
   const ev = load();
   eq(ev('RELIC_GROUPS.all.every(k => Codex.relicSources(k).includes(TEXT.codex.fromAct(GAME_RELICS[k].from || 1)))'), true);
 });
+
+test('도감 조합 힌트의 링크와 예시 카드는 실제 정수와 유물에 연결된다', () => {
+  const ev = load();
+  eq(ev(`(function () {
+    const broken = [], combos = TEXT.codex.combos;
+    for (const tab of Object.keys(combos)) {
+      for (const [key, h] of Object.entries(combos[tab])) {
+        for (const [type, id, card] of [[tab, key], ...h.links]) {
+          const d = type === 'ess' ? GAME_ESSENCES[id] : GAME_RELICS[id];
+          if (!d || !Codex.groups(type).some(g => g.keys.includes(id)) ||
+              (card && (!GAME_CARDS[card] || !d.cards.some(c => c.id === card)))) broken.push([key, id, card]);
+        }
+      }
+    }
+    return broken;
+  })()`), []);
+  ok(ev('GAME_CARDS.heavyBlow.cost >= GAME_RELICS.doffedCrown.fx.bigCut.cost && GAME_CARDS.heavyBlow.cost >= GAME_RELICS.ramHead.fx.bigDraw.cost && GAME_CARDS.heavyBlow.cost - GAME_RELICS.doffedCrown.fx.bigCut.n < GAME_RELICS.ramHead.fx.bigDraw.cost'));
+});

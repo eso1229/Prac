@@ -13,6 +13,8 @@ const SCREENS = [
   ['codex-enemy', '(document.getElementById("settings-pop") || { remove: function () {} }).remove(); CodexView.open()'],
   ['codex-boss', 'CodexView.open(); CodexView.show("graveDigger")'],
   ['codex-ess', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render()'],
+  ['codex-discard', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render(); CodexView.show("lantern"); document.querySelector("#codex .cx-combo summary").click()'],
+  ['codex-cost', 'CodexView.show("ramHead", "relic"); document.querySelector("#codex .cx-combo summary").click()'],
   ['codex-ess-one', 'CodexView.open(); CodexView.tab = "ess"; CodexView.render(); CodexView.show("hunter")'],
   ['codex-epi', 'CodexView.open(); CodexView.tab = "epi"; CodexView.render()'],
   ['codex-epi-one', 'CodexView.open(); CodexView.tab = "epi"; CodexView.render(); CodexView.show("cursed")'],

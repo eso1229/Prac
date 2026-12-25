@@ -61,19 +61,39 @@ const CodexView = {
     if (Codex.finalDrop(k)) return label + '<div class="cx-locked">' + T.finalDrop + "</div>";
     return label + (gear ? " · " + T.gearChance : p.type === "elite" && p.act < MAP_CONFIG.acts ? " · " + T.moreElite : "");
   },
-  show: function (key, tab, history) {
+  combo: function (tab, key) {
+    const T = TEXT.codex, hint = T.combos[tab] && T.combos[tab][key];
+    if (!hint) return "";
+    const links = hint.links.map(function ([dest, ref, card]) {
+      const item = dest === "ess" ? GAME_ESSENCES[ref] : GAME_RELICS[ref];
+      return CodexView.link(dest, ref, card ? item.name.replace(/의 정수$/, "") + " · " + GAME_CARDS[card].name : item.name);
+    });
+    return '<details class="cx-combo"><summary>' + T.comboTitle + '</summary><p>' +
+      (typeof hint.note === "function" ? hint.note() : hint.note) + '</p><div>' + links.join("") + '</div></details>';
+  },
+  show: function (key, tab, history, restore) {
     tab = tab || CodexView.tab;
     history = history || [];
     const pop = document.querySelector("#codex .p2-pop"), r = CodexView.detail[tab](key);
+    const combo = CodexView.combo(tab, key);
+    if (combo) r.lines.splice(tab === "ess" ? 1 : 2, 0, combo);
     pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt(tab, key) + r.title + " <small>" + r.sub + "</small></h3>" + r.lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") +
       '<div class="p2-pbtns">' + (history.length ? '<button class="cx-back">' + TEXT.codex.backDetail + '</button>' : '') + '<button class="p2-no">' + TEXT.party.close + "</button></div></div>";
     pop.hidden = false;
+    const box = pop.querySelector(".ci-box");
+    if (restore) {
+      box.querySelectorAll("details").forEach(function (d, i) { d.open = restore.open[i]; });
+      box.scrollTop = restore.top;
+    }
     pop.querySelectorAll(".cx-link").forEach(function (b) {
-      b.onclick = function () { CodexView.show(b.dataset.ref, b.dataset.to, history.concat([{ key: key, tab: tab }])); };
+      b.onclick = function () {
+        const prev = { key: key, tab: tab, top: box.scrollTop, open: Array.from(box.querySelectorAll("details"), d => d.open) };
+        CodexView.show(b.dataset.ref, b.dataset.to, history.concat(prev));
+      };
     });
     if (history.length) pop.querySelector(".cx-back").onclick = function () {
       const prev = history.pop();
-      CodexView.show(prev.key, prev.tab, history);
+      CodexView.show(prev.key, prev.tab, history, prev);
     };
     pop.onclick = function (ev) { if (ev.target === pop || ev.target.closest(".p2-no")) pop.hidden = true; }; // 글을 읽다 눌러도 닫히지 않는다
   },
