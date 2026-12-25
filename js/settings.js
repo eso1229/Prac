@@ -51,7 +51,7 @@ const Settings = {
     document.getElementById("set-close").onclick = function () { pop.remove(); };
     if (inRun) {
       document.getElementById("set-codex").onclick = function () { pop.remove(); CodexView.open(); };
-      document.getElementById("set-title").onclick = function () { pop.remove(); saveRun(); showTitle(); };
+      document.getElementById("set-title").onclick = function () { pop.remove(); if (saveRun()) showTitle(); };
     }
   },
   // 탐색·마을 제목 옆의 작은 [설정] 버튼
@@ -61,8 +61,25 @@ const Settings = {
 Settings.load();
 
 // 저장 표시 (U68): 원정을 기기에 저장하면 탐색·마을 화면 구석에 잠깐 뜬다 (js/run.js의 saveRun이 부른다)
-onRunSaved = function () {
+onRunSaveError = function () {
+  const mark = document.getElementById("save-mark");
+  if (mark) mark.remove();
+  let b = document.getElementById("save-error");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "save-error";
+    b.setAttribute("role", "alert");
+    document.body.appendChild(b);
+  }
+  b.textContent = run && !run.over ? TEXT.run.notSaved : TEXT.run.clearFailed;
+  b.onclick = function () { saveRun(); };
+};
+onRunSaved = function (cleared) {
+  const error = document.getElementById("save-error");
+  if (error) error.remove();
+  if (cleared) return;
   setTimeout(function () { // 저장 뒤에 화면이 바뀌므로, 바뀐 화면을 보고 정한다
+    if (document.getElementById("save-error")) return;
     if (document.getElementById("map").hidden && document.getElementById("town").hidden) return;
     const old = document.getElementById("save-mark"), m = document.createElement("div");
     if (old) old.remove();

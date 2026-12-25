@@ -7,7 +7,7 @@ function showTitle() {
     const b = document.createElement("button");
     b.className = "end-turn cstart";
     b.textContent = TEXT.run.resume;
-    b.onclick = function () { if (loadRun()) resumeRun(); else startNewRun(); };
+    b.onclick = function () { tryResume(false); };
     root.appendChild(b);
   }
   const n = document.createElement("button");
@@ -27,6 +27,25 @@ function showTitle() {
   root.appendChild(s);
 }
 
+function tryResume(backup) {
+  if (loadRun(backup)) { resumeRun(); return; }
+  const T = TEXT.run, pop = document.createElement("div");
+  pop.className = "ask-pop";
+  pop.id = "load-error";
+  pop.innerHTML = '<div class="popup"><h3>' + T.loadFailed + '</h3><p>' + T.loadHelp + '</p></div>';
+  function button(label, fn) {
+    const b = document.createElement("button");
+    b.className = "punequip";
+    b.textContent = label;
+    b.onclick = function () { pop.remove(); fn(); };
+    pop.firstElementChild.appendChild(b);
+  }
+  button(T.readAgain, function () { tryResume(false); });
+  if (hasBackup()) button(T.restore, function () { tryResume(true); });
+  button(T.newNo, showTitle);
+  document.body.appendChild(pop);
+}
+
 // 새 원정 확인: 하던 원정이 지워지므로 한 번 더 묻는다
 function askNewRun() {
   const T = TEXT.run, pop = document.createElement("div");
@@ -41,7 +60,8 @@ function askNewRun() {
 
 function startNewRun(seed) {
   Run.create(seed);
-  saveRun();
+  Run.explore();
+  saveRun(true);
   showMap();
 }
 

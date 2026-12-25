@@ -194,3 +194,6 @@ body {
 .b2-prow { display: block; padding: 6px 0; }
 .p2-marks [data-i] { display: inline-block; padding: 4px 0; }
 .rb-food, .rb-gold, .ex-gauge, .b2-vow, .b2-limit { cursor: pointer; }
+
+#save-error { position: fixed; top: 3px; left: 50%; transform: translateX(-50%); z-index: 100;
+  padding: 7px 12px; background: #451e1b; color: #ffebc9; border: 1px solid #ce9261; white-space: nowrap; }

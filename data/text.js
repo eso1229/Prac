@@ -264,6 +264,8 @@ const TEXT = {
   },
   run: {
     gameTitle: "재의 원정", tagline: "정수를 모아 원정대를 키우고 보스를 쓰러뜨린다",
+    loadFailed: "저장을 읽을 수 없다", loadHelp: "원본은 그대로 남아 있다. 최신 버전으로 다시 열거나 기기의 저장 권한을 확인한다.",
+    readAgain: "다시 읽기", restore: "이전 저장으로 복구", notSaved: "저장 실패 · 다시 저장", clearFailed: "종료 기록 실패 · 다시 시도",
     resume: "이어하기", newRun: "새 원정", newAsk: "하던 원정이 지워진다. 되돌릴 수 없다.", newNo: "돌아간다", newOk: "지우고 새로 시작",
     act: function (a, n) { return "막 " + a + " / " + n; },
     battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스", chase: "뒤쫓는 것" }[type] || ""); },

@@ -433,17 +433,65 @@ const Run = {
   },
 };
 
-// ---- 기기 저장 (브라우저 저장소). 방 사이에서만 저장한다 ----
-let onRunSaved = null; // 저장했을 때 화면이 할 일 (js/settings.js의 저장 표시)
-function saveRun() {
-  try { if (run && !run.over) { localStorage.setItem(SaveData.KEY, Run.write()); if (onRunSaved) onRunSaved(); } else clearSave(); } catch (e) { /* 저장소를 못 쓰면 저장 없이 */ }
+// 기기 저장. 시험 읽기나 읽기 실패가 현재 원정과 방 목록에 영향을 주지 않는다.
+let onRunSaved = null, onRunSaveError = null, newSavePending = null;
+function readSlot(text, apply) {
+  const previous = run, index = runIndex;
+  let keep = false;
+  try {
+    if (!Run.read(text) || run.over || !run.rng || !Number.isInteger(run.act) || run.act < 1 || run.act > MAP_CONFIG.acts) return false;
+    if (!run.party.members.length || !run.party.members.every(function (m) {
+      return m && m.key && Number.isFinite(m.hp) && Number.isFinite(m.maxHp) && Array.isArray(m.essences);
+    })) return false;
+    if (run.inNode && !Run.node(run.inNode)) return false;
+    if (run.map && (!Run.node(run.map.at) || !run.map.cells.some(function (c) { return c.goal === "boss"; }))) return false;
+    if (run.pendingReward && !Array.isArray(run.pendingReward.choices)) return false;
+    keep = apply;
+    return true;
+  } catch (e) { return false; }
+  finally { if (!keep) { run = previous; runIndex = index; } }
+}
+function saveRun(replace) {
+  if (!run || run.over) return clearSave();
+  if (replace === true) newSavePending = run;
+  replace = newSavePending === run;
+  try {
+    const text = Run.write(), old = localStorage.getItem(SaveData.KEY);
+    if (replace !== true && old !== null && old !== text) {
+      if (!readSlot(old, false)) throw new Error("unreadable save");
+      localStorage.setItem(SaveData.BACKUP, old);
+    }
+    localStorage.setItem(SaveData.KEY, text);
+    if (replace) localStorage.removeItem(SaveData.BACKUP);
+    newSavePending = null;
+  } catch (e) {
+    if (onRunSaveError) onRunSaveError();
+    return false;
+  }
+  if (onRunSaved) onRunSaved();
+  return true;
 }
 function clearSave() {
-  try { localStorage.removeItem(SaveData.KEY); localStorage.removeItem("darkdeck_run_v1"); } catch (e) { /* 무시 */ }
+  try {
+    localStorage.removeItem(SaveData.BACKUP);
+    localStorage.removeItem(SaveData.KEY);
+    localStorage.removeItem("darkdeck_run_v1");
+    if (onRunSaved) onRunSaved(true);
+    return true;
+  } catch (e) { if (onRunSaveError) onRunSaveError(); return false; }
 }
 function hasSave() {
-  try { return !!localStorage.getItem(SaveData.KEY); } catch (e) { return false; }
+  try { return localStorage.getItem(SaveData.KEY) !== null || localStorage.getItem(SaveData.BACKUP) !== null; }
+  catch (e) { return true; } // 접근이 막혔다면 기존 저장이 없다고 단정하지 않는다.
 }
-function loadRun() {
-  try { return Run.read(localStorage.getItem(SaveData.KEY)); } catch (e) { return false; }
+function hasBackup() {
+  try { return readSlot(localStorage.getItem(SaveData.BACKUP), false); } catch (e) { return false; }
+}
+function loadRun(backup) {
+  try {
+    const text = localStorage.getItem(backup ? SaveData.BACKUP : SaveData.KEY);
+    if (!readSlot(text, true)) return false;
+    if (backup) localStorage.setItem(SaveData.KEY, text); // 복구 버튼으로 선택한 경우만
+    return true;
+  } catch (e) { return false; }
 }
