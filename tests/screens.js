@@ -97,6 +97,8 @@ const SCREENS = [
     ' var s = BattleView.st; Mon.summon(s, s.enemies[1], "risenBone"); Events.take(s); BattleView.render()'],
   ['battle2-eliteunit', 'BattleView.open({ allies: DEV_SETUPS.small.allies, enemies: ["executioner", "weeper"].map(function (k) { return Run.scaled(k, 1, "elite"); }) }, 3); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
   ['battle2-enemy', 'BattleView.open(DEV_SETUPS.full, 3); Combat.endTurn(BattleView.st); var sm = BattleView.st.enemies[0]; sm.intent = { act: "smash", target: BattleView.st.allies[1].uid }; BattleView.refresh()'],
+  ['battle-card-contrast', 'BattleView.open(DEV_SETUPS.ess1, 3); {const s = BattleView.st; s.ap = 100;' +
+    ' s.hand = ["nightHaste", "bhStorm", "piWound", "bhTrack", "bhArrow", "basicAttack", "basicDefense", "shieldBash", "burst", "blessing"].map((id,i) => ({ uid: 970+i, id, owner: s.allies[i%4].uid })); BattleView.render() }'],
   ['battle2-ess1', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100; A[0].shield = 26;' +
     ' s.hand = [["shieldBash", 0], ["crush", 0], ["burst", 1], ["curseShift", 2], ["blessing", 3]].map(function (x, i) { return { uid: 700 + i, id: x[0], owner: A[x[1]].uid }; }); BattleView.render()'],
   ['battle2-ess1b', 'BattleView.open(DEV_SETUPS.ess1, 3); var s = BattleView.st, A = s.allies; s.ap = 100;' +
