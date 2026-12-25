@@ -496,7 +496,7 @@ const BattleView = {
     const o = BattleState.unitById(BattleView.st, c.owner);
     return [Court.isMarked(BattleView.st, c) ? TEXT.court.tag : "", Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
   },
-  // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
+  // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글과 누를 수 있는 키워드
   showCard: function (uid) {
     const r = BattleView.cardExplain(uid);
     if (r) BattleView.popup(r.title, r.lines);
@@ -505,7 +505,7 @@ const BattleView = {
     const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
     if (!c) return null;
     const owner = BattleState.unitById(st, c.owner);
-    return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: (Court.isMarked(st, c) ? [TEXT.court.warning, GAME_STATUS.soot.desc] : []).concat(CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c))) };
+    return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: (Court.isMarked(st, c) ? [TEXT.court.warning] : []).concat(CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c))) };
   },
   cardHtml: function (c, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);

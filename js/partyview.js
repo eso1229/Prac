@@ -183,7 +183,7 @@ const PartyView = {
       PartyView.toast(TEXT.level.got(n));
     });
   },
-  // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글, 키워드·상태 이상 설명. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
+  // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글과 누를 수 있는 키워드. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
   showEss: function (e, memberKey) { // e = { key, lv }
     const p = PartyView.party, m = memberKey ? Party.member(p, memberKey) : null, d = GAME_ESSENCES[e.key], pop = document.querySelector("#party2 .p2-pop");
     pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt("ess", e.key) + '<span class="g-' + d.grade + '">' + d.name + (e.lv ? "+" + e.lv : "") + "</span> <small>" + TEXT.grade[d.grade] + (m ? " · " + Party.fullName(m) : " · " + TEXT.party.baseStats) + "</small></h3>" +
