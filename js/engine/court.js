@@ -12,6 +12,11 @@ const Court = {
     // 쓰러져 인원이 줄었더라도 다음 카드가 닿기 전에는 무너지지 않는다.
     return Math.max(1, need - Court.count(u));
   },
+  reduce(st, owner, t, n) {
+    if (!t.hp || t.kneelUntil) return;
+    if (!t.authority) Status.apply(st, t, "weak", n, owner);
+    else t.extraTouch = (t.extraTouch || 0) + n;
+  },
   touch(st, targets) {
     for (const t of targets) {
       if (!t.authority || t.hp <= 0 || t.kneelUntil) continue;

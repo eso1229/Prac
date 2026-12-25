@@ -60,6 +60,8 @@ const Combat = {
   // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 ④ 좌절이면 행동력 절반
   startTurn: function (st) {
     st.turn++;
+    GearFx5.start(st);
+    Relic5.pay(st);
     st.phase = "player";
     st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
@@ -104,6 +106,7 @@ const Combat = {
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
     Trait5.start(st);
+    Relic5.start(st);
     Court.mark(st);
     Trait.allyTurnStart(st); // 묘혈 파기 (묘혈의 정수)
   },
@@ -117,6 +120,8 @@ const Combat = {
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     GearFx.turnEnd(st); // 남은 기도·고요
+    GearFx5.end(st);
+    Relic5.end(st);
     Relic4.turnEnd(st); // 맨발의 흙
     Boss.handEnd(st); // 죄목 처벌 (손패를 버리기 전)
     if (Combat.result(st)) return;
@@ -390,7 +395,7 @@ const Combat = {
       const t = BattleState.unitById(st, id);
       return !GearFx.rooted(o, t) && Pos.neighbor(st, t, -1);
     });
-    const n = Math.max(0, base - cut - (blocked ? discount : 0) - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait5.cut(st, o) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (blocked ? discount : 0) - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - (o && o.ringCut || 0) - (c.candle && c.candle.turn === st.turn ? c.candle.n : 0) - Trait5.cut(st, o) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -551,6 +556,8 @@ const Combat = {
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
     st.turnUids = (st.turnUids || []).concat(c.uid);
     GearFx3.lay(st, c, owner, d); // 3막 고유 장비
+    GearFx5.lay(st, c, owner, d, tl);
+    Relic5.lay(st, c, d);
     GearFx4.lay(st, c, owner, d, tl); // 4막 고유 장비
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
@@ -599,16 +606,23 @@ const Combat = {
     t.shield = Math.max(0, t.shield - blocked * (shieldMul || 1));
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
-    const saint = !hold && hpLoss >= t.hp && hpLoss > 0 ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
+    const lethal = !hold && hpLoss >= t.hp && hpLoss > 0;
+    const heart = lethal && (!src || Trait.boneCap(t, hpLoss) >= t.hp) ? Relic5.save(st, t) : 0;
+    const saint = lethal && !heart ? Trait.atoner(st, t) : null; // 대속: 성인이 대신 희생하고 체력 1로
     if (src) hpLoss = Trait.boneCap(t, hpLoss); // 흩어지는 뼈 (뼈 무더기의 정수): 상태 이상 피해(src 없음)는 제외
     if (hold || saint || (hpLoss >= t.hp && hpLoss > 0 && Mon.reliquaryHold(st, t))) hpLoss = t.hp - 1; // 성물함: 체력 1 아래로 내려가지 않는다
+    if (heart) hpLoss = Math.min(hpLoss, t.hp - 1);
     t.hp -= hpLoss;
     if (st.kingId) KingSide.lost(st,src,t,hpLoss);
     if (saint) Trait.atone(st, saint, t);
     if (src && (n > 0 || saint)) Relic.onGuard(st, src, t, saint); // 방패꾼의 맹세 (유물)
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });
+    Relic5.recover(st, t, heart);
+    GearFx5.loss(st, t, hpLoss);
     GearFx.onDamage(st, src, t, blocked, hpLoss); // 끊어진 고리·버틴 만큼
     if (t.hp <= 0) {
+      if (t.side === "enemy" && Relic.fx(st).plateHit) st.lastEnemyDeath = st.turn;
+      if (t.side === "ally") Relic5.seats(st);
       t.diedAt = st.eventSeq;
       Events.emit(st, "death", { unit: t.uid });
       if (t.side === "ally") Combat.exileOwner(st, t);
@@ -640,6 +654,7 @@ const Combat = {
       st[k] = st[k].filter(function (c) {
         if (c.owner !== u.uid) return true;
         st.exile.push(c);
+        GearFx5.exile(st, c);
         n++;
         return false;
       });

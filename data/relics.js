@@ -126,5 +126,20 @@ Object.assign(GAME_RELICS, {
   emptyThrone: { name: "빈 왕좌", grade: "legend", from: 4, fx: { seat: { n: 1, draw: 1 } },
     desc: "대원 모두의 정수 칸이 1개 늘어난다. 나중에 들어온 대원도 받는다. 턴마다 카드를 1장 더 뽑는다", line: "앉은 사람은 많았는데 앉은 자국이 없다." },
 });
+// 궁정 유물 (content/relics.md)
+Object.assign(GAME_RELICS, {
+  coldPlate: { name: "식은 은접시", grade: "common", from: 5, fx: { plateHit: 20 },
+    desc: "직전 아군 턴부터 지금까지 쓰러진 적이 없으면, 이번 턴에 아군이 처음 쓰는 공격 카드 피해 +20%", line: "마지막 요리가 무엇이었는지는 접시도 모른다." },
+  rustyBar: { name: "녹슨 빗장", grade: "common", from: 5, fx: { barShield: { every: 10, n: 4, max: 12 } },
+    desc: "아군 턴이 끝날 때 남은 행동력 10마다 아군 전원 방어막 4 (최대 12)", line: "안에서 잠근 자국이다." },
+  fourChairs: { name: "네 개의 의자", grade: "rare", from: 5, fx: { chairs: { count: 4, pct: 8 } },
+    desc: "대원 넷이 모두 살아 있는 동안 원정대가 주는 피해 +8%, 받는 피해 -8%", line: "하나도 비워 둔 적이 없다." },
+  feastList: { name: "끝나지 않는 연회표", grade: "epic", from: 5, fx: { feast: { every: 10, per: 4, max: 28 } },
+    desc: "아군 턴이 시작될 때 뽑을 더미에 남은 카드 10장마다 이번 턴 원정대가 주는 피해 +4% (최대 +28%)", line: "다음 순서가 계속 적혀 있다." },
+  heavyCandle: { name: "무거운 촛대", grade: "epic", from: 5, fx: { candleCut: 10 },
+    desc: "아군 턴이 시작될 때 손패에서 가장 비싼 카드 1장의 이번 턴 비용 -10", line: "가장 무거운 것부터 옮기면 나머지는 쉽다." },
+  beatingHeart: { name: "다시 뛰는 심장", grade: "legend", from: 5, fx: { reviveHeart: { max: 2, hp: 0.5, ap: 20 } },
+    desc: "대원이 쓰러질 피해를 입으면, 쓰러지지 않고 체력이 최대 체력의 50%가 된다. 다음 아군 턴 행동력 +20 (전투마다 2번)", line: "누구의 것인지 묻지 않고 넣었다." },
+});
 // 무리: 등급별로 뽑는다
 const RELIC_GROUPS = { all: Object.keys(GAME_RELICS) };

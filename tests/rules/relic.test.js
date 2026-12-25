@@ -21,10 +21,10 @@ function setup(relics, enemies) {
   return ev;
 }
 
-test('유물 52개 (일반 14 · 희귀 16 · 에픽 15 · 레전더리 7): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
+test('유물 58개 (일반 16 · 희귀 17 · 에픽 17 · 레전더리 8): 이름·등급·효과·글. 엘리트 55/35/10, 보스 40/45/15', () => {
   const ev = load();
-  eq(ev('RELIC_GROUPS.all.length'), 52);
-  eq(ev('["common", "rare", "epic", "legend"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [14, 16, 15, 7]);
+  eq(ev('RELIC_GROUPS.all.length'), 58);
+  eq(ev('["common", "rare", "epic", "legend"].map(function (g) { return RELIC_GROUPS.all.filter(function (k) { return GAME_RELICS[k].grade === g; }).length; })'), [16, 17, 17, 8]);
   ok(ev('RELIC_GROUPS.all.every(function (k) { var d = GAME_RELICS[k]; return d.name && d.desc && d.line && Object.keys(d.fx).length === 1; })'));
   eq(ev('[RELIC_CONFIG.grades.elite, RELIC_CONFIG.grades.boss]'), [[55, 35, 10, 0], [0, 40, 45, 15]]);
 });

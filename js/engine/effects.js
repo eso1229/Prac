@@ -71,6 +71,8 @@ const Fx = {
       if (f && f.ifStatus && Status.has(src, f.ifStatus.key)) p += f.ifStatus.dmgOut; // 부케 던지기 (면사포가 있으면)
       if (f && f.ifTarget && t && (t.status[f.ifTarget.key] || 0) >= f.ifTarget.at) p += f.ifTarget.dmgOut; // 깨뜨리기 (빙결 4 이상)
       p += Trait.cardBoost(src, card, kind); // 날 갈기
+      p += GearFx5.pct(src, t, card);
+      p += (src && src.feastPct || 0) + (src && src.chairPct || 0) - (t && t.chairPct || 0) + (card && card.platePct || 0);
       p += GearFx.dmgPct(src, t, f, card); // 장비 특수효과
       p += Relic.ringPct(src, t) + Relic.outPct(src, t); // 맞물린 반지, 부검의의 장갑·성벽의 파편 (유물)
     } else {
@@ -212,6 +214,7 @@ const Fx = {
             if (f.drain && lost > 0) Fx.heal(st, owner, Math.floor(lost * f.drain));
             if (f.drainTo === "lowest" && lost > 0) Fx.heal(st, Mon.lowest(BattleState.living(st, owner.side)), Math.floor(lost * (f.drainToK || 1))); // 생명 흡수
             if (n > 0) Relic.onCardHit(st, ctx, owner, t); // 사냥개의 목줄
+            GearFx5.hit(st, ctx, t);
             GearFx.onHit(st, owner, t, n, pre, f, lost); // 남은 힘·깨뜨림·전류·독가시
             Status.counter(st, owner, t); // 반격 (타격마다)
           }
@@ -452,11 +455,7 @@ const Fx = {
       case "drawIfIn": if (tl.indexOf(owner) >= 0) Piles.draw(st, f.n); break; // 박자 바꾸기
       case "finale": owner.finale = true; Events.emit(st, "finale", { unit: owner.uid }); break; // 마지막 악장
       case "courtBreak":
-        for (const t of tl) {
-          if (!t.hp || t.kneelUntil) continue;
-          if (!t.authority) Status.apply(st, t, "weak", f.n, owner);
-          else t.extraTouch = (t.extraTouch || 0) + f.n;
-        }
+        for (const t of tl) Court.reduce(st, owner, t, f.n);
         break;
       case "burnPick":
       case "exilePick": { // 죄목 기록: 손패 n장을 골라 제외
