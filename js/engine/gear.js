@@ -1,6 +1,6 @@
 // 장비 규칙 (구현 36번, content/equipment.md). 화면을 모른다. 데이터는 data/game_equipment.js
 // 파티: p.gear = [보유 장비 { key, lv }] (최대 30). 대원: m.gear = { weapon, head, body, legs: { key, lv } | 없음 }
-// 장비는 귀속이 아니다: 비전투 중 언제든 착용·벗기·다른 대원에게 옮기기. 체력 스탯은 착용할 때 최대 체력에 더하고(체력도 같이), 벗으면 뺀다(새 최대치로 깎임)
+// 장비는 귀속이 아니다: 비전투 중 언제든 착용·벗기·다른 대원에게 옮기기. 최대 체력 변경 시 남은 체력 비율을 유지한다
 const Gear = {
   data: function (key) { return GAME_EQUIPMENT[key] || null; },
   // 옛 저장(장비 없음)도 쓸 수 있게 빈 칸을 만든다
@@ -67,15 +67,23 @@ const Gear = {
     const l = GEAR_GROUPS.common.filter(function (k) { return GAME_EQUIPMENT[k].grade === order[gi]; });
     return l.length ? Rng.pick(rng, l) : null;
   },
-  // 체력 스탯 반영: sign +1 착용(최대·현재 체력 +), -1 벗기(최대 체력 -, 현재는 새 최대치까지, 최소 1)
+  // 체력 스탯 반영: sign +1 착용, -1 해제
   hpChange: function (m, item, sign) {
     let n = Gear.stats(item).hp || 0;
     const fx = (Gear.data(item.key) || {}).fx || {}, k = (fx.hpPct || 0) + (fx.hpEss || 0) * (m.essences || []).length; // 느린 박동 (언 심장): 낄 때의 최대 체력에 비례. 늘린 만큼을 적어 두었다가 벗을 때 뺀다
     if (k && sign > 0) { item.hpAdd = Math.floor((m.maxHp + n) * k + 1e-9); n += item.hpAdd; }
     if (sign < 0) { n += item.hpAdd || 0; delete item.hpAdd; }
     if (!n) return;
+    // 정수 반올림 오차를 다음 교체에 누적하지 않는다. 전투·치료·성장으로 값이 달라지면
+    // 그때의 체력이 새 기준이다. 장비를 옮겨도 비율은 각 대원에게 남는다.
+    const prior = m.gearHp;
+    const base = prior && prior.shown === m.hp && prior.limit === m.maxHp
+      ? prior : { hp: m.hp, max: m.maxHp };
     m.maxHp += sign * n;
-    if (sign > 0) m.hp += n; else m.hp = Math.max(1, Math.min(m.hp, m.maxHp));
+    const scaled = base.hp * m.maxHp;
+    m.hp = base.hp > 0 ? Math.max(1, Math.round(scaled / base.max)) : 0;
+    if (scaled === m.hp * base.max) delete m.gearHp;
+    else m.gearHp = { hp: base.hp, max: base.max, shown: m.hp, limit: m.maxHp };
   },
   // 보유 장비를 대원에게 착용. 그 칸에 끼던 장비는 보유 칸의 같은 자리로 (맞바꾸기). 성공하면 true
   equip: function (p, memberKey, invIdx) {
