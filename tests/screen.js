@@ -77,6 +77,16 @@ async function courtCheck(page, w, h, bad) {
   await page.click('.court-warning');
   if (!(await page.locator('.explain-pop').innerText()).includes('5%')) bad.push('그을음 설명');
   await page.click('.explain-pop .ess-close button');
+  await page.evaluate(() => {
+    const st = BattleView.st;
+    BattleView.showCard(st.hand.find(c => Court.isMarked(st, c)).uid);
+  });
+  const marked = await page.locator('#battle2 .b2-pop').innerText();
+  if (!marked.includes('이번 턴에 쓰지 않으면') || marked.includes('최대 체력의 5%')) bad.push('그을음 경고와 키워드 설명 중복');
+  await page.click('#battle2 .b2-pop [data-kw="그을음"]');
+  if (!(await page.locator('.explain-pop').innerText()).includes('최대 체력의 5%')) bad.push('그을린 카드 상세의 체력 경고');
+  await page.click('.explain-pop .ess-close button');
+  await page.click('#battle2 .b2-pop h3');
   for (const [name, label] of [['타는 장부', 'guard'], ['다시 서는 근위', 'kneel'], ['본뜬 얼굴', 'wax']]) {
     const err = await page.evaluate(name => {
       DEV.commands.find(c => c.label === name && c.group === '5막 조합').run();
@@ -203,7 +213,12 @@ async function battle2Check(page, w, h) {
   await page.mouse.up();
   await page.waitForTimeout(50);
   const pop = await page.evaluate(() => { const p = document.querySelector('#battle2 .b2-pop'); return p.hidden ? '' : p.textContent; });
-  if (!pop.includes('빙결') || !pop.includes('5스택')) bad.push('길게 누르면 빙결 설명이 떠야 한다: ' + pop.slice(0, 40));
+  if (!pop.includes('빙결') || pop.includes('5스택')) bad.push('카드에는 빙결 효과만 표시해야 한다: ' + pop.slice(0, 40));
+  await page.click('#battle2 .b2-pop .ci-text [data-kw="빙결"]');
+  const freeze = await page.locator('.explain-pop').innerText();
+  if (!freeze.includes('빙결') || !freeze.includes('5스택')) bad.push('빙결을 누르면 5스택 설명이 떠야 한다: ' + freeze.slice(0, 40));
+  await page.click('.explain-pop .ess-close button');
+  if (!await page.isVisible('#battle2 .b2-pop') || await page.isVisible('.explain-pop')) bad.push('키워드 창만 닫혀야 한다');
   await page.screenshot({ path: path.join(OUT, `battle2-keyword-${w}x${h}.png`) });
   if (await page.evaluate(() => BattleView.sel) !== null) bad.push('길게 누른 뒤 카드가 골라지면 안 된다');
   await page.click('#battle2 .b2-pop');
@@ -303,12 +318,32 @@ async function codexCheck(page, w, h) {
         const x = pop.querySelector('.ci-box');
         if (pop.hidden || wrong(x.innerHTML)) out.push(b.dataset.key + ' 설명: ' + x.textContent.slice(0, 200));
         if (x.scrollWidth > x.clientWidth + 1) out.push(b.dataset.key + ' 설명이 옆으로 넘친다');
+        // 기본·최대 강화·장비 카드 모두 키워드 풀이는 독립 창에서만 보여 준다.
+        for (const card of x.querySelectorAll('.ci-card')) {
+          const text = card.querySelector('.ci-text');
+          if (!text || !card.querySelector('.ci-head') || card.querySelector('b[class^="kw-"]')) out.push(b.dataset.key + ' 카드 본문 또는 중복 풀이');
+          else for (const k of Kw.find(text.innerHTML)) {
+            if (!text.querySelector('[data-kw="' + k.name + '"]')) out.push(b.dataset.key + ' 누를 수 없는 ' + k.name);
+          }
+        }
         x.querySelector('.p2-no').click();
         if (!pop.hidden) out.push(b.dataset.key + ' [닫기]가 안 된다');
       });
       return out;
     }));
   }
+  await page.click('#codex [data-tab="ess"]');
+  await page.click('#codex [data-key="torchbearer"]');
+  const card = page.locator('#codex .ci-card:visible').first();
+  const effect = await card.innerText();
+  if (!effect.includes('행동력 +15') || !effect.includes('행동력 +10') || effect.includes('전투마다 한 번')) bad.push('기름 붓기 고유 효과와 뽑힘 수치');
+  for (const [word, desc] of [['일회용', '전투마다 한 번'], ['뽑힘', '카드 효과로 이 카드를 뽑으면']]) {
+    await card.locator('[data-kw="' + word + '"]').click();
+    if (!(await page.locator('.explain-pop').innerText()).includes(desc)) bad.push(word + ' 설명');
+    await page.click('.explain-pop .ess-close button');
+    if (!await card.isVisible() || (await card.innerText()) !== effect) bad.push(word + ' 설명을 닫은 뒤 카드가 바뀜');
+  }
+  await page.click('#codex .p2-no');
   await page.click('#codex .cx-close');
   if (!(await page.isVisible('#title'))) bad.push('도감을 닫으면 시작 화면으로 돌아와야 한다');
   console.log(`  ${bad.length ? '실패' : '통과'}  도감 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);

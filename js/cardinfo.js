@@ -38,11 +38,11 @@ const CardInfo = {
     const T = TEXT.battle;
     return CardInfo.fxText(owner, d.fx, card, st) + (d.noPullCut ? ", " + T.noPullCut(d.noPullCut) : "") + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
   },
-  // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글(키워드 굵게), 키워드·상태 이상 설명. cost = 지금 비용 (없으면 원래 비용)
+  // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글. 표시와 본문의 키워드는 눌렀을 때만 풀이한다. cost = 지금 비용 (없으면 원래 비용)
   lines: function (d, owner, card, st, tag, cost) {
-    const T = TEXT.battle, text = CardInfo.text(d, owner, card, st), kws = Kw.find((tag ? tag + " " : "") + text);
+    const T = TEXT.battle, text = (tag ? "[" + tag + "] " : "") + CardInfo.text(d, owner, card, st);
     return ['<span class="ci-head">' + T.costLabel(cost === undefined ? d.cost : cost, d.cost) + " · " + TEXT.cardType[d.type] + (CardInfo.targetLabel(d) ? " · " + CardInfo.targetLabel(d) : "") + "</span>",
-      '<span class="ci-text">' + (tag ? "[" + tag + "] " : "") + Kw.mark(text) + "</span>"].concat(kws.map(Kw.line)); // 설명할 키워드가 없으면 줄을 넣지 않는다
+      '<span class="ci-text">' + Kw.mark(text) + "</span>"];
   },
   // 정비 화면용: 파티 대원(없으면 기본 스탯)을 전투 유닛 모양으로 (특성·장비 포함)
   unitOf: function (p, m) {
