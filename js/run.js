@@ -194,7 +194,8 @@ const Run = {
     if (runIndex[id].wearer) return RunWearer.setup();
     const n = runIndex[id], type = kind || (n.grave === 1 ? "battle" : n.type); // 공동묘지의 두 번째 전투는 일반 전투
     let keys;
-    if (type === "battle") keys = Run.pickCombo(n).enemies;
+    if (n.remnant) keys = n.remnant;
+    else if (type === "battle") keys = Run.pickCombo(n).enemies;
     else if (n.chase) keys = [CHASE_CONFIG.enemy];
     else if (type === "elite") keys = Run.pickElite(n);
     else keys = Run.bossLineup(n.act);
@@ -215,14 +216,21 @@ const Run = {
       return e;
     };
     return {
+      ...(n.remnant ? { seed: n.seed } : {}),
       eventNotes: type === "boss" ? RunEvent.bossNotes(Run.bossKey(n.act)) : [],
       owed: type === "boss" ? Run.owed(n.act) : null,
-      title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
+      title: TEXT.run.battleTitle(n.act, n.remnant ? "remnant" : n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       ...(keys.includes("lateKing") ? Run.kingSetup() : {}),
       scale: Run.scale(n.act, type),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
-      enemies: keys.map(function (k) { let e = Run.chaseScale(Run.scaled(k, n.act, type), n); if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e); if (bell && k === "funeralBell") e.gimmick = { toll: bell }; return k === "ashBride" ? bride(e) : type === "boss" ? byFlag(e) : e; }),
+      enemies: keys.map(function (k) {
+        let e = Run.chaseScale(Run.scaled(k, n.act, type), n);
+        if (n.remnant) e.hp = Math.max(1, Math.floor(e.hp * ROAD_CONFIG.remnant.hp));
+        if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e);
+        if (bell && k === "funeralBell") e.gimmick = { toll: bell };
+        return k === "ashBride" ? bride(e) : type === "boss" ? byFlag(e) : e;
+      }),
       terrain: Run.terrainOf(n).slice(), // 지형 (돌연변이는 위에서 적 스탯에 넣었다)
     };
   },
@@ -296,6 +304,16 @@ const Run = {
     if (st.over !== "win" || !run.party.members.length) { run.over = "lose"; L.cause = n.type || type; return { result: "lose", dead: dead }; }
     if (st.food !== undefined) run.food = Math.min(ECONOMY.maxFood, st.food); // 전투 중 바뀐 식량(요리사)·얻은 골드(도둑)를 런으로
     run.gold = (run.gold || 0) + (st.gold || 0);
+    if (n.remnant) {
+      // 전투 중 카드로 쓴 자원은 반영한다. 원래 방의 완료·전리품·추적자 턴은 반복하지 않는다.
+      const gold = Run.remnantGold();
+      run.gold += gold;
+      run.wins = (run.wins || 0) + 1;
+      run.pendingReward = { src: "remnant", gold: gold, loot: st.gold || 0, choices: [] };
+      run.room = run.inNode = null;
+      Run.buildIndex();
+      return { result: "win", dead: dead };
+    }
     if (RunWearer.eligible(n)) return RunWearer.begin(n, dead);
     const care = Run.care();
     if (type === "boss" && act >= MAP_CONFIG.acts) {

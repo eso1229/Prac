@@ -88,7 +88,7 @@ function startNode(id) {
     if (move && move.revisit) { showMap(move.ate); return; }
     const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent, keepsake: showKeep }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
     if (room) { showMap(move && move.ate); room(); return; }
-    BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), n.wearer ? n.wearer.seed : Run.battleSeed(), onBattleEnd, settleBattle);
+    BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), n.remnant ? n.seed : n.wearer ? n.wearer.seed : Run.battleSeed(), onBattleEnd, settleBattle);
   };
   if (move && move.hunger) showHunger(move, died, go); else go();
 }
@@ -159,16 +159,31 @@ function showMap(loss) {
 }
 
 function showReturnStory() {
-  const box = document.getElementById("result"), T = TEXT.map;
-  box.innerHTML = '<div class="popup room"><h3>' + T.returnTitle + '</h3><p class="return-story">' +
-    T.road(run.map.returnStory) + '</p><button class="punequip" id="return-go">' + TEXT.run.go + '</button></div>';
+  const box = document.getElementById("result"), T = TEXT.map, r = run.map.returnStory;
+  const cfg = ROAD_CONFIG.remnant, cost = cfg.evadeFood;
+  let info = "", action = "leave", label = TEXT.run.go, second = "";
+  if (r.enemies) {
+    info = r.enemies.map(k => GAME_ENEMIES[k].name).join(" · ") + "<br>" + T.prize(Run.remnantGold());
+    action = "fight"; label = T.fight;
+    if (r.evade) second = '<button class="rchoice rest-go" data-return="evade"' + (run.food < cost ? ' disabled' : '') + '>' + T.evade(cost) + '</button>';
+  } else if (r.offer) {
+    info = T.exchange(r.cost, Party.member(run.party, r.member));
+    action = "accept"; label = r.offer;
+    second = '<button class="rchoice rest-go" data-return="leave">' + T.leave + '</button>';
+  }
+  const art = r.enemies ? '<div class="remnant-art">' + r.enemies.map(k => itemArt("enemy", k)).join("") + '</div>' : "";
+  box.innerHTML = '<div class="popup room">' + art + '<h3>' + (r.enemies ? T.remnant : T.returnTitle) + '</h3><p class="return-story">' +
+    T.road(r) + '</p>' + (info ? '<div class="ptrait">' + info + '</div>' : '') +
+    '<button class="punequip" id="return-go" data-return="' + action + '">' + label + '</button>' + second + '</div>';
   box.hidden = false;
-  document.getElementById("return-go").onclick = function () {
-    run.map.returnStory = null;
-    saveRun();
-    box.hidden = true;
-    showMap();
-  };
+  box.querySelectorAll("[data-return]").forEach(function (b) {
+    b.onclick = function () {
+      if (!Run.returnAction(b.dataset.return)) return;
+      box.hidden = true;
+      if (run.inNode) startNode(run.inNode);
+      else { saveRun(); showMap(); }
+    };
+  });
 }
 
 // 뒤쫓는 것과 마주쳤다: 싸우거나, 먼저 정비한다 (js/runchase.js)

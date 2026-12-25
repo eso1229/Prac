@@ -73,6 +73,16 @@ function essRemoveView(pick, okLabel, price, backLabel) {
 function showReward(note) {
   if (gearOverflow(function () { showReward(note); })) return;
   const box = document.getElementById("result"), T = TEXT.run, P = TEXT.party, R = run.pendingReward;
+  if (R.src === "remnant") {
+    box.innerHTML = '<div class="popup room"><h3>' + TEXT.map.remnantWin + '</h3>' +
+      (note ? '<div class="ptrait">' + note + '</div>' : '') + '<div class="rgold">' + TEXT.event.gold(R.gold + R.loot) +
+      '</div><button class="punequip" id="remnant-ok">' + T.go + '</button></div>';
+    box.hidden = false;
+    document.getElementById("remnant-ok").onclick = function () {
+      Run.takeReward(); saveRun(); box.hidden = true; showMap();
+    };
+    return;
+  }
   let view = "list", key = null, pick = null; // pick = 고른 대원 키 또는 [대원 키, 정수 번호]
   const btn = essBtn;
   const draw = function () {
