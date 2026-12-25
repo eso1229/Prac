@@ -5,6 +5,7 @@ const King = {
     const u = st.enemies.find(e => e.key === "lateKing");
     if (!u) return;
     st.kingId = u.uid;
+    if (EVENT_CONFIG.act5.doors.includes(opt.kingDoor)) u.door = opt.kingDoor;
     const past = [1,2,3,4].map(i => (opt.bosses || [])[i-1] || BOSS_POOL[i][0]);
     if (opt.keepsakeCount) {
       u.maxHp = Math.max(1,Math.floor(u.maxHp*(1-KING.keepsake*opt.keepsakeCount)));
@@ -42,7 +43,18 @@ const King = {
     return [list[0], list[1], {id:last.id, name:last.name, step:3, target:last.target, telegraph:true,
       fx:[{op:"dmg", kind:stat === "mag" ? "mag" : "phys", stat, k:n}]}];
   },
+  growth(u) { return u.door === "kingSlow" ? EVENT_CONFIG.act5.kingSlow * 100 : KING.growth; },
+  // 문 효과는 무릎·기절로 이미 쉬어도 그 차례에 소모된다. 다음 세 걸음으로 미루지 않는다.
+  rest(u) {
+    return (u.door === "kingDark" && !u.phase && u.king.step === 3) ||
+      (u.door === "kingLoose" && u.phase === 1 && u.king.step === 1);
+  },
   intent(st, u) {
+    if (King.rest(u)) {
+      u.intent = u.intent2 = null;
+      King.note(st, u, u.door);
+      return;
+    }
     if (u.phase) return KingSide.intent(st,u);
     const a = King.acts(u)[u.king.step-1];
     u.intent = {act:a.id, chain:true, target:a.id === "kingGrave" ? u.king.aim : null};
@@ -81,7 +93,7 @@ const King = {
       st.hand.push(c);
       Events.emit(st, "sin", {unit:u.uid, card:c.uid, owner:c.owner, where:"hand"});
     }
-    if (k.step === 3 && a === "ashBride") {
+    if (!King.rest(u) && k.step === 3 && a === "ashBride") {
       k.vow = b === "sunStatue" ? King.light(u) : b === "heresyJudge" ? "sin" : "five";
       King.note(st,u,"vow",k.vow);
     }
@@ -126,7 +138,7 @@ const King = {
   enemyTurnEnd(st,u) {
     const k = u.king;
     if (!u.phase) {
-      if (k.step === 2 && k.past[0] === "graveDigger") {
+      if (k.step === 2 && k.past[0] === "graveDigger" && u.door !== "kingDark") {
         k.aim = King.grave(st,u).uid;
         King.note(st,u,"aim",k.aim);
       }
@@ -134,6 +146,7 @@ const King = {
     }
     if (u.phase===1) KingSide.enemyEnd(st,u);
     if (k.changedDuringAct) { delete k.changedDuringAct; return; }
+    if (King.rest(u)) delete u.door;
     if (u.phase===2) k.turns++;
     else k.step = k.step % 3 + 1;
   },

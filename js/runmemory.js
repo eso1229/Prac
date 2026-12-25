@@ -15,7 +15,7 @@ Object.assign(RunEvent, {
     const flags = { funeralBell: ["bellCut"], graveDigger: ["coffinCut"], ashBride: ["brideVeil","penance"],
       sunStatue: ["statueCrack"], heresyJudge: ["knightGone"], choirMaster: ["choirHush"],
       frozenColossus: ["giantArm"], mirrorLady: ["lakeStill"], standIn: ["crownStay"],
-      crownPriest: ["riteLate"], mergedCrowd: ["crowdCut"] };
+      crownPriest: ["riteLate"], mergedCrowd: ["crowdCut"], lateKing: EVENT_CONFIG.act5.doors };
     const choices = RunEvent.ev().choices || {};
     return (flags[boss] || []).concat(["debt3"]).filter(RunEvent.flag).map(function (key) {
       const note = choices["flag:" + key], text = TEXT.event.flag[key];
@@ -36,6 +36,8 @@ Object.assign(RunEvent, {
   //   karma: [최소, 최대] (null이면 끝이 없다), foe: 뒤쫓는 것이 지도에 있다, piece: 지도에 아직 얻지 않은 조각 방이 있다 }
   whenOk: function (w) {
     if (!w) return true;
+    if (w.keep && !(run.keep || []).includes(w.keep)) return false;
+    if (w.members && run.party.members.length < w.members) return false;
     if (w.mem && (w.v === undefined ? !RunEvent.mem(w.mem) : [].concat(w.v).indexOf(RunEvent.mem(w.mem)) < 0)) return false;
     if (w.act && run.act !== w.act) return false;
     if (w.more !== undefined && (Run.need() - run.pieces > 1) !== w.more) return false;
@@ -61,7 +63,7 @@ Object.assign(RunEvent, {
       const L = Object.keys(R.keys).filter(function (m) { return RunEvent.mem(m); }).map(function (m) { return R.keys[m]; });
       if (L.length && !L.some(function (k) { return E.seen[k]; })) E.due.push({ key: Rng.pick(Rng.make((run.seed * 7 + run.act * 103) >>> 0), L), left: 0 });
     }
-    [T, EVENT_CONFIG.act4.recall].forEach(function (x) { // 업을 보는 이벤트: 2막의 재판, 4막의 무릎 꿇지 않은 집
+    [T, EVENT_CONFIG.act4.recall, EVENT_CONFIG.act5.recall].forEach(function (x) { // 업을 보는 이벤트: 2막의 재판, 4막의 무릎 꿇지 않은 집, 5막의 어울리는 자리
       if (run.act === x.act && run.done >= x.after && !E.seen[x.key] && !E.due.some(function (d) { return d.key === x.key; })) E.due.push({ key: x.key, left: 0 });
     });
   },

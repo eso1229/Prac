@@ -60,6 +60,7 @@ const EVENT_ART = new Set([
   "lastWords", "soulAltar", "masterHall", "sunMoonGate", "emptyDock",
   "lastRehearsal", "embalmRoom", "bossFuneral", "sleepIncense", "giantFinger",
   "whiteout", "silentLake", "frozenMarch", "nameDesk", "iceStore",
+  "endlessFeast", "fittingSeat", "callingVoice", "threeDoors", "shortVault", "walledWindow",
   "unkneltHouse", "kneelHour", "nextKings", "headRoom", "claspedRing", "scribeRoom"
 ]);
 function eventArt(key) {
