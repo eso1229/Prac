@@ -16,6 +16,22 @@ const ROAD_WHEN = {
   dying: function (m) { return m.hp < m.maxHp * ROAD_CONFIG.dying; },
 };
 Object.assign(Run, {
+  // 재방문 전용 난수와 실제 변동량을 저장해 이어하기 때 다시 굴리지 않는다.
+  returnEvent: function (c) {
+    if (c.returnSeen) return;
+    const M = run.map, rng = M.returnRng || (M.returnRng = Rng.make((run.seed + 1009 * run.act + 81031) >>> 0));
+    if (Rng.next(rng) >= ROAD_CONFIG.revisit) return;
+    const members = function (f) {
+      return run.party.members.filter(function (m) { return (!f.heal || m.hp < m.maxHp) && (!f.hurt || m.hp > 1); });
+    };
+    const choices = ROAD_RETURN.filter(function (d) {
+      const f = d.fx;
+      return !(f.food < 0 && !run.food || f.food > 0 && run.food >= ECONOMY.maxFood) && members(f).length;
+    });
+    const d = Rng.pick(rng, choices);
+    c.returnSeen = true;
+    M.returnStory = { t: d.t, fx: Run.roadFx(d.fx, Rng.pick(rng, members(d.fx))) };
+  },
   lastRoom: function () { return run.last || {}; },
   // 이 글을 할 수 있는 대원들
   roadWho: function (d) {

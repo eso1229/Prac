@@ -492,3 +492,15 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 :is(.ci-box,.b2-pbox) b.kw { -webkit-tap-highlight-color:transparent; }
 :is(.ci-box,.b2-pbox) b.kw:active { color:#fff0bb; }
 .b2-ctext:not(.dense) {word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+
+/* 지나온 방과 선택한 길 */
+.mb-room.done.revisit { width:40px; height:40px; cursor:pointer }
+.mb-room.done.revisit::before { width:13px; height:13px; transform:rotate(45deg); border:1px solid #c0ac88; border-radius:2px; background:#29252a; box-shadow:0 0 0 2px #101116,inset 0 0 0 3px #463d39 }
+.mb-room.done.trail::before { background:#f4ca80; border-color:#ffe0a0; box-shadow:0 0 0 2px #161114,inset 0 0 0 3px #694e33 }
+.mb-roads line.route { stroke:#e9bd76; stroke-width:4px; stroke-dasharray:6 5; filter:drop-shadow(0 1px 2px #090706) }
+.return-story { line-height:1.65; word-break:keep-all }
+.return-story span { display:block; margin-top:10px }
+.return-story .good { color:#b1d1ae }
+.return-story .bad { color:#eda394 }
+.mb-btn.go small { color:#473729; font-size:12px; line-height:1.15 }
+.mb-btn.go small.low { color:#84281e }
