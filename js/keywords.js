@@ -12,10 +12,15 @@ const Kw = {
     return (Kw._list = l);
   },
   get: function (name) { return Kw.list().find(function (k) { return k.name === name; }) || null; },
+  // 퍼센트 기호 뒤에서 조사가 다음 줄 첫 글자로 떨어지는 것을 막는다.
+  keepPercent: function (html) {
+    return html.replace(/<[^>]*>|[+−-]?\d+(?:\.\d+)?%[가-힣]+/g, part =>
+      part.startsWith("<") ? part : '<span class="fx-value">' + part + '</span>');
+  },
   // 글(HTML)의 키워드를 <b class="kw"> 로 감싼다. 키워드는 한글이라 태그 속 영문 속성과 겹치지 않는다
   mark: function (html) {
     Kw.list();
-    return html.replace(Kw._re, function (m) { return '<b class="kw" data-kw="' + m + '">' + m + "</b>"; });
+    return Kw.keepPercent(html).replace(Kw._re, function (m) { return '<b class="kw" data-kw="' + m + '">' + m + "</b>"; });
   },
   // 글에 나오는 키워드 (나온 순서, 중복 없이)
   find: function (html) {

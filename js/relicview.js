@@ -18,7 +18,7 @@ const RelicView = {
     el.className = "relic-pop";
     el.innerHTML = '<div class="popup relic-list"><h3>' + T.title + " " + keys.length + "</h3>" + (keys.length ? keys.map(function (k) {
       const d = GAME_RELICS[k];
-      return '<div class="relic-row g-' + d.grade + '">' + itemArt("relic", k) + '<b>' + d.name + '</b> <span class="g-tag">' + TEXT.grade[d.grade] + "</span><div>" + Kw.mark(d.desc) + "</div><small>" + d.line + "</small></div>";
+      return '<div class="relic-row g-' + d.grade + '">' + itemArt("relic", k) + '<b>' + d.name + '</b> <span class="g-tag">' + TEXT.grade[d.grade] + "</span><div>" + Kw.mark(d.desc) + "</div>" + Explain.flavor(d.line) + "</div>";
     }).join("") : '<div class="ptrait">' + T.none + "</div>") + '<button class="rchoice rest-go">' + TEXT.party.close + "</button></div>";
     el.onclick = function (ev) { ev.stopPropagation(); el.remove(); };
     document.body.appendChild(el);

@@ -2,7 +2,7 @@
 function showTitle() {
   showScreen("title");
   const root = document.getElementById("title");
-  root.innerHTML = '<h2>' + TEXT.run.gameTitle + '</h2><div class="cempty">' + TEXT.run.tagline + "</div>";
+  root.innerHTML = '<h2>' + TEXT.run.gameTitle + '</h2>';
   if (hasSave()) {
     const b = document.createElement("button");
     b.className = "end-turn cstart";

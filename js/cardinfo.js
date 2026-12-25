@@ -42,8 +42,11 @@ const CardInfo = {
   lines: function (d, owner, card, st, tag, cost) {
     const fallback = (d.fx || []).some(f => f.op === "courtBreak") ? " · " + TEXT.fx.courtFallback : "";
     const T = TEXT.battle, text = (tag ? "[" + tag + "] " : "") + CardInfo.text(d, owner, card, st) + fallback;
-    return ['<span class="ci-head">' + T.costLabel(cost === undefined ? d.cost : cost, d.cost) + " · " + TEXT.cardType[d.type] + (CardInfo.targetLabel(d) ? " · " + CardInfo.targetLabel(d) : "") + "</span>",
-      '<span class="ci-text">' + Kw.mark(text) + "</span>"];
+    const head = [T.costLabel(cost === undefined ? d.cost : cost, d.cost), TEXT.cardType[d.type], CardInfo.targetLabel(d)];
+    // 설명 창에서 효과 이름과 수치가 서로 다른 줄로 떨어지지 않게 한다. 키워드는 계속 누를 수 있다.
+    const grouped = text.replace(/(?:마법 피해|피해|방어막|회복|행동력|뽑기|비축|연타|희생|밀기|당기기) [+-]?(?:<b class="(?:up|down)">\d+<\/b>|\d+)(?:%|턴|장|회|칸)?/g, '<span class="fx-value">$&</span>');
+    return ['<span class="ci-head">' + head.filter(Boolean).map(part => "<span>" + part + "</span>").join(" · ") + "</span>",
+      '<span class="ci-text">' + Kw.mark(grouped) + "</span>"];
   },
   // 정비 화면용: 파티 대원(없으면 기본 스탯)을 전투 유닛 모양으로 (특성·장비 포함)
   unitOf: function (p, m) {
@@ -56,7 +59,7 @@ const CardInfo = {
     const key = EssUp.keyOf(e), lv = EssUp.lv(e), d = GAME_ESSENCES[key], T = TEXT.battle, out = [];
     if (d.trait) out.push('<b class="kw-kw">' + T.trait + " · " + d.trait.name + "</b> " + Kw.mark(d.trait.desc));
     if (EssUp.can(key)) out.push('<div class="ci-up"><b>' + T.upTitle(lv, EssUp.max(key)) + "</b>" + ESSENCE_UP[key].slice(0, EssUp.max(key)).map(function (s, i) {
-      return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + s.d + "</div>";
+      return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + Kw.keepPercent(s.d) + "</div>";
     }).join("") + "</div>");
     else out.push('<div class="ci-up">' + T.upNever + "</div>");
     return out.concat(CardInfo.essCards(e, owner));

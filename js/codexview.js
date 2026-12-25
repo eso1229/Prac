@@ -124,12 +124,12 @@ const CodexView = {
       const from = Codex.eventFoes()[k], onlyEv = from && !d.summon && !Object.keys(GAME_ENCOUNTERS).some(function (a) { return JSON.stringify(GAME_ENCOUNTERS[a]).indexOf('"' + k + '"') >= 0; });
       if (d.authority) out.push('<span data-i="word:' + GAME_STATUS.authority.name + '">' + signArt("authority") + GAME_STATUS.authority.name + " " + d.authority + '</span> · ' + GAME_STATUS.authority.desc);
       if (k === "lateKing") out.push(KingView.allPairs());
-      if (d.intro) out.push('<i class="cx-line">' + d.intro + "</i>");
+      if (d.intro) out.push('<span class="cx-line">' + Explain.dialogue(d.intro) + "</span>");
       if (d.passiveName) out.push(V.head(TEXT.battle.passive + " · " + d.passiveName) + Kw.mark(d.passiveDesc));
       if (d.vows) out.push(V.head(TEXT.boss.vowKinds) + Object.keys(d.vows).map(function (v) { return d.vows[v].name + " (" + d.vows[v].desc + ")"; }).join(", "));
       if (d.pact) out.push(V.head(TEXT.boss.pactDeals) + d.pact.deals.map(function (x) { return "<br>" + CodexView.dealText(x, 1); }).join("")); // 서리 계약자
       Codex.tables(k).forEach(function (t) {
-        out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<i class="cx-line">' + t.line + "</i>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(t.kind === "demon" ? Object.assign({}, u, { demon: true }) : u, k, t.acts));
+        out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<span class="cx-line">' + Explain.dialogue(t.line) + "</span>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(t.kind === "demon" ? Object.assign({}, u, { demon: true }) : u, k, t.acts));
       });
       if (!Codex.tables(k).length && k !== "waxDoll") out.push(T.noActs);
       const kws = CodexView.words(out.join(" ")); // 드랍 이름은 빼고 찾는다
@@ -148,7 +148,7 @@ const CodexView = {
       if (k === "lateLetter") lines.push(T.letter);
       if (max) lines.push('<details class="cx-max"><summary>' + T.maxCards(max) + '</summary>' +
         CardInfo.essCards({ key: k, lv: max }, owner).join("") + '</details>');
-      return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade], lines: lines.concat(CardInfo.essLines(k, owner), ['<small class="cx-line">' + T.baseNote + "</small>"]) };
+      return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.party.baseStats, lines: lines.concat(CardInfo.essLines(k, owner)) };
     },
     event: function (k) {
       const T = TEXT.codex, d = GAME_EVENTS[k], marks = [], foes = [];
@@ -167,7 +167,7 @@ const CodexView = {
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
     epi: function (k) { const r = Explain.kinds.epi(k), d = EPITHETS[k]; return { title: r.title, sub: TEXT.epi.type[d.type], lines: r.lines.slice(0, 2).concat(d.turn ? [TEXT.epi.turn(epiName(EPITHETS[d.turn]))] : [], CodexView.words(d.desc).map(Kw.line)) }; },
-    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + (d.from ? " · " + TEXT.codex.fromAct(d.from) : ""), lines: [TEXT.codex.src.label + Codex.relicSources(k), Kw.mark(d.desc), '<i class="cx-line">' + d.line + "</i>"] }; },
+    relic: function (k) { const d = GAME_RELICS[k]; return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + (d.from ? " · " + TEXT.codex.fromAct(d.from) : ""), lines: [TEXT.codex.src.label + Codex.relicSources(k), Kw.mark(d.desc), Explain.flavor(d.line)] }; },
     gear: function (k) {
       const T = TEXT.codex, G = TEXT.gear, d = GAME_EQUIPMENT[k], foe = d.from && GAME_ENEMIES[d.from], out = [T.src.label + (foe ? CodexView.origin(d.from, true) : d.event ? T.src.event(Codex.fromEvents("gearKey", k)) : T.src.gear), G.statList(d.stats)];
       const max = GEAR_CONFIG.upMax, stats = function (act) { return G.statList(Gear.stats({ key: k, lv: max, act: act })); };
@@ -177,8 +177,8 @@ const CodexView = {
       (d.fxText || []).forEach(function (x) { out.push(CodexView.head(x[0]) + Kw.mark(x[1])); });
       if (d.up3Text) out.push(CodexView.head(G.fxUp3) + Kw.mark(d.up3Text));
       if (d.cards) d.cards.forEach(function (c) { const cd = GAME_CARDS[c.id]; out.push('<div class="ci-card t-' + cd.type + '"><b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, CardInfo.unitOf(null, null), null, null, cd.once ? TEXT.battle.tagOnce : cd.retain ? TEXT.battle.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>"); });
-      if (d.desc) out.push('<i class="cx-line">' + d.desc + "</i>");
       out.push(T.sell(Gear.sellPrice({ key: k })));
+      if (d.desc) out.push(Explain.flavor(d.desc));
       const kws = CodexView.words((d.fxText || []).map(function (x) { return x[1]; }).concat(d.up3Text || "").join(" "));
       return { title: CodexView.gradeName(d), sub: TEXT.grade[d.grade] + " · " + G.slot[d.slot], lines: out.concat(kws.map(Kw.line)) };
     },

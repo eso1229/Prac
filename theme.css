@@ -40,12 +40,11 @@ button:focus-visible {outline:2px solid #ffe3a1;outline-offset:-3px}
 }
 
 /* 본문과 선택지. 작은 조건·수치·효과는 고딕체를 유지한다. */
-#title .cempty, .ev-text, .ev-lines, .tw-head, .tw-mood, .tw-sign b,
+.ev-text, .ev-lines, .tw-head, .tw-mood, .tw-sign b,
 .tw-note, .mb-txt.road, .p2-tab, .p2-name, .cx-cell b, .b2-rbox h3,
 .p2-pbox h3, .b2-pbox h3, .b2-cname, .b2-name, .chip::first-line {
   font-family: var(--display);
 }
-#title .cempty { font-size: 13px; word-break: keep-all; }
 .ev-title { letter-spacing: .05em; }
 .ev-text { font-size: 15px; line-height: 1.7; color: #ebe2d5; margin: 12px 4px 16px; }
 .ev-ln + .ev-ln { margin-top: .7em; }
@@ -162,7 +161,6 @@ body {background:#080a0d;color:#e6dfd1}
  padding:7dvh min(10vw,44px) max(5dvh,env(safe-area-inset-bottom));gap:6px}
 #title h2 {color:#ebdfc8;text-shadow:2px 3px #0c0e12;font-size:clamp(36px,11vw,50px);letter-spacing:.12em}
 #title h2::before {height:1.1em;background:none}
-#title .cempty {color:#dfd7c8;line-height:1.6;margin:6px -4vw 0}
 #title:has(.cstart:nth-of-type(4)) {background-size:auto,100% 65%}
 #title .cstart {min-height:clamp(48px,7.4dvh,62px);letter-spacing:.12em}
 #title .cstart,#map .cstart,#town .cstart,.p2-bottom button,.p2-pbtns button,.b2-rbox button,
@@ -258,7 +256,6 @@ body {background:#080a0d;color:#e6dfd1}
 #title {padding-top:clamp(25px,8.3dvh,80px)}
 #title h2 {font-size:0;line-height:0;background:url("img/ui/title.webp") center/contain no-repeat;height:clamp(41px,8.9dvh,76px);filter:drop-shadow(2px 3px 0 #090b0f)}
 #title h2::before {display:none}
-#title .cempty {margin:3px -4vw 0;font-size:clamp(12px,3.5vw,15px);letter-spacing:-.015em}
 #title:has(.cstart:nth-of-type(4)) {padding-top:6dvh}
 #title .cstart::after,#map .cstart::after,#town .cstart::after,#battle2 .b2-end::after {
  background:url("img/ui/left.webp") left center/25px 24px no-repeat,url("img/ui/right.webp") right center/25px 24px no-repeat;
@@ -447,3 +444,47 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .mb-room.keepsake .keep-icon { margin:0; pointer-events:none; }
 .mb-room.keepsake.at.go::before { display:none; }
 .mb-room.keepsake.at.go { outline:2px solid #ffe4a6; }
+
+/* 수치와 구별하는 짧은 이야기, 대화 안에서는 말하는 부분만 기울인다. */
+.flavor, .spoken {
+  color: #b6aa99;
+  font-weight: 400;
+  font-style: italic;
+  font-style: oblique 9deg;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.flavor {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  margin: .4em .35em .15em;
+  /* 한글 기울임 글꼴이 없는 기기에서도 같은 각도로 보인다. */
+  font-style: normal;
+  transform: skewX(-7deg);
+}
+.p2-info .flavor {font-size: inherit}
+
+/* 한글 어절은 함께 넘기고, 한 줄보다 긴 고유명사만 글자 단위로 나눈다. */
+:is(.popup,.p2-pbox,.b2-pbox,.b2-rbox,.p2-info,.mb-txt,.tip-box,.b2-summary,.wear-plan,
+    .b2-banner small,.p2-inv .p2-chip,.cx-cell b,.cx-cell small,.tw-mood,.tw-note) {
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  line-break:strict;
+  text-wrap:pretty;
+}
+:is(.popup,.p2-pbox,.b2-pbox,.b2-rbox) :is(h3,button,.ex-line,.flavor),
+.b2-summary,.wear-plan,.mb-txt.road,.tip-box,.cx-cell b,.b2-banner small {
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+:is(.ci-box,.b2-pbox,.p2-pbox,.popup) :is(b.kw,.ci-head,.ci-text,.cx-act,.ev-ln,.rchoice small) {
+  line-height:1.55;
+}
+.cx-cell b,.cx-cell small {white-space:normal}
+.ci-head span, .fx-value, :is(.ci-box,.b2-pbox,.p2-pbox,.popup) b.kw {white-space:nowrap}
+.ci-up > div, .explain-pop .ci-box > div {text-wrap:balance}
+:is(.ci-box,.b2-pbox) b.kw { -webkit-tap-highlight-color:transparent; }
+:is(.ci-box,.b2-pbox) b.kw:active { color:#fff0bb; }
+.b2-ctext:not(.dense) {word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}

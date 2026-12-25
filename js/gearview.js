@@ -10,7 +10,7 @@ const GearView = {
       '<div class="p2-inv">' + (p.gear.length ? p.gear.map(function (g, i) {
         return GearView.chipHtml(g, ' data-gi="' + i + '"', s && s.inv === i ? " sel" : "");
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
-      '<div class="p2-info">' + (it ? GearView.info(it) + " · <b>" + (s.inv !== undefined ? T.pickMember : T.pickMove) + "</b>" : "") + "</div>";
+      '<div class="p2-info">' + (it ? GearView.info(it, s.inv !== undefined ? T.pickMember : T.pickMove) : "") + "</div>";
   },
   bottomHtml: function () {
     const s = GearView.sel, T = TEXT.gear;
@@ -48,10 +48,10 @@ const GearView = {
     return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + itemArt("gear", g.key) + d.name + (g.lv ? "+" + g.lv : "") + "</span>";
   },
   // 장비 설명: 이름(등급) · 칸 · 스탯 · 카드 · 글
-  info: function (g) {
+  info: function (g, hint) {
     const d = Gear.data(g.key), T = TEXT.gear;
     return d ? d.name + (g.lv ? "+" + g.lv : "") + " (" + TEXT.grade[d.grade] + " · " + T.slot[d.slot] + ") · " + T.statList(Gear.stats(g)) +
-      (d.cards ? " · " + T.cards(d.cards) : "") + GearView.fxHtml(d, g.lv) + (d.desc ? " · " + d.desc : "") : g.key;
+      (d.cards ? " · " + T.cards(d.cards) : "") + GearView.fxHtml(d, g.lv) + (hint ? " · <b>" + hint + "</b>" : "") + Explain.flavor(d.desc) : g.key;
   },
   // 특수효과 글: 이름(굵게) 설명, 3강 효과 (3강이면 켜진 색)
   fxHtml: function (d, lv) {

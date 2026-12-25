@@ -104,7 +104,7 @@ function eventScroll(box) {
   layout();
 }
 // 이벤트 글: <br>마다 문단 하나
-function eventText(t) { return '<div class="ev-text">' + t.split("<br>").map(function (l) { return '<div class="ev-ln">' + l + "</div>"; }).join("") + "</div>"; }
+function eventText(t) { return '<div class="ev-text">' + t.split("<br>").map(function (l) { return '<div class="ev-ln">' + Explain.dialogue(l) + "</div>"; }).join("") + "</div>"; }
 // 글이 한 줄씩 나타나고 그다음 선택지가 보인다 (U64). 보이는 동안 아무 곳이나 누르면 바로 전부. 이미 본 장면(id)은 바로 보인다
 let eventShown = "";
 function eventReveal(pop, id) {
