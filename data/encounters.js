@@ -159,7 +159,7 @@ const GAME_ENCOUNTERS = {
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 지도 조각 2개부터 deep(PIECE_CONFIG.deep) (엘리트는 강화 조합)
 const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.5, soloFights: 3,
-  act: { 3: { threeChance: 0.6, threeChanceDeep: 0.75 }, 4: { threeChance: 0.6, threeChanceDeep: 0.75 } } }; // 막마다 다른 값 // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
+  act: { 3: { threeChance: 0.6, threeChanceDeep: 0.75 }, 4: { threeChance: 0.6, threeChanceDeep: 0.75 }, 5: { threeChance: 0.6, threeChanceDeep: 0.75 } } }; // 막마다 다른 값 // soloFights: solo 풀이 있는 막(1막)의 처음 n번은 적 1마리, 그동안 엘리트 방도 나오지 않는다
 
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)

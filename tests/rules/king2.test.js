@@ -77,9 +77,9 @@ test('왕 · 2페이즈 홀짝과 곁 순서는 별개, 3페이즈는 거래·�
   eq(ev('end();rates()'),[496,992]);
   eq(second(0,1)('Combat.damage(st,null,u,700,"phys",true);[!!u.king.rite,!!u.status.iceShell]'),[false,false]);
 });
-test('왕 · 유품은 하나마다 최대 체력 4% 차감. 정식 원정은 4막 유지',()=>{
+test('왕 · 유품은 하나마다 최대 체력 4% 차감. 정식 원정은 5막까지',()=>{
   const ev=load();
-  eq(ev('var s=Combat.begin({seed:4,allies:[{key:"a"}],enemies:[{key:"lateKing"}],keepsakeCount:4});[s.enemies[0].maxHp,s.enemies[0].hp,MAP_CONFIG.acts]'),[504,504,4]);
+  eq(ev('var s=Combat.begin({seed:4,allies:[{key:"a"}],enemies:[{key:"lateKing"}],keepsakeCount:4});[s.enemies[0].maxHp,s.enemies[0].hp,MAP_CONFIG.acts]'),[504,504,5]);
 });
 test('왕 · 적 턴에 문턱을 넘을 때. 지속 피해면 새 페이즈의 ①부터 행동하고, 행동 중 반격이면 남은 행동을 버린다',()=>{
   const at=(hp,prep)=>{

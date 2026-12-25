@@ -82,11 +82,13 @@ function devCombo(c, act, kind = "battle") {
 ["first", "two", "three"].forEach(function (pool) {
   GAME_ENCOUNTERS[1][pool].forEach(function (c) { DEV.add("1막 조합", c.name, function () { devCombo(c); }); });
 });
-[2, 3, 4].forEach(function (act) { BOSS_POOL[act].forEach(function (k) { // 2막 보스 (구현 55번): 보스 보정으로 바로 싸운다 (런에 반영하지 않는다)
+Object.keys(BOSS_POOL).map(Number).filter(a => a >= 2).forEach(function (act) { BOSS_POOL[act].forEach(function (k) { // 2막 이후 보스: 보스 보정으로 바로 싸운다 (런에 반영하지 않는다)
   DEV.add(act + "막 보스", GAME_ENEMIES[k].title || GAME_ENEMIES[k].name, function () {
     devEnsureRun();
     const d = GAME_ENEMIES[k], keys = d.lineup ? d.lineup : [k].concat(d.companions || []);
-    BattleView.open({ title: d.title || d.name, allies: Party.battleAllies(run.party), enemies: keys.map(function (x) { return Run.scaled(x, act, "boss"); }) }, DEV.seed);
+    BattleView.open({ title: d.title || d.name, allies: Party.battleAllies(run.party), scale: Run.scale(act, "boss"),
+      ...(k === "lateKing" ? Run.kingSetup() : {}),
+      enemies: keys.map(function (x) { return Run.scaled(x, act, "boss"); }) }, DEV.seed);
   });
 }); });
 ["first", "two", "three"].forEach(function (pool) { // 2막 (구현 52번)
@@ -231,7 +233,9 @@ Object.keys(MARK_DATA).forEach(function (k) {
   });
 });
 DEV.add("런", "새 판", function () { startNewRun(); });
-DEV.add("런", "마을 (1막 돌파 뒤)", function () { startNewRun(DEV.seed); run.act = 2; Run.arriveTown(1); saveRun(); showTown(); });
+[1, 4].forEach(act => DEV.add("런", "마을 (" + act + "막 돌파 뒤)", function () {
+  startNewRun(DEV.seed); run.act = act + 1; Run.arriveTown(act); saveRun(); showTown();
+}));
 DEV.add("런", "저장 지우기", function () { clearSave(); return "저장을 지웠습니다"; });
 DEV.add("시드", "같은 시드로 다시 시작", function () { location.search = "?dev=1&seed=" + DEV.seed; });
 DEV.add("시드", "새 시드로 다시 시작", function () { location.search = "?dev=1"; });

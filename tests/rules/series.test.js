@@ -113,8 +113,8 @@ test('측량사의 망령: 망령 + 이번 막 몬스터 1, 이기면 훔친 지
 
 test('측량사는 남은 막 수, 행렬은 남은 빈 방 수를 확인한다',()=>{
   const ev=newRun();
-  eq(ev('[1,2,3,4].map(a=>RunEvent.can("survey1",a))'),[true,true,false,false]);
-  eq(ev('MAP_CONFIG.acts=5;RunEvent.can("survey1",3)'),true);
+  eq(ev('[1,2,3,4,5].map(a=>RunEvent.can("survey1",a))'),[true,true,true,false,false]);
+  eq(ev('MAP_CONFIG.acts=4;RunEvent.can("survey1",3)'),false);
   ev('Run.explore();var free=run.map.cells.filter(c=>!c.goal&&!c.done);free.slice(1).forEach(c=>c.done=true)');
   eq(ev('RunEvent.can("bridal1",1)'),false);
   eq(ev('free[1].done=false;RunEvent.can("bridal1",1)'),true);

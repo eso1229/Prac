@@ -407,7 +407,7 @@ const Fx = {
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
       case "courtOrder": CourtElite.order(st, owner); break;
-      case "soot": st.soot = Math.min(COURT_RULES.sootMax, (st.soot || 0) + f.n); break;
+      case "soot": Court.addSoot(st, f.n); break;
       case "courtTax": st.courtTax = Math.max(st.courtTax || 0, f.n); Court.note(st, owner, "tax", f.n); break;
       case "hasten": tl.forEach(function (t) { Host.hasten(st, t, f.n, "offer"); }); break; // 살 베어 바치기 (4막)
       case "callIn": Crown.callIn(st, owner, f.key, f.max); break; // 왕의 대역 (4막 보스)

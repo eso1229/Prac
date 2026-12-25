@@ -123,7 +123,7 @@ test('고드름: 3턴마다 턴이 끝날 때 모두 피해 10 (방어막 무시
 test('2막까지만 있던 저장: 이어 하면 3막 보스가 정해지고, 다시 읽어도 같다', () => {
   const ev = load();
   ev('Run.create(4); run.bosses.length = 2; var b = run.bosses.slice(), t = Run.write(); Run.read(t); var x = run.bosses.slice(); Run.read(t)');
-  eq(ev('[x.length, x[0] === b[0], BOSS_POOL[3].indexOf(x[2]) >= 0, x[2] === run.bosses[2]]'), [4, true, true, true]);
+  eq(ev('[x.length, x[0] === b[0], BOSS_POOL[3].indexOf(x[2]) >= 0, x[2] === run.bosses[2]]'), [5, true, true, true]);
 });
 
 // ---- 도시 지형 4 (4막, 2026-12-24) ----

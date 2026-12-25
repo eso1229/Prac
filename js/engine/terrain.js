@@ -22,6 +22,10 @@ const Terrain = {
   begin: function (st, list) {
     st.terrain = (list || []).filter(function (k) { return GAME_TERRAIN[k]; });
     st.terrain.forEach(function (k) { Events.emit(st, "terrain", { key: k }); });
+    if (Terrain.has(st, "throneGaze")) {
+      const d = GAME_TERRAIN.throneGaze;
+      st.enemies.forEach(u => { if (u.authority) u.authority = Math.min(d.max, u.authority + d.n); });
+    }
     if (Terrain.has(st, "stainedAltar")) st.enemies.forEach(function (u) { if (u.host > 1) u.host = Math.max(1, u.host - GAME_TERRAIN.stainedAltar.host); }); // 피 묻은 제단 (4막)
   },
   // 진흙: 자리를 옮기는 카드 비용 +n
@@ -33,6 +37,8 @@ const Terrain = {
   apGain: function (st) { return st.turn === 1 && Terrain.has(st, "wail") ? GAME_TERRAIN.wail.ap : 0; },
   // 시취: 아군 턴 시작 (지속 피해 뒤) 아군 전원 최대 체력 × pct 피해, 방어막 무시
   turnStart: function (st) {
+    const ash = GAME_TERRAIN.fallingAsh;
+    if (Terrain.has(st, "fallingAsh") && st.turn % ash.every === 0) Court.addSoot(st, ash.n);
     if (!Terrain.has(st, "stench")) return;
     BattleState.living(st, "ally").forEach(function (u) {
       const n = Math.floor(u.maxHp * GAME_TERRAIN.stench.pct);

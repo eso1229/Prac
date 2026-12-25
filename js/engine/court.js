@@ -60,6 +60,7 @@ const Court = {
 
   // 손패에 붙인 표식은 이번 턴에만 유효하다. 보존 카드에는 불이 옮겨붙지 않는다.
   retained(c) { return c.retain || GAME_CARDS[c.id].retain; },
+  addSoot(st, n) { st.soot = Math.min(COURT_RULES.sootMax, (st.soot || 0) + n); },
   mark(st) {
     if (!st.soot) return;
     const pool = st.hand.filter(c => c.owner && !c.sin && !Court.retained(c));
