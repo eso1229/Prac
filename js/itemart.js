@@ -182,7 +182,8 @@ const FROST_ENEMIES = ["frostWarden", "iceGorger", "snowHound", "glacierButcher"
 const CITY_HOSTS = ["kneeler", "crestKnight", "bloodBarber", "barefootPilgrim", "mutePreacher", "twoFaced"];
 const CITY_ENEMIES = [...CITY_HOSTS, "censerBearer", "throneBearer", "hollowBody", "secretKeeper", "fleshTailor",
   "standIn", "crownPriest", "mergedCrowd", "fallenPerson"];
-const ENEMY_ART = new Set([...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
+const COURT_ENEMIES = ["hornedServant", "ashMaid", "redGuard", "laughingJester", "courtTreasurer", "tornHerald", "fireCook", "waxSculptor", "waxDoll"];
+const ENEMY_ART = new Set([...COURT_ENEMIES, ...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "ghoul", "ashBride",
   "corpsePriest", "archer", "crusher", "graveWitch", "bloated", "weeper",
   "gatekeeper", "executioner", "necromancer", "risenBone",
   "ashStalker", "cryptKnight", "bonePile", "skelSpear", "bloodZealot",
@@ -194,6 +195,7 @@ const ENEMY_ART = new Set([...FROST_ENEMIES, ...CITY_ENEMIES, "graveKeeper", "gh
 // 전투 시작 편성으로 한 번만 결정한다. 소환·변신과 난수에 영향을 받지 않는다.
 function battleScene(enemies) {
   const keys = enemies.map(u => u.key);
+  if (keys.some(k => COURT_ENEMIES.includes(k))) return "courtHall";
   if (keys.some(k => CITY_ENEMIES.includes(k))) return "kneelingCity";
   if (keys.includes("frozenColossus")) return "iceBearer";
   if (keys.includes("mirrorLady")) return "mirrorLake";
@@ -310,6 +312,7 @@ const CITY_SIGNS = {
 };
 function signArt(key, mark = false, label = "") {
   const access = label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"';
+  if (!mark && ["authority", "kneeling", "soot"].includes(key)) return '<img ' + access + ' class="sign-art court-sign" alt="" src="img/tokens/' + key + '.webp">';
   if (!mark && CITY_SIGNS[key]) {
     return '<svg ' + access + ' class="sign-art city-sign" data-sign="' + key + '" viewBox="0 0 24 24">' + CITY_SIGNS[key] + '</svg>';
   }

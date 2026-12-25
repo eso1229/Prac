@@ -7,6 +7,10 @@
 //       perStack { magIn | dmgIn } 스택마다 더하는 % (magIn = 받는 마법 피해, 공명)   noDecay 턴이 지나도 줄지 않는다 (면사포)
 //       스택형: max 최대 스택, at { stacks, dmgOut|dmgIn } 그 스택 이상일 때, full { stun 턴, dmg 최대 체력 비율 } 가득 차면 발동하고 0으로
 const GAME_STATUS = {
+  // 궁정 전용 표시. 일반 해제나 기절과 별도로 Court가 관리한다.
+  authority: { name: "위세", type: "buff", stack: "amount", mark: "위", desc: "서로 다른 대원의 카드가 닿으면 1씩 줄어든다. 점은 이미 센 대원의 색이다. 살아 있는 대원 수까지만 센다. 0이 되면 무릎을 꿇는다" },
+  kneeling: { name: "무릎 꿇음", type: "debuff", stack: "amount", mark: "꿇", desc: "예고한 행동을 잃고 다음 아군 턴 끝까지 받는 피해가 40% 늘어난다. 일어날 때 위세가 돌아온다" },
+  soot: { name: "그을음", type: "debuff", stack: "amount", mark: "재", desc: "다음 턴 손패에서 최대 2장이 그을린다. 그 턴에 쓰거나 보존하지 않으면 재가 되어 전투에서 제외되고 주인은 최대 체력의 5%를 잃는다. 체력은 1 아래로 내려가지 않는다" },
   // 디버프 (13번)
   weak: { name: "약화", type: "debuff", stack: "turns", mark: "약", dmgOut: -25, desc: "주는 피해가 25% 줄어든다" },
   burn: { name: "화상", type: "debuff", stack: "turns", mark: "화", magK: 0.4, min: 1, desc: "턴이 시작될 때 피해를 입는다. 피해는 화상을 건 쪽 마력의 40%이고, 방어막으로 막을 수 없다" }, // 구현 34번 뒤 조정: 최대 체력 1% → 건 쪽 MAG × 0.4

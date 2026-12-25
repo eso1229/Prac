@@ -131,6 +131,8 @@ const BattleView = {
       else if (e.type === "transfer") BattleView.logs.push(T.logTransfer(u.name, GAME_STATUS[e.key].name));
       else if (e.type === "sacrifice") BattleView.logs.push(T.logSacrifice(u.name, e.amount));
       else if (e.type === "status" && !e.tick && e.value > (e.from || 0)) BattleView.logs.push(T.logStatus(u.name, GAME_STATUS[e.key].name, e.value));
+      else if (e.type === "court") BattleView.logs.push(TEXT.court.log(u.name, e));
+      else if (e.type === "guard" && u.key === "redGuard") BattleView.logs.push(TEXT.court.log(u.name, { what: "guard", n: e.amount }));
       else if (e.type === "stunned") BattleView.logs.push(T.logStunned(u.name));
       else if (e.type === "trigger") BattleView.logs.push(T.logTrigger(GAME_CARDS[e.id].name, e.kind));
       else if (e.type === "enemy_act") BattleView.logs.push(T.logEnemy(u.name, e.name));
@@ -167,9 +169,9 @@ const BattleView = {
     const aimed = {}, zone = Combat.zones(st);
     BattleState.living(st, "enemy").forEach(function (u) {
       if (Terrain.dark(st) || !Status.canAct(u) || Mon.willHide(st, u)) return;
-      [u.intent, u.intent2].forEach(function (it) {
-        if (!it) return;
-        if (it.target) aimed[it.target] = (aimed[it.target] || 0) + 1;
+      CourtView.intents(u).forEach(function (it) {
+        const t = CourtView.aim(u, it);
+        if (t) aimed[t.uid] = (aimed[t.uid] || 0) + 1;
       }); // 어두움: 노리는 대원도 가린다
     });
     const g = Boss.grave(st), gi = g && g.boss.intent;
@@ -191,7 +193,7 @@ const BattleView = {
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
-      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + "</div>" +
+      '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + CourtView.warning(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
       '<div class="b2-log' + (selCard ? " hint" : "") + '">' + summary + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
       '<div ' + handAttrs + '>' +
@@ -221,7 +223,7 @@ const BattleView = {
     const cls = (view.targets.indexOf(u.uid) >= 0 && picked < 0 ? " can" : "") + (picked >= 0 ? " picked" : "") + (view.owner === u.uid ? " owner" : "") +
       (view.aimed[u.uid] || view.zone.has(u.uid) ? " aimed" : "") + (Mon.data(u).elite ? " elite" : "") + (u.summon ? " summon" : "") + (Mon.data(u).boss ? " boss" : "") + (u.size > 1 ? " big" : "") + (u.shield ? " shielded" : "") + (grave ? " grave" : "");
     const style = side === "ally" ? ' style="--c:' + BattleView.color(u) + '"' : u.size > 1 ? ' style="grid-column: span ' + u.size + '"' : "";
-    return '<div class="b2-slot ' + side + cls + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
+    return '<div class="b2-slot ' + side + cls + (u.kneelUntil ? " kneeling" : "") + '" data-pos="' + pos + '" data-uid="' + u.uid + '"' + style + ">" +
       '<div class="b2-intent">' + (side === "enemy" ? BattleView.intentHtml(u) : view.aimed[u.uid] || view.zone.has(u.uid) ? '<span class="b2-aim">' + (view.aimed[u.uid] ? TEXT.battle.aimed : TEXT.battle.zoneAlert) + "</span>" : "") +
         (pos === 1 ? '<span class="b2-front">' + TEXT.battle.front + "</span>" : "") + "</div>" +
       (picked >= 0 ? '<span class="b2-pick">' + (picked + 1) + "</span>" : "") +
@@ -229,7 +231,7 @@ const BattleView = {
       grave + mark +
       (grave && !st.over ? '<button class="b2-pull' + (Boss.pullBlock(st) ? " off" : "") + '">' + TEXT.boss.pullOut(Boss.pullCost(st)) + "</button>" : "") +
       (Mon.data(u).elite ? '<span class="b2-elite" title="' + TEXT.battle.elite + '">♛</span>' : "") +
-      '<div class="b2-figure">' + battleFigure(u) + "</div>" +
+      '<div class="b2-figure">' + battleFigure(u) + CourtView.badge(u) + "</div>" +
       '<div class="b2-name' + (u.name.length > 6 ? " long" : "") + (u.name.replace(/ /g, "").length > 7 ? " x" : "") + '">' + u.name + "</div>" +
       '<div class="b2-hpbar"><div class="b2-hpfill" style="width:' + pct + '%"></div>' +
         (u.shield ? '<span class="b2-shield">' + u.shield + "</span>" : "") + "</div>" +
@@ -282,7 +284,7 @@ const BattleView = {
     const traits = (u.ess || []).map(function (k) { const e = GAME_ESSENCES[k]; return e && e.trait ? Object.assign({ grade: e.grade }, e.trait) : null; }).filter(Boolean); // 등급 색 (U56)
     const statuses = BattleView.statusRows(u);
     const warnings = statuses.filter(s => s.warning).map(s => '<b class="b2-risk">! ' + s.warning + '</b>');
-    const lines = [TEXT.party.stats(u)].concat(warnings, BattleView.intentLines(u), BattleView.gaugeLines(u))
+    const lines = [TEXT.party.stats(u)].concat(warnings, CourtView.lines(u), BattleView.intentLines(u), BattleView.gaugeLines(u))
       .concat(d.passiveName ? ['<b class="kw-kw">' + T.passive + " · " + d.passiveName + "</b> " + Kw.mark(d.passiveDesc)] : [])
       .concat(d.vows ? ['<b class="kw-kw">' + TEXT.boss.vowKinds + "</b> " + Object.keys(d.vows).map(function (k) { return d.vows[k].name + "(" + d.vows[k].desc + ")"; }).join(", ")] : [])
       .concat(u.epi ? [Explain.epiLine(u.epi)] : [])
@@ -305,11 +307,11 @@ const BattleView = {
     if (!dark && Mon.willHide(BattleView.st, u)) return [TEXT.battle.avoidFront];
     const title = "<b>" + T.intentTitle + "</b> · ";
     if (dark) return [title + T.intentDark];
-    return [u.intent, u.intent2].filter(Boolean).map(function (it) {
-      const a = Combat.act(u, it.act);
+    return CourtView.intents(u).map(function (it) {
+      const a = Court.herald(BattleView.st, u, Combat.act(u, it.act));
       if (!a) return "";
-      const aimed = a.telegraph && it.target && BattleState.unitById(BattleView.st, it.target);
-      const target = aimed ? aimed.name : TEXT.codex.target[a.aim || a.target];
+      const aimed = CourtView.aim(u, it);
+      const target = a.id === "threeBalls" ? TEXT.court.random : aimed ? aimed.name : TEXT.codex.target[a.aim || a.target];
       const power = BattleView.intentPower(u, it, a);
       return title + [a.name, T.intent[Combat.actKind(a)], target, power && T.intentPower(power)].filter(Boolean).join(" · ");
     }).filter(Boolean);
@@ -398,6 +400,8 @@ const BattleView = {
     if (Status.has(u, "stun")) return '<span class="b2-int k-stun">' + TEXT.battle.stunned + "</span>";
     if (Terrain.dark(BattleView.st)) return u.intent ? '<span class="b2-int k-dark">' + TEXT.terrain.hidden + "</span>" : ""; // 어두움 (지형)
     if (Mon.willHide(BattleView.st, u)) return '<span class="b2-int">' + TEXT.battle.avoidFront + "</span>";
+    if (u.kneelUntil && !u.intent) return '<span class="b2-int k-stun">' + GAME_STATUS.kneeling.name + '</span>';
+    if (u.intent && (u.key === "tornHerald" || u.key === "laughingJester")) return '<span class="court-acts">' + CourtView.intents(u).map(it => CourtView.intent(u, it)).join("<em>?</em>") + "</span>";
     return [u.intent, u.intent2].map(function (it) { return it ? BattleView.intentOne(u, it) : ""; }).join("");
   },
   intentOne: function (u, it) {
@@ -486,7 +490,7 @@ const BattleView = {
   cardTag: function (c) {
     const d = Combat.data(c), T = TEXT.battle;
     const o = BattleState.unitById(BattleView.st, c.owner);
-    return [Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
+    return [Court.isMarked(BattleView.st, c) ? TEXT.court.tag : "", Frost.iced(BattleView.st, c) ? T.tagIced : "", o && BattleView.st.hand.indexOf(c) >= 0 && Trait3.echoes(BattleView.st, c, o, (BattleView.st.turnPlays || 0) + 1) ? T.tagEcho : "", c.temp ? T.tagTemp : d.once ? T.tagOnce : (d.retain || c.retain) ? T.tagRetain : ""].filter(Boolean).join("·"); // 언 카드 (3막 서리)
   },
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글, 나오는 키워드·상태 이상 설명
   showCard: function (uid) {
@@ -497,14 +501,14 @@ const BattleView = {
     const st = BattleView.st, c = st.hand.concat(st.deck, st.discard, st.exile).find(function (x) { return x.uid === uid; });
     if (!c) return null;
     const owner = BattleState.unitById(st, c.owner);
-    return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c)) };
+    return { title: itemArt("card", c.id) + Combat.data(c).name + " · " + owner.name, lines: (Court.isMarked(st, c) ? [TEXT.court.warning, GAME_STATUS.soot.desc] : []).concat(CardInfo.lines(Combat.data(c), owner, c, st, BattleView.cardTag(c), Combat.cost(st, c))) };
   },
   cardHtml: function (c, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
     const full = BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
     const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
-    const cls = (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
+    const cls = (Court.isMarked(st, c) ? " scorched" : "") + (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +
       ' style="--c:' + BattleView.color(owner) + '">' +
       '<div class="b2-band"></div><span class="b2-etch">' + itemArt("card", c.id) + "</span>" +
