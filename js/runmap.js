@@ -25,6 +25,7 @@ Object.assign(Run, {
     }
     best.cells.forEach(function (c) { if (best.pick.indexOf(c.id) >= 0) c.goal = "piece"; });
     run.map = { act: run.act, at: best.cells[0].id, cells: best.cells };
+    RunKeep.place(run.map);
     run.roomNo += best.cells.length;
     Run.buildIndex();
     return run.map;
@@ -88,7 +89,7 @@ Object.assign(Run, {
   },
   // 방의 정체가 드러난다: 이때 종류를 정한다 (1마리 전투가 끝나기 전에는 엘리트가 없고, 마지막 조각만 남으면 야영지·상인이 늘어난다)
   seeRoom: function (c) {
-    if (c.known) return c;
+    if (c.known || (c.goal === "keepsake" && !RunKeep.visible(c))) return c;
     c.known = true;
     if (c.goal === "piece") return Run.makePiece(c);
     if (c.type) return c;
@@ -107,6 +108,7 @@ Object.assign(Run, {
     const M = run.map, E = RunEvent.ev(), p = Run.sight();
     const near = Run.mapNear(1), before = M.cells.filter(function (c) { return c.known; }), first = !run.done;
     near.forEach(Run.seeRoom);
+    M.cells.filter(c => c.goal === "keepsake").forEach(Run.seeRoom);
     if (!first) { // 첫 방 앞에서는 바로 옆만 보인다
       Run.mapNear(2).forEach(function (c) { if (c.luck < p) Run.seeRoom(c); });
       if (E.reveal) { E.reveal = false; Run.mapNear(MAP_GRID.lookDist).forEach(Run.seeRoom); } // 도굴꾼이 길을 알려 줬다
@@ -115,7 +117,7 @@ Object.assign(Run, {
     }
     if (M.goto && Run.node(M.goto) && !Run.node(M.goto).done) { run.rooms = [Run.seeRoom(Run.node(M.goto))]; return; } // 이벤트가 데려온 방 앞이다
     const D = Run.mapDist(M.cells, M.at, function (c) { return c.done; }); // 옮겨져서 다녀온 방이 두 무리로 갈라지면 이어진 방에만 갈 수 있다
-    run.rooms = near.filter(function (c) { return !c.done && D[c.id] !== undefined && (c.goal !== "boss" || Run.mapDone()); }).sort(function (a, b) { return (b.goal === "boss") - (a.goal === "boss"); });
+    run.rooms = near.filter(function (c) { return (!c.done || c.keepLeft) && D[c.id] !== undefined && (c.goal !== "boss" || Run.mapDone()); }).sort(function (a, b) { return (b.goal === "boss") - (a.goal === "boss"); });
   },
   // 시리즈 다음 편: 아직 정체를 못 본 가까운 방 하나가 그 편의 방이 된다 (들를 때까지 지도에 남는다)
   mapSeries: function (before) {

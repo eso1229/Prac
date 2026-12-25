@@ -3,7 +3,8 @@ const MapBoard = {
   sel: null, // 고른 방 id
   // 방이 화면에서 어떻게 보이나: done 다녀온 방 / go 갈 수 있는 방 / seen 정체가 보이는 먼 방 / goal 어둠 속의 조각·보스방 / dim 길만 보이는 방 / 없음(어둠)
   look: function (c) {
-    if (c.done) return "done";
+    if (c.goal === "keepsake" && !c.known) return "";
+    if (c.done && !c.keepLeft) return "done";
     if (run.rooms.indexOf(c) >= 0) return "go";
     if (c.known && !c.goal) return "seen";
     if (c.goal) return "goal";
@@ -54,8 +55,8 @@ const MapBoard = {
         '<button type="button" class="mb-btn" id="mb-look"' + (why ? " disabled" : "") + ">" + T.look + "<small>" + (why === "none" ? T.lookNone : T.food(MAP_GRID.lookFood)) + "</small></button>";
     }
     const terr = Run.seesTerrain() && n.known && TERRAIN_CONFIG.rooms.indexOf(n.type) >= 0 && !n.piece ? Run.terrainOf(n) : null;
-    const sub = n.goal === "boss" ? (Run.mapDone() ? T.bossGo : T.bossShut(Run.need() - run.pieces)) :
-      n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
+    const sub = n.goal === "boss" ? (Run.mapDone() ? (RunKeep.missing(n.act) ? TEXT.keep.missed : T.bossGo) : T.bossShut(Run.need() - run.pieces)) :
+      n.goal === "keepsake" ? TEXT.keep.hint : n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
       !n.known ? T.dark : MapBoard.echo(n) ? T.echoLine : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
     const back = v === "go" ? Run.backSteps(n) * MAP_GRID.backFood : 0;
     return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span" + (v === "go" && Run.chaseMeets(n) ? ' class="foe">' + (Run.chaseAt() === n.id ? T.foeHere : T.foeWay) : ">" + sub) + "</span></div>" +
@@ -63,7 +64,7 @@ const MapBoard = {
   },
   bind: function (root) {
     root.querySelectorAll(".mb-room").forEach(function (b) {
-      b.onclick = function () { const again = MapBoard.sel === b.dataset.id; MapBoard.sel = again || Run.node(b.dataset.id).done ? null : b.dataset.id; MapBoard.draw(root); };
+      b.onclick = function () { const again = MapBoard.sel === b.dataset.id; MapBoard.sel = again || MapBoard.look(Run.node(b.dataset.id)) === "done" ? null : b.dataset.id; MapBoard.draw(root); };
     });
     const go = root.querySelector("#mb-go"), look = root.querySelector("#mb-look");
     if (go) go.onclick = function () { const id = MapBoard.sel; MapBoard.sel = null; startNode(id); };

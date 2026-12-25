@@ -43,6 +43,7 @@ function placeArt(key) {
 }
 
 const EVENT_ART = new Set([
+  "trace1", "trace2", "trace3", "trace4",
   "lethe", "starvingPilgrims", "floodedChapel", "brokenMirror", "bloodAltar",
   "armory", "deadTrader", "chainArena", "forge", "skullGambler",
   "essEcho", "mercenaryRelic", "pyre", "essHunter", "wanderJeweler",

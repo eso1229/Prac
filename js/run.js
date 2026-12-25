@@ -10,7 +10,7 @@ const Run = {
   // 새 런: 무작위 이름 2명(정수 없음), 1막 지도 조각 0
   create: function (seed) {
     const s = (seed === undefined ? Date.now() : seed) >>> 0;
-    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, chase: null, road: null, last: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
+    run = { seed: s, rng: Rng.make(s), party: Party.create(s + 1), keep: [], act: 1, pieces: 0, pieceLast: null, keys: 0, map: null, chase: null, road: null, last: null, rooms: [], room: null, done: 0, roomNo: 1, bosses: [],
       inNode: null, pendingReward: null, over: null, combos: null, pick: null, gearMiss: { elite: 0, boss: 0 }, relics: [], tongs: false, ev: { seen: {}, last: null, town: {} }, gold: ECONOMY.startGold, food: ECONOMY.startFood, wins: 0, log: null };
     Run.log();
     // 막마다 보스 1종 (후보 중 같은 확률). 런을 시작할 때 정해 두고 함께 저장한다 (보스방이 나오면 이름을 공개)
@@ -144,6 +144,12 @@ const Run = {
       else { run.act = n.act + 1; Run.pieceReset(); run.done = 0; run.combos = null; Mark.actEnd(run.party); Run.arriveTown(n.act); } // '막 끝까지' 각인이 사라지고 마을로 (js/runtown.js)
       return 0;
     }
+    if (n.type === "keepsake") { // 지나온 방으로 남겨 길을 열고, 유품을 두고 오면 다시 갈 수 있다
+      n.keepLeft = !run.keep.includes(n.act);
+      Run.mapStep(n);
+      Run.chaseStep(n);
+      return 0;
+    }
     if (n.got) run.pieces++;
     run.last = { chase: !!n.chase, got: !!n.got }; // 방금 끝낸 방 (길 위의 한마디)
     run.done++;
@@ -258,7 +264,7 @@ const Run = {
   afterBattle: function (st) {
     const dead = Party.afterBattle(run.party, st), L = Run.log(), n = runIndex[run.inNode] || {}, act = n.act || 1;
     const extra = n.grave === 1; // 공동묘지의 두 번째 전투: 보상은 일반 전투
-    const type = n.type === "event" || extra ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
+    const type = n.keepFight ? "elite" : n.type === "event" || extra ? "battle" : n.type || "battle"; // 이벤트 전투: 보상은 일반 전투와 같다
     const penance = n.type === "boss" && RunEvent.flag("penance") && Run.bossKey(act) === "ashBride"; // 참회한 아버지: 재의 신부를 이기면 늦은 혼서의 정수 (막이 바뀌기 전에 본다)
     const hot = type === "boss" || n.chase ? { gold: 0, gear: 0 } : Run.chaseFx(); // 뒤쫓는 것이 가까울수록 보상도 크다 (방이 끝나기 전에 본다)
     Mark.afterBattle(run.party); // 전투 수 각인 -1
@@ -286,12 +292,14 @@ const Run = {
     const chest = !more && Run.hasTerrain(n, "graverob") && !n.chestDone; // 도굴 가능: 마지막 전투 뒤 보물상자 (상자를 열거나 지나가면 방이 끝난다)
     if (chest) n.chest = true;
     const found = [n.piece === "guard" ? Run.gainPiece(n) : null, type === "boss" ? null : Run.rollKey(type)].filter(Boolean); // 파수꾼의 지도 조각, 열쇠
+    const keepLine = n.keepFight ? RunKeep.gain(n) : null;
     if ((!evWin || !evWin.keep) && !more && !chest) Run.resolve();
     run.pendingReward = { gold: gold, food: food, soul: soul, loot: st.gold || 0, choices: Run.rewardChoices(st, type, act), remove: !!REWARD_CONFIG.removeAt[type] };
+    if (keepLine) { found.push(keepLine); run.pendingReward.keepAct = act; }
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
     run.pendingReward.gear = type === "battle" ? Run.gearDrop(act, hot.gear) : Run.uniqueDrop(st, type); // 일반 전투: 35%로 공용 장비, 엘리트·보스: 고유 장비
-    if (RELIC_CONFIG.grades[type]) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type], act); // 엘리트·보스: 유물 확정
+    if (RELIC_CONFIG.grades[type] && !(n.keepFight && act === 1)) run.pendingReward.relic = Run.relicDrop(RELIC_CONFIG.grades[type], act); // 엘리트·보스: 유물 확정
     run.wins = (run.wins || 0) + 1; // 첫 전투의 정수를 뽑은 뒤 센다
     return { result: "win", dead: dead, care: care, actClear: type === "boss" ? act : 0 }; // actClear = 돌파한 막 (보스를 이겼고 다음 막이 있다)
   },

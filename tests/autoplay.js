@@ -26,6 +26,7 @@ function autoBattle(id, setup) {
 }
 // 갈 방 고르기: 남은 조각을 모두 모으고 보스방까지 가는 길이 가장 짧은 방. 세 번에 한 번은 돌아가며 아무 방
 function pickRoom(ids, step) {
+  ids = ids.filter(id => !Run.node(id).keepLeft);
   if (step % 3 === 2) return ids[step % ids.length];
   return ids.slice().sort(function (a, b) { return Run.tourFrom(a) + Run.backSteps(Run.node(a)) - Run.tourFrom(b) - Run.backSteps(Run.node(b)); })[0];
 }
@@ -85,6 +86,7 @@ function playAct1(seed, events) {
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
     else if (n.type === 'treasure') { Run.openChest(); takeFirst(); }
     else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
+    else if (n.type === 'keepsake') RunKeep.leave();
     else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
     if (run.inNode) throw new Error(n.type + ' 방이 끝나지 않음');
   }
@@ -148,6 +150,7 @@ function playRun(seed, events, strong) {
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood);
     else if (n.type === 'treasure') { Run.openChest(); takeFirst(); autoWear(); }
     else if (n.type === 'shop') { Run.buyFood(3); Run.leaveShop(); }
+    else if (n.type === 'keepsake') RunKeep.leave();
     else if (n.type === 'event') { if (autoEvent(step, events) === 'lose') break; }
     if (run.inNode && !run.over) throw new Error(n.type + ' 방이 끝나지 않음');
   }

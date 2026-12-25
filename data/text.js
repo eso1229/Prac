@@ -1,5 +1,17 @@
 // 화면 문구 (content/world.md 글 톤: 짧고 건조하게). 화면을 새로 만들 때마다 여기에 모은다.
 const TEXT = {
+  keep: {
+    label: "유품", count: n => "유품 " + n + "/4", title: "왕의 유품",
+    found: n => "왕의 유품 " + n + "/4. 왕의 최대 체력이 " + Math.round(KING.keepsake*n*100) + "% 줄어든다.",
+    empty: "지도 조각 두 개를 모으면 왕의 흔적이 드러난다. 막마다 하나씩 있다. 하나를 얻을 때마다 왕의 최대 체력이 4% 줄어든다.",
+    leave: "그대로 두고 나온다", later: "이 막을 떠나기 전에 다시 올 수 있다.", missed: "이 막에 두고 온 것이 있다.",
+    hint: "왕의 유품이 남은 곳", bag: "보유", fight: "싸운다", pay: "내려놓는다", burn: "불에 넣는다",
+    cost: [["유물 1개를 잃는다. 장의사의 집게는 낼 수 없다.", "엘리트 전투 · 이기면 유물 대신 유품을 얻는다."],
+      ["모두 최대 체력 −8%", "최대 체력 −20% · 대원 3명 이상"],
+      ["엘리트 전투", "식량 −8 · 적이 체력 80%로 시작한다."],
+      ["에픽 또는 레전더리 정수 1개를 잃는다."]],
+    strong: " · 적의 체력과 공격 1.2배", hp: (a,b) => "최대 체력 " + a + " → " + b,
+  },
   king: {
     restDoor: { kingDark: "촛불의 문 · 큰 한 방 생략", kingLoose: "갑옷의 문 · 왕이 쉰다" },
     group:"5막 전대 왕", fight:"왕과 싸우기", choose:"앞 네 막의 보스", rule:"맞물린 규칙", hint:"푸는 법",
@@ -339,7 +351,7 @@ const TEXT = {
     act: function (a, n) { return "막 " + a + " / " + n; },
     battleTitle: function (a, type) { return a + "막 · " + ({ battle: "전투", elite: "엘리트", boss: "보스", chase: "뒤쫓는 것" }[type] || ""); },
     toParty: "정비 (원정대·정수)", toMap: "탐색으로",
-    room: { battle: "전투", elite: "엘리트", event: "이벤트", rest: "야영지", treasure: "보물방", shop: "방랑 상인", boss: "보스", unknown: "알 수 없음" },
+    room: { keepsake: "왕의 흔적", battle: "전투", elite: "엘리트", event: "이벤트", rest: "야영지", treasure: "보물방", shop: "방랑 상인", boss: "보스", unknown: "알 수 없음" },
     invNotice: function (n) { return "장착하지 않은 정수 " + n + "개 · 정비에서 장착"; },
     restTitle: "야영지", campLine: "꺼진 모닥불 자리가 있다. 식량을 풀면 쉴 수 있다.", pass: "그냥 지나간다",
     campText: function (food, pct) { return "식량 " + food + "을 써서 살아 있는 대원이 최대 체력의 " + pct + "%를 회복한다"; },

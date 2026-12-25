@@ -19,7 +19,7 @@ Object.assign(Run, {
   lastRoom: function () { return run.last || {}; },
   // 이 글을 할 수 있는 대원들
   roadWho: function (d) {
-    if ((d.act && d.act !== run.act) || (d.two && run.party.members.length < 2)) return [];
+    if ((d.keep && !(run.keep || []).includes(d.keep)) || (d.act && d.act !== run.act) || (d.two && run.party.members.length < 2)) return [];
     return run.party.members.filter(function (m) {
       return (!d.ess || m.essences.some(function (e) { return EssUp.keyOf(e) === d.ess; })) && (!d.when || ROAD_WHEN[d.when](m));
     });
@@ -38,9 +38,9 @@ Object.assign(Run, {
     if (!find && fit.length && Rng.next(R.rng) < C.fitting) can = fit;
     if (!can.length) return null;
     const d = Rng.pick(R.rng, can), m = Rng.pick(R.rng, Run.roadWho(d)), other = run.party.members.filter(function (o) { return o !== m; });
-    const names = { a: m.name, b: d.two ? Rng.pick(R.rng, other).name : "" };
+    const names = { 앞: run.party.members[0].name, a: m.name, b: d.two ? Rng.pick(R.rng, other).name : "" };
     R.seen.push(d.t);
-    R.line = { who: find ? null : m.name, t: d.t.replace(/\{([ab])(?::([^}]+))?\}/g, function (all, k, josa) { return josa ? Josa.add(names[k], josa) : names[k]; }), fx: find ? Run.roadFx(d.fx, m) : null };
+    R.line = { who: find || d.keep ? null : m.name, t: d.t.replace(/\{([ab앞])(?::([^}]+))?\}/g, function (all, k, josa) { return josa ? Josa.add(names[k], josa) : names[k]; }), fx: find ? Run.roadFx(d.fx, m) : null };
     return R.line;
   },
   // 작은 일의 효과. 실제로 바뀐 양을 돌려준다

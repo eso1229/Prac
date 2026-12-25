@@ -78,6 +78,7 @@ function showReward(note) {
     let h = "";
     if (view === "list") {
       h = (R.src === "chest" ? placeArt("opened") : "") + "<h3>" + (R.src === "chest" ? T.chestEssTitle : R.src === "event" ? TEXT.event.essTitle : T.winTitle) + "</h3>" + (note ? '<div class="ptrait">' + note + "</div>" : "") +
+        (R.keepAct ? '<h3>' + KeepView.icon(R.keepAct) + EVENT_CONFIG.keep.rooms[R.keepAct].name + '</h3>' : "") +
         (R.ev ? '<div class="ev-lines">' + R.ev.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
         (R.gold || R.loot ? '<div class="rgold">' + T.gold(R.gold, R.loot) + (R.food ? " · " + T.gotFood(R.food) : "") + (R.soul ? " · " + TEXT.level.got(R.soul) : "") + "</div>" : "") +
         RelicView.gotHtml(R.relic) +
@@ -118,7 +119,7 @@ function recordHtml(lose) {
   const R = Run.record(), T = TEXT.run.rec, row = function (k, v) { return '<div class="rec-row"><span>' + k + "</span><b>" + v + "</b></div>"; };
   const where = R.cause === "hunger" ? T.hunger : R.cause ? T.fell(R.act + "막 " + TEXT.run.room[R.cause]) : null;
   return '<div class="rec"><div class="shop-h">' + T.title + "</div>" + row(T.act, R.act + "막") + row(T.rooms, R.rooms) + row(T.kills, R.kills) + row(T.wins, R.wins) +
-    row(T.top, R.top ? GAME_CARDS[R.top[0]].name + " · " + T.times(R.top[1]) : T.none) + row(T.lost, R.lost.length ? R.lost.join(", ") : T.none) +
+    (run.keep ? row(TEXT.keep.label, run.keep.length + "/4") : "") + row(T.top, R.top ? GAME_CARDS[R.top[0]].name + " · " + T.times(R.top[1]) : T.none) + row(T.lost, R.lost.length ? R.lost.join(", ") : T.none) +
     (lose && where ? row(T.cause, where) : "") + "</div>";
 }
 // 막 돌파 (보스를 이기고 다음 막이 있을 때): 기록을 보여 주고 [계속] → 보스 보상. 마을이 생기면(47번) 마을로 간다

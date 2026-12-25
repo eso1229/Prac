@@ -10,5 +10,6 @@ const ROOM_ICONS = {
 };
 // 방 종류의 아이콘 HTML (이벤트·모르는 방은 글자 물음표)
 function roomIcon(k) {
+  if (k === "keepsake") return KeepView.icon(5);
   return ROOM_ICONS[k] ? '<svg viewBox="0 0 24 24">' + ROOM_ICONS[k] + "</svg>" : k === "event" ? "?" : "？";
 }
