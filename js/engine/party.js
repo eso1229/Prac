@@ -103,6 +103,19 @@ const Party = {
     const a = Combat.basicCount(m.essences.length), b = Combat.basicCount(m.essences.length + 1);
     return { attack: a.attack - b.attack, defense: a.defense - b.defense, cards: d ? d.cards.reduce(function (s, c) { return s + c.n; }, 0) : 0 };
   },
+  // 장비 카드와 강화 단계를 포함한 실제 시작 덱. 일시적인 전투 할인은 제외한다.
+  deckChange: function (p, memberKey, e) {
+    const allies = Party.battleAllies(p);
+    function summary() {
+      const cards = Combat.buildDeck(allies), counts = { total: cards.length, attack: 0, defense: 0, skill: 0, cost: 0 };
+      cards.forEach(function (c) { const d = GAME_CARDS[c.id]; counts[d.type]++; counts.cost += d.cost; });
+      counts.cost = (counts.cost / (counts.total || 1)).toFixed(1);
+      return counts;
+    }
+    const before = summary(), m = allies.find(function (a) { return a.key === memberKey; });
+    m.essences = m.essences.concat(e);
+    return { before: before, after: summary(), cards: EssUp.cards(e) };
+  },
   // ---- 합치기 (구현 51번, essences.md "합쳐서 강화"): 보유 칸의 정수를 같은 정수에 합치면 그쪽이 +1, 합친 정수는 사라진다 ----
   // 몬스터 정수·최대 단계는 안 된다. 대상 = [{ m: 대원(장착) 또는 null(보유 칸), e: 정수, i: 보유 칸 번호 }] (장착 중인 쪽이 먼저)
   mergeTargets: function (p, invIdx) {
