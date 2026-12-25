@@ -53,6 +53,11 @@ const SCREENS = [
   ['run-map-level', 'startNewRun(5); run.party.soul = 99; run.gold = 1234; Object.keys(GAME_RELICS).slice(0, 12).forEach(function (k) { run.relics.push(k); }); showMap()'],
   ['run-event-lamp', 'startNewRun(5); run.party.soul = 6; Party.gain(run.party, "giant"); var ln = Run.addRoom("event", true); Run.enter(ln.id); RunEvent.start("lampKeeper"); eventScene()'],
   ['party-level', 'var pl = Party.create(5); Party.recruit(pl); Party.recruit(pl); pl.soul = 999; var kl = ESSENCE_GROUPS.common; pl.members.forEach(function (m, j) { for (var i = 0; i < 5 - j; i++) Level.up(pl, m.key, "atk"); kl.slice(j * 6, j * 6 + 6).forEach(function (k) { Party.equipNew(pl, m.key, k); }); }); for (var i = 0; i < 20; i++) Party.gain(pl, kl[(24 + i) % kl.length]); pl.soul = 8; PartyView.open(pl, "", function () {});'],
+  ['party-sigils', '{const p = Party.create(5); Party.recruit(p); Party.recruit(p); p.soul = 999;' +
+    ' Relic4.seats(["emptyThrone"], p.members); p.members.forEach((m,j) => {' +
+    ' for (let n = 0; n < 5-j; n++) Level.up(p, m.key, "atk");' +
+    ' ESSENCE_GROUPS.common.slice(j*7, j*7 + Level.slots(m)).forEach(k => Party.equipNew(p,m.key,k));' +
+    ' }); PartyView.open(p, "", function () {}); }'],
   ['party-level-up', 'var pl = Party.create(5); Party.recruit(pl); Party.recruit(pl); pl.soul = 999; var kl = ESSENCE_GROUPS.common; pl.members.forEach(function (m, j) { for (var i = 0; i < 5 - j; i++) Level.up(pl, m.key, "atk"); kl.slice(j * 6, j * 6 + 6).forEach(function (k) { Party.equipNew(pl, m.key, k); }); }); for (var i = 0; i < 20; i++) Party.gain(pl, kl[(24 + i) % kl.length]); pl.soul = 8; PartyView.open(pl, "", function () {}); pl.soul = 20; PartyView.render(); PartyView.askLevel(pl.members[2].key)'],
   ['party-level-high', 'var pl = Party.create(5); Party.recruit(pl); Party.recruit(pl); pl.soul = 999; var kl = ESSENCE_GROUPS.common; pl.members.forEach(function (m, j) { for (var i = 0; i < 5; i++) Level.up(pl, m.key, "atk"); kl.slice(j * 6, j * 6 + 6).forEach(function (k) { Party.equipNew(pl, m.key, k); }); }); for (var i = 0; i < 20; i++) Party.gain(pl, kl[(24 + i) % kl.length]); pl.soul = 8; PartyView.open(pl, "", function () {}); pl.soul = 20; PartyView.render(); PartyView.askLevel(pl.members[2].key)'],
   ['party-level-poor', 'startNewRun(5); openParty(); PartyView.askLevel(run.party.members[0].key)'],
