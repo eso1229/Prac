@@ -750,9 +750,12 @@ async function shopCheck(page, w, h) {
   })) bad.push('상인의 첫 문장이 한 줄에 들어가야 한다');
   if (!await page.evaluate(() => Run.shop().stock.every((it, i) => {
     const b = document.querySelector('.ess-offer[data-buy="' + i + '"]');
-    return b && !b.querySelector('.offer-trait') &&
+    const price = b?.querySelector('.offer-meta strong.shop-price'), see = b?.nextElementSibling;
+    return price && see?.matches('.ess-see') && Math.abs(see.offsetHeight - b.offsetHeight) <= 1 &&
+      price.getBoundingClientRect().left - b.querySelector('.rkind').getBoundingClientRect().right <= 12 &&
+      !b.querySelector('.offer-trait') &&
       b.querySelector('.rkind').textContent === TEXT.run.common + ' · ' + TEXT.grade[GAME_ESSENCES[it.key].grade] &&
-      b.querySelector('.offer-meta strong').textContent === TEXT.run.shop.price(it.price);
+      price.textContent === TEXT.run.shop.price(it.price);
   }))) bad.push('상점 정수의 종류, 등급, 가격');
   const f0 = await page.evaluate(() => run.food);
   await page.click('.rchoice[data-food="5"]');
