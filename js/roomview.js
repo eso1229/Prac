@@ -12,7 +12,7 @@ function roomDone(box) { saveRun(); box.hidden = true; showMap(); }
 // 야영지: 식량 3을 써서 쉬거나, 그냥 지나간다
 function showCamp() {
   const T = TEXT.run, cost = MAP_CONFIG.campFood, can = run.food >= cost;
-  const box = roomPopup(placeArt("camp") + "<h3>" + T.restTitle + '</h3><div class="ex-line">' + T.campLine + '</div><div class="ptrait">' + T.campText(cost, Math.round(Run.restRate() * 100)) + "</div>" +
+  const box = roomPopup(placeArt("camp") + "<h3>" + T.restTitle + '</h3><div class="ex-line">' + T.campLine + '</div><div class="ptrait">' + T.campText(Math.round(Run.restRate() * 100)) + "</div>" +
     '<button class="punequip" id="camp-rest"' + (can ? "" : " disabled") + ">" + T.campRest(cost) + "</button>" + (can ? "" : '<div class="cnotice">' + TEXT.battle.noFood + "</div>") +
     (Relic.has(run.relics, "censer") ? '<button class="rchoice" id="camp-censer">' + TEXT.relic.censerBtn + "<small>" + TEXT.relic.censerNote + "</small></button>" : "") +
     '<button class="rchoice rest-go" id="camp-pass">' + T.pass + "</button>");

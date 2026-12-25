@@ -323,7 +323,7 @@ const BattleFx = {
   bossBanner: function (title, line) {
     const F = BattleFx, b = document.createElement("div");
     b.className = "b2-banner boss";
-    b.innerHTML = title + (line ? "<small>" + line + "</small>" : "");
+    b.innerHTML = title + (line ? "<small>" + Explain.dialogue(line) + "</small>" : "");
     F.root().appendChild(b);
     const a = F.anim(b, [{ transform: "translate(-50%,-50%) scale(1.15)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.15 },
       { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.85 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }], F.T.boss, "linear");

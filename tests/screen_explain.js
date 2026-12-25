@@ -13,6 +13,46 @@ module.exports = async function explainCheck(page, w, h) {
     if (keep && !(await page.evaluate(keep))) bad.push(name + ': 뒤 화면이 바뀌었다');
   };
   await page.evaluate('document.getElementById("result").hidden = true');
+  // 도감과 설명 창에서 짧은 이야기와 효과를 구분한다. 본문의 이름 태그는 인용부호가 아니다.
+  bad.push(...await page.evaluate(() => {
+    const errors = [], box = document.createElement("div");
+    const check = (entry, line) => {
+      box.innerHTML = entry.lines.join("");
+      const quotes = box.querySelectorAll(".flavor");
+      if (quotes.length !== 1 || quotes[0].textContent !== "“" + line + "”") errors.push(entry.title);
+    };
+    for (const [kind, items] of [["gear", GAME_EQUIPMENT], ["relic", GAME_RELICS], ["epi", EPITHETS]]) {
+      for (const [key, d] of Object.entries(items)) {
+        if (key.startsWith("dev")) continue;
+        const line = kind === "gear" ? d.desc : d.line;
+        if (!line) continue;
+        check(Explain.kinds[kind](key), line);
+        check(CodexView.detail[kind](key), line);
+      }
+    }
+    box.innerHTML = eventText(RunEvent.fill('앞에서 "{앞:이} 온다." 뒤에서 “조심해.”'));
+    if (box.querySelectorAll(".spoken").length !== 2 || !box.querySelector(".spoken .ev-n") || box.textContent.includes('"')) errors.push("대사와 대원 이름");
+    if (document.querySelector("#title .cempty")) errors.push("타이틀 아래 문구");
+    return errors;
+  }));
+  await page.evaluate('CodexView.open(); CodexView.show("stormMage","ess")');
+  const split = await page.evaluate(() => {
+    const before = Settings.get('text');
+    Settings.set('text', 1.3);
+    const terms = document.querySelectorAll('#codex .ci-box b.kw, #codex .fx-value, #codex .ci-head span');
+    // 굵은 키워드와 숫자는 같은 줄에서도 사각형이 둘이다. 세로로 겹치는지 확인한다.
+    const cut = Array.from(terms).filter(el => {
+      const boxes = Array.from(el.getClientRects());
+      return boxes.length > 1 && boxes[boxes.length - 1].top >= boxes[0].bottom;
+    }).map(el => el.textContent);
+    Settings.set('text', before);
+    return cut;
+  });
+  if (split.length) bad.push('큰 글자에서 갈라진 키워드와 수치 ' + split.join(', '));
+  await see('마법 공격', '#codex .p2-pop [data-kw="마법 공격"]:visible', '강화');
+  await see('마법 피해', '#codex .ci-text [data-kw="마법 피해"]:visible', '마력');
+  await page.click('#codex .p2-no');
+  await page.click('#codex .cx-close');
   // 탐색 화면: 지형을 눌러도 방에 들어가지 않는다
   await page.evaluate('startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout");' +
     ' run.rooms[0].terrain = ["mud", "stench"]; MapBoard.sel = run.rooms[0].id; showMap()');
