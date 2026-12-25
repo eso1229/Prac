@@ -3,6 +3,25 @@
 // run.ev.deeds = [{ n, t }] 좋은 일(+)과 나쁜 일(-). 합이 업(karma)이고, 2막의 "발자국의 재판"이 본다
 // run.ev.due  = [{ key, left }] 몇 방 뒤에 돌아올 이벤트. left가 0이 되면 가까운 방 하나가 그 이벤트의 방이 된다 (들를 때까지 남는다)
 Object.assign(RunEvent, {
+  // 실제로 고른 문구만 회상한다. 기록이 없는 옛 저장에서는 문구를 만들지 않는다.
+  recall: function (key, start) {
+    const notes = RunEvent.ev().choices || {}, d = GAME_EVENTS[key];
+    const s = d.series, m = start && start.when && start.when.mem;
+    const note = (s && s.part > 1 && notes["series:" + s.key]) || notes["later:" + key] ||
+      (m && notes["mem:" + m]) || (key === "pieceDebt" && notes["mem:debt"]);
+    return note && note.from !== key ? note : null;
+  },
+  bossNotes: function (boss) {
+    const flags = { funeralBell: ["bellCut"], graveDigger: ["coffinCut"], ashBride: ["brideVeil","penance"],
+      sunStatue: ["statueCrack"], heresyJudge: ["knightGone"], choirMaster: ["choirHush"],
+      frozenColossus: ["giantArm"], mirrorLady: ["lakeStill"], standIn: ["crownStay"],
+      crownPriest: ["riteLate"], mergedCrowd: ["crowdCut"] };
+    const choices = RunEvent.ev().choices || {};
+    return (flags[boss] || []).concat(["debt3"]).filter(RunEvent.flag).map(function (key) {
+      const note = choices["flag:" + key], text = TEXT.event.flag[key];
+      return (note ? GAME_EVENTS[note.from].name + " · " : "") + (typeof text === "function" ? text(RunEvent.flagVal(key)) : text);
+    });
+  },
   mem: function (key) { const M = run.ev && run.ev.mem; return M ? M[key] : undefined; },
   remember: function (key, v) { const E = RunEvent.ev(), M = E.mem || (E.mem = {}); if (v === null) delete M[key]; else M[key] = v === undefined ? true : v; },
   karma: function () { return ((run.ev && run.ev.deeds) || []).reduce(function (s, d) { return s + d.n; }, 0); },

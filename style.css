@@ -202,3 +202,5 @@ body {
 .swap-info b { display: block; color: var(--gold); }
 .swap-info .item-art, .swap-list .item-art { width: 32px; height: 32px; float: left; margin-right: 8px; }
 .swap-list { max-height: 37vh; overflow-y: auto; overscroll-behavior: contain; }
+
+.ev-recall { padding: 6px 8px; margin: 5px 0; background: #141719; border-left: 2px solid #997952; color: #e0bf88; font-size: 13px; }

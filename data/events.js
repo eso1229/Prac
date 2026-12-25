@@ -19,8 +19,8 @@ const EVENT_CONFIG = {
 // 시리즈 (events.md "시리즈", content/events-series.md): act = 그 막 고유(막이 바뀌면 끊긴다), cross = 막을 넘는다(한 막에 한 편).
 // 시리즈 이벤트는 series: { key, part, route?: [앞 편에서 정해진 갈래] }. 1편만 뽑는 풀에 나오고, 2편부터는 가까운 방 하나로 반드시 나온다
 const EVENT_SERIES = {
-  bridal: { name: "혼주의 행렬", act: 1 },
-  surveyor: { name: "측량사의 줄자", cross: true },
+  bridal: { name: "혼주의 행렬", act: 1, parts: 3 },
+  surveyor: { name: "측량사의 줄자", cross: true, parts: 3 },
 };
 
 // 각인 (events.md "각인"): 대원 1명에게 붙고 런 동안 남는다. type = bless(축복) | curse(저주)

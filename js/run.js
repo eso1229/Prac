@@ -188,6 +188,7 @@ const Run = {
       return e;
     };
     return {
+      eventNotes: type === "boss" ? RunEvent.bossNotes(Run.bossKey(n.act)) : [],
       owed: type === "boss" ? Run.owed(n.act) : null,
       title: TEXT.run.battleTitle(n.act, n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       scale: Run.scale(n.act, type),

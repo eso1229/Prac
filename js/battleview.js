@@ -175,7 +175,8 @@ const BattleView = {
     const g = Boss.grave(st), gi = g && g.boss.intent;
     const view = { targets: targets, picks: BattleView.picks, prev: prev, owner: selCard ? selCard.owner : null, aimed: aimed, zone: zone,
       marks: BattleView.graveMarks(st), grave: g ? g.pos : 0, bury: !!(gi && Combat.act(g.boss, gi.act) && Combat.act(g.boss, gi.act).target === "graveSlot") };
-    const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : (BattleView.logs[BattleView.logs.length - 1] || "");
+    const echo = st.turn === 1 && !st.turnPlays && (BattleView.setup.eventNotes || []).length;
+    const logText = BattleView.pulling ? TEXT.boss.pullPick : selCard ? (choose ? T.pickTarget(BattleView.picks.length, Combat.pickCount(st, selCard)) : T.useAgain) : echo ? TEXT.event.bossEcho : (BattleView.logs[BattleView.logs.length - 1] || "");
     const compact = st.hand.length > 5;
     const handAttrs = compact ? 'class="b2-hand compact" style="--cols:' + Math.ceil(st.hand.length / 2) + '"' : 'class="b2-hand"';
     let summary = "";
@@ -672,5 +673,5 @@ const BattleView = {
     BattleView.popup(TEXT.battle[k] + " " + st[k].length, Object.keys(count).sort().map(function (key) { return '<span class="b2-prow" data-i="card:' + one[key].uid + '">' + itemArt("card", one[key].id) + key + " ×" + count[key] + "</span>"; }));
   },
 
-  showLog: function () { BattleView.popup("기록", BattleView.logs.slice(-30).reverse()); },
+  showLog: function () { BattleView.popup("기록", (BattleView.setup.eventNotes || []).concat(BattleView.logs.slice(-30).reverse())); },
 };
