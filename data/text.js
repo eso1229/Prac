@@ -124,6 +124,8 @@ const TEXT = {
     sellOk: function (g) { return "판다 (+" + g + "골드)"; }, sold: function (name, g) { return name + " 팔았다 (+" + g + "골드)"; }, sellNone: "팔 장비가 없다",
   },
   event: {
+    recall: function (name, label) { return "지난 선택 · " + name + " 〉" + label; },
+    bossEcho: "앞선 선택이 전투에 영향을 줬다 · 기록 보기",
     emptyLine: "방은 비어 있었다. 식은 모닥불 곁에 누군가 두고 간 식량 꾸러미만 남아 있었다.", someone: "대원", emptyGo: function (n) { return "지나간다 (식량 +" + n + ")"; },
     noGold: "골드가 모자라다", noFood: "식량이 모자라다", noKey: "열쇠가 없다", noSoul: "혼불이 모자라다", noNeed: "조건이 맞지 않는다", noTarget: "고를 수 있는 대상이 없다", unknown: "무언가 일어난다",
     pickEss: function (n) { return "정수 " + n + "개를 고른다"; }, pickGear: "장비 1개를 고른다", pickSure: "확인", pickOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; }, invLabel: "보유",

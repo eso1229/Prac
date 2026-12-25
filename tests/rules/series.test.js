@@ -110,3 +110,18 @@ test('측량사의 망령: 망령 + 이번 막 몬스터 1, 이기면 훔친 지
       st.ap = 100; st.hand.push({ uid: 900, id: 'throwNet', owner: st.allies[0].uid }); Combat.play(st, 900, [st.enemies[3].uid])`);
   eq(ev('st.enemies[3].pos'), 1, '4번 칸에서 당기기 2+1칸');
 });
+
+test('측량사는 남은 막 수, 행렬은 남은 빈 방 수를 확인한다',()=>{
+  const ev=newRun();
+  eq(ev('[1,2,3,4].map(a=>RunEvent.can("survey1",a))'),[true,true,false,false]);
+  eq(ev('MAP_CONFIG.acts=5;RunEvent.can("survey1",3)'),true);
+  ev('Run.explore();var free=run.map.cells.filter(c=>!c.goal&&!c.done);free.slice(1).forEach(c=>c.done=true)');
+  eq(ev('RunEvent.can("bridal1",1)'),false);
+  eq(ev('free[1].done=false;RunEvent.can("bridal1",1)'),true);
+});
+test('시리즈의 실제 선택만 다음 막에 이어지고 보스 기록은 조건이 맞을 때만 나온다',()=>{
+  const ev=newRun();
+  ev('room("survey1");var label=RunEvent.scene().choices[1].label;RunEvent.choose(1);Run.read(Run.write());run.act=2;enterSeries()');
+  eq(ev('RunEvent.node().event.past'),{from:'survey1',label:ev('label')});
+  eq(ev('RunEvent.setFlag("knightGone");[RunEvent.bossNotes("heresyJudge").length,RunEvent.bossNotes("choirMaster").length]'),[1,0]);
+});

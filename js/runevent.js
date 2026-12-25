@@ -50,6 +50,13 @@ const RunEvent = {
     if (d.pool === "later") return false; // 뒷일은 예약된 방에서만 (js/runmemory.js)
     if (d.pool !== "common" && d.pool !== "series" && d.pool !== act) return false;
     if (d.series && (d.series.part > 1 || (EVENT_SERIES[d.series.key].act && EVENT_SERIES[d.series.key].act !== act) || RunEvent.series()[d.series.key])) return false; // 시리즈는 아직 시작하지 않은 1편만 (막 고유면 그 막)
+    if (d.series) {
+      const def = EVENT_SERIES[d.series.key], left = def.parts - 1;
+      if (def.cross && MAP_CONFIG.acts - act < left) return false;
+      if (def.act && run.map && run.map.cells.filter(function (r) {
+        return r.id !== run.inNode && r.id !== run.map.goto && !r.done && !r.goal && !r.series;
+      }).length < left) return false;
+    }
     if (n >= (d.repeat || 1) || (d.repeat && E.last === key)) return false;
     return RunEvent.needOk(d.need);
   },
@@ -84,6 +91,10 @@ const RunEvent = {
     const key = devKey || n.series || debt || n.pieceEv || (cand.length ? Rng.weighted(run.rng, cand.map(function (k) { return [k, RunEvent.weight(GAME_EVENTS[k])]; })) : null);
     const st = key && (GAME_EVENTS[key].starts || []).find(function (s) { return RunEvent.whenOk(s.when); }); // 앞에서 한 일에 따라 다른 장면으로 시작한다
     n.event = { key: key, page: st ? st.page : null };
+    if (key) {
+      const past = RunEvent.recall(key, st);
+      if (past) n.event.past = past;
+    }
     if (key) { const E = RunEvent.ev(); E.seen[key] = (E.seen[key] || 0) + 1; E.last = key; }
     return n.event;
   },
@@ -192,6 +203,7 @@ const RunEvent = {
     if (c.once) n.event.used = (n.event.used || []).concat(c.label);
     const ctx = { front: RunEvent.front(), pick: memberKey ? Party.member(run.party, memberKey) : RunEvent.chosen(), picks: picks, rand: null, out: out, lost: [] };
     if (c.bet) { const all = RunEvent.essTargets({ ess: c.bet }); ctx.bet = all.length ? Rng.pick(run.rng, all) : null; if (ctx.bet) out.lines.push(TEXT.event.bet(GAME_ESSENCES[ctx.bet.e.key])); } // 해골 도박사: 건 정수 (무작위)
+    ctx.choice = { from: n.event.key, label: c.label };
     fx.forEach(function (f) { RunEvent.apply(f, ctx); });
     out.text = RunEvent.fill(out.text, ctx);
     if (out.offer) { n.event.offer = out.offer; RunEvent.after(n, "~offer", out); return out; }
@@ -212,6 +224,10 @@ const RunEvent = {
   // 결과 하나를 적용하고 결과 글을 out.lines에 더한다
   gearLine: function (name, got) { return got ? TEXT.gear.drop(name, true) : TEXT.gear.foundOnly(name); },
   apply: function (f, ctx) {
+    if (ctx.choice && ["series", "later", "mem", "flag"].includes(f.op)) {
+      const E = RunEvent.ev();
+      (E.choices || (E.choices = {}))[f.op + ":" + f.key] = ctx.choice;
+    }
     const T = TEXT.event, L = ctx.out.lines, p = run.party, act = run.act;
     const who = function () {
       if (f.who === "pick") return ctx.pick ? [ctx.pick] : [];
