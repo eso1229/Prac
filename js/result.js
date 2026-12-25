@@ -50,6 +50,8 @@ function essMemberView(key, pick, okLabel) {
       return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, Level.slots(m)) + "</em>", why || P.equipChange(pv), !!why);
     }).join("") +
     essBtn("rest-go" + (pick === "inv" ? " sel" : ""), ' data-m="inv"', inv, null, party.inv.length >= GAME_RULES.essInvMax) +
+    (pick && pick !== "inv" ? PartyView.deckPreview(party, pick, { key: key, lv: 0 }) :
+      pick === "inv" ? '<div class="ptrait">' + P.burnValue(Level.burnValue({ key: key, lv: 0 })) + '</div>' : "") +
     (pick ? '<button class="punequip" id="reward-ok">' + (okLabel || (pick === "inv" ? inv : T.equipOk)) + "</button>" : "") +
     essBtn("rest-go", ' id="reward-back"', T.back);
 }

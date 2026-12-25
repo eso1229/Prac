@@ -64,3 +64,11 @@ test('정수 카드도 전투 덱에 들어가고 그 대원이 쓴다', () => {
   eq(ev('st.deck.concat(st.hand).filter(function (c) { return c.id === "devStorm" && c.owner === st.allies[0].uid; }).length'), 2);
   eq(ev('st.deck.length + st.hand.length'), 4 + 5 + 8, '기본 4 + 정수 5 + 다른 대원 8');
 });
+
+test('정수 미리보기는 강화·장비를 반영하고 원본을 바꾸지 않으며 실제 덱과 일치한다', () => {
+  const ev=load();
+  ev('var p=Party.create(7),a=p.members[0];Gear.gain(p,"devSword");Gear.equip(p,a.key,0);Party.gain(p,"wanderSoldier");p.inv[0].lv=2;var old=JSON.stringify(p),d=Party.deckChange(p,a.key,p.inv[0])');
+  eq(ev('JSON.stringify(p)===old'),true);
+  eq(ev('Party.equip(p,a.key,0);var deck=Combat.buildDeck(Party.battleAllies(p));[deck.length, (deck.reduce((n,c)=>n+GAME_CARDS[c.id].cost,0)/deck.length).toFixed(1)]'),ev('[d.after.total,d.after.cost]'));
+  eq(ev('d.after.attack+d.after.defense+d.after.skill'),ev('d.after.total'));
+});

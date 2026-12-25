@@ -213,6 +213,7 @@ const TEXT = {
     pickMember: "장착할 대원을 누른다",
     noTarget: "대상이 없다", slotsFull: "정수 칸이 가득 찼다 (레벨을 올리면 늘어난다)", sameEssence: "같은 정수를 이미 장착했다",
     equipTitle: function (ess, who) { return who + "에게 " + ess; },
+    deckTotal: "전체 덱", baseMean: "평균 기본 비용", burnValue: function (n) { return "태우면 혼불 +" + n; },
     equipChange: function (c) { return "기본 공격 -" + c.attack + " · 기본 방어 -" + c.defense + " · 새 카드 +" + c.cards; },
     noUnequip: "장착하면 해제할 수 없다.",
     equip: "장착", cancel: "취소", discard: "태우기",

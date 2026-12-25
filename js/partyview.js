@@ -44,7 +44,7 @@ const PartyView = {
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
       '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + ' <button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button> · <b>" + T.pickMember + "</b>" : "") + "</div>" +
       '<div class="p2-bottom">' +
-        (selEss ? (Party.mergeTargets(p, PartyView.sel).length ? '<button class="p2-merge">' + T.merge + "</button>" : "") + '<button class="p2-discard">' + T.discard + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
+        (selEss ? (Party.mergeTargets(p, PartyView.sel).length ? '<button class="p2-merge">' + T.merge + "</button>" : "") + '<button class="p2-discard">' + T.discard + " +" + Level.burnValue(selEss) + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
       '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>';
   },
@@ -118,11 +118,21 @@ const PartyView = {
     });
   },
 
+  deckPreview: function (p, memberKey, e) {
+    const delta = Party.deckChange(p, memberKey, e), T = TEXT.party;
+    const names = Object.assign({ total: T.deckTotal }, TEXT.cardType, { cost: T.baseMean });
+    return '<span class="deck-delta">' + Object.keys(names).map(function (k) {
+      return '<span>' + names[k] + '<strong>' + delta.before[k] + ' → ' + delta.after[k] + '</strong></span>';
+    }).join("") + '</span><span class="deck-added">' + delta.cards.map(function (c) {
+      return '<span>' + itemArt("card", c.id) + GAME_CARDS[c.id].name + " ×" + c.n + '</span>';
+    }).join("") + '</span>';
+  },
   // 장착 확인 (U62·U71): 덱이 어떻게 바뀌는지 보여 주고, 해제할 수 없다고 알린다
   askEquip: function (memberKey, invIdx) {
     const p = PartyView.party, T = TEXT.party, e = p.inv[invIdx], m = Party.member(p, memberKey);
     const d = GAME_ESSENCES[e.key];
-    PartyView.confirm(T.equipTitle(d.name, Party.fullName(m)), [T.equipChange(Party.equipPreview(p, memberKey, e.key)), PartyView.essInfo(e.key), "<b>" + T.noUnequip + "</b>"], T.equip, function () {
+    PartyView.confirm(T.equipTitle(d.name, Party.fullName(m)), [T.equipChange(Object.assign(Party.equipPreview(p, memberKey, e.key), { cards: EssUp.cards(e).reduce(function (n, c) { return n + c.n; }, 0) })),
+      PartyView.deckPreview(p, memberKey, e), d.trait ? d.trait.name + " · " + (EssUp.trait(e).desc || d.trait.desc) : "", T.burnValue(Level.burnValue(e)), "<b>" + T.noUnequip + "</b>"], T.equip, function () {
       Party.equip(p, memberKey, invIdx);
       PartyView.sel = null;
       PartyView.changed();
@@ -133,7 +143,7 @@ const PartyView = {
     const p = PartyView.party, T = TEXT.party, src = p.inv[invIdx], d = GAME_ESSENCES[src.key], pop = document.querySelector("#party2 .p2-pop");
     pop.innerHTML = '<div class="p2-pbox"><h3>' + T.mergeTitle(d.name) + "</h3><p>" + T.mergeNote + "</p>" +
       Party.mergeTargets(p, invIdx).map(function (t, j) {
-        return '<button class="p2-mt" data-j="' + j + '">' + T.mergeTo(t.m ? Party.fullName(t.m) : T.invSlot, EssUp.lv(t.e)) + "<small>" + EssUp.next(t.e) + "</small></button>";
+        return '<button class="p2-mt" data-j="' + j + '">' + T.mergeTo(t.m ? Party.fullName(t.m) : T.invSlot, EssUp.lv(t.e)) + "<small>+" + EssUp.lv(t.e) + " → +" + (EssUp.lv(t.e) + 1) + " · " + EssUp.next(t.e) + "</small></button>";
       }).join("") + '<div class="p2-pbtns"><button class="p2-no">' + T.cancel + "</button></div></div>";
     pop.hidden = false;
     pop.querySelectorAll(".p2-mt").forEach(function (b) { b.onclick = function () {
