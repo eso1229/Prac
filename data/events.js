@@ -10,6 +10,7 @@ const EVENT_CONFIG = {
   act2: { statue: 0.2 },
   // 4막 (content/events-act4.md): recall = 방 after개를 끝내면 늘 지도에 나온다 (업을 보는 이벤트), crownStay = 대역의 왕관이 처음 옮겨 가기까지의 적 턴, riteLate = 첫 의식에 더하는 턴, crowdCut = 군중이 시작할 때 모자라는 체력 비율
   act4: { recall: { key: "unkneltHouse", act: 4, after: 3 }, crownStay: 4, riteLate: 2, crowdCut: 0.15 },
+  act5: { recall: { key: "fittingSeat", act: 5, after: 3 }, doors: ["kingDark", "kingLoose", "kingSlow"], kingSlow: 0.06 },
   emptyFood: 1,                                          // 풀이 비면 빈 방: 식량 +1
   bellToll: -2, ashFood: 1, penanceTurns: 2,              // (penanceTurns: 혼주의 행렬 [참회] 재의 신부가 처음 2턴 서약을 걸지 않는다)                              // 끊어지지 않는 종줄: 장송의 종 타종 -2에서 시작 / 재의 비: 이번 막 방마다 식량 +1
   sellPct: 40,                                           // 이종족 정수 사냥꾼: 정수를 팔면 상점 가격(SHOP_CONFIG.essPrice)의 40%

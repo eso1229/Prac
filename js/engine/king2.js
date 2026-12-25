@@ -3,7 +3,7 @@ const KingSide = {
   summons(st,key) { return BattleState.living(st,"enemy").filter(t => t.key === key); },
   acts(u) {
     const k = u.king, acts = Boss.phaseData(u).acts;
-    const factor = u.phase === 2 ? 1 + k.turns * KING.growth / 100 : k.past[2] === "frostBroker" ? KING.broker : 1;
+    const factor = u.phase === 2 ? 1 + k.turns * King.growth(u) / 100 : k.past[2] === "frostBroker" ? KING.broker : 1;
     return acts.map(a => ({...a, fx:a.fx.map(f => f.op === "dmg" ? {...f,k:f.k*factor} : f)}));
   },
   intent(st,u) {

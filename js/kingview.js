@@ -28,7 +28,8 @@ const KingView = {
   },
   detail(st,u) {
     const T = TEXT.king, k = u.king, out = [];
-    if (u.phase===2) return T.rage(k.turns*KING.growth);
+    if (King.rest(u)) return T.restDoor[u.door];
+    if (u.phase===2) return T.rage(k.turns*King.growth(u));
     if (u.phase===1) {
       if (k.crown) out.push(T.crown);
       if (k.number) out.push(T.reflects(k.number) + " (" + st.turnPlays + ")");

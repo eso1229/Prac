@@ -13,6 +13,7 @@ const RunEvent = {
   setFlag: function (key, n, add) {
     const E = RunEvent.ev();
     if (!E.act || E.act.act !== run.act) E.act = { act: run.act };
+    if (EVENT_CONFIG.act5.doors.includes(key)) for (const door of EVENT_CONFIG.act5.doors) delete E.act[door];
     E.act[key] = n === undefined ? true : add ? (Number(E.act[key]) || 0) + n : n;
   },
 

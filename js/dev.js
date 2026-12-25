@@ -44,6 +44,7 @@ DEV.add("전투", DEV_SETUPS.movement.title, function () { BattleView.open(DEV_S
 DEV.add(TEXT.king.group, TEXT.king.fight, function () {
   const bosses = Array.from(document.querySelectorAll("#dev-panel .king-past"), e => e.value);
   BattleView.open({ ...DEV_SETUPS.court, title:GAME_ENEMIES.lateKing.name, bosses,
+    kingDoor: run ? EVENT_CONFIG.act5.doors.find(RunEvent.flag) : null,
     scale:Run.scale(5,"boss"), enemies:[Run.scaled("lateKing",5,"boss")] }, DEV.seed);
 });
 DEV.add(TEXT.king.group, TEXT.king.next, function () {
@@ -217,7 +218,8 @@ function devEvent(key) {
   devEnsureRun();
   if (run.pendingReward) return "보상을 먼저 끝내세요";
   const id = run.inNode || Run.explore()[0], n = Run.node(id);
-  n.type = "event"; n.event = key ? { key: key, page: null } : null;
+  const start = key && GAME_EVENTS[key].pool === 5 && (GAME_EVENTS[key].starts || []).find(s => RunEvent.whenOk(s.when));
+  n.type = "event"; n.event = key ? { key: key, page: start ? start.page : null } : null;
   startNode(id);
 }
 Object.keys(GAME_EVENTS).forEach(function (k) { DEV.add("이벤트", GAME_EVENTS[k].name, function () { return devEvent(k); }); });
