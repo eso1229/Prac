@@ -649,17 +649,17 @@ const Combat = {
   },
   // 쓰러진 대원의 카드는 덱·손패·버림 더미에서 모두 제외된다 (cards.md)
   exileOwner: function (st, u) {
-    let n = 0;
+    const gone = [];
     ["deck", "hand", "discard"].forEach(function (k) {
       st[k] = st[k].filter(function (c) {
         if (c.owner !== u.uid) return true;
         st.exile.push(c);
-        GearFx5.exile(st, c);
-        n++;
+        gone.push(c);
         return false;
       });
     });
-    if (n) Events.emit(st, "exile_owner", { unit: u.uid, count: n });
+    if (gone.length) Events.emit(st, "exile_owner", { unit: u.uid, count: gone.length });
+    gone.forEach(function (c) { GearFx5.exile(st, c); }); // 더미를 다 옮긴 뒤에 (깃펜의 피해가 더미를 또 바꿀 수 있다)
   },
   gainShield: function (st, t, n) {
     if (Mon.passive(t).noShield) return; // 터지는 배: 방어막을 얻지 않는다

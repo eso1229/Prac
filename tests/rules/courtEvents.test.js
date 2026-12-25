@@ -93,6 +93,10 @@ test('촛불의 문은 첫 번째 큰 한 방만 거르고 갑옷의 문은 2페
   ok(e('reset();room("threeDoors");choose(1);st=king();u=King.get(st);Combat.damage(st,null,u,Math.floor(u.hp*0.4),"phys",true);u.phase===1&&!u.intent&&!u.intent2'));
   ok(e('Combat.endTurn(st);!!u.intent && !!u.intent2'));
 });
+test('왕의 전투는 run.keep의 유품 수를 읽는다',()=>{
+  const e=newRun();
+  eq(e('var hp0=King.get(king()).maxHp;run.keep=[1,3];Math.round(King.get(king()).maxHp/hp0*100)'),92);
+});
 test('조용한 문과 눈물은 3페이즈에만 6%씩. 왕 이외의 전투는 바뀌지 않는다',()=>{
   const e=newRun();
   for(const index of [2,3]){
