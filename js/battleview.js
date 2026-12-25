@@ -180,9 +180,12 @@ const BattleView = {
     const compact = st.hand.length > 5;
     const handAttrs = compact ? 'class="b2-hand compact" style="--cols:' + Math.ceil(st.hand.length / 2) + '"' : 'class="b2-hand"';
     let summary = "";
-    if (compact && selCard) {
-      const d = Combat.data(selCard), target = d.target === "byPos" ? "" : BattleView.targetLabel(d);
-      summary = '<span class="b2-summary">' + BattleView.cardText(selCard) + (target ? " · " + target : "") + "</span>";
+    if (selCard) {
+      const d = Combat.data(selCard), spec = Combat.spec(st, selCard), owner = BattleState.unitById(st, selCard.owner);
+      const target = BattleView.targetLabel({ target: spec.type, n: spec.n });
+      summary = '<span class="b2-summary"><strong>' + owner.name + " · " + d.name + '</strong>　' +
+        T.costLabel(Combat.cost(st, selCard), d.cost) + (target ? " · " + target : "") +
+        '<span class="b2-effect">' + BattleView.cardText(selCard) + "</span></span>";
     }
     const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
     el.innerHTML =
@@ -300,7 +303,16 @@ const BattleView = {
     const T = TEXT.explain, dark = Terrain.dark(BattleView.st);
     if (u.side !== "enemy" || !u.intent || Status.has(u, "stun")) return [];
     if (!dark && Mon.willHide(BattleView.st, u)) return [TEXT.battle.avoidFront];
-    return ["<b>" + T.intentTitle + "</b> · " + (dark ? T.intentDark : [u.intent, u.intent2].map(function (it) { const a = it && Combat.act(u, it.act); return a && a.telegraph && TEXT.battle.zone[a.target] ? a.name + " · " + TEXT.codex.target[a.target] : a ? T.intent[Combat.actKind(a)] + (a.telegraph ? " " + T.intentBig : "") : ""; }).filter(Boolean).join(" / "))];
+    const title = "<b>" + T.intentTitle + "</b> · ";
+    if (dark) return [title + T.intentDark];
+    return [u.intent, u.intent2].filter(Boolean).map(function (it) {
+      const a = Combat.act(u, it.act);
+      if (!a) return "";
+      const aimed = a.telegraph && it.target && BattleState.unitById(BattleView.st, it.target);
+      const target = aimed ? aimed.name : TEXT.codex.target[a.aim || a.target];
+      const power = BattleView.intentPower(u, it, a);
+      return title + [a.name, T.intent[Combat.actKind(a)], target, power && T.intentPower(power)].filter(Boolean).join(" · ");
+    }).filter(Boolean);
   },
   // 칸 안의 수치 (타종·판결 등)의 뜻
   gaugeLines: function (u) {
@@ -393,6 +405,11 @@ const BattleView = {
     if (!a) return "";
     if (!a.fx.length) return '<span class="b2-int k-' + Combat.actKind(a) + '">' + a.name + "</span>"; // 비틀거림처럼 아무것도 안 하는 행동
     const kind = Combat.actKind(a);
+    const power = BattleView.intentPower(u, it, a);
+    return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
+      power + (a.target === "allyAll" && power ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>" + (TEXT.battle.zone[a.target] || "!") + "</b>" : "") + "</span>";
+  },
+  intentPower: function (u, it, a) {
     let n = 0;
     let hits = 1;
     Trait.aura(BattleView.st, u); // 쇠약 (저주 직조사)
@@ -403,8 +420,7 @@ const BattleView = {
       if (f.perStatus && aimed) f = Object.assign({}, f, { k: f.k + f.perStatus.k * (aimed.status[f.perStatus.key] || 0), perStatus: null }); // 깨뜨리기: 예고한 대상의 지금 스택으로
       n += Fx.calc(u, null, f); hits = Math.max(hits, f.hits || f.randomHits || 1);
     });
-    return '<span class="b2-int k-' + kind + '"><svg viewBox="0 0 24 24">' + INTENT_ICONS[kind] + "</svg>" +
-      (n ? n + (hits > 1 ? "×" + hits : "") : "") + (a.target === "allyAll" && n ? '<small>' + TEXT.battle.allTargets + "</small>" : "") + (a.telegraph ? "<b>" + (TEXT.battle.zone[a.target] || "!") + "</b>" : "") + "</span>";
+    return n ? String(n) + (hits > 1 ? "×" + hits : "") : "";
   },
 
   // 예상 수치 (U17): 잃는 체력(빨강, 쓰러지면 해골), 방어막이 막는 양, 얻는 방어막(파랑), 회복(초록)
