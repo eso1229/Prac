@@ -3,6 +3,7 @@
 // 점검할 화면: 이름과 그 화면을 여는 코드 (페이지 안에서 실행)
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
+  ['load-error', 'startNewRun(5); run.gold++; saveRun(); localStorage.setItem(SaveData.KEY, "invalid"); showTitle(); tryResume(false)'],
   ['settings', 'showTitle(); Settings.open()'],
   ['settings-run', 'startNewRun(5); Settings.open()'],
   ['ask-new', 'startNewRun(5); showTitle(); askNewRun()'],

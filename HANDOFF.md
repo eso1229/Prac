@@ -8,12 +8,13 @@
 5. **콘텐츠 작업(2차 플랜)은 `content/README.md`(인덱스)를 먼저 읽고, 지금 단계에 필요한 `content/*.md` 파일만 연다.** 전부 읽지 않는다(토큰 절약).
 
 ## 2. 현재 상태
+- **점검 후속 1/4** 이어하기 실패 시 원본 보존, 이전 정상 저장 복구 및 쓰기 실패 재시도.
 - **이동 조정** 사용자 요청으로 규칙과 화면을 함께 변경했다. 균등 피격 유지. 당기기 카드 2종의 조건부 할인, 적 7종의 위치 특성, 처형인·창병의 이동 성공 후 범위 예고를 추가했다. 규칙은 GAME_DESIGN.md 3-4, 시험은 tests/rules/movementBalance.test.js. 저장 키와 원정 형식은 같다.
 - **화면 개선 6/6** 마을 그림과 마부·이야기꾼 정수의 등급 테두리를 통일했습니다. 적 도감은 화면 근처부터 그림을 읽고, 목록 제목 위로 그림이 겹치지 않게 했습니다. 해골 궁수와 분쇄기 양옆에 여백을 주었습니다. [진행 기록](PLAN3.md#log)
 - **그림·화면** — [기본 게임](https://eso1229.github.io/Prac/)이 작업 기준이다. [1~3막 그림](art/REMAINING.md)과 [이벤트 91장](art/events/README.md), [4막 일반 적 8종과 깃듦 5종](https://eso1229.github.io/Prac/art/battle/city.html), 전장 15곳, 표지·UI·연출을 연결했다. preview와 act12는 2막까지의 별도판으로 유지한다. [연결 방식](art/GPT_UI.md)
 - **역할 (2026-12-23 사용자 결정)**: 그림, 그림 넣기, 화면(UI)은 GPT가 한다. Claude는 규칙·콘텐츠·이벤트 글·밸런스를 맡고, 시작할 때 `art/GPT_UI.md` 8장의 부탁을 확인한다. 새 기능에 화면이 필요하면 있는 모양을 써서 쓸 수 있게만 만든다.
 - 저장소: `eso1229/Prac` / 게임 주소: https://eso1229.github.io/Prac/ (GitHub Pages, main 브랜치)
-- **1막 → 마을 → 2막 → 마을 → 3막 → 원정 완료까지 플레이할 수 있다.** 1차 플랜과 2차 플랜의 구현 순서 1~63번이 끝났고, 64번(밸런스)은 사용자가 해 본 의견을 받으며 계속한다.
+- **1막 → 마을 → 2막 → 마을 → 3막 → 마을 → 4막 → 원정 완료까지 플레이할 수 있다.** 1차 플랜과 2차 플랜의 구현 순서 1~63번이 끝났고, 64번(밸런스)은 사용자가 해 본 의견을 받으며 계속한다.
 - 지금 하는 일은 `PLAN2.md`의 "진행 기록"에서 가장 최근 날짜의 줄들을 본다. 새 일은 사용자가 고른다. **4막이 열렸다** (2026-12-24, `content/act4.md`, 막 수는 `MAP_CONFIG.acts`). 지금은 4막 보스를 이기면 원정 완료다. **2막 고유 이벤트 6개**도 들어갔다 (`content/events-act2.md`). 3막 적·카드·정수·장비·유물·이벤트의 그림 문구도 썼다 (`art/GPT_ENEMIES.md`, `art/list/frost.md`). **공용 정수와 공용 장비 추가, 소리는 나중에 한다** (사용자 결정 2026-12-24). 4막 문서는 `enemies-act4.md`, `enemies-act4-elite.md`, `bosses-act4.md`, `enemies-act4-combos.md`, `essences-list-11.md`, `equipment-act4.md`, `relics.md`, `events-act4.md`다. **4막 그림은 아직 없다** (GPT). 다음은 5막이다. 최대 레벨은 8로 올렸다 (사용자 결정, `growth.md`). **덱이 커져 느려지는 문제**(3막 약 80장)는 재어 두었고 행동력과 뽑기를 주는 유물과 정수로 푼다 (사용자 결정, `balance.md` 맨 끝. 원칙: 정수를 늘리면 강해져야 하고 얇은 덱이 더 세면 안 된다). 유물 4개(`relics.md`)와 정수 2종(마부, 이야기꾼, `essences-list-10.md`)을 넣었다. 5막 틀도 썼다(`content/act5.md`). 유품 4개 조건과 왕이 옛 보스의 힘을 쓰는 것은 사용자가 확정했다. 왕은 `boss-king.md`에 짰다. **지금은 5막을 설계한다** (`act5.md` 순서 표). 일반 적 8종, 엘리트 3종, 조합표(`enemies-act5*.md`), 전대 왕(`boss-king.md`), 숨은 보스(`boss-hidden.md`)와 고유 정수 11개(`essences-list-12.md`), 고유 장비 6개(`equipment-act5.md`), 유물 6개(`relics.md`)까지 끝. 다음은 `events-act5.md`(5막 고유 이벤트 6개와 1~4막의 유품 방)다. **GPT가 미리보기를 기본 게임으로 옮기는 동안 Claude는 `content/` 문서만 고친다** (2026-12-24 사용자 결정). 4막은 목표보다 쉽다(81%). 5막을 넣을 때 함께 맞춘다. **레벨과 혼불**(`content/growth.md`)과 혼불 이벤트(`content/events-soul.md`)가 게임에 들어갔다. 3막 보스 행동표(`content/bosses-act3.md`), 정수 14종(`essences-list-9.md`), 고유 장비 15개(`equipment-act3.md`), 3막부터 나오는 유물 8개(`relics.md`), 엘리트 3종(`enemies-act3-elite.md`), 조합표(`enemies-act3-combos.md`), 고유 이벤트 6개(`events-act3.md`)까지 써서 3막 설계 문서는 끝났다.
 - 들어 있는 콘텐츠: 정수 104종, 장비 93개, 유물 52개, 이벤트 94개(시험용 포함), 수식어 45개(하나는 용병의 동생 전용), 막마다 보스 3종. 정확한 수는 게임의 도감이나 `data/`에서 센다.
 - 세계관(확정): 제목 가제 "재의 원정", 몰락한 왕국, 원정대, 죽은 자의 정수, 짧고 건조한 서술체 (`content/world.md`).
@@ -47,7 +48,7 @@
 | `data/game_temp.js` | 옛 프로토타입 보스 1·정수 5 (키 `temp...`). 나오지 않지만 옛 저장을 위해 남겼다 |
 | `data/encounters.js`, `js/engine/monster.js` | 막별 적 조합표(1막·2막)·막 보정, 몬스터 규칙(패시브·조건 행동·되살리기, 2막 호위·피해 상한·광신·빈틈 노리기 등) (구현 18번~) |
 | `data/game_enemies3.js`, `js/engine/frost.js` | 3막 적 데이터와 얼음 규칙 `Frost` (2026-12-24): 얼음 껍질·서리(언 카드 `c.ice`)·벼린 얼음, 빙결을 쓰는 적 |
-| `data/game_enemies4.js`, `js/engine/host.js` | 4막 적 데이터와 규칙 `Host` (2026-12-24): 깃듦(`u.host` 남은 수, 변하면 `u.demon`과 행동표 `demonActs`)·순교·속삭임·사혈·향 연기·무거운 왕좌·빈집. 4막은 아직 닫혀 있다 (`MAP_CONFIG.acts` 3) |
+| `data/game_enemies4.js`, `js/engine/host.js` | 4막 적 데이터와 규칙 `Host` (2026-12-24): 깃듦(`u.host` 남은 수, 변하면 `u.demon`과 행동표 `demonActs`)·순교·속삭임·사혈·향 연기·무거운 왕좌·빈집. 4막까지 열려 있다 (`MAP_CONFIG.acts` 4) |
 | `data/game_equipment3.js`, `js/engine/gearfx3.js` | 3막 고유 장비와 특수효과 `GearFx3` (`gearfx.js`의 훅에서 부른다) |
 | `data/game_essences3.js`, `js/engine/trait3.js` | 3막 정수와 그 카드, 특성 규칙 `Trait3` (`trait.js`의 훅에서 부른다) |
 | `data/game_bosses3.js`, `js/engine/boss3.js` | 3막 보스 데이터와 규칙: `Colossus`(얼어붙은 거신의 부위 `u.parts`·고른 부위 `u.aim`), `Lake`(거울 호수의 여인의 비치는 카드 `u.lake`), `Pact`(서리 계약자의 거래 `u.pact`) |

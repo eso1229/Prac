@@ -3,6 +3,7 @@
 const SaveData = {
   VERSION: 4,
   KEY: 'darkdeck_run_v2', // 기기 저장 이름 (옛 v1은 darkdeck_run_v1)
+  BACKUP: 'darkdeck_run_v2_backup',
   // 옛 버전 → 새 버전 바꾸기. 키 = 바꾸기 전 버전. 형식이 바뀔 때마다 하나씩 추가한다
   MIGRATE: {
     // v2 갈래 지도 → v3 탐색: 지금 막과 막별 보스만 남기고 탐색도 0에서 다시 (들어가 있던 칸은 버린다, 보상 대기는 그대로)
