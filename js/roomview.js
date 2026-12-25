@@ -56,6 +56,7 @@ function showTreasure() {
     if (!r) return;
     saveRun();
     showMap();
+    if (gearOverflow(showMap)) return;
     if (r.kind === "essence") { showReward(); return; }
     const C = T.chest[r.kind];
     const b2 = roomPopup(placeArt("opened") + "<h3>" + C.title + (r.grade ? ' <span class="g-' + r.grade + '">(' + TEXT.grade[r.grade] + ")</span>" : "") + "</h3>" +
@@ -125,7 +126,15 @@ function showShop() {
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
-    on(".rchoice[data-gbuy]", function (b) { const it = Run.shop().gear[Number(b.dataset.gbuy)]; if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
+    on(".rchoice[data-gbuy]", function (b) { const it = Run.shop().gear[Number(b.dataset.gbuy)]; if (Gear.invFull(run.party)) {
+      compareGear({ key: it.key, act: run.act }, function (idx) {
+        if (idx === null) { draw(); return; }
+        if (Run.buyGear(Number(b.dataset.gbuy), idx)) { msg = S.gotGear(Gear.data(it.key).name); back(); }
+        else draw();
+      }, it.price);
+      return;
+    }
+    if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
     on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
     on("#shop-relic", function () { const k = Run.shop().relic.key; if (Run.buyRelic()) { msg = S.gotRelic(GAME_RELICS[k].name); back(); } });
     on("#shop-key", function () { if (Run.buyKey()) { msg = S.gotKey(run.keys); back(); } });

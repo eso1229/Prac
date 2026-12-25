@@ -106,6 +106,9 @@ const TEXT = {
   },
   // 장비 (구현 36번)
   gear: {
+    compare: "장비 교체", found: "발견한 장비", owned: "버릴 장비", replace: "버리고 교체", decline: "새 장비를 두고 간다",
+    compareHelp: "보유 칸이 가득 찼다. 비교할 장비를 고른다.", confirmLeave: "이 장비를 두고 갈까?",
+    foundOnly: function (name) { return "장비 발견 · " + name; },
     slot: { weapon: "무기", head: "머리", body: "상체", legs: "하체" },
     stat: { hp: "체력", atk: "공격", def: "방어", mag: "마력" },
     inv: function (n, max) { return "보유 장비 " + n + " / " + max; }, invEmpty: "보유한 장비가 없다.",
@@ -116,7 +119,7 @@ const TEXT = {
     statList: function (s) { return Object.keys(s).map(function (k) { return TEXT.gear.stat[k] + " +" + s[k]; }).join(" · "); },
     cards: function (list) { return "카드: " + list.map(function (c) { return GAME_CARDS[c.id].name + (c.n > 1 ? " ×" + c.n : ""); }).join(", "); },
     sellH: "장비 팔기", sellBtn: function (n) { return "장비 팔기 (보유 " + n + ")"; }, sellNote: "착용하지 않은 장비만 팔 수 있다",
-    drop: function (name, got) { return got ? "장비 " + name + " — 보유 칸으로 (정비 → 장비)" : "장비 " + name + " — 보유 칸이 가득 차 두고 왔다"; },
+    drop: function (name, got) { return got ? "장비 " + name + " — 보유 칸으로 (정비 → 장비)" : "장비 " + name + " — 두고 왔다"; },
     fxUp3: "3강", fxDetail: "장비",
     sellOk: function (g) { return "판다 (+" + g + "골드)"; }, sold: function (name, g) { return name + " 팔았다 (+" + g + "골드)"; }, sellNone: "팔 장비가 없다",
   },

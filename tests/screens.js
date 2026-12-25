@@ -4,6 +4,8 @@
 const SCREENS = [
   ['title', 'clearSave(); showTitle()'],
   ['load-error', 'startNewRun(5); run.gold++; saveRun(); localStorage.setItem(SaveData.KEY, "invalid"); showTitle(); tryResume(false)'],
+  ['gear-overflow', 'startNewRun(4);while (!Gear.invFull(run.party)) Gear.gain(run.party,"rustySword"); Run.offerGear("ashVeil");gearOverflow(showMap)'],
+  ['gear-compare', 'document.querySelector("[data-old]").click()'],
   ['settings', 'showTitle(); Settings.open()'],
   ['settings-run', 'startNewRun(5); Settings.open()'],
   ['ask-new', 'startNewRun(5); showTitle(); askNewRun()'],

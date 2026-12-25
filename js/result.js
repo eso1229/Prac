@@ -68,6 +68,7 @@ function essRemoveView(pick, okLabel, price, backLabel) {
 
 // 보상 창 (U61·U62): 후보 3개 → 받을 대원 고르기(미리보기) → 장착. 엘리트·보스는 후보 대신 정수 제거
 function showReward(note) {
+  if (gearOverflow(function () { showReward(note); })) return;
   const box = document.getElementById("result"), T = TEXT.run, P = TEXT.party, R = run.pendingReward;
   let view = "list", key = null, pick = null; // pick = 고른 대원 키 또는 [대원 키, 정수 번호]
   const btn = essBtn;

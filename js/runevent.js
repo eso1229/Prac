@@ -210,6 +210,7 @@ const RunEvent = {
     if (out.reward) run.pendingReward = { gold: 0, loot: 0, choices: out.reward, remove: false, src: "event" };
   },
   // 결과 하나를 적용하고 결과 글을 out.lines에 더한다
+  gearLine: function (name, got) { return got ? TEXT.gear.drop(name, true) : TEXT.gear.foundOnly(name); },
   apply: function (f, ctx) {
     const T = TEXT.event, L = ctx.out.lines, p = run.party, act = run.act;
     const who = function () {
@@ -282,8 +283,8 @@ const RunEvent = {
       case "loseBet": if (ctx.bet) { const x = ctx.bet; ctx.picks = [x]; RunEvent.apply({ op: "remove" }, ctx); } break;
       case "gearUp": ctx.picks.forEach(function (x) { RunEvent.tryUp(x, !!f.sure, L, function (y) { return Gear.upgrade(y.it, y.m); }, GAME_EQUIPMENT[x.it.key].name); }); break;
       case "offer": { const keys = []; for (let g = 0; g < 20 && keys.length < f.n; g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k && keys.indexOf(k) < 0) keys.push(k); } if (keys.length) ctx.out.offer = { kind: "gear", keys: keys }; break; }
-      case "gearKey": L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Gear.gain(p, f.key, 0, act))); break;
-      case "gear": for (let g = 0; g < (f.n || 1); g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k) L.push(TEXT.gear.drop('<span class="g-' + GAME_EQUIPMENT[k].grade + '">' + GAME_EQUIPMENT[k].name + "</span>", Gear.gain(p, k, 0, act))); } break;
+      case "gearKey": L.push(RunEvent.gearLine('<span class="g-' + GAME_EQUIPMENT[f.key].grade + '">' + GAME_EQUIPMENT[f.key].name + "</span>", Run.offerGear(f.key, act).got)); break;
+      case "gear": for (let g = 0; g < (f.n || 1); g++) { const k = Gear.rollCommon(run.rng, Run.chestGrades("equip", act)); if (k) L.push(RunEvent.gearLine('<span class="g-' + GAME_EQUIPMENT[k].grade + '">' + GAME_EQUIPMENT[k].name + "</span>", Run.offerGear(k, act).got)); } break;
       case "relic": { const r = Run.relicDrop(Run.chestGrades("relic", act)); L.push(r.key ? T.relic(GAME_RELICS[r.key]) : TEXT.relic.allGold(r.gold)); break; }
       case "battle": ctx.out.battle = { pool: f.pool || "two", enemies: f.extra ? f.enemies.concat(RunEvent.actMonsters(f.extra)) : f.enemies, win: f.win, fx: f.fx }; break;
       case "series": { // 시리즈를 시작·이어 간다 (다음 탐색에 다음 편 방이 보장된다), end = 끝

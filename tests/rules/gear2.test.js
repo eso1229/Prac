@@ -162,7 +162,7 @@ test('레전더리: 성채의 투구(방어막이 남으면 4% 회복, 도발을
   eq(ev('Fx.statusAmount(A, { key: "counter", n: 2 })'), 3);
 });
 
-test('일반 전투 드랍: 35%로 공용 장비 1개 (1막 등급 60/30/9/1), 보유 칸이 가득 차면 두고 온다, 2막 장비는 표시가 남는다', () => {
+test('일반 전투 드랍: 35%로 공용 장비 1개 (1막 등급 60/30/9/1), 보유 칸이 가득 차면 교체 대기, 2막 장비는 표시가 남는다', () => {
   const ev = load();
   ev('run = Run.create(11); var n = 0, g = { common: 0, rare: 0, epic: 0, legend: 0 }; for (var i = 0; i < 4000; i++) { run.party.gear = []; var d = Run.gearDrop(1); if (d) { n++; g[GAME_EQUIPMENT[d.key].grade]++; } }');
   const n = ev('n'), g = ev('g');

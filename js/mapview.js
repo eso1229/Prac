@@ -67,6 +67,7 @@ function startNewRun(seed) {
 
 // 저장된 런을 이어서 시작한다 (전투 도중에 끝냈다면 그 전투를 처음부터 다시 한다)
 function resumeRun() {
+  if (gearOverflow(resumeRun)) return;
   if (run.pendingReward) { if (run.town) showTown(); showReward(); }
   else if (run.town) showTown(); // 마을에서 끝냈다
   else if (run.inNode) startNode(run.inNode);

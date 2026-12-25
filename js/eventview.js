@@ -161,6 +161,7 @@ function eventPickThing(i, c, sel) {
 function eventResult(out) {
   if (!out) return;
   saveRun();
+  if (gearOverflow(function () { eventResult(out); })) return;
   showMap();
   if (out.done && !out.text && !out.lines.length && !out.reward) { document.getElementById("result").hidden = true; return; } // 떠난다
   const box = roomPopup((out.text ? eventText(out.text) : "") + (out.lines.length ? '<div class="ev-lines">' + out.lines.map(function (l) { return "<div>" + Explain.names(l) + "</div>"; }).join("") + "</div>" : "") +
