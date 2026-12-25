@@ -41,7 +41,9 @@ function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
 function withParts(st, sets) { var b = Colossus.of(st); if (!b) return sets; var o = []; sets.forEach(function (p) { if (!p || p.indexOf(b.uid) < 0) { o.push(p); return; } Colossus.KEYS.forEach(function (k) { var q = p.slice(); q.part = k; o.push(q); }); }); return o; }
 function playP(st, uid, p) { if (p && p.part) Colossus.aim(Colossus.of(st), p.part); return Combat.play(st, uid, p); }
 // 서리 계약자(3막): 거래를 받을까. 받은 뒤와 받지 않은 때를 각각 카드 1장까지 내다보고 견준다. 갚지 않은 계약은 lookEnd에서 짐으로 센다
-function tryDeal(st) { if (!Pact.canTake(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); Pact.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { Pact.take(st); dealN++; } }
+function tryDeal(st) { if (King.get(st)) { tryKingDeal(st); return; } if (!Pact.canTake(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); Pact.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { Pact.take(st); dealN++; } }
+// 전대 왕(5막)의 거래: 같은 방식으로 견준다
+function tryKingDeal(st) { if (!KingSide.offer(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); KingSide.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { KingSide.take(st); dealN++; } }
 var dealN = 0;
 function debtLoad(st) { var u = Pact.of(st); if (!u || !u.pact) return 0; var hp = 0; BattleState.living(st, 'ally').forEach(function (a) { hp += a.maxHp; });
   return u.pact.debts.reduce(function (s, d) { var c = Pact.amount(Pact.deal(u, d.key).pay, d.mul); return s + (c.hurt ? hp * c.hurt * 0.7 : 12 * d.mul) * (u.hp / 70 < d.left ? 0.3 : 1); }, 0); }
