@@ -39,6 +39,7 @@ const Combat = {
     st.owed = opt.owed || null; // 이벤트에서 진 빚 (이름을 맡기는 책상): { k, turn }
     st.enemies.forEach(Mon.prepare);
     King.prepare(st, opt);
+    Wearer.prepare(st);
     Mon.refresh(st); // 결속·강령
     BattleState.start(st);
     Relic.begin(st, opt.relics); // 유물 (낡은 성의)
@@ -60,6 +61,7 @@ const Combat = {
   // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 ④ 좌절이면 행동력 절반
   startTurn: function (st) {
     st.turn++;
+    if (st.wearer) Wearer.start(st);
     GearFx5.start(st);
     Relic5.pay(st);
     st.phase = "player";
@@ -148,6 +150,7 @@ const Combat = {
   // 적 턴: ① 적 방어막 사라짐 → ② 지속 피해·회복 → ③ 1번 칸 적부터 예고한 행동 (기절이면 건너뜀) → 적 턴 끝: 지속 턴 감소
   enemyTurn: function (st) {
     Events.emit(st, "turn", { turn: st.turn, side: "enemy" });
+    if (st.wearer) Wearer.boss(st).hungry = false;
     GearFx.enemyTurnStart(st);
     BattleState.living(st, "enemy").forEach(function (u) {
       const left = Mon.shieldLeft(u); // 녹슨 방패: 절반이 남는다
@@ -161,6 +164,7 @@ const Combat = {
     if (Combat.result(st)) return;
     BattleState.living(st, "enemy").forEach(function (u) {
       if (u.hp <= 0 || st.over) return;
+      if (st.wearer && u.uid === st.wearer.uid) return Wearer.act(st,u);
       if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; u.intent2 = null; return; }
       if (Mon.avoidFront(st, u)) return; // 해골 궁수: 1열이면 뒤로 숨는다
       if (u.king) u.kingActed = st.turn;
@@ -472,6 +476,7 @@ const Combat = {
     if (st.phase !== "player") return "아군 차례가 아니다";
     const owner = BattleState.unitById(st, c.owner);
     if (!owner || owner.hp <= 0) return "쓰러진 대원의 카드";
+    if (st.wearer?.host === owner.uid) return TEXT.wearer.lock;
     if (!Status.canAct(owner)) return TEXT.battle.stunnedCard;
     if (Status.has(owner, "buried")) return TEXT.battle.buriedCard;
     if (Status.has(owner, "vessel")) return TEXT.host.vesselCard;
@@ -584,6 +589,7 @@ const Combat = {
     const cost = Combat.cost(st, c);
     GearFx3.payCost(st, owner, cost); // 외상 (장화)
     delete c.sootTurn;
+    if (st.wearer) Wearer.played(st,owner);
     Combat.lay(st, c, owner, tl, cost);
     if (tl.some(t => t.authority) && Combat.needsTarget(st, c)) Court.touch(st, tl);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
@@ -599,6 +605,7 @@ const Combat = {
   // shieldMul = 방어막을 그 배로 깎는다 (얼음 송곳): 방어막이 막는 피해는 절반
   damage: function (st, src, t, n, kind, pierce, shieldMul, shared) {
     if (t.hp <= 0) return 0;
+    if (st.wearer && src && st.wearer.uid === src.uid) n = Math.min(n, Math.floor(t.maxHp * WEARER.cap));
     if (!shared) n = Trait5.share(st, src, t, n, kind);
     n = Frost.hit(st, src, t, n); // 한기 가죽·얼음 껍질 (3막)
     n = Mon.capHit(t, n); // 흩어지는 뼈: 한 번에 받는 피해 상한
@@ -613,6 +620,10 @@ const Combat = {
     if (hold || saint || (hpLoss >= t.hp && hpLoss > 0 && Mon.reliquaryHold(st, t))) hpLoss = t.hp - 1; // 성물함: 체력 1 아래로 내려가지 않는다
     if (heart) hpLoss = Math.min(hpLoss, t.hp - 1);
     t.hp -= hpLoss;
+    if (st.wearer) {
+      if (t.uid === st.wearer.uid) Wearer.phase(st,t);
+      if (!t.hp) Wearer.clean(st);
+    }
     if (st.kingId) KingSide.lost(st,src,t,hpLoss);
     if (saint) Trait.atone(st, saint, t);
     if (src && (n > 0 || saint)) Relic.onGuard(st, src, t, saint); // 방패꾼의 맹세 (유물)

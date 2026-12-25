@@ -60,6 +60,7 @@ const Fx = {
     let p = 0;
     if (kind === "dmg") {
       if (src) p += (src.ashPower || 0) + (src.stepPower || 0) + (f && f.wingPct || 0);
+      if (t && t.hungry) p += WEARER.open * 100;
       p += Mon.dmgPct(src, t, f); // 몬스터 패시브: 비물질·처형자·강령
       p += Trait.dmgPct(src, t, f, card); // 정수 특성: 실체 없음·힘 모으기
       p += Epithet.dmgPct(src, t, f, card); // 수식어
@@ -207,6 +208,7 @@ const Fx = {
             const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? (Trait.get(owner).pierce || 0) + GearFx2.pierce(owner) : 0); // 관통 (창병·창병의 정수·기병의 창)
             const back = bk ? BattleState.unitAt(st, t.side, t.pos + (t.size || 1)) : null; // 관통: 맞기 전 바로 뒤 칸
             const low = t.hp <= t.maxHp / 2; // 피 냄새 (4막 정수)
+            if (st.wearer && ctx.card && owner.side==="ally") n = Wearer.share(st,t,n);
             const lost = n > 0 ? Combat.damage(st, owner, t, n, f.kind, !!f.ignoreShield, f.shieldMul) : 0; // 철갑 볼트: 방어막 무시
             if (back && back.hp > 0 && back !== t) Combat.damage(st, owner, back, Math.floor(Fx.calc(owner, back, f, ctx.card) * bk), f.kind);
             if (t.hp <= 0 && t.side !== owner.side) { ctx.kills++; Trait.onKill(st, owner); } // 포식·허기

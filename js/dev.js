@@ -232,6 +232,12 @@ Object.keys(MARK_DATA).forEach(function (k) {
     if (!document.getElementById("map").hidden) showMap(); return ok ? Party.fullName(m) + " · " + MARK_DATA[k].name : "붙지 않았다 (4개 한도)";
   });
 });
+DEV.add("유품 시험", "유품 넷 · 왕 앞에서", () => {
+  startNewRun(DEV.seed);
+  run.act=5; run.keep=[1,2,3,4];
+  while (run.party.members.length < GAME_RULES.partyMax) Party.recruit(run.party);
+  Run.nearBoss(); saveRun(); showMap();
+});
 [1,2,3,4].forEach(a => DEV.add("유품 시험", a + "막 · " + EVENT_CONFIG.keep.rooms[a].name, () => {
   startNewRun(DEV.seed);
   run.act = a;
