@@ -58,6 +58,19 @@ const Codex = {
   dropEss: function (key) { const k = Codex.main(key); return GAME_ESSENCES[k] && Codex.essKeys().indexOf(k) >= 0 ? k : null; },
   dropGear: function (key) { const k = Codex.main(key); return Object.keys(GAME_EQUIPMENT).filter(function (g) { return GAME_EQUIPMENT[g].from === k; }); },
 
+  // 마지막 막은 보상 추첨 전 원정이 끝난다. 다음 막이 열리면 자동으로 해제한다.
+  finalDrop: function (key) {
+    const p = Codex.place(Codex.main(key));
+    return p.type === "boss" && p.act === MAP_CONFIG.acts;
+  },
+  relicSources: function (key) {
+    const T = TEXT.codex, d = GAME_RELICS[key], idx = REWARD_CONFIG.gradeOrder.indexOf(d.grade);
+    const list = [T.fromAct(d.from || 1), T.relicSources];
+    if (RELIC_CONFIG.grades.elite[idx]) list.push(T.kind.elite);
+    if (RELIC_CONFIG.grades.boss[idx] && (d.from || 1) < MAP_CONFIG.acts) list.push(T.kind.boss + " (" + T.beforeFinal + ")");
+    return list.join(" · ");
+  },
+
   // ---- 정수 ----
   essKeys: function () { return [].concat.apply([], Codex.ess().map(function (g) { return g.keys; })); },
   ess: function () {

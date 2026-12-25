@@ -424,3 +424,7 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .popup.room:has(.swap-list) { display:flex; flex-direction:column; max-height:93dvh; }
 .popup.room:has(.swap-list) > :not(.swap-list) { flex-shrink:0; }
 .popup.room .swap-list { min-height:78px; }
+
+.cx-link, .cx-max summary { cursor:pointer; color:#ecd29e; font:inherit; padding:6px 4px; border:0; border-bottom:1px solid #786445; background:#201e1c; }
+.cx-max summary { padding:8px; }
+.cx-locked { color:#e8b69a; border-left:2px solid #b57557; padding:4px 8px; margin-top:6px; }

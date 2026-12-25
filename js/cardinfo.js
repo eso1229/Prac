@@ -58,6 +58,10 @@ const CardInfo = {
       return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + s.d + "</div>";
     }).join("") + "</div>");
     else out.push('<div class="ci-up">' + T.upNever + "</div>");
+    return out.concat(CardInfo.essCards(e, owner));
+  },
+  essCards: function (e, owner) {
+    const T = TEXT.battle, out = [];
     EssUp.cards(e).forEach(function (c) {
       const cd = GAME_CARDS[c.id];
       out.push('<div class="ci-card t-' + cd.type + '">' + itemArt("card", c.id) + '<b>' + cd.name + " ×" + c.n + "</b>" + CardInfo.lines(cd, owner, null, null, cd.once ? T.tagOnce : cd.retain ? T.tagRetain : "").map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>");
