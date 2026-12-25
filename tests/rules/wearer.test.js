@@ -2,6 +2,7 @@
 const {load,test,ok,eq}=require('../lib');
 function setup(count=4) {
   const ev=load();
+  ev("Object.assign(GAME_ENEMIES.kingWearer,{hp:800,atk:49,mag:49})"); // 규칙 시험용으로 묶어 둔 값. 난이도를 고쳐도 시험이 바뀌지 않는다
   ev(`var s=Combat.begin({seed:7,allies:Array.from({length:${count}},(_,i)=>({key:"a"+i,hp:1000,atk:100})),
     enemies:[{key:"kingWearer"}]}),u=s.enemies[0],w=s.wearer,[a,b,c,d]=s.allies;
     function end(){Combat.endTurn(s)}

@@ -22,13 +22,14 @@ function statusValue(u) {
 }
 // 이 상태에서 턴을 끝내면 얼마나 좋은가 (seed: 견주는 후보끼리 같은 난수)
 function lookEnd(c, seed) {
-  autoPending(c); Combat.result(c);
+  autoPending(c); Combat.result(c); var w0 = c.wearer, prog = w0 && w0.aim ? Math.min(WEARER.resist, w0.plays[w0.aim] || 0) / WEARER.resist * 20 : 0; // 버티기: 3장 가운데 몇 장
   var owe = !c.over && c.ap < 0 ? -c.ap + GAME_RULES.apGain / 2 : 0; // 빚(시간 도둑): 다음 턴에 빚만큼 빠지고 받는 행동력도 절반이다
   if (!c.over) { c.rng = Rng.make(seed); Combat.endTurn(c); for (var g = 0; g < 5 && c.pending; g++) autoPending(c); Combat.result(c); }
   var ally = 0; c.allies.forEach(function (u) { ally += u.hp > 0 ? u.hp + W.dead * Math.min(1, 0.4 + u.hp / u.maxHp) + u.shield * 0.15 + statusValue(u) : 0; });
   if (c.over === 'win') return 1000 + ally;
   if (c.over) return -1000;
   var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; if (u.parts) Colossus.KEYS.forEach(function (k) { en += u.parts[k] * W.part; });  if (u.authority && !u.kneelUntil && u.touchedBy.length) en -= W.awe * u.touchedBy.length / Math.min(u.authority, BattleState.living(c, 'ally').length || 1); }); // 위세 (5막): 다음 턴까지 이어지는 만큼
+  if (c.wearer) ally += prog - (c.wearer.host ? 60 * c.wearer.turns : 0) + (Wearer.boss(c).hungry ? 40 : 0);
   return ally - en - debtLoad(c) + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
 }
 function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
@@ -41,10 +42,17 @@ function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
 function withParts(st, sets) { var b = Colossus.of(st); if (!b) return sets; var o = []; sets.forEach(function (p) { if (!p || p.indexOf(b.uid) < 0) { o.push(p); return; } Colossus.KEYS.forEach(function (k) { var q = p.slice(); q.part = k; o.push(q); }); }); return o; }
 function playP(st, uid, p) { if (p && p.part) Colossus.aim(Colossus.of(st), p.part); return Combat.play(st, uid, p); }
 // 서리 계약자(3막): 거래를 받을까. 받은 뒤와 받지 않은 때를 각각 카드 1장까지 내다보고 견준다. 갚지 않은 계약은 lookEnd에서 짐으로 센다
-function tryDeal(st) { if (King.get(st)) { tryKingDeal(st); return; } if (!Pact.canTake(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); Pact.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { Pact.take(st); dealN++; } }
+function tryDeal(st) { if (st.wearer) { tryKeep(st); return; } if (King.get(st)) { tryKingDeal(st); return; } if (!Pact.canTake(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); Pact.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { Pact.take(st); dealN++; } }
 // 전대 왕(5막)의 거래: 같은 방식으로 견준다
 function tryKingDeal(st) { if (!KingSide.offer(st)) return; var sd = Math.floor(Rng.next(aiSeed) * 1e9), x = copyOf(st); KingSide.take(x); if (nextBest(x, sd) > nextBest(copyOf(st), sd)) { KingSide.take(st); dealN++; } }
 var dealN = 0;
+// 왕을 입은 것(5막)의 유품: 빼앗기면 부고, 많이 다치면 편지. 턴을 끝낼 때 버티지 못했으면 신발, 위태로우면 눈물 (흉내 tools/sim/act5/hidden.js와 같은 방식)
+function low(st) { return Math.min.apply(null, Wearer.living(st).map(function (a) { return a.hp / a.maxHp; })); }
+function tryKeep(st) { if (!KEEPUSE) return; var w = st.wearer, L = Wearer.living(st), mx = 0, ef = 0; L.forEach(function (a) { var h = a.maxHp * WEARER.letter; mx += h; ef += Math.min(h, a.maxHp - a.hp); });
+  if (Wearer.can(st, 4) && (ef >= mx * 0.85 && low(st) < 0.5 || low(st) < 0.22)) { Wearer.use(st, 4); return; }
+  if (Wearer.can(st, 1) && (w.host || L.length < 2)) Wearer.use(st, 1); }
+function endKeep(st) { if (!st.wearer || !KEEPUSE) return; if (Wearer.can(st, 2)) Wearer.use(st, 2); else if (Wearer.can(st, 3) && (low(st) < 0.35 || Wearer.boss(st).phase && st.wearer.rounds >= 3)) Wearer.use(st, 3); }
+var KEEPUSE = true, KEEPGO = true; // 실험: 유품을 쓰지 않기 / 유품 방을 지나치기 (REAL_SET='KEEPGO = false')
 function debtLoad(st) { var u = Pact.of(st); if (!u || !u.pact) return 0; var hp = 0; BattleState.living(st, 'ally').forEach(function (a) { hp += a.maxHp; });
   return u.pact.debts.reduce(function (s, d) { var c = Pact.amount(Pact.deal(u, d.key).pay, d.mul); return s + (c.hurt ? hp * c.hurt * 0.7 : 12 * d.mul) * (u.hp / 70 < d.left ? 0.3 : 1); }, 0); }
 function bestPlay(st) {
@@ -96,7 +104,7 @@ function fight(setup) {
       if (!playP(st, b.c.uid, b.p)) break;
       plays++; choosePending(st); Combat.result(st);
     }
-    if (!st.over) { Combat.endTurn(st); choosePending(st); Combat.result(st); }
+    if (!st.over) { endKeep(st); Combat.endTurn(st); choosePending(st); Combat.result(st); }
     st.events = [];
   }
   st.plays = plays;
@@ -220,12 +228,23 @@ function doTown(L) {
 // 갈 방의 점수: 방 자체의 값 - 조각을 모두 모아 보스방까지 가는 길이 길어지는 만큼 (STEP = 한 걸음의 값) - 되돌아가는 식량
 var STEP = 6;
 function roomScore(n) {
-  if (n.keepLeft) return -Infinity;
   var h = avgHp(), al = run.party.members.length, len = Run.inMap(n) ? Run.tourFrom(n.id) + 1 + Run.backSteps(n) : 0;
   var meet = Run.chaseMeets(n) ? (h > 0.8 ? 5 : -60) : 0; // 뒤쫓는 것이 있는 방은 튼튼할 때만
   return baseScore(n, h, al) - len * STEP + meet;
 }
+// 유품 방(1~4막): 대가를 치를 수 있을 때만 간다. 1막의 싸움은 조각을 셋 모아 원정대가 자란 뒤에 한다. 대가가 가장 작은 선택을 고른다
+function keepAble(a, h) { if (!KEEPGO) return false; var P = run.party;
+  if (a === 1) return h > 0.85 && run.pieces >= 3 || run.relics.some(function (k) { return !GAME_RELICS[k].fx.tongs; });
+  if (a === 3) return h > 0.8; if (a === 2) return h > 0.4;
+  return P.inv.concat.apply(P.inv, P.members.map(function (m) { return m.essences; })).some(function (e) { return EVENT_CONFIG.keep.grades.indexOf(GAME_ESSENCES[e.key].grade) >= 0; }); }
+function doKeep(L, id) {
+  var a = run.act, best = null, now = trial(function () { return 0; });
+  if (keepAble(a, avgHp())) [0, 1].forEach(function (i) { for (var j = 0; j < RunKeep.options(i).length; j++) { var v = a === 3 ? (i ? (run.food >= run.party.members.length * 5 + 8 ? 1 : -1) : 0) : a === 1 && i === 1 ? now + (avgHp() > 0.85 && run.pieces >= 3 ? 4 : -40) : trial(function () { return RunKeep.choose(i, j) ? 0 : null; }); if (!best || v > best.v) best = { v: v, i: i, j: j }; } });
+  var out = best && RunKeep.choose(best.i, best.j); if (!out) { RunKeep.leave(); return; }
+  if (out.battle) { doBattle(RunKeep.setup(), 'keep', L); if (!run.over) takeReward(); }
+}
 function baseScore(n, h, al) {
+  if (n.type === 'keepsake') return keepAble(n.act, h) ? 85 : -200;
   if (n.type === 'boss') return h > 0.7 ? 60 : 20;
   var weak = run.act === 1 ? Math.max(0, 7 - run.done) * 8 : Math.max(0, 3 - run.done) * 8; // 막의 앞쪽에서는 강한 적을 미룬다
   if (n.piece) return n.piece === 'guard' ? (h > 0.85 ? 45 : h > 0.7 ? 10 : -60) - weak : h > 0.55 || (n.piece === 'lock' && run.keys) || run.gold >= 90 ? 45 : -10;
@@ -252,15 +271,17 @@ function realRun(seed, saved) { // saved = 이 저장에서 이어서 (3~5막)
     if (n.type === 'boss') { L.boss[a] = Run.bossKey(a); L.bossHp = avgHp(); L.bossSize = run.party.members.length; if (doors) doors.push([a, Run.write()]); }
     if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {
       for (var g = 0; g < 3 && !run.over && (g === 0 || (run.inNode === id && Run.node(id).grave === 1)); g++) { doBattle(Run.battleSetup(id), g ? 'battle' : n.chase ? 'chase' : n.type, L); if (!run.over) takeReward(); }
+      if (!run.over && run.inNode === id && n.wearer) { L.hid = run.party.members.length; doBattle(Run.battleSetup(id), 'hidden', L); }
       if (!run.over && run.inNode === id && Run.node(id).chest) { Run.openChest(); takeReward(); }
     } else if (n.type === 'rest') Run.camp(run.food >= MAP_CONFIG.campFood && avgHp() < 0.95);
     else if (n.type === 'treasure') { Run.openChest(); if (run.tongs) Run.tongsRemove(); takeReward(); }
     else if (n.type === 'shop') { buyStuff(14); Run.leaveShop(); }
-    else if (n.type === 'keepsake') RunKeep.leave();
+    else if (n.type === 'keepsake') doKeep(L, id);
     else if (n.type === 'event') doEvent(L);
     tidy();
     if (run.inNode && !run.over) throw new Error(n.type + ' 방이 끝나지 않음');
   }
+  L.keep = (run.keep || []).slice(); L.ending = run.ending || null;
   L.end = run.over || 'stuck'; L.act = run.act; L.where = L.end === 'clear' || L.end === 'stop' ? null : where; L.size = run.party.members.length;
   return JSON.stringify(L);
 }
@@ -304,6 +325,7 @@ function report(res, errs) {
   for (const a of A) { const F = {}; for (const r of res) for (const [k, v] of Object.entries(r.f)) if (k[0] == a) { const f = F[k] || (F[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }); for (const x in v) f[x] += v[x]; }
     o.push(`${a}막 전투: ` + Object.entries(F).map(([k, f]) => `${k.slice(1)} ${f.n}회 승률 ${pct(f.win / f.n)}·${(f.t / f.n).toFixed(1)}턴·체력 -${pct(f.lost / f.n)}·사망 ${(f.dead / f.n).toFixed(2)}`).join(' / ')); }
   for (const a of A) { const B = {}; for (const r of res) if (r.boss[a]) { const b = B[r.boss[a]] || (B[r.boss[a]] = [0, 0]); b[0]++; if (a < M ? r.act > a : r.end === 'clear') b[1]++; } o.push(`${a}막 보스: ` + Object.entries(B).map(([k, b]) => `${k} ${b[1]}/${b[0]} ${pct(b[1] / b[0])}`).join(', ')); }
+  if (res.some(r => r.keep && r.keep.length)) { const H = res.filter(r => r.hid); o.push('유품: ' + [1, 2, 3, 4].map(a => `${a}막 ${pct(past(a).filter(r => r.keep.includes(a)).length / (past(a).length || 1))}`).join(' · ') + ` · 숨은 보스 ${H.filter(r => r.ending === 'true').length}/${H.length} (` + [4, 3, 2, 1].map(k => { const x = H.filter(r => r.hid === k); return `${k}명 ${x.filter(r => r.ending === 'true').length}/${x.length}`; }).join(', ') + ')'); }
   const w = {}; for (const r of res) if (r.where) w[r.where] = (w[r.where] || 0) + 1; o.push('패배 위치: ' + Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v / N)}`).join(', '));
   const K = {}; for (const r of res) for (const [k, v] of Object.entries(r.c)) { const c = K[k] || (K[k] = { n: 0, win: 0, t: 0, lost: 0, dead: 0 }); for (const x in v) c[x] += v[x]; }
   if (process.env.COMBO) for (const [k, c] of Object.entries(K).filter(x => x[1].n >= 5).sort((a, b) => b[1].lost / b[1].n - a[1].lost / a[1].n)) o.push(`  ${k.padEnd(40)} ${c.n}회 승률 ${pct(c.win / c.n)} ${(c.t / c.n).toFixed(1)}턴 체력 -${pct(c.lost / c.n)} 사망 ${(c.dead / c.n).toFixed(2)}`);
@@ -335,8 +357,8 @@ if (require.main === module) {
     const ev = load(); ev(AI); if (process.env.REAL_SET) ev(process.env.REAL_SET); if (process.env.DOORS) ev('doors = []');
     const L = JSON.parse(require('fs').readFileSync(a[1], 'utf8')), out = [], errs = [];
     for (let k = 0; k < +a[3]; k++) L.forEach((t, i) => { if (i % CPU !== +a[2]) return; try { out.push(JSON.parse(ev(`realRun(${i * 97 + k * 13 + 5}, ${JSON.stringify(k ? t.replace(/"seed":(\d+)/, (m, n) => `"seed":${(+n + k * 7919) >>> 0}`) : t)})`))); } catch (e) { errs.push(i + ': ' + e.message); } });
-    process.stdout.write(JSON.stringify({ out, errs, gates: JSON.parse(ev('JSON.stringify(gates)')) }));
-  } else if (a[0] === 'act3') Promise.all(Array.from({ length: CPU }, (_, i) => child(['act3part', a[1], i, a[2] || 1]))).then(L => { if (process.env.DOORS) [4, 5].forEach(k => { const g = L.flatMap(x => x.gates).filter(x => x[0] === k).map(x => x[1]); if (g.length) require('fs').writeFileSync(process.env.DOORS + '.act' + k, JSON.stringify(g)); }); console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)).split('\n').filter(l => !/^[12]막|마을/.test(l)).join('\n')); });
+    process.stdout.write(JSON.stringify({ out, errs, gates: JSON.parse(ev('JSON.stringify(gates)')), doors: JSON.parse(ev('JSON.stringify(doors || [])')) }));
+  } else if (a[0] === 'act3') Promise.all(Array.from({ length: CPU }, (_, i) => child(['act3part', a[1], i, a[2] || 1]))).then(L => { if (process.env.DOORS) require('fs').writeFileSync(process.env.DOORS, JSON.stringify(L.flatMap(x => x.doors))); if (process.env.DOORS) [4, 5].forEach(k => { const g = L.flatMap(x => x.gates).filter(x => x[0] === k).map(x => x[1]); if (g.length) require('fs').writeFileSync(process.env.DOORS + '.act' + k, JSON.stringify(g)); }); console.log(report(L.flatMap(x => x.out), L.flatMap(x => x.errs)).split('\n').filter(l => !/^[12]막|마을/.test(l)).join('\n')); });
   else if (a[0] === 'boss') bossMode(a[1], a.slice(2));
   else if (a[0] === 'ess') essMode(a[1], a[2]);
   else if (a[0] === 'bosspart' || a[0] === 'esspart') {
