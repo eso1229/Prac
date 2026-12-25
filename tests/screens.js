@@ -50,6 +50,8 @@ const SCREENS = [
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
   ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +
     ' BattleView.st.hand.push(c); BattleView.tapCard(900); BattleView.tapUnit(BattleView.st.enemies[0].uid)'],
+  ['map-walk', 'startNewRun(7); var firstRoom = run.rooms[0], nextRoom = run.rooms[1]; Run.walk(firstRoom.id); firstRoom.terrain = []; Run.resolve(); Run.explore(); MapBoard.sel = nextRoom.id; showMap()'],
+  ['map-return', 'ROAD_CONFIG.revisit = 1; document.getElementById("mb-go").click(); ROAD_CONFIG.revisit = 0.2'],
   ['run-map-level', 'startNewRun(5); run.party.soul = 99; run.gold = 1234; Object.keys(GAME_RELICS).slice(0, 12).forEach(function (k) { run.relics.push(k); }); showMap()'],
   ['run-event-lamp', 'startNewRun(5); run.party.soul = 6; Party.gain(run.party, "giant"); var ln = Run.addRoom("event", true); Run.enter(ln.id); RunEvent.start("lampKeeper"); eventScene()'],
   ['party-level', 'var pl = Party.create(5); Party.recruit(pl); Party.recruit(pl); pl.soul = 999; var kl = ESSENCE_GROUPS.common; pl.members.forEach(function (m, j) { for (var i = 0; i < 5 - j; i++) Level.up(pl, m.key, "atk"); kl.slice(j * 6, j * 6 + 6).forEach(function (k) { Party.equipNew(pl, m.key, k); }); }); for (var i = 0; i < 20; i++) Party.gain(pl, kl[(24 + i) % kl.length]); pl.soul = 8; PartyView.open(pl, "", function () {});'],

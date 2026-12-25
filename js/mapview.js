@@ -59,6 +59,7 @@ function askNewRun() {
 }
 
 function startNewRun(seed) {
+  MapBoard.sel = null;
   Run.create(seed);
   Run.explore();
   saveRun(true);
@@ -67,6 +68,7 @@ function startNewRun(seed) {
 
 // 저장된 런을 이어서 시작한다 (전투 도중에 끝냈다면 그 전투를 처음부터 다시 한다)
 function resumeRun() {
+  MapBoard.sel = null;
   if (gearOverflow(resumeRun)) return;
   if (run.pendingReward) { if (run.town) showTown(); showReward(); }
   else if (run.town) showTown(); // 마을에서 끝냈다
@@ -76,11 +78,14 @@ function resumeRun() {
 
 // 지도에서 칸을 눌렀을 때: 들어가며 식량을 먹고(굶주림이면 먼저 알린다), 그 칸을 연다
 function startNode(id) {
-  const n = Run.node(id), move = Run.enter(id);
+  const n = Run.node(id), move = Run.walk(id);
+  if (!move && run.inNode !== id) return;
+  MapBoard.sel = move && move.revisit && run.map.at !== id && !Run.caught() ? id : null;
   saveRun();
   const died = move && move.dead.length ? TEXT.party.died(move.dead.map(Party.fullName).join(", ")) : "";
   if (run.over === "lose") { showRunOver("lose", TEXT.run.hungerText(move.hunger) + "<br>" + died); return; }
   const go = function () {
+    if (move && move.revisit) { showMap(move.ate); return; }
     const room = n.chest ? showTreasure : { rest: showCamp, treasure: showTreasure, shop: showShop, event: showEvent, keepsake: showKeep }[n.type]; // 전투가 아닌 방의 창 (js/roomview.js), 도굴 가능(지형)의 상자
     if (room) { showMap(move && move.ate); room(); return; }
     BattleView.open(Object.assign(Run.battleSetup(id), { foodLoss: move && move.ate }), n.wearer ? n.wearer.seed : Run.battleSeed(), onBattleEnd, settleBattle);
@@ -119,7 +124,7 @@ function showMap(loss) {
   const from = mapShown.act === act ? Math.min(mapShown.pieces, run.pieces) : 0, pct = function (v) { return Math.min(100, v / need * 100); };
   mapShown = { act: act, pieces: run.pieces };
   if (!run.rooms.length && Run.explore().length) saveRun(); // 막에 처음 들어왔거나 방을 끝냈다: 가까운 방이 드러난다
-  if (!Run.node(MapBoard.sel) || run.inNode || MapBoard.look(Run.node(MapBoard.sel)) === "done") MapBoard.sel = null;
+  if (!Run.node(MapBoard.sel) || run.inNode || (MapBoard.look(Run.node(MapBoard.sel)) === "done" && !Run.canRevisit(Run.node(MapBoard.sel)))) MapBoard.sel = null;
   root.innerHTML = resBar(run.food, run.gold, loss, run.relics) + "<h2>" + T.act(act, MAP_CONFIG.acts) + KeepView.badge() + Settings.btnHtml() + "</h2>" +
     '<div class="ex-gauge" data-i="note:piece"><div class="ex-fill" style="width:' + pct(from) + '%"></div>' + Array.from({ length: need - 1 }, function (x, i) { return '<i style="left:' + pct(i + 1) + '%"></i>'; }).join("") + '<span>' + TEXT.piece.gauge(run.pieces, need, run.keys) + "</span></div>" +
     '<div class="mb-chase lv' + Run.chaseLevel() + '" data-i="note:chase"><i style="width:' + Math.round((Run.chaseAt() ? 1 / Math.max(1, Run.chaseDist()) : 0) * 100) + '%"></i><span>' + TEXT.map.chase(Run.chaseDist(), Run.chase()) + (Run.chaseLevel() ? TEXT.map.chaseFx(Run.chaseFx()) : "") + "</span></div>" +
@@ -150,6 +155,20 @@ function showMap(loss) {
   if (!document.getElementById("result").hidden) return;
   if (run.tongs) showTongs(); // 장의사의 집게: 기다리는 정수 제거
   else if (run.rooms[0] && run.rooms[0].chase) showCaught(run.rooms[0]);
+  else if (run.map && run.map.returnStory) showReturnStory();
+}
+
+function showReturnStory() {
+  const box = document.getElementById("result"), T = TEXT.map;
+  box.innerHTML = '<div class="popup room"><h3>' + T.returnTitle + '</h3><p class="return-story">' +
+    T.road(run.map.returnStory) + '</p><button class="punequip" id="return-go">' + TEXT.run.go + '</button></div>';
+  box.hidden = false;
+  document.getElementById("return-go").onclick = function () {
+    run.map.returnStory = null;
+    saveRun();
+    box.hidden = true;
+    showMap();
+  };
 }
 
 // 뒤쫓는 것과 마주쳤다: 싸우거나, 먼저 정비한다 (js/runchase.js)

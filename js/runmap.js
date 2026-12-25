@@ -2,7 +2,7 @@
 // run.map = { act, at: 지금 있는 방, cells: [방] }
 // 지도의 방 = { id, act, x, y, dx, dy(그림의 흔들림), to: [이어진 방 id], type(처음 보일 때 정한다, 그 전에는 null), known 종류가 보이나, done 다녀온 방, luck 멀리서 보일 운, goal: "piece" | "boss", terrain … }
 // run.map.warp = 방이 끝나면 옮겨질 곳, goto = 옮겨져서 바로 들어가야 하는 방 id (이벤트, js/runmemory.js)
-// run.rooms = 지금 갈 수 있는 방 (다녀온 방과 이어진 방). Run.addRoom으로 만든 방은 지도에 없는 방이다 (개발자 메뉴·테스트)
+// run.rooms = 새로 들어갈 수 있는 방과 남긴 유품 방. 완료한 방으로의 이동은 canRevisit에서 따로 본다. Run.addRoom으로 만든 방은 지도에 없는 방이다 (개발자 메뉴·테스트)
 Object.assign(Run, {
   // ---- 만들기 (막마다 따로 난수를 써서 런 난수는 그대로) ----
   // pieces = 놓을 조각 방 수 (옛 저장에서 이어 할 때는 남은 만큼)
@@ -165,16 +165,34 @@ Object.assign(Run, {
 
   // ---- 걷기 ----
   inMap: function (n) { return !!(run.map && n && run.map.cells.indexOf(n) >= 0); },
-  // 이 방까지 지나야 하는 다녀온 방 수 (바로 옆이면 0). 하나에 식량 backFood
-  backSteps: function (n) {
-    if (!Run.inMap(n) || run.map.goto === n.id) return 0;
-    const at = Run.chaseAt(), ok = function (c) { return c.done && c.id !== at; }; // 뒤쫓는 것이 있는 방은 돌아서 간다 (돌아갈 길이 있으면)
-    let d = Run.mapDist(run.map.cells, run.map.at, ok);
-    if (d[n.id] === undefined) d = Run.mapDist(run.map.cells, run.map.at, function (c) { return c.done; });
-    return Math.max(0, (d[n.id] || 1) - 1);
+  // 이동할 방을 순서대로 돌려준다. 다녀온 방만 통과하며, 추적자가 막으면 먼저 우회로를 찾는다.
+  walkPath: function (n) {
+    if (!Run.inMap(n)) return [];
+    const M = run.map, foe = Run.chaseAt();
+    if (M.goto) return M.goto === n.id ? [n] : [];
+    if (M.at === n.id) return n.keepLeft ? [n] : [];
+    function path(avoid) {
+      const pass = function (c) { return c.done && c.id !== avoid && c.goal !== "boss"; };
+      const d = Run.mapDist(M.cells, n.id, pass), out = [];
+      let c = Run.node(M.at);
+      if (d[M.at] === undefined) return [];
+      while (c !== n) {
+        c = c.to.map(Run.node).find(function (b) { return d[b.id] === d[c.id] - 1 && (b === n || pass(b)); });
+        out.push(c);
+      }
+      return out;
+    }
+    const route = path(foe);
+    return route.length || !foe ? route : path(null);
   },
-  // 이 방에 들어가면 먹을 식량
-  walkFood: function (n) { return Run.eatNeed() + Run.backSteps(n) * MAP_GRID.backFood; },
+  canRevisit: function (n) {
+    return !!(n && n.done && !n.keepLeft && !run.inNode && !run.over && !run.pendingReward && !run.town &&
+      run.map && !run.map.goto && !run.map.returnStory && !Run.caught() && Run.walkPath(n).length);
+  },
+  backSteps: function (n) {
+    return Math.max(0, Run.walkPath(n).length - (n && n.done && !n.keepLeft ? 0 : 1));
+  },
+  walkFood: function (n) { return (n.done && !n.keepLeft ? 0 : Run.eatNeed()) + Run.backSteps(n) * MAP_GRID.backFood; },
   // 방을 끝냈다: 그 자리에 선다. 조각을 얻지 않고 지나친 조각 방은 그대로 남는다 (다시 갈 수 있다)
   mapStep: function (n) {
     if (!Run.inMap(n)) return;

@@ -266,7 +266,18 @@ function realRun(seed, saved) { // saved = 이 저장에서 이어서 (3~5막)
     if (Run.inTown()) { L.ess1 = run.party.members.reduce(function (s, m) { return s + m.essences.length; }, 0); L.food1 = run.food; doTown(L); if (doors && run.act >= 3) gates.push([run.act, Run.write()]); continue; }
     if (run.pendingReward) { takeReward(); continue; }
     var ids = Run.explore(), a = run.act, id = ids.slice().sort(function (x, y) { return roomScore(Run.node(y)) - roomScore(Run.node(x)); })[0], n = Run.node(id);
-    var hung = Run.enter(id); if (n.chase) L.f[a + 'chase'] = L.f[a + 'chase'] || { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }; else L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
+    var hung = Run.walk(id);
+    while (hung && hung.revisit && !run.over && !Run.caught()) {
+      if (hung.hunger) L.starve[a]++;
+      run.map.returnStory = null;
+      hung = Run.walk(id);
+    }
+    if (hung && hung.revisit) {
+      if (hung.hunger) L.starve[a]++;
+      if (run.over) { where = a + 'starve'; break; }
+      continue;
+    }
+    if (n.chase) L.f[a + 'chase'] = L.f[a + 'chase'] || { n: 0, win: 0, t: 0, lost: 0, dead: 0, plays: 0 }; else L.rooms[a]++; if (hung && hung.hunger) L.starve[a]++;
     where = a + (n.chase ? 'chase' : n.type); if (run.over) { where = a + 'starve'; break; }
     if (n.type === 'boss') { L.boss[a] = Run.bossKey(a); L.bossHp = avgHp(); L.bossSize = run.party.members.length; if (doors) doors.push([a, Run.write()]); }
     if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') {

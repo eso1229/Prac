@@ -43,7 +43,7 @@ test('방을 끝내면 그 자리에 서고 이어진 방이 열린다. 되돌�
   eq(ev('[run.rooms.length, Run.reachable().length, Run.explore().length]'), [0, 0, 0]);
   ev('x.terrain = []; Run.resolve(); Run.explore()');
   eq(ev('[run.pieces, run.done, run.inNode, run.map.at === x.id, x.done, run.rooms.indexOf(y) >= 0, run.rooms.indexOf(x)]'), [0, 1, null, true, true, true, -1]);
-  eq(ev('[Run.backSteps(y), Run.walkFood(y), Run.enter(y.id).ate]'), [1, 3, 3], '입구를 지나 옆 방으로');
+  eq(ev('[Run.backSteps(y), Run.walkFood(y), Run.walk(y.id).ate, run.map.at === run.map.cells[0].id, run.inNode]'), [1, 3, 1, true, null], '입구를 지나 옆 방으로');
 });
 
 test('[멀리 살펴보기]: 식량 3으로 세 걸음 안의 방이 모두 보인다. 첫 방 앞·식량이 모자라면 못 한다', () => {

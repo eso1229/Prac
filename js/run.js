@@ -89,29 +89,49 @@ const Run = {
     run.rooms = [];
     return room;
   },
-  // 칸에 들어간다: 식량을 먹는다 (이어하기로 같은 칸에 다시 들어갈 때는 먹지 않는다). Run.eat의 결과 또는 null
+  // 지도와 자동 플레이는 목적지를 골라도 한 번에 한 칸씩만 이동한다.
+  walk: function (id) {
+    const n = Run.node(id);
+    if (!n || run.inNode || run.over || run.pendingReward || run.town || (run.map && run.map.returnStory)) return null;
+    if (!run.rooms.includes(n) && !Run.canRevisit(n)) return null;
+    if (Run.inMap(n)) {
+      const next = Run.walkPath(n)[0];
+      if (!next || Run.caught()) return null;
+      if (next !== n || (n.done && !n.keepLeft)) {
+        // 지나가는 방에서는 방 완료, 보상, 추적자 턴을 다시 처리하지 않는다.
+        run.map.at = next.id;
+        if (run.road) run.road.line = null;
+        const step = Run.eat(MAP_GRID.backFood);
+        step.revisit = true;
+        if (Run.caught()) run.rooms = [];
+        else if (!run.over) Run.returnEvent(next);
+        return step;
+      }
+    }
+    return Run.enter(id);
+  },
+  // 방 입장 처리. 개발자 메뉴와 테스트는 이동을 생략하고 방을 바로 열기도 한다.
   enter: function (id) {
     if (run.inNode === id) return null;
-    const back = Run.backSteps(runIndex[id]) * MAP_GRID.backFood; // 다녀온 방을 지나 되돌아가는 만큼 더 먹는다
-    const meets = Run.chaseMeets(runIndex[id]);
+    const n = Run.node(id), meets = Run.chaseMeets(n);
     if (!Run.pickRoom(id)) return null;
     if (meets) Run.chase().met = true; // 뒤쫓는 것이 있는 방이다: 방을 끝내면 싸운다
     run.inNode = id;
     if (run.room.chase) return null;
     Run.log().rooms++;
-    return Run.eat(back);
+    return Run.eat(Run.walkFood(n));
   },
   // 방 하나에 들어갈 때 먹을 식량 (굶주림의 저주·잿길 +, 여행자의 지팡이 -1, 최소 1)
   eatNeed: function () {
     const n = run.party.members.length + Mark.partySum(run.party, "hunger") + Epithet.partySum(run.party, "hunger") + (RunEvent.flag("ash") ? EVENT_CONFIG.ashFood : 0); // 허기 (각인): +1
     return Math.max(1, n - (Relic.fxOf(run.relics).walker || 0));
   },
-  // 새 방에 들어갈 때 (economy.md): 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
+  // 한 칸 이동할 때 (economy.md): 기본은 살아 있는 대원 수만큼 식량. 식량이 0이면 굶주림 (전원 체력 피해, 쓰러지면 영구 사망, 모두 쓰러지면 원정 실패)
   // { ate, food, hunger, dead: [대원] }
-  eat: function (back) {
+  eat: function (need = Run.eatNeed()) {
     const out = { ate: 0, food: run.food, hunger: 0, dead: [] };
     if (run.food > 0) {
-      out.ate = Math.min(Run.eatNeed() + (back || 0), run.food);
+      out.ate = Math.min(need, run.food);
       run.food -= out.ate;
     } else {
       out.hunger = ECONOMY.hunger;
