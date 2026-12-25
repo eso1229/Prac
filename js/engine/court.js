@@ -5,11 +5,12 @@ const Court = {
     const n = Mon.data(u).authority;
     if (n) { u.authority = n; u.touchedBy = []; }
   },
+  count(u) { return u.touchedBy.length + (u.extraTouch || 0); },
   left(st, u) {
     if (!u.authority || u.kneelUntil) return 0;
     const need = Math.min(u.authority, BattleState.living(st, "ally").length);
     // 쓰러져 인원이 줄었더라도 다음 카드가 닿기 전에는 무너지지 않는다.
-    return Math.max(1, need - u.touchedBy.length);
+    return Math.max(1, need - Court.count(u));
   },
   touch(st, targets) {
     for (const t of targets) {
@@ -28,14 +29,15 @@ const Court = {
       const u = BattleState.unitById(st, id);
       if (!u || !u.hp || u.kneelUntil) continue;
       if (!u.touchedBy.includes(card.owner)) u.touchedBy.push(card.owner);
-      if (u.touchedBy.length >= Math.min(u.authority, count)) {
+      if (Court.count(u) >= Math.min(u.authority, count)) {
         u.kneelUntil = st.turn + 1;
+        delete u.extraTouch;
         u.touchedBy = [];
         u.intent = u.intent2 = null;
         delete u.mask;
         Court.note(st, u, "kneel");
         CourtElite.drop(st, u);
-      } else if (u.mask && u.touchedBy.length >= COURT_RULES.reveal) {
+      } else if (u.mask && Court.count(u) >= COURT_RULES.reveal) {
         delete u.mask;
         Court.note(st, u, "reveal");
       }
@@ -43,6 +45,7 @@ const Court = {
   },
   rise(st, u) {
     delete u.kneelUntil;
+    delete u.extraTouch;
     u.touchedBy = [];
     Court.note(st, u, "rise");
   },
@@ -116,7 +119,7 @@ const Court = {
 
   // 진짜 예고는 intent에만 둔다. 기록과 화면에는 순서를 섞은 둘만 전달한다.
   disguise(st, u, it) {
-    if (u.key !== "laughingJester" || u.touchedBy.length >= COURT_RULES.reveal) return false;
+    if (u.key !== "laughingJester" || Court.count(u) >= COURT_RULES.reveal) return false;
     const fake = Rng.pick(st.rng, Combat.acts(u).filter(a => a.id !== it.act));
     const t = fake.telegraph ? Combat.aimAlly(st, u) : null;
     u.mask = Rng.shuffle(st.rng, [it, { act: fake.id, target: t ? t.uid : null, chain: false }]);

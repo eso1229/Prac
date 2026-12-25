@@ -40,7 +40,8 @@ const CardInfo = {
   },
   // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글. 표시와 본문의 키워드는 눌렀을 때만 풀이한다. cost = 지금 비용 (없으면 원래 비용)
   lines: function (d, owner, card, st, tag, cost) {
-    const T = TEXT.battle, text = (tag ? "[" + tag + "] " : "") + CardInfo.text(d, owner, card, st);
+    const fallback = (d.fx || []).some(f => f.op === "courtBreak") ? " · " + TEXT.fx.courtFallback : "";
+    const T = TEXT.battle, text = (tag ? "[" + tag + "] " : "") + CardInfo.text(d, owner, card, st) + fallback;
     return ['<span class="ci-head">' + T.costLabel(cost === undefined ? d.cost : cost, d.cost) + " · " + TEXT.cardType[d.type] + (CardInfo.targetLabel(d) ? " · " + CardInfo.targetLabel(d) : "") + "</span>",
       '<span class="ci-text">' + Kw.mark(text) + "</span>"];
   },

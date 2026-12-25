@@ -286,3 +286,15 @@ DEV_SETUPS.court = {
     ["로즈", "herbalist", "pilgrim", "wanderPriest", "bloodBarber", "corpsePriest"],
   ].map((row, i) => ({ key: "court" + i, seat: i, name: row[0], hp: 320, atk: 22, def: 21, mag: 20, lv: 6, essences: row.slice(1) })),
 };
+
+// 일반 원정과 독립된 궁정 정수 11종 시험
+DEV_SETUPS.courtEss = {
+  title: "궁정 정수 11종",
+  grow: DEV_SETUPS.court.grow,
+  allies: DEV_SETUPS.court.allies.map((u, i) => ({ ...u, essences: [
+    ["throneSword", "redGuard", "hornedServant"],
+    ["courtTreasurer", "tornHerald", "laughingJester"],
+    ["ashMaid", "burningScribe", "fireCook"],
+    ["redChancellor", "waxSculptor"]
+  ][i] }))
+};

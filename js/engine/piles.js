@@ -81,6 +81,15 @@ const Piles = {
       const cards = uids.map(function (id) { return st.hand.find(function (c) { return c.uid === id; }); }), costs = cards.map(function (c) { return Combat.cost(st, c); });
       cards.forEach(function (c) { Piles.discardCard(st, c); });
       if (p.apHalf) Fx.distill(st, costs, p.apHalf); // 증류: 버린 카드 비용의 절반만큼 행동력
+    } else if (p.kind === "burn" || p.kind === "sweep") {
+      if (uids.length) {
+        Trait5.burn(st, p.by);
+        Piles.exileCard(st, st.hand.find(x => x.uid === uids[0]));
+      }
+      if (p.kind === "sweep") {
+        if (!Combat.result(st)) Combat.endTurn(st);
+        return true;
+      }
     } else if (p.kind === "exile" || p.kind === "vexile") { // 죄목 기록·판결: 고른 손패를 제외
       uids.forEach(function (id) { Piles.exileCard(st, st.hand.find(function (x) { return x.uid === id; })); });
       if (p.kind === "vexile") { if (uids.length) st.verdictCut = (st.verdictCut || 0) + 1; Combat.endTurn(st); return true; }
@@ -88,7 +97,7 @@ const Piles = {
       const c = st.exile.find(function (x) { return x.uid === uids[0]; });
       st.exile.splice(st.exile.indexOf(c), 1);
       st.hand.push(c);
-      c.cut = { turn: st.turn, n: 999 };
+      if (!p.normalCost) c.cut = { turn: st.turn, n: 999 };
       Events.emit(st, "draw", { card: c.uid, start: false, search: true });
     } else if (p.kind === "debt") { // 이름 지우기 (계약의 정수)
       Trait3.settle(st, uids[0]);
@@ -144,6 +153,7 @@ const Piles = {
       if ((c.temp || GAME_CARDS[c.id].once) && !st.over) Trait.onExile(st, c); // 판결 (판결의 정수)
       Relic.afterPlay(st, c, multi, !!(c.temp || GAME_CARDS[c.id].once)); // 타다 남은 편지·못이 든 주머니 (유물)
     }
+    if (c) Trait5.after(st, c, BattleState.unitById(st, c.owner));
     if (c) Trait4.afterPlay(st, c, BattleState.unitById(st, c.owner)); // 피 냄새, 소리 없는 말, 이어 꿰매기 (4막 정수)
     if (c) Trait.afterCard(BattleState.unitById(st, c.owner), c, st); // 이번 턴 첫 공격 표시
     if (c) { GearFx4.afterPlay(st); GearFx4.afterCard(c); } // 모두의 손 (4막 고유 장비)

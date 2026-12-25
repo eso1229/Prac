@@ -25,7 +25,7 @@ const TEXT = {
     cycle:"① 내려다보기 → ② 홀 내려치기와 그을음 → ③ 큰 한 방",
     sinTip:"둘째와 셋째 걸음에 죄목이 한 장씩 들어온다. 행동력 10으로 지울 수 있다.",
   },
-  court: {
+  court: { extraTouch: "추가 감소 +",
     command: "어명", receive: "명 받음", emptyOrder: "헛명", commander: "명을 받을 악마 · ",
     nobody: "없음", failed: "명을 받을 악마가 없다", solo: "홀로 남았을 때",
     orderHint: "맨 앞의 다른 악마가 이번 턴의 행동을 한 번 더 한다. 대상은 다시 고른다",
@@ -119,7 +119,7 @@ const TEXT = {
     logGuard: function (g, t, n) { return Josa.add(g, "이") + " " + Josa.add(t, "을") + " 호위해 " + n + " 피해를 대신 받았다"; },
     logSeize: function (u, from, s) { return Josa.add(u, "이") + " " + from + "의 " + Josa.add(s, "을") + " 빼앗았다"; },
     logSummon: function (who) { return who + " 나타남"; },
-    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시", tagIced: "언 카드",
+    tagOnce: "일회용", tagRetain: "보존", tagTemp: "임시", tagFalse: "거짓 사본", chooseSweep: "재 · 1장 태우기 (고르지 않아도 된다)", chooseBurn: "아궁이에 넣을 카드 1장", chooseRead: "제외된 카드 1장을 손패로", tagIced: "언 카드",
     chooseDiscard: function (n) { return "버릴 카드 " + n + "장을 고른다"; },
     chooseSearch: "덱에서 가져올 카드를 고른다",
     chooseOk: function (got, need) { return "확인 (" + got + "/" + need + ")"; },
@@ -133,7 +133,7 @@ const TEXT = {
   },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { poss: "깃듦", fiend: "악마", maskPerson: "사람 낯", maskDemon: "악마 낯", regal: "왕관", regalNext: "다음", shed: "방패", hearsay: "비밀", toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
+    gauge: { poss: "깃듦", fiend: "악마", maskPerson: "사람 낯", maskDemon: "악마 낯", regal: "왕관", regalNext: "다음", shed: "방패", hearsay: "비밀", sweepAsh: "태움", changeAp: "셈", threeSteps: "걸음", toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
     pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
@@ -395,6 +395,7 @@ const TEXT = {
     intent: { attack: "공격한다. 숫자는 예상 피해다", defense: "방어막을 얻는다", buff: "자신이나 다른 적을 강하게 한다", debuff: "아군에게 디버프를 건다", charge: "힘을 모은다. 다음 턴에 큰 행동을 한다", summon: "소환체를 불러낸다" },
     gauge: { poss: "아군 턴이 끝날 때마다 1씩 줄고, 다 되면 악마의 모습이 된다", fiend: "악마의 모습으로 싸운다. 주는 피해가 30%, 받는 피해가 10% 늘어난다. 대관식의 정수를 낀 대원이 살아 있으면 받는 피해는 늘지 않는다",
       maskPerson: "다음 아군 턴까지 받는 피해가 25% 줄어든다. 다음 턴에는 악마 얼굴이 된다", maskDemon: "이번 턴에 주는 피해가 40% 늘어난다. 다음 턴에는 사람 얼굴이 된다", regal: "왕관을 썼다. 주는 피해가 30% 늘고, 다음 아군 턴까지 받는 피해가 20% 준다. 이번 턴 처음 쓰는 카드의 비용이 10 줄어든다", regalNext: "다음 아군 턴에 왕관을 쓴다",
+      sweepAsh: "재의 정수로 태운 카드 수. 1장마다 원정대 피해 +5% (최대 +50%)", changeAp: "낸 행동력. 100마다 행동력 +5, 1장 뽑기", threeSteps: "세 걸음까지 남은 턴. 0이면 이번 턴에 본인 피해 +100%, 다른 대원 +40%",
       shed: "이번 턴 처음 쓰는 공격 카드에 더해지는 피해", hearsay: "적에게 걸린 디버프만큼 늘어난 피해", facePerson: "사람으로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마가 된다. 지금은 받는 피해가 40% 줄어 있다", faceDemon: "악마로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 사람으로 돌아온다. 지금은 받는 피해가 40%, 주는 피해가 30% 늘어나 있다", faceBack: "이번 턴에 체력을 이만큼 깎으면 곧바로 사람으로 돌아오고, 하려던 행동은 사라진다",
       crown: "왕관을 썼다. 주는 피해가 25% 늘어나고, 피해를 온전히 받는다. 숫자는 다른 적에게 옮겨 갈 때까지 남은 적 턴이다", crownNext: "다음에 왕관을 쓸 적", rite: "의식이 끝날 때까지 남은 턴. 끝나면 고른 아군이 그릇이 된다", riteStop: "의식이 이어지는 동안 체력을 이만큼 깎으면 의식이 끊기고, 이번 턴에 움직이지 못한다", chosen: "의식의 그릇으로 뽑혔다. 다 되면 2턴 동안 카드를 쓸 수 없고 동료를 때린다",
       hands: "여러 번 때리는 공격의 횟수. 남은 체력이 줄면 함께 줄어든다", split: "이번 턴에 체력을 이만큼 깎으면 사람 하나가 떨어져 나온다", join: "적 턴이 끝날 때마다 1씩 줄고, 다 되면 군중에게 다시 붙어 군중이 회복한다",
@@ -565,7 +566,10 @@ const TEXT = {
     noDefense: function () { return "이번 턴 방어 금지"; },
     wheel: function () { return "맨 뒤로 (맨 뒤면 맨 앞)"; },
     exilePick: function (v, f) { return "손패 " + f.n + "장을 골라 제외"; }, // 2막 보스 정수 (구현 56번)
-    fromExile: function () { return "제외된 카드 1장을 손패로, 이번 턴 비용 0"; },
+    burnPick: function () { return "손패 1장을 골라 태운다"; },
+    courtFallback: "위세가 없는 적은 대신 약화 1턴. 이미 무릎을 꿇었다면 추가 효과가 없다.",
+    courtBreak: function () { return "위세 1 추가 감소"; },
+    fromExile: function (v, f) { if (f.normalCost) return "제외된 카드 1장을 손패로 (일회용 제외)"; return "제외된 카드 1장을 손패로, 이번 턴 비용 0"; },
     drawIfIn: function (v, f) { return "자신을 골랐으면 뽑기 " + f.n; },
     finale: function () { return "이번 턴 다음 '지휘봉'이 모든 칸의 효과를 낸다"; }, // 2막 엘리트 정수 (구현 56번)
     relicHold: function () { return "쓰러질 때 한 번 체력 1로 버틴다"; },

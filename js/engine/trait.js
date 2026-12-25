@@ -286,7 +286,7 @@ const Trait = {
     const t = Trait.get(u).toll, v = Trait.get(u).verdictEss, out = [];
     if (t) out.push({ key: "toll", value: u.toll || 0, max: t.max });
     if (v) out.push({ key: "verdict", value: u.verdictN || 0, max: v.max }); // 판결 (판결의 정수)
-    return out.concat(Trait3.gauges(u), Trait4.gauges(u));
+    return out.concat(Trait3.gauges(u), Trait4.gauges(u), Trait5.gauges(u));
   },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {
@@ -434,7 +434,7 @@ const Trait = {
   turnEnd: function (st) {
     Trait3.turnEnd(st);
     Trait4.turnEnd(st); // 향 연기, 깃듦 (4막 정수)
-    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; u.finale = false; });
+    st.allies.forEach(function (u) { u.locked = false; u.killsTurn = 0; u.killDraw = 0; u.sealPlays = 0; u.stepPower = 0; u.atkUsed = false; u.magUsed = false; u.conductN = 0; u.seizeN = 0; u.requiemN = 0; u.costCut = null; u.nextBuff = null; u.smithUsed = 0; u.noDefense = false; u.finale = false; });
     st.nextCut = 0; // 기회 포착
     ["hand", "deck", "discard"].forEach(function (k) { st[k].forEach(function (c) { delete c.free; }); }); // 명령
   },

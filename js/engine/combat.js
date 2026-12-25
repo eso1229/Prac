@@ -103,6 +103,7 @@ const Combat = {
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
+    Trait5.start(st);
     Court.mark(st);
     Trait.allyTurnStart(st); // 묘혈 파기 (묘혈의 정수)
   },
@@ -112,6 +113,7 @@ const Combat = {
     if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
     if (Relic.sealAsk(st)) return; // 봉인된 기록함: 남길 카드를 고른 뒤 다시 끝낸다
     if (Trait.exileAsk(st)) return; // 판결: 제외할 카드를 고른 뒤 (안 골라도 된다) 다시 끝낸다
+    if (Trait5.ask(st)) return;
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
     Trait.handPlus(st); // 다음 수: 남은 행동력으로 다음 턴 손패
     GearFx.turnEnd(st); // 남은 기도·고요
@@ -380,7 +382,7 @@ const Combat = {
   // 기회 포착(st.nextCut)은 원래 비용이 0이 아닌 카드에, 명령(c.free)은 그 카드만 0
   cost: function (st, c) {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
-    if (c.free) return 0;
+    if (c.free || c.falseRate) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     // 맨 앞만 골라 할인을 반복하지 않도록, 선택 가능한 적 중 당길 수 있는 적이 없는 경우만 적용한다.
     const discount = Combat.data(c).noPullCut;
@@ -388,7 +390,7 @@ const Combat = {
       const t = BattleState.unitById(st, id);
       return !GearFx.rooted(o, t) && Pos.neighbor(st, t, -1);
     });
-    const n = Math.max(0, base - cut - (blocked ? discount : 0) - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
+    const n = Math.max(0, base - cut - (blocked ? discount : 0) - (base > 0 ? Relic.costCut(st) + Relic4.costCut(st, Combat.data(c)) + (st.nextCut || 0) + (Combat.data(c).type === "attack" ? st.nextAtkCut || 0 : 0) : 0) - Trait5.cut(st, o) - Trait4.cut(st, o, base) - (c.cut && c.cut.turn === st.turn ? c.cut.n : 0)); // 지도 그리기: 이번 턴 그 카드 비용 -n
     const m = Trait3.cost(st, o, Combat.data(c), n + Terrain.costPlus(st, Combat.data(c)) + Frost.cost(st, c) + GearFx3.costPlus(st, c)); // 언 냄새 (3막 정수), 비친 얼굴, 진흙 (지형), 언 카드 (서리)
     return o ? GearFx.cost(st, o, Combat.data(c), Math.max(0, m - Trait.podiumCut(st, o, Combat.data(c)))) : m; // 새벽·빈 방 (장비), 지휘대 (3·4열 첫 스킬)
   },
@@ -556,6 +558,7 @@ const Combat = {
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
+    Trait5.paid(st, owner, cost);
     Trait4.lay(st, owner, d, cost); // 무거운 왕좌, 바친 살 (4막 정수)
     Host.onPlay(st, owner); // 속삭임 -1 (4막)
     Relic.onPlay(st, cost); // 비뚤어진 저울
@@ -587,8 +590,9 @@ const Combat = {
   // ---- 피해·방어막 바탕 (효과는 js/engine/effects.js) ----
   // 피해: 방어막이 먼저 막고 남은 만큼 체력. pierce = 방어막 무시(상태 이상 피해). 돌려주는 값: 실제로 줄어든 체력
   // shieldMul = 방어막을 그 배로 깎는다 (얼음 송곳): 방어막이 막는 피해는 절반
-  damage: function (st, src, t, n, kind, pierce, shieldMul) {
+  damage: function (st, src, t, n, kind, pierce, shieldMul, shared) {
     if (t.hp <= 0) return 0;
+    if (!shared) n = Trait5.share(st, src, t, n, kind);
     n = Frost.hit(st, src, t, n); // 한기 가죽·얼음 껍질 (3막)
     n = Mon.capHit(t, n); // 흩어지는 뼈: 한 번에 받는 피해 상한
     const blocked = pierce ? 0 : Math.min(Math.ceil(t.shield / (shieldMul || 1)), n);
@@ -616,6 +620,7 @@ const Combat = {
     if (src && src.side !== t.side) Lake.note(st, t, "dmg", n);
     GearFx3.onDamage(st, t); // 첫 울음 (얼음 배내옷)
     Trait3.onDamage(st, src, t, hpLoss); // 산파·근위 (3막 정수)
+    Trait5.feed(st, t, kind, hpLoss);
     Trait4.onDamage(st, src, t); // 이번 턴에 맞은 적 (4막 정수)
     GearFx4.onDamage(st, src, t, hpLoss); // 채워진 자리·놀란 어깨 (4막 고유 장비)
     if (hpLoss > 0) Relic4.onLoss(st, t); // 무릎 닳은 방석
