@@ -130,3 +130,28 @@
 #battle2[data-scene="mirrorLake"] { --scene:url("img/scene/mirrorLake.webp"); }
 #battle2[data-scene="brokerRoom"] { --scene:url("img/scene/brokerRoom.webp"); }
 #battle2:is([data-scene="frostAbyss"],[data-scene="iceBearer"],[data-scene="mirrorLake"],[data-scene="brokerRoom"]) .b2-art {width:108%}
+
+/* 해 뜨지 않는 궁정. 수치는 그림 아래 모서리에 붙이고 예고와 대원 색을 분리한다. */
+#battle2[data-scene="courtHall"] { --scene:url("img/scene/courtHall.webp"); }
+#battle2[data-scene="courtHall"] .b2-art { width:110%; }
+.b2-slot.kneeling .b2-art { height:72%; filter:brightness(.62) saturate(.65); }
+.court-badge,.court-block,.court-power {
+  position:absolute; z-index:2; bottom:7px; left:0; display:flex; align-items:center; gap:3px;
+  background:#100f12eb; border-bottom:1px solid #a18666; padding:1px 4px; line-height:16px;
+  color:#ffdea5; font-size:12px; font-weight:bold; pointer-events:auto;
+}
+.court-badge i { width:6px; height:6px; border-radius:50%; }
+.court-block,.court-power { left:auto;right:0;color:#b9d6ec;font-size:10px; }
+.court-power { bottom:26px; color:#ffa28a; }
+.court-sign.sign-art { width:16px; height:16px; margin:0; object-fit:contain; background:none; }
+.court-acts { display:inline-flex; align-items:center; background:#110d10ef; padding:1px 3px; line-height:16px; gap:3px; }
+.court-acts em { color:#ede3c9; font-style:normal; }
+.court-act { display:flex; gap:3px; color:#ffb69e; font-size:12px; font-weight:bold; }
+.court-act small { font-size:10px; color:#f3dbc2; }
+.b2-slot.enemy .b2-intent:has(.court-acts em) { height:35px; }
+.court-acts:has(em) { display:inline-grid; grid-template-columns:1fr auto; gap:0 5px; }
+.court-acts em { grid-column:2; grid-row:1/3; }
+.court-acts .court-act { justify-content:space-between; }
+.court-warning { display:flex; justify-content:center; align-items:center; gap:5px; color:#ffcca2; font-size:12px; line-height:20px; }
+#battle2 .b2-card.scorched { border-color:#e88d54; box-shadow:inset 0 -5px 14px #95290a91,0 0 0 1px #bb602d; }
+#battle2 .scorched .b2-ctag { color:#ffe4be; background:#681e10; border-color:#db9154; z-index:2; }

@@ -89,6 +89,7 @@ const Combat = {
     const before = st.ap;
     let gain = Status.apGain(st) + (st.reserve || 0) + Trait.lowApBonus(st) + Trait.starBonus(st) + Trait.apPlus(st) + GearFx.turnStart(st) + Terrain.apGain(st) + Relic.apTurn(st); // ③ 탈진이면 40의 절반. 비축·고행·별의 주기는 여기서 함께 들어온다
     if (st.pactAp) gain = Math.max(0, gain + st.pactAp); // 빌린 불의 대가 (서리 계약자)
+    if (st.courtTax) { gain = Math.max(0, gain - st.courtTax); delete st.courtTax; }
     st.ap = Math.min(st.apMax, st.ap + gain);
     if (Status.partyHas(st, "despair")) st.ap = Math.floor(st.ap / 2); // ④ 좌절: 보유 행동력 절반
     Events.emit(st, "ap", { from: before, to: st.ap, gain: gain, reserve: st.reserve || 0 });
@@ -101,6 +102,7 @@ const Combat = {
     Combat.chooseIntents(st);
     Boss.allyTurnStart(st); // 서약 공개 (행동 공개와 함께)
     Vow.allyTurnStart(st); // 서약의 정수
+    Court.mark(st);
     Trait.allyTurnStart(st); // 묘혈 파기 (묘혈의 정수)
   },
   // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
@@ -116,6 +118,7 @@ const Combat = {
     Boss.handEnd(st); // 죄목 처벌 (손패를 버리기 전)
     if (Combat.result(st)) return;
     Frost.countLeft(st); // 온기 도둑 (3막): 남긴 언 카드
+    Court.handEnd(st);
     Piles.endTurnHand(st);
     Status.minionTurn(st, "ally"); // 뼈 하수인 공격
     Vow.allyTurnEnd(st); // 서약의 정수: 지킨 보상
@@ -126,6 +129,7 @@ const Combat = {
     Host.allyTurnEnd(st); // 향 연기, 속삭임 (4막)
     if (Combat.result(st)) return;
     Boss.allyTurnEnd(st); // 종 멈추기 등
+    Court.allyEnd(st);
     st.phase = "enemy";
     Combat.enemyTurn(st);
     if (Combat.result(st)) return;
@@ -143,6 +147,7 @@ const Combat = {
     });
     Mon.enemyTurnStart(st); // 빈 관: 남은 턴 -1, 0이면 열린다
     Frost.enemyTurnStart(st); // 온기 도둑 (3막)
+    Court.enemyStart(st);
     Status.tick(st, "enemy");
     Boss.flush(st);
     if (Combat.result(st)) return;
@@ -168,6 +173,7 @@ const Combat = {
   acts: function (u) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return [];
+    if (u.waxModel) return [GAME_ENEMIES[u.waxModel].acts[0]];
     if (d.posActs) return d.posActs[Math.min(u.pos, Math.max.apply(null, Object.keys(d.posActs).map(Number)))] || []; // 지휘대 (성가대장): 서 있는 칸의 행동표 (마지막 표는 그 뒤 칸 모두)
     if (u.demon && d.demonActs) return d.demonActs; // 악마가 된 적 (4막)
     return d.phases ? d.phases[u.phase || 0].acts : (d.acts || []);
@@ -176,6 +182,7 @@ const Combat = {
   act: function (u, id) {
     const d = GAME_ENEMIES[u.key];
     if (!d) return null;
+    if (u.waxModel) return Combat.acts(u).find(a => a.id === id) || null;
     let all = d.phases ? d.phases.reduce(function (l, p) { return l.concat(p.acts || []); }, []): (d.acts || []).concat(d.demonActs || []);
     all = all.concat(d.extraActs || []);
     if (d.posActs) Object.keys(d.posActs).forEach(function (k) { all = all.concat(d.posActs[k]); });
@@ -230,16 +237,16 @@ const Combat = {
     }
     if (!skip) u.nextTarget = null;
     const it = { act: a.id, target: target ? target.uid : null, chain: chain };
-    Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: it.target, second: !!skip && !again });
+    if (!Court.disguise(st, u, it)) Events.emit(st, "intent", { unit: u.uid, act: a.id, kind: Combat.actKind(a), target: it.target, second: !!skip && !again });
     return it;
   },
   // 운명 비틀기: 공개된 첫 행동을 다른 행동으로 다시 뽑는다. 예고형·확정 연계·확률 0(기믹) 행동은 바뀌지 않는다
   reroll: function (st, u) {
     const it = u.intent, a = it && Combat.act(u, it.act);
-    const n = a && !a.telegraph && !it.chain && a.w > 0 ? Combat.pickIntent(st, u, it.act, true) : null;
+    const n = a && (!a.telegraph || u.mask) && !it.chain && a.w > 0 ? Combat.pickIntent(st, u, it.act, true) : null;
     if (!n) { Events.emit(st, "reroll", { unit: u.uid, fail: true }); return false; }
     u.intent = n;
-    Events.emit(st, "reroll", { unit: u.uid, act: n.act });
+    if (!u.mask) Events.emit(st, "reroll", { unit: u.uid, act: n.act });
     return true;
   },
   // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → 몬스터 패시브 → 살아 있는 아군 모두 같은 확률 (칸과 상관없다, 2026-12-23)
@@ -313,6 +320,8 @@ const Combat = {
   },
   // 적 한 명의 차례: 공개한 행동을 차례로 (다중 행동이면 둘)
   enemyAct: function (st, u) {
+    if (u.kneelUntil) return;
+    if (u.intent) Court.beforeAct(st, u);
     const list = [u.intent, u.intent2].filter(Boolean);
     u.intent2 = null;
     list.forEach(function (it, i) {
@@ -326,7 +335,7 @@ const Combat = {
   },
   // 행동 하나: 예고한 행동을 그대로 한다. next가 있으면 다음 턴 행동을 고정한다
   enemyActOne: function (st, u) {
-    const a = u.intent ? Mon.resolve(st, u, Combat.act(u, u.intent.act)) : null;
+    const a = u.intent ? Court.herald(st, u, Mon.resolve(st, u, Combat.act(u, u.intent.act))) : null;
     if (!a) return;
     if (a.once || a.limit) { u.used = u.used || {}; u.used[a.id] = (u.used[a.id] || 0) + 1; }
     const tl = Combat.enemyTargets(st, u, a);
@@ -337,6 +346,7 @@ const Combat = {
     Frost.actStart(u);
     const ctx = { owner: u, targets: tl, kills: 0, single: Combat.SINGLE_ACT.indexOf(a.target) >= 0 };
     Fx.run(st, ctx, a.fx);
+    if (u.tally && a.fx.some(f => f.op === "dmg")) u.tally = 0;
     u.aoeAct = false;
     Frost.actEnd(st, u); // 벼린 얼음 (3막)
     u.nextAct = a.needShift && !ctx.shifted ? null : a.next || null;
@@ -544,7 +554,9 @@ const Combat = {
     if (!tl) return false;
     const cost = Combat.cost(st, c);
     GearFx3.payCost(st, owner, cost); // 외상 (장화)
+    delete c.sootTurn;
     Combat.lay(st, c, owner, tl, cost);
+    if (tl.some(t => t.authority) && Combat.needsTarget(st, c)) Court.touch(st, tl);
     Events.emit(st, "play", { card: c.uid, id: c.id, owner: owner.uid, targets: tl.map(function (u) { return u.uid; }), cost: cost, ap: st.ap,
       exile: !!(c.temp || d.once) });
     Frost.actStart(owner); // 벼린 얼음 (세공의 정수)

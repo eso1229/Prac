@@ -1,5 +1,21 @@
 // 화면 문구 (content/world.md 글 톤: 짧고 건조하게). 화면을 새로 만들 때마다 여기에 모은다.
 const TEXT = {
+  court: {
+    dollHp: () => "본체 체력의 " + Math.round(COURT_RULES.dollHp * 100) + "%",
+    dollStats: () => "본뜬 악마 최대 체력의 " + Math.round(COURT_RULES.dollHp * 100) + "%. 공격·방어·마력은 본체와 같다.",
+    down: "무릎", random: "무작위", pos: p => p + "열", counted: "이미 센 대원 · ",
+    guard: "근위의 보호", guarded: "호위", guardedLine: "붉은 근위가 카드 피해 30%를 대신 받는다.",
+    either: "두 예고 중 하나는 거짓이다.", mold: "다음 행동 대신 밀랍 인형을 세운다.",
+    warning: "그을린 카드 · 이번 턴에 쓰지 않으면 재가 된다", tag: "그을음",
+    log: (name, e) => name + " · " + ({
+      kneel: "무릎 꿇음. 행동 취소, 받는 피해 +40%", rise: "다시 일어나 위세 회복", reveal: "거짓 예고가 사라졌다",
+      soot: "카드 한 장에 그을음", ash: "카드가 재가 되었다. 체력 −" + e.n,
+      gather: "모은 재로 피해 +" + e.n + "%", count: "다음 공격 +" + e.n + "%",
+      taste: "화상과 중독 " + e.n + "개를 먹었다", full: e.n + "개를 먹고 배가 불러 쉰다",
+      tax: "다음 턴 행동력 −" + e.n, cast: "밀랍 인형을 세웠다", melt: "화상에 녹았다",
+      guard: "피해 " + e.n + "을 대신 받았다",
+    })[e.what],
+  },
   battle: {
     noPullCut: function (n) { return "당길 적 없으면 −" + n; },
     movePath: function (m) { return m.from === m.to ? "이동 불가" : m.from + "→" + m.to + "열"; },
@@ -383,7 +399,7 @@ const TEXT = {
     to: { self: " (자신)", behind: " (뒤 칸 적)", foes: " (아군 전원)", randomFoe: " (무작위 아군)", sides: " (양옆 아군)", twin: " (다른 성상)", allies: " (적 전원)" },
     ifHas: function (f) { return " (대상의 " + GAME_STATUS[f.key].name + "이 " + f.n + "스택 이상이면)"; }, shieldMul: " (방어막은 두 배로 깎는다)", perDebt: function (n) { return " (갚지 않은 계약마다 +" + n + ")"; }, brokenCut: function (n) { return " (깨진 부위마다 " + n + "% 줄어든다)"; },
     perHand: " (남은 체력 20%마다 1번)", ignoreShield: " (방어막 무시)", behind: function (k) { return " (바로 뒤 칸 아군에게 " + Math.round(k * 100) + "%)"; },
-    fx: { revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
+    fx: { soot: f => "그을음 " + f.n, courtTax: f => "다음 턴 행동력 −" + f.n + " (중복 없음)", revive: function (f) { return "쓰러진 적 1명 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; }, reviveAll: function (f) { return "쓰러진 적 모두 되살리기 (체력 " + Math.round(f.k * 100) + "%)"; },
       transferCurse: function () { return "적의 디버프를 모두 지우고 그중 1종을 옮긴다"; }, summon: function (f) { return GAME_ENEMIES[f.key].name + " 소환"; }, insert: function (f) { return GAME_ENEMIES[f.key].name + " 놓기"; },
       explodeSummon: function () { return "소환체 1마리를 터뜨린다"; }, maxHp: function (f) { return "이번 전투 최대 체력 +" + f.n; }, seizeBuffs: function () { return "버프를 모두 빼앗는다"; },
       inhale: function (f) { return GAME_STATUS[f.key].name + "을 " + f.n + "스택씩 없애고, 없앤 스택마다 최대 체력의 " + Math.round(f.heal * 100) + "% 회복"; },

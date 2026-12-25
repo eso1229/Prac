@@ -275,3 +275,14 @@ Object.assign(GAME_EQUIPMENT, {
   devBoots: { name: "시험용 장화", slot: "legs", grade: "legend", stats: { hp: 110, atk: 5 }, desc: "한 번도 젖은 적이 없다." },
 });
 const DEV_GEAR_KEYS = ["devSword", "devHood", "devMail", "devBoots"];
+
+// 5막 미리보기는 진행 중인 원정을 건드리지 않는다. 4막 도달 표본에 맞춘 시험 대원 4명, 정수 21개.
+DEV_SETUPS.court = {
+  grow: { hand: 2, ap: 15 },
+  allies: [
+    ["베른", "crestKnight", "cryptKnight", "graveKeeper", "sentinel", "crusher", "wanderSoldier"],
+    ["아델", "archer", "hunter", "cursedXbow", "herald", "snowHound"],
+    ["소른", "flameMonk", "torchbearer", "stormMage", "frostMage", "weeper"],
+    ["로즈", "herbalist", "pilgrim", "wanderPriest", "bloodBarber", "corpsePriest"],
+  ].map((row, i) => ({ key: "court" + i, seat: i, name: row[0], hp: 320, atk: 22, def: 21, mag: 20, lv: 6, essences: row.slice(1) })),
+};

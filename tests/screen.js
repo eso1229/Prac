@@ -28,10 +28,80 @@ async function devCheck(browser, w, h) {
   await page.click('#dev-btn'); await page.click('.dev-cmd >> text=즉시 승리');
   await page.waitForSelector('.b2-result', { timeout: 8000 }).catch(() => bad.push('즉시 승리 뒤 결과 창이 없음'));
   await page.screenshot({ path: path.join(OUT, `dev-win-${w}x${h}.png`) });
+  await courtCheck(page, w, h, bad);
   if (errors.length) bad.push('오류: ' + errors.join(' / '));
   console.log(`  ${bad.length ? '실패' : '통과'}  개발자 메뉴 ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   await page.close();
   return bad.length ? 1 : 0;
+}
+
+// 5막 1단계. 실제 DEV 단추로 시작하고, 설명/예고/경고가 겹치지 않는지 확인한다.
+async function courtCheck(page, w, h, bad) {
+  const before = await page.evaluate(() => {
+    BattleFx.instant = true;
+    return JSON.stringify(localStorage);
+  });
+  const n = await page.evaluate(() => DEV.commands.filter(c => c.group === '5막 조합').length);
+  if (n !== 15) bad.push('5막 조합 ' + n);
+  if (!await page.evaluate(() => {
+    const doll = CodexView.detail.enemy("waxDoll");
+    return CodexView.cell.enemy("waxDoll").sub.includes("30%") && doll.lines[0].includes("30%") &&
+      !doll.lines.includes(TEXT.codex.noActs) && COURT_ENEMIES.every(k => ENEMY_ART.has(k));
+  })) bad.push('궁정 도감 그림 또는 밀랍 인형 체력');
+  await page.click('#dev-btn');
+  await page.click('.dev-cmd >> text=복도의 웃음');
+  await page.waitForSelector('.court-acts');
+  await page.evaluate(() => {
+    const st = BattleView.st, j = st.enemies[1];
+    Court.touch(st, [j]); Court.finish(st, { owner: st.allies[0].uid });
+    st.soot = 2; Court.mark(st); BattleView.render();
+  });
+  const masked = await page.evaluate(() => {
+    const st = BattleView.st, j = st.enemies[1];
+    const visible = () => [BattleView.intentHtml(j), ...BattleView.intentLines(j)].join('');
+    const first = j.intent, old = visible();
+    j.intent = j.mask.find(it => it.act !== first.act);
+    const same = visible() === old;
+    j.intent = first;
+    return same && new Set(st.allies.map(a => partyPortrait(a.name))).size === 4 &&
+      document.querySelectorAll('.court-act').length === 2 &&
+      document.querySelectorAll('.court-badge i').length === 1 &&
+      document.querySelectorAll('.scorched').length === 2 &&
+      document.querySelector('#battle2').dataset.scene === 'courtHall';
+  });
+  if (!masked) bad.push('거짓 예고, 위세 점, 그을음 또는 복도 배경');
+  await page.screenshot({ path: path.join(OUT, `court-soot-${w}x${h}.png`) });
+  await page.click('.court-badge');
+  if (!(await page.locator('.explain-pop').innerText()).includes('위세')) bad.push('위세 설명');
+  await page.click('.explain-pop .ess-close button');
+  await page.click('.court-warning');
+  if (!(await page.locator('.explain-pop').innerText()).includes('5%')) bad.push('그을음 설명');
+  await page.click('.explain-pop .ess-close button');
+  for (const [name, label] of [['타는 장부', 'guard'], ['다시 서는 근위', 'kneel'], ['본뜬 얼굴', 'wax']]) {
+    const err = await page.evaluate(name => {
+      DEV.commands.find(c => c.label === name && c.group === '5막 조합').run();
+      const st = BattleView.st;
+      if (name === '다시 서는 근위') {
+        for (const m of st.allies) { Court.touch(st, [st.enemies[0]]); Court.finish(st, { owner: m.uid }); }
+      }
+      if (name === '본뜬 얼굴') {
+        Combat.damage(st, null, st.enemies[1], st.enemies[1].hp, 'phys', true);
+        Combat.enemyAct(st, st.enemies[2]); Combat.chooseIntents(st);
+      }
+      BattleView.render();
+      if (name === '타는 장부' && document.querySelectorAll('.court-block').length !== 2) return '근위 표시';
+      if (name === '다시 서는 근위' && (!document.querySelector('.kneeling') || !document.querySelector('.b2-aim'))) return '무릎과 전령';
+      if (name === '본뜬 얼굴' && !document.querySelector('[data-foe="waxDoll"]')) return '밀랍 인형';
+      if (document.documentElement.scrollHeight > innerHeight) return '스크롤';
+      for (const badge of document.querySelectorAll('.court-badge,.court-block')) {
+        if (badge.getBoundingClientRect().bottom > badge.closest('.b2-slot').querySelector('.b2-name').getBoundingClientRect().top + 1) return '위세와 이름 겹침';
+      }
+    }, name);
+    if (err) bad.push(name + ' ' + err);
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('#battle2 img')].map(img => img.decode())));
+    await page.screenshot({ path: path.join(OUT, `court-${label}-${w}x${h}.png`) });
+  }
+  if (await page.evaluate(() => JSON.stringify(localStorage)) !== before) bad.push('5막 시험 전투가 저장을 바꿈');
 }
 
 // 새 전투 화면: 카드 탭 → 대상 탭으로 공격, 못 쓰는 카드 이유, 턴 종료

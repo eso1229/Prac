@@ -35,6 +35,7 @@ const Status = {
     if (src) GearFx.onApply(st, src, key); // 성벽
     GearFx4.onApply(st, src, u, key); // 들은 말
     Relic.onApply(st, src, u, key, cur, next); // 녹슨 북·서리 낀 방울 (유물)
+    if (key === "burn" && u.waxModel) Court.melt(st, u);
     Status.afterStack(st, u, key);
     return true;
   },

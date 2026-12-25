@@ -165,6 +165,7 @@ const Fx = {
   },
   one: function (st, ctx, f) {
     const owner = ctx.owner, tl = Fx.targetsOf(st, ctx, f);
+    if (ctx.card && st.playing === ctx.card && !f.randomHits) Court.touch(st, tl);
     switch (f.op) {
       case "dmg":
         f = Trait4.fx(owner, Crowd.fx(owner, f)); // 쏟아지는 손 (4막 보스와 그 정수)
@@ -193,6 +194,7 @@ const Fx = {
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side) n = Status.boneGuard(st, t, n); // 뼈 하수인이 대신 맞는다
             if (h === 0 && ctx.single && !f.to && t.side !== owner.side && n > 0) n = Mon.gale(st, t, n); // 질풍 (망령 기병)
             if (ctx.single && !f.to && t.side !== owner.side && Status.mod(t, "singleIn")) n = Math.floor(n * Math.max(0, 1 + Status.mod(t, "singleIn") / 100)); // 연막
+            if (ctx.card && owner.side === "ally") n = Court.share(st, t, n, f);
             const g = ctx.single && !f.to && t.side !== owner.side && n > 0 ? Mon.guardOf(st, t) : null; // 호위 (납골당 기사): 피해 일부를 대신 받는다
             if (g) { const part = Math.floor(n * Mon.guardRate(g)); n -= part; Events.emit(st, "guard", { unit: g.uid, target: t.uid, amount: part }); Combat.damage(st, owner, g, part, f.kind); }
             const bk = f.behind || (ctx.single && !f.to && t.side !== owner.side ? (Trait.get(owner).pierce || 0) + GearFx2.pierce(owner) : 0); // 관통 (창병·창병의 정수·기병의 창)
@@ -395,6 +397,8 @@ const Fx = {
       case "pactRaise": break; // 2페이즈: 새 거래 1.5배 (글만, 값은 페이즈의 dealMul)
       case "partsHeal": Colossus.heal(st, owner, f.n); break; // 거신 (3막 보스)
       case "partsRefreeze": Colossus.refreeze(st, owner, f.n); break;
+      case "soot": st.soot = Math.min(COURT_RULES.sootMax, (st.soot || 0) + f.n); break;
+      case "courtTax": st.courtTax = Math.max(st.courtTax || 0, f.n); Court.note(st, owner, "tax", f.n); break;
       case "hasten": tl.forEach(function (t) { Host.hasten(st, t, f.n, "offer"); }); break; // 살 베어 바치기 (4막)
       case "callIn": Crown.callIn(st, owner, f.key, f.max); break; // 왕의 대역 (4막 보스)
       case "riteStop": Rite.stop(st, owner); break; // 대관식의 사제

@@ -127,6 +127,30 @@ const GAME_ENCOUNTERS = {
       { id: "fleshTailor", name: "살을 꿰매는 재봉사", base: ["kneeler", "fleshTailor"], strong: ["throneBearer", "kneeler", "fleshTailor"] },
     ],
   },
+  5: {
+    first: [
+      { id: "courtGate", name: "문 앞의 근위", w: 40, enemies: ["redGuard", "hornedServant"] },
+      { id: "emptyDish", name: "빈 접시", w: 35, enemies: ["hornedServant", "fireCook"] },
+      { id: "lateMessage", name: "늦은 전갈", w: 25, enemies: ["hornedServant", "tornHerald"] },
+    ],
+    two: [
+      { id: "ashLaugh", name: "재와 웃음", w: 22, enemies: ["laughingJester", "ashMaid"] },
+      { id: "debtAsh", name: "빚과 재", w: 20, enemies: ["ashMaid", "courtTreasurer"] },
+      { id: "beforeCold", name: "식기 전에", w: 20, enemies: ["fireCook", "tornHerald"] },
+      { id: "redVault", name: "붉은 금고", w: 20, enemies: ["redGuard", "courtTreasurer"] },
+      { id: "waxService", name: "밀랍 시중", w: 18, enemies: ["hornedServant", "waxSculptor"] },
+    ],
+    three: [
+      { id: "risenGuard", name: "다시 서는 근위", w: 15, enemies: ["redGuard", "hornedServant", "tornHerald"] },
+      { id: "burningLedger", name: "타는 장부", w: 15, enemies: ["redGuard", "ashMaid", "courtTreasurer"] },
+      { id: "hallLaugh", name: "복도의 웃음", w: 15, enemies: ["hornedServant", "laughingJester", "ashMaid"] },
+      { id: "endlessFeast", name: "끝나지 않는 연회", w: 14, enemies: ["fireCook", "laughingJester", "tornHerald"] },
+      { id: "waxFace", name: "본뜬 얼굴", w: 14, enemies: ["redGuard", "tornHerald", "waxSculptor"] },
+      { id: "salaryDay", name: "녹봉 받는 날", w: 13, enemies: ["hornedServant", "courtTreasurer", "waxSculptor"] },
+      { id: "kitchenFire", name: "부엌의 불", w: 14, enemies: ["hornedServant", "fireCook", "ashMaid"] },
+    ],
+    elite: [],
+  },
 };
 
 // 뽑는 규칙: 일반 전투의 3마리 풀 확률. 지도 조각 2개부터 deep(PIECE_CONFIG.deep) (엘리트는 강화 조합)
@@ -137,6 +161,7 @@ const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
   act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } },
-    4: { hp: 4.1, atk: 4.0, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // 4막은 4막에 들어오는 원정대로 끝까지 돌려 맞춘 값 (돌파 약 70%). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
+    4: { hp: 4.1, atk: 4.0, kind: { boss: { hp: 1.2, atk: 1.35 } } }, // 4막은 4막에 들어오는 원정대로 끝까지 돌려 맞춘 값 (돌파 약 70%). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
+    5: { hp: 6.2, atk: 8.5, kind: { boss: { hp: 1.2, atk: 1.35 } } } },
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1.12, atk: 1.12 } },
 };

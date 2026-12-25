@@ -43,7 +43,7 @@ const CodexView = {
   },
   // 목록의 칸: 이름과 한 줄
   cell: {
-    enemy: function (k) { const u = Codex.unit(k); return { name: u.name, sub: TEXT.codex.short(u) }; },
+    enemy: function (k) { const u = Codex.unit(k); return { name: u.name, sub: k === "waxDoll" ? TEXT.court.dollHp() : TEXT.codex.short(u) }; },
     ess: function (k) { const d = GAME_ESSENCES[k]; return { name: d.name, sub: d.trait ? d.trait.name : TEXT.grade[d.grade], grade: d.grade }; },
     event: function (k) { const d = GAME_EVENTS[k]; return { name: d.name, sub: (d.series ? TEXT.codex.part(d.series.part) + " · " : "") + TEXT.codex.tone[d.tone], cls: " tone-" + d.tone }; },
     epi: function (k) { const d = EPITHETS[k]; return { name: epiName(d), sub: d.desc }; },
@@ -119,8 +119,9 @@ const CodexView = {
 
   detail: {
     enemy: function (k) {
-      const T = TEXT.codex, V = CodexView, d = GAME_ENEMIES[k], u = Codex.unit(k), p = Codex.place(k), out = [T.stats(u)];
+      const T = TEXT.codex, V = CodexView, d = GAME_ENEMIES[k], u = Codex.unit(k), p = Codex.place(k), out = [k === "waxDoll" ? TEXT.court.dollStats() : T.stats(u)];
       const from = Codex.eventFoes()[k], onlyEv = from && !d.summon && !Object.keys(GAME_ENCOUNTERS).some(function (a) { return JSON.stringify(GAME_ENCOUNTERS[a]).indexOf('"' + k + '"') >= 0; });
+      if (d.authority) out.push('<span data-i="word:' + GAME_STATUS.authority.name + '">' + signArt("authority") + GAME_STATUS.authority.name + " " + d.authority + '</span> · ' + GAME_STATUS.authority.desc);
       if (d.intro) out.push('<i class="cx-line">' + d.intro + "</i>");
       if (d.passiveName) out.push(V.head(TEXT.battle.passive + " · " + d.passiveName) + Kw.mark(d.passiveDesc));
       if (d.vows) out.push(V.head(TEXT.boss.vowKinds) + Object.keys(d.vows).map(function (v) { return d.vows[v].name + " (" + d.vows[v].desc + ")"; }).join(", "));
@@ -128,7 +129,7 @@ const CodexView = {
       Codex.tables(k).forEach(function (t) {
         out.push('<div class="cx-sub">' + T.table[t.kind](t) + "</div>" + (t.line ? '<i class="cx-line">' + t.line + "</i>" : "") + (t.enter ? '<div class="cx-act">' + T.enter + Kw.mark(V.fx(u, t.enter)) + "</div>" : "") + V.actsHtml(t.kind === "demon" ? Object.assign({}, u, { demon: true }) : u, k, t.acts));
       });
-      if (!Codex.tables(k).length) out.push(T.noActs);
+      if (!Codex.tables(k).length && k !== "waxDoll") out.push(T.noActs);
       const kws = CodexView.words(out.join(" ")); // 드랍 이름은 빼고 찾는다
       const ess = Codex.dropEss(k), gear = Codex.dropGear(k);
       if (ess || gear.length) {
