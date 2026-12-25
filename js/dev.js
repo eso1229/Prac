@@ -46,6 +46,14 @@ DEV.add(TEXT.king.group, TEXT.king.fight, function () {
   BattleView.open({ ...DEV_SETUPS.court, title:GAME_ENEMIES.lateKing.name, bosses,
     scale:Run.scale(5,"boss"), enemies:[Run.scaled("lateKing",5,"boss")] }, DEV.seed);
 });
+DEV.add(TEXT.king.group, TEXT.king.next, function () {
+  const st=BattleView.st, u=st && King.get(st);
+  if (!u || st.over || st.pending || st.phase!=="player" || BattleFx.busy || u.phase===2) return;
+  const threshold=Boss.phaseData({...u,phase:u.phase+1}).below;
+  Combat.damage(st,null,u,u.hp-Math.floor(u.maxHp*threshold),"phys",true);
+  BattleView.cancel();
+  BattleView.refresh();
+});
 function devCombo(c, act, kind = "battle") {
   if (act === 5) {
     const setup = DEV_SETUPS.court;
@@ -239,6 +247,19 @@ function devOpen() {
       devToast(msg || b.textContent);
     };
   });
+  const picker = panel.querySelector(".king-picker");
+  if (picker) {
+    const update = () => {
+      const past = Array.from(picker.querySelectorAll("select"), s=>s.value);
+      panel.querySelector(".king-preview").innerHTML = KingView.board(past);
+    };
+    const st = BattleView.st, u = st && King.get(st);
+    const next = Array.from(panel.querySelectorAll(".dev-cmd")).find(b=>b.textContent===TEXT.king.next);
+    next.hidden = !u || st.over || u.phase===2 || document.getElementById("battle2").hidden;
+    if (u) picker.querySelectorAll("select").forEach((s,i)=>{s.value=u.king.past[i];});
+    picker.onchange = update;
+    update();
+  }
   panel.hidden = false;
 }
 

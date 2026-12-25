@@ -115,6 +115,9 @@ async function courtCheck(page, w, h, bad) {
   await page.click('#dev-btn');
   for (const [i,key] of ['ashBride','heresyJudge','frostBroker','crownPriest'].entries())
     await page.locator('.king-past').nth(i).selectOption(key);
+  await page.click('.king-preview .king-link >> nth=1');
+  if (!(await page.locator('.explain-pop').innerText()).includes('몸을 담보로')) bad.push('두 번째 벌의 예고');
+  await page.click('.explain-pop .ess-close button');
   await page.click('.dev-cmd >> text=왕과 싸우기');
   await page.waitForSelector('.king-bar');
   await page.click('.king-bar b');
@@ -128,6 +131,29 @@ async function courtCheck(page, w, h, bad) {
       document.querySelector('#battle2').dataset.scene==='throneHall' && document.documentElement.scrollHeight<=innerHeight;
   })) bad.push('고백의 서약 또는 죄목');
   await page.screenshot({path:path.join(OUT, `king-vow-${w}x${h}.png`)});
+  const nextPhase = async () => {
+    await page.click('#dev-btn');
+    await page.click('.dev-cmd >> text=다음 페이즈 시험');
+    await page.waitForFunction(()=>!BattleFx.busy);
+  };
+  await nextPhase();
+  await page.click('.b2-end');
+  await page.waitForSelector('.king-take');
+  if (!await page.evaluate(() => {
+    const bar=document.querySelector('.king-bar');
+    return bar.innerText.includes('그릇') && bar.innerText.includes('행동력 −20') &&
+      document.querySelector('img[src$="lateKing-stand.webp"]') && bar.scrollWidth<=bar.clientWidth+1;
+  })) bad.push('왕의 거래 조건과 그릇');
+  await page.screenshot({path:path.join(OUT, `king-offer-${w}x${h}.png`)});
+  await page.click('.king-take');
+  if (!(await page.locator('.king-bar').innerText()).includes('상환') || await page.isVisible('.king-take')) bad.push('거래 수락');
+  await nextPhase();
+  if (!await page.evaluate(() =>
+    document.querySelector('img[src$="lateKing-crack.webp"]') &&
+    document.querySelector('.king-bar').innerText.includes('+12%') &&
+    !King.get(BattleView.st).king.due && document.documentElement.scrollHeight<=innerHeight
+  )) bad.push('왕의 마지막 모습과 거래 정리');
+  await page.screenshot({path:path.join(OUT, `king-final-${w}x${h}.png`)});
   if (await page.evaluate(() => JSON.stringify(localStorage)) !== before) bad.push('5막 시험 전투가 저장을 바꿈');
 }
 

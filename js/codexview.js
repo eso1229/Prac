@@ -122,6 +122,7 @@ const CodexView = {
       const T = TEXT.codex, V = CodexView, d = GAME_ENEMIES[k], u = Codex.unit(k), p = Codex.place(k), out = [k === "waxDoll" ? TEXT.court.dollStats() : T.stats(u)];
       const from = Codex.eventFoes()[k], onlyEv = from && !d.summon && !Object.keys(GAME_ENCOUNTERS).some(function (a) { return JSON.stringify(GAME_ENCOUNTERS[a]).indexOf('"' + k + '"') >= 0; });
       if (d.authority) out.push('<span data-i="word:' + GAME_STATUS.authority.name + '">' + signArt("authority") + GAME_STATUS.authority.name + " " + d.authority + '</span> · ' + GAME_STATUS.authority.desc);
+      if (k === "lateKing") out.push(KingView.allPairs());
       if (d.intro) out.push('<i class="cx-line">' + d.intro + "</i>");
       if (d.passiveName) out.push(V.head(TEXT.battle.passive + " · " + d.passiveName) + Kw.mark(d.passiveDesc));
       if (d.vows) out.push(V.head(TEXT.boss.vowKinds) + Object.keys(d.vows).map(function (v) { return d.vows[v].name + " (" + d.vows[v].desc + ")"; }).join(", "));

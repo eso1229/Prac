@@ -6,11 +6,17 @@ const King = {
     if (!u) return;
     st.kingId = u.uid;
     const past = [1,2,3,4].map(i => (opt.bosses || [])[i-1] || BOSS_POOL[i][0]);
+    if (opt.keepsakeCount) {
+      u.maxHp = Math.max(1,Math.floor(u.maxHp*(1-KING.keepsake*opt.keepsakeCount)));
+      u.hp = Math.min(u.hp,u.maxHp);
+    }
     u.phase = 0;
     u.king = { past, step:1, sun:true, sins:0, used:{} };
   },
   pair(u) {
-    const [a,b] = u.king.past;
+    const [a,b,c,d] = u.king.past;
+    if (u.phase === 2) return KING.last;
+    if (u.phase === 1) return KING.second[c][d];
     return KING.first[a][b];
   },
   note(st, u, what, n) { Events.emit(st, "king", {unit:u.uid, what, n}); },
@@ -20,12 +26,13 @@ const King = {
     return a === "funeralBell" && k.step === 3 ? "eclipse" : k.sun ? "phys" : "mag";
   },
   damagePct(t, f) {
+    if (t && t.king && t.king.crown) return -KING.crownCut;
     return t && t.king && King.light(t) === (f && f.kind || "phys") ? -KING.resist : 0;
   },
   // 고정 순서. 효과가 바뀌어도 표시와 실제 행동은 같은 표를 읽는다.
   acts(u) {
     const k = u.king, [a,b] = k.past, list = Boss.phaseData(u).acts;
-    if (u.phase) return list;
+    if (u.phase) return KingSide.acts(u);
     const last = KING.finish[a], bell = a === "funeralBell";
     let n = last.k, stat = last.stat;
     if (bell && b === "sunStatue" && k.sun) stat = "atk";
@@ -36,7 +43,8 @@ const King = {
       fx:[{op:"dmg", kind:stat === "mag" ? "mag" : "phys", stat, k:n}]}];
   },
   intent(st, u) {
-    const a = King.acts(u)[u.phase ? 0 : u.king.step-1];
+    if (u.phase) return KingSide.intent(st,u);
+    const a = King.acts(u)[u.king.step-1];
     u.intent = {act:a.id, chain:true, target:a.id === "kingGrave" ? u.king.aim : null};
     u.intent2 = null;
     Events.emit(st, "intent", {unit:u.uid, act:a.id, target:u.intent.target, kind:Combat.actKind(a)});
@@ -61,7 +69,7 @@ const King = {
   },
   allyTurnStart(st, u) {
     const k = u.king, [a,b] = k.past;
-    if (u.phase) return;
+    if (u.phase) return KingSide.start(st,u);
     k.used = {};
     k.left = 0;
     k.broke = false;
@@ -80,7 +88,8 @@ const King = {
   },
   play(st, owner, d) {
     const u = King.get(st);
-    if (!u || u.phase) return;
+    if (!u) return;
+    if (u.phase) return KingSide.play(st,u,st.playing);
     const k = u.king;
     k.used[owner.uid] = (k.used[owner.uid] || 0) + 1;
     if (!k.vow || k.broke) return;
@@ -103,12 +112,16 @@ const King = {
   },
   acted(st,u,act,targets) {
     const k = u.king, [a,b] = k.past, allies = BattleState.living(st,"ally");
+    if (u.phase === 1 && act.id === "kingSide" && u.hp>0 && !st.over) KingSide.call(st,u);
     if (u.phase || !allies.length) return;
     if (act.id === "kingGrave" && targets[0] && targets[0].hp > 0 && allies.length > 1)
       Status.apply(st,targets[0],"buried",KING.bury,u);
     if (act.id === "kingBell") k.sins = 0;
     if (b === "choirMaster" && act.id === (a === "funeralBell" ? "kingBell" : "kingBind"))
       Status.apply(st,allies[0],"oblivion",a === "graveDigger" ? KING.lightForget : KING.forget,u);
+  },
+  allyTurnEnd(st,u) {
+    if (u.phase===1) KingSide.allyEnd(st,u);
   },
   enemyTurnEnd(st,u) {
     const k = u.king;
@@ -119,12 +132,17 @@ const King = {
       }
       k.sun = !k.sun;
     }
-    k.step = k.step % 3 + 1;
+    if (u.phase===1) KingSide.enemyEnd(st,u);
+    if (k.changedDuringAct) { delete k.changedDuringAct; return; }
+    if (u.phase===2) k.turns++;
+    else k.step = k.step % 3 + 1;
   },
   enter(st,u) {
     for (const zone of ["hand","deck","discard","exile"]) st[zone] = st[zone].filter(c => c.sin !== u.uid);
     for (const t of st.allies) for (const s of ["buried","oblivion"]) if (Status.has(t,s)) Status.remove(st,t,s);
-    u.king = { past:u.king.past, step:1 };
+    if (u.phase===2) KingSide.clear(st,u);
+    u.king = { past:u.king.past, step:1, turns:1 };
+    if (st.phase==="enemy" && u.kingActed===st.turn) u.king.changedDuringAct=true;
     u.intent = u.intent2 = null;
     if (!(u.kneelUntil > st.turn)) King.intent(st,u);
   },

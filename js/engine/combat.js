@@ -156,6 +156,7 @@ const Combat = {
       if (u.hp <= 0 || st.over) return;
       if (!Status.canAct(u)) { Events.emit(st, "stunned", { unit: u.uid }); u.intent = null; u.intent2 = null; return; }
       if (Mon.avoidFront(st, u)) return; // 해골 궁수: 1열이면 뒤로 숨는다
+      if (u.king) u.kingActed = st.turn;
       Combat.enemyAct(st, u);
       Boss.flush(st); // 적 턴 중의 페이즈 전환은 행동이 끝난 뒤
     });
@@ -550,8 +551,8 @@ const Combat = {
     GearFx3.lay(st, c, owner, d); // 3막 고유 장비
     GearFx4.lay(st, c, owner, d, tl); // 4막 고유 장비
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
-    if (st.kingId) King.play(st, owner, d);
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
+    if (st.kingId) King.play(st, owner, d);
     c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
@@ -598,6 +599,7 @@ const Combat = {
     if (src) hpLoss = Trait.boneCap(t, hpLoss); // 흩어지는 뼈 (뼈 무더기의 정수): 상태 이상 피해(src 없음)는 제외
     if (hold || saint || (hpLoss >= t.hp && hpLoss > 0 && Mon.reliquaryHold(st, t))) hpLoss = t.hp - 1; // 성물함: 체력 1 아래로 내려가지 않는다
     t.hp -= hpLoss;
+    if (st.kingId) KingSide.lost(st,src,t,hpLoss);
     if (saint) Trait.atone(st, saint, t);
     if (src && (n > 0 || saint)) Relic.onGuard(st, src, t, saint); // 방패꾼의 맹세 (유물)
     Events.emit(st, "damage", { src: src ? src.uid : null, unit: t.uid, amount: n, blocked: blocked, hp: hpLoss, kind: kind, left: t.hp, shield: t.shield });

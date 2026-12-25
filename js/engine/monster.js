@@ -65,6 +65,7 @@ const Mon = {
     const p = Mon.passive(u);
     if (p.onDeath) Fx.run(st, { owner: u, targets: [], kills: 0, noWait: true }, p.onDeath);
     Court.onDeath(st, u);
+    if (st.kingId) KingSide.onDeath(st,u);
     Host.onDeath(st, u); // 순교·빈집 (4막)
   },
   // 되살리기: 가장 최근에 쓰러진 적을 최대 체력 k로 맨 뒤 빈 칸에 (상태·방어막은 없이)

@@ -36,7 +36,7 @@ const BattleView = {
     BattleView.outcome = null;
     BattleView.setup = setup;
     BattleView.onClose = onClose || null;
-    BattleView.st = Combat.begin({ seed: seed, bosses: setup.bosses, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
+    BattleView.st = Combat.begin({ seed: seed, bosses: setup.bosses, keepsakeCount: setup.keepsakeCount, allies: setup.allies, enemies: setup.enemies, deck: setup.deck, scale: setup.scale, grow: setup.grow, food: setup.food, gold: setup.gold, relics: setup.relics, terrain: setup.terrain, owed: setup.owed });
     BattleView.sel = null;
     BattleView.picks = [];
     BattleView.chosen = [];
@@ -413,6 +413,7 @@ const BattleView = {
   intentOne: function (u, it) {
     const a = Combat.act(u, it.act);
     if (!a) return "";
+    if (a.id === "kingSide") return '<span class="b2-int k-buff">' + TEXT.king.roles[u.king.past[3]] + '</span>';
     if (!a.fx.length) return '<span class="b2-int k-' + Combat.actKind(a) + '">' + a.name + "</span>"; // 비틀거림처럼 아무것도 안 하는 행동
     const kind = Combat.actKind(a);
     const power = BattleView.intentPower(u, it, a);
@@ -585,6 +586,13 @@ const BattleView = {
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
     if (pull) pull.onclick = function (ev) { ev.stopPropagation(); BattleView.tapPull(); };
+    const deal = el.querySelector(".king-take");
+    if (deal) deal.onclick = function (ev) {
+      ev.stopPropagation();
+      if (BattleFx.busy || !KingSide.take(st)) return;
+      BattleView.cancel();
+      BattleView.refresh();
+    };
     const tk = el.querySelector(".b2-take");
     if (tk) tk.onclick = function (ev) { ev.stopPropagation(); if (BattleFx.busy || !Pact.take(st)) return; BattleView.cancel(); BattleView.refresh(); }; // 거래를 받는다
     const lk = el.querySelector(".b2-lake");

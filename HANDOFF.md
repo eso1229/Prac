@@ -8,7 +8,7 @@
 5. **콘텐츠 작업(2차 플랜)은 `content/README.md`(인덱스)를 먼저 읽고, 지금 단계에 필요한 `content/*.md` 파일만 연다.** 전부 읽지 않는다(토큰 절약).
 
 ## 2. 현재 상태
-- **5막 3/10 완료**. 1·2단계 Claude 점검 통과. `?dev=1` → DEV → 5막 전대 왕에서 앞 네 막의 보스를 고른다. 1페이즈 9벌 구현. 다음은 2·3페이즈와 게시판.
+- **5막 4/10 완료**. 1·2단계 Claude 점검 통과. 다음은 Claude 점검 ②. `?dev=1` → DEV → 5막 전대 왕에서 앞 네 막의 보스와 두 벌을 고른다. 왕과 싸우기 → DEV → 다음 페이즈 시험으로 2·3페이즈를 볼 수 있다. 8단계에 정식 원정을 연결하고 9단계에 유품 수를 넘긴다.
 - 마을 식량 안내와 상점 구매 한도 표시를 추가했다. 추가 보급·되돌아가기를 제외한 예상 거리다. 가격·소비량·보스 수치는 유지했다.
 - 점검 5-5 · 도감의 적과 보상을 양방향 연결. 현재 마지막 막 보상 제한, 유물 획득처, 정수 최대 강화 카드·장비 강화 수치 확인.
 - 점검 5-4 · 전투 카드 선택 시 주인·현재 비용·원래 비용·위치별 대상·효과를 크게 표시. 적 상세에서 방어 전 피해와 대상 확인. 장비 포기 버튼 자리 확보.
@@ -35,7 +35,7 @@
 |---|---|
 | `data/game_enemies5.js`, `data/encounters.js` | 5막 일반 적·엘리트와 조합 및 막 보정. 시험 파티는 `data/game_dev.js`의 court |
 | `js/engine/court.js`, `js/courtview.js`, `tests/rules/act5*.test.js` | 궁정 규칙과 표시, 단계별 검사. 그림은 img/enemy, img/tokens, img/scene/courtHall.webp |
-| `data/game_bosses5.js`, `js/engine/king.js`, `js/kingview.js`, `tests/rules/king*.test.js` | 전대 왕의 벌과 순서, 전환, 예고와 대응법 |
+| `data/game_bosses5.js`, `js/engine/king.js`, `js/engine/king2.js`, `js/kingview.js`, `tests/rules/king*.test.js` | 전대 왕의 벌과 순서, 전환, 예고와 대응법 |
 | `index.html`, `style.css` | 화면 뼈대와 모양 |
 | `data/map.js`, `js/runmap.js`, `js/mapboard.js` | 어둠 속 지도 (2026-12-23): 수치 `MAP_CONFIG`(막 수·방 비율)·`MAP_GRID`(격자·막 길이·보이는 확률·식량), 규칙은 `Run`에 더한다 (`makeMap`·`mapLook`·`seeRoom`·`backSteps`·`lookFar`·`nearBoss`), 런의 `run.map`. 그림과 고른 방 설명 줄 `MapBoard`. `run.rooms` = 지금 갈 수 있는 방, `Run.addRoom`은 지도에 없는 방(테스트·개발자 메뉴) |
 | `data/pieces.js`, `js/runpiece.js` | 지도 조각 (막의 진행): 필요한 수·종류·열쇠 확률·식량 `PIECE_CONFIG`, 짧은 조각 방 이벤트 5개(pool "piece"), 규칙은 `Run`에 더한다 (`makePiece`·`pickPieceEvent` 덜 나온 것부터·`gainPiece`·`rollKey`) |

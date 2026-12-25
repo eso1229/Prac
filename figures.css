@@ -180,3 +180,11 @@
 .king-picker { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:6px 0; }
 .king-picker label { color:#d8c2a1; font-size:12px; }
 .king-picker select { display:block; width:100%; font-size:12px; background:#16171b; color:#f9ecde; padding:6px 0; }
+.king-board { margin:6px 0; font-size:12px; color:#c9bbab; }
+.king-link, .king-bar .king-take { flex:none; background:#302521; border:1px solid #856144; font:inherit; font-size:12px; color:#f1d5a3; padding:6px 5px; margin:2px; }
+.king-link { text-decoration:underline dotted; text-underline-offset:3px; }
+.b2-art[data-foe="kingCrown"] { height:65%; width:75%; }
+.b2-art[data-foe="courtServant"] { height:82%; }
+#battle2[data-scene="throneHall"] .b2-slot .b2-int {font-size:11px; padding:2px;}
+.king-bar small {display:block; font-size:11px; margin-top:2px; color:#e6c293;}
+#battle2[data-scene="throneHall"] .b2-row.enemy:has([data-pos="3"]:not(.empty)) .b2-int {font-size:10px;padding:1px;}

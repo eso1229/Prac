@@ -16,6 +16,11 @@ const Explain = {
 
   // 종류마다 { title, lines }. arg = data-i의 ":" 뒤, lv = 두 번째 ":" 뒤
   kinds: {
+    royal: function (key) {
+      const [phase,a,b] = key.split(",");
+      const pair = (phase === "1" ? KING.first : KING.second)[a][b];
+      return {title:pair[0], lines:KingView.guide(+phase,a,b,pair)};
+    },
     king: function () { const u = King.get(BattleView.st); return {title: King.pair(u)[0], lines:KingView.lines(u)}; },
     word: function (k) { const w = Kw.get(k); return w && { title: signArt(w.statusKey) + w.name, lines: [Explain.other(w.desc, w.name)] }; },
     terrain: function (k) { const l = k.split(",").filter(function (x) { return GAME_TERRAIN[x]; }); return l.length && { title: TEXT.terrain.title, lines: l.map(function (x) { return Explain.terrainLine(x); }) }; },
