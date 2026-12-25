@@ -27,4 +27,4 @@ function test(name, fn) { tests.push({ name, fn }); }
 function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg ? msg + ': ' : '') + `기대 ${JSON.stringify(b)}, 실제 ${JSON.stringify(a)}`); }
 function ok(v, msg) { if (!v) throw new Error(msg || '참이어야 한다'); }
 
-module.exports = { load, test, tests, eq, ok, ROOT };
+module.exports = { load, test, tests, eq, ok, ROOT, RULE_FILES };

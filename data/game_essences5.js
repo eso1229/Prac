@@ -48,7 +48,7 @@ Object.assign(GAME_CARDS, {
   amFire: { name: "아궁이에 넣기", type: "skill", cost: 5, target: "none", fx: [{ op: "burnPick", n: 1 }, { op: "ap", n: 10 }, { op: "draw", n: 1 }] },
   // 붉은 갑옷의 정수
   rgPush: { name: "방패로 밀기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.4 }] },
-  rgRed: { name: "붉은 방패", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 3 }] },
+  rgRed: { name: "붉은 방패", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 3 }] },
   rgRoll: { name: "갑옷째 구르기", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   // 웃음의 정수
   ljBall: { name: "공 던지기", type: "attack", cost: 20, target: "enemyRandom", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.68, randomHits: 4 }] },
@@ -68,7 +68,7 @@ Object.assign(GAME_CARDS, {
   fkSoup: { name: "한 국자", type: "skill", cost: 15, target: "ally", fx: [{ op: "heal", stat: "maxHp", k: 0.15 }] },
   // 밀랍의 정수
   wsPour: { name: "밀랍 붓기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.8 }, { op: "status", key: "weak", n: 1 }] },
-  wsCast: { name: "틀 씌우기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.9 }] },
+  wsCast: { name: "틀 씌우기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.9 }] },
   wsPot: { name: "끓는 솥", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.6 }] },
   // 붉은 인장의 정수
   rcStamp: { name: "붉은 인장 찍기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.4 }, { op: "status", key: "brand", n: 1 }, { op: "courtBreak", n: 1 }] },

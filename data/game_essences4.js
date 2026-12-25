@@ -79,7 +79,7 @@ Object.assign(GAME_CARDS, {
   ceSmoke: { name: "연기 피우기", type: "skill", cost: 15, target: "enemyAll", fx: [{ op: "status", key: "whisper", n: 1 }, { op: "draw", n: 1 }] },
   // 왕좌의 정수
   thSlam: { name: "왕좌 내려찍기", type: "attack", cost: 50, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 8.0 }] },
-  thLend: { name: "어깨 내주기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.8 }] },
+  thLend: { name: "어깨 내주기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.8 }] },
   thClear: { name: "길 트기", type: "attack", cost: 20, target: "enemy12All", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   // 잃은 혀의 정수
   prPoint: { name: "손가락질", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.9 }, { op: "status", key: "whisper", n: 1 }] },
@@ -90,7 +90,7 @@ Object.assign(GAME_CARDS, {
   hoThrow: { name: "몸 내던지기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "sacrifice", k: 0.06 }, { op: "dmg", kind: "phys", stat: "atk", k: 3.8 }] },
   hoVoice: { name: "빌린 목소리", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "whisper", n: 2 }, { op: "status", key: "rage", n: 1, to: "self" }, { op: "draw", n: 1 }] },
   // 반쪽의 정수
-  faVow: { name: "맹세 되뇌기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 3.0 }] },
+  faVow: { name: "맹세 되뇌기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 3.0 }] },
   faSmile: { name: "웃는 얼굴", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.6 }, { op: "status", key: "weak", n: 1 }] },
   faTurn: { name: "얼굴 뒤집기", type: "skill", cost: 10, target: "self", fx: [{ op: "flipMask" }, { op: "draw", n: 1 }] },
   // 비밀의 정수
@@ -110,7 +110,7 @@ Object.assign(GAME_CARDS, {
   cpBrow: { name: "이마 짚기", type: "skill", cost: 15, target: "ally", fx: [{ op: "hurry", n: 2, rage: true }, { op: "draw", n: 1 }] },
   cpOil: { name: "뜨거운 기름", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 3.2 }, { op: "status", key: "burn", n: 2 }] },
   cpSong: { name: "대관식의 노래", type: "attack", cost: 35, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 2.3 }] },
-  cpLay: { name: "관 내려놓기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "mag", k: 3.2 }] },
+  cpLay: { name: "관 내려놓기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 3.2 }] },
   // 많은 손의 정수
   mcPour: { name: "쏟아지는 손", type: "attack", cost: 20, target: "enemyRandom", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.52, essHits: true, randomHits: 1 }] },
   mcHug: { name: "끌어안기", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.4 }, { op: "status", key: "weak", n: 1 }] },
