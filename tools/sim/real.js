@@ -10,7 +10,7 @@
 const { load } = require('../../tests/lib');
 
 const AI = `
-var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, part: 4, opp: 0.3, owe: 0.5 }; // 전투 판단의 무게
+var W = { enemy: 0.8, kill: 14, dead: 70, ap: 0.12, buff: 3, debuff: 2.5, minion: 5, veil: 1.8, part: 4, opp: 0.3, owe: 0.5, awe: 25 }; // 전투 판단의 무게
 var SETUP = true, aiRng = Rng.make(1), realStop = false, doors = null, gates = []; // realStop: 1막까지만 (REAL_SET='realStop = true')
 function copyOf(st) { st.events = []; var c = JSON.parse(JSON.stringify(st)); c.rng = Rng.make(Math.floor(Rng.next(aiSeed) * 1e9)); return c; }
 var aiSeed = Rng.make(1);
@@ -28,7 +28,7 @@ function lookEnd(c, seed) {
   var ally = 0; c.allies.forEach(function (u) { ally += u.hp > 0 ? u.hp + W.dead * Math.min(1, 0.4 + u.hp / u.maxHp) + u.shield * 0.15 + statusValue(u) : 0; });
   if (c.over === 'win') return 1000 + ally;
   if (c.over) return -1000;
-  var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; if (u.parts) Colossus.KEYS.forEach(function (k) { en += u.parts[k] * W.part; }); });
+  var en = 0; BattleState.living(c, 'enemy').forEach(function (u) { en += u.hp * W.enemy + W.kill + u.shield * 0.3 + statusValue(u) * 0.8; if (u.parts) Colossus.KEYS.forEach(function (k) { en += u.parts[k] * W.part; });  if (u.authority && !u.kneelUntil && u.touchedBy.length) en -= W.awe * u.touchedBy.length / Math.min(u.authority, BattleState.living(c, 'ally').length || 1); }); // 위세 (5막): 다음 턴까지 이어지는 만큼
   return ally - en - debtLoad(c) + c.ap * W.ap - owe * W.owe + (c.gold || 0) * 0.1;
 }
 function pickSets(st, c) { // 이 카드로 고를 수 있는 대상 조합
