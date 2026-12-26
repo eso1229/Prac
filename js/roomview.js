@@ -27,7 +27,7 @@ function showCenser() {
   let pick = null;
   const draw = function () {
     const box = roomPopup('<div class="rgold">' + TEXT.relic.censerTitle + "</div>" + essRemoveView(pick, TEXT.relic.censerOk));
-    box.querySelectorAll(".rchoice[data-rm]").forEach(function (b) { b.onclick = function () { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); }; });
+    bindEssRemove(box, next => { pick = next; draw(); });
     const ok = document.getElementById("reward-ok");
     if (ok) ok.onclick = function () { if (Run.campRemove(pick[0], pick[1])) roomDone(box); };
     document.getElementById("reward-back").onclick = function () { showCamp(); };
@@ -147,7 +147,7 @@ function showShop() {
         '<button class="punequip" id="shop-leave">' + (town ? W.shopLeave : S.leave) + "</button>";
     } else if (view === "sell") h = gearSellView(pick);
     else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
-    else h = essRemoveView(pick, pick ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
+    else h = essRemoveView(pick, pick?.length === 2 ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
     box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
     msg = "";
     box.hidden = false;
@@ -176,7 +176,8 @@ function showShop() {
     on(".rchoice[data-sell]", function (b) { pick = Number(b.dataset.sell); draw(); });
     on("#reward-back", function () { view = "list"; pick = null; draw(); });
     on(".rchoice[data-m]", function (b) { pick = b.dataset.m; draw(); });
-    on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
+    if (view === "remove") bindEssRemove(box, next => { pick = next; draw(); });
+    on("#ess-review", () => reviewEquipped(box, pick));
     on("#reward-ok", function () {
       if (view === "sell") { // 장비 팔기: 판 뒤에도 목록에 남는다
         const it = run.party.gear[pick], name = it && Gear.data(it.key).name, g = Run.sellGear(pick);

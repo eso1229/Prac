@@ -45,7 +45,7 @@ function showTongs() {
   let pick = null;
   const draw = function () {
     box.innerHTML = '<div class="popup reward"><div class="rgold">' + T.tongsTitle + "</div>" + essRemoveView(pick, T.tongsOk, null, T.skip) + "</div>";
-    box.querySelectorAll(".rchoice[data-rm]").forEach(function (b) { b.onclick = function () { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); }; });
+    bindEssRemove(box, next => { pick = next; draw(); });
     const ok = document.getElementById("reward-ok");
     if (ok) ok.onclick = function () { Run.tongsRemove(pick[0], pick[1]); done(); };
     document.getElementById("reward-back").onclick = function () { Run.tongsRemove(null); done(); };

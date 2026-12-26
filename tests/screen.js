@@ -1187,6 +1187,7 @@ async function cardNameCheck(page, w, h) {
     fail += await cardNameCheck(page, w, h);
     fail += await cardFitCheck(page, w, h);
     fail += await rewardCheck(page, w, h);
+    fail += await require("./screen_roster")(page, w, h);
     fail += await require("./screen_terrain")(page, w, h);
     fail += await shopCheck(page, w, h);
     fail += await foodCheck(page, w, h);

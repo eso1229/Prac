@@ -143,27 +143,37 @@ function eventPickMember(i, c, pick) {
   document.getElementById("ev-back").onclick = eventScene;
 }
 // 정수·장비 고르기 (화덕·거래상·메아리 등): 대상 버튼을 눌러 고르고, n개가 되면 [확인] (되돌릴 수 없어서 1개도 확인한다, U71). sel = 지금 고른 ref 목록
-function eventPickThing(i, c, sel) {
+function eventPickThing(i, c, sel, member) {
   const T = TEXT.event, need = c.pick.n || 1, list = RunEvent.targets(c.pick);
+  // 정수를 내주는 이벤트에서도 대원별로 표시한다. 두 개를 바칠 때는 대원을 바꿔도 선택을 유지한다.
+  const grouped = list.some(x => x.e && x.m) && (c.fx || []).some(f => f.op === "remove" || f.op === "sell");
+  const owner = x => x.m ? x.m.key : "inv";
+  const active = member || (grouped && owner(list[0]));
+  const visible = grouped ? list.filter(x => owner(x) === active) : list;
   const label = function (x) {
     if (x.it) return '<span class="g-' + GAME_EQUIPMENT[x.it.key].grade + '">' + GAME_EQUIPMENT[x.it.key].name + (x.it.lv ? "+" + x.it.lv : "") + "</span>";
     const d = GAME_ESSENCES[x.e.key];
     return '<span class="g-' + d.grade + '">' + d.name + (x.e.lv ? "+" + x.e.lv : "") + "</span>";
   };
   const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + (c.pick.gear ? T.pickGear : T.pickEss(need)) + "</div>" +
-    list.map(function (x) {
+    (grouped ? essRoster(active, list.some(x => !x.m)) : "") +
+    (!visible.length ? '<div class="cempty">' + TEXT.run.noEquipped + '</div>' : '') +
+    visible.map(function (x) {
       const sell = x.e && (c.fx || []).some(function (f) { return f.op === "sell"; }) ? " · " + T.gold(Math.floor(SHOP_CONFIG.essPrice[GAME_ESSENCES[x.e.key].grade] * EVENT_CONFIG.sellPct / 100)) : "";
       const on = sel.indexOf(x.ref) >= 0, sub = (x.m ? Party.fullName(x.m) : T.invLabel) + (x.e && c.pick.up ? " · " + EssUp.next(x.e) : "") + sell;
       const b = essBtn(on ? "ev-on" : "", ' data-ref="' + x.ref + '"', (on ? "✓ " : "") + label(x), sub);
       return x.e ? essRow(b, x.e, x.m ? x.m.key : null) : Explain.row(b, "gear", x.it.key + ":" + (x.it.lv || 0));
     }).join("") +
+    (grouped && need > 1 ? list.filter(x => sel.includes(x.ref)).map(x =>
+      '<div class="roster-name">' + (x.m ? x.m.name : T.invLabel) + ' · ' + label(x) + '</div>').join("") : "") +
     '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (sel.length === need ? "" : " disabled") + ">" + (need > 1 ? T.pickOk(sel.length, need) : T.pickSure) + "</button>" +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
+  if (grouped) bindRoster(box, key => eventPickThing(i, c, need > 1 ? sel : [], key));
   box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) {
     b.onclick = function () {
       const r = b.dataset.ref;
       const next = sel.indexOf(r) >= 0 ? sel.filter(function (x) { return x !== r; }) : need === 1 ? [r] : sel.length < need ? sel.concat([r]) : sel;
-      eventPickThing(i, c, next);
+      eventPickThing(i, c, next, active);
     };
   });
   document.getElementById("ev-pick-ok").onclick = function () { eventResult(RunEvent.choose(i, sel)); };

@@ -189,7 +189,7 @@ function showTempleRemove(pick) {
   const box = document.getElementById("result"), T = TEXT.town, e = pick && Party.member(run.party, pick[0]).essences[pick[1]];
   box.innerHTML = '<div class="popup reward">' + essRemoveView(pick, e ? T.removeOk(Run.templePrice(e.key)) : "", function (k) { return TEXT.run.shop.price(Run.templePrice(k)); }) + "</div>";
   box.hidden = false;
-  box.querySelectorAll(".rchoice[data-rm]").forEach(function (b) { b.onclick = function () { showTempleRemove([b.dataset.rm, Number(b.dataset.i)]); }; });
+  bindEssRemove(box, showTempleRemove);
   const ok = document.getElementById("reward-ok");
   if (ok) ok.onclick = function () {
     const name = GAME_ESSENCES[e.key].name, gone = Run.templeRemove(pick[0], pick[1]);

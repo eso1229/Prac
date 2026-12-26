@@ -72,7 +72,7 @@ function essName(k) { const d = GAME_ESSENCES[k]; return itemArt("ess", k) + '<s
 // 받을 대원 고르기 (U62): 대원 버튼(미리보기, 안 되는 이유) + 보유 칸 + 확인(#reward-ok) + 뒤로(#reward-back). pick = 고른 대원 키 또는 "inv"
 function essMemberView(key, pick, okLabel) {
   const T = TEXT.run, P = TEXT.party, party = run.party, inv = T.toInv(party.inv.length, GAME_RULES.essInvMax);
-  return '<div class="ess-head">' + essRow("<h3>" + essName(key) + "</h3>", { key: key }, Party.member(party, pick) ? pick : null) + '</div><div class="ptrait">' + T.pickMember + "</div>" +
+  return '<div class="ess-head">' + essRow("<h3>" + essName(key) + "</h3>", { key: key }, Party.member(party, pick) ? pick : null) + '</div>' + essReviewBar(T.pickMember) +
     party.members.map(function (m) {
       const why = Party.blockFor(m, key), pv = why ? null : Party.equipPreview(party, m.key, key);
       return essBtn(pick === m.key ? "sel" : "", ' data-m="' + m.key + '"', partyPortrait(m.name) + Party.fullName(m) + ' <em class="rkind">' + T.slots(m.essences.length, Level.slots(m)) + "</em>", why || P.equipChange(pv), !!why);
@@ -83,19 +83,82 @@ function essMemberView(key, pick, okLabel) {
     (pick ? '<button class="punequip" id="reward-ok">' + (okLabel || (pick === "inv" ? inv : T.equipOk)) + "</button>" : "") +
     essBtn("rest-go", ' id="reward-back"', T.back);
 }
-// 제거할 장착 정수 고르기: pick = [대원 키, 정수 번호]. price(정수 키) = 버튼에 붙일 글 (없으면 카드 목록)
-function essRemoveView(pick, okLabel, price, backLabel) {
-  const T = TEXT.run, list = [];
-  run.party.members.forEach(function (m) { m.essences.forEach(function (e, i) { list.push([m, e, i]); }); });
-  return "<h3>" + T.removeTitle + '</h3><div class="ptrait">' + T.removeText + "</div>" +
-    (list.length ? list.map(function (x) {
-      const on = pick && pick[0] === x[0].key && pick[1] === x[2];
-      return essRow(essBtn(on ? "sel" : "", ' data-rm="' + x[0].key + '" data-i="' + x[2] + '"', Party.fullName(x[0]) + " · " + essName(x[1].key) + (price ? ' <em class="rkind">' + price(x[1].key) + "</em>" : ""),
-        TEXT.party.cardList(GAME_ESSENCES[x[1].key].cards)), x[1], x[0].key);
-    }).join("") : '<div class="cempty">' + T.noEquipped + "</div>") +
-    (pick ? '<button class="punequip" id="reward-ok">' + okLabel + "</button>" : "") + essBtn("rest-go", ' id="reward-back"', backLabel || T.back);
+// 정수 현황과 제거 창은 정비와 같은 순서로 대원을 표시한다. 보유 칸은 해당 이벤트에서만 연다.
+function essRoster(active, inventory) {
+  const tabs = run.party.members.map(m =>
+    '<button type="button" data-roster="' + m.key + '" aria-pressed="' + (m.key === active) + '">' +
+    partyPortrait(m.name) + '<b>' + m.name + '</b><small>' + m.essences.length + '/' + Level.slots(m) + '</small></button>');
+  if (inventory) tabs.push('<button type="button" data-roster="inv" aria-pressed="' + (active === "inv") + '">' +
+    TEXT.event.invLabel + '<small>' + run.party.inv.length + '</small></button>');
+  return '<div class="ess-roster">' + tabs.join("") + '</div>';
+}
+function rosterMember(key) {
+  const p = run.party;
+  return Party.member(p, key) || p.members.find(m => m.essences.length) || p.members[0];
+}
+function bindRoster(box, change) {
+  box.querySelectorAll("[data-roster]").forEach(b => {
+    b.onclick = () => { if (b.getAttribute("aria-pressed") !== "true") change(b.dataset.roster); };
+  });
+}
+function essReviewBar(label) {
+  return '<div class="reward-pick review-bar"><span class="ptrait">' + label + '</span><button type="button" id="ess-review">' +
+    TEXT.run.review + '</button></div>';
+}
+// 기존 보상 창은 숨기기만 한다. 돌아올 때 선택·스크롤·공동묘지의 남은 보상 횟수를 그대로 둔다.
+function reviewEquipped(box, key) {
+  const origin = box.querySelector(".popup"), y = origin.scrollTop, T = TEXT.run;
+  const panel = document.createElement("div");
+  panel.className = "popup reward ess-review";
+  origin.hidden = true;
+  box.appendChild(panel);
+  function draw(active) {
+    const m = rosterMember(active);
+    panel.innerHTML = '<h3>' + T.review + '</h3>' + essRoster(m.key) +
+      '<div class="roster-name">' + Party.fullName(m) + '</div><div class="roster-list">' +
+      (m.essences.map((e, i) => {
+        const trait = EssUp.trait(e);
+        return '<button type="button" class="rchoice owned-ess" data-owned="' + i + '">' +
+          essName(e.key) + (e.lv ? ' +' + e.lv : '') + '<small>' + (trait?.name || TEXT.party.cardList(EssUp.cards(e))) + '</small></button>';
+      }).join("") || '<div class="cempty">' + T.noEquipped + '</div>') +
+      '</div>' + essBtn("rest-go", ' id="ess-return"', T.reviewBack);
+    bindRoster(panel, draw);
+    panel.querySelectorAll("[data-owned]").forEach(b => {
+      b.onclick = () => showEssCards(m.essences[+b.dataset.owned], m.key);
+    });
+    panel.querySelector("#ess-return").onclick = () => {
+      panel.remove();
+      origin.hidden = false;
+      fitOfferCards();
+      origin.scrollTop = y;
+    };
+  }
+  draw(key);
 }
 
+// 제거할 정수 고르기. [대원 키]는 대원만 선택한 상태라 확인 버튼을 열지 않는다.
+function essRemoveView(pick, okLabel, price, backLabel) {
+  const T = TEXT.run, m = rosterMember(pick?.[0]);
+  const selected = pick && m.essences[pick[1]];
+  const rows = m.essences.map((e, i) => {
+    const label = essName(e.key) + (e.lv ? ' +' + e.lv : '') +
+      (price ? ' <em class="rkind">' + price(e.key) + '</em>' : '');
+    return essRow(essBtn(pick?.[1] === i ? "sel" : "", ' data-rm="' + m.key + '" data-i="' + i + '"',
+      label, TEXT.party.cardList(EssUp.cards(e))), e, m.key);
+  });
+  return '<h3>' + T.removeTitle + '</h3>' + essRoster(m.key) +
+    '<div class="roster-name">' + Party.fullName(m) + '</div><div class="roster-list">' +
+    (rows.join("") || '<div class="cempty">' + T.noEquipped + '</div>') + '</div>' +
+    (selected ? '<div class="roster-confirm">' + T.removeText(GAME_ESSENCES[selected.key].name) + '</div><button class="punequip" id="reward-ok">' + okLabel + '</button>' : '') +
+    essBtn("rest-go", ' id="reward-back"', backLabel || T.back);
+}
+function bindEssRemove(box, choose) {
+  bindRoster(box, key => choose([key]));
+  box.querySelector("[data-rm].sel")?.scrollIntoView({block:"nearest"});
+  box.querySelectorAll(".rchoice[data-rm]").forEach(b => {
+    b.onclick = () => choose([b.dataset.rm, Number(b.dataset.i)]);
+  });
+}
 // 보상 창 (U61·U62): 후보 3개 → 받을 대원 고르기(미리보기) → 장착. 엘리트·보스는 후보 대신 정수 제거
 function showReward(note) {
   if (gearOverflow(function () { showReward(note); })) return;
@@ -123,7 +186,7 @@ function showReward(note) {
         [R.firstGear, R.gear].filter(Boolean).map(function (g) {
           const d = Gear.data(g.key);
           return '<div class="rgold rgear">' + TEXT.gear.drop(Explain.names('<span class="g-' + d.grade + '">' + d.name + "</span>"), g.got) + "</div>";
-        }).join("") + '<div class="ptrait reward-pick">' + (R.picks ? T.gravePick(R.picks) : T.rewardPick) + "</div>" +
+        }).join("") + essReviewBar(R.picks ? T.gravePick(R.picks) : T.rewardPick) +
         '<div class="reward-list">' + R.choices.map(k => essOffer(k, ' data-id="' + k + '"')).join("") + "</div>" +
         (R.remove ? btn("rest-go", ' id="reward-remove"', T.removeBtn) : "") + btn("rest-go", ' id="reward-skip"', R.picks ? T.graveSkip : T.skip);
     } else if (view === "member") h = essMemberView(key, pick);
@@ -143,7 +206,8 @@ function showReward(note) {
     on("#reward-remove", function () { pick = null; view = "remove"; draw(); });
     on("#reward-back", function () { pick = null; view = "list"; draw(); });
     on(".rchoice[data-m]", function (b) { pick = b.dataset.m; draw(); });
-    on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
+    if (view === "remove") bindEssRemove(box, next => { pick = next; draw(); });
+    on("#ess-review", () => reviewEquipped(box, pick));
     on("#reward-ok", function () {
       const ok = view === "remove" ? Run.removeReward(pick[0], pick[1]) : Run.takeReward(key, pick);
       if (ok && view !== "remove") GameAudio.fx(pick === "inv" ? "gain" : "equip");
