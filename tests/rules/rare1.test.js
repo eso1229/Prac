@@ -52,7 +52,12 @@ test('독사 조련사: 독 묻은 칼 피해 8 + 중독 5 (3 + 특성 2), 독�
   ev('play("poisonFog")'); eq(ev('E.map(function (e) { return e.status.poison; })'), [10, 5, 5]);
   ev('play("venom", A, [E[0]])'); eq(ev('E[0].status.poison'), 20);
   eq(ev('text("poisonBlade")'), '물리 피해 8, 중독 5');
-  eq(ev('text("venom")'), '중독 2배');
+  eq(ev('text("venom")'), '중독 2배 (최대 +15)');
+  ok(ev('st.exile.some(c=>c.id==="venom") && !st.discard.some(c=>c.id==="venom")'));
+  ev('st.ap=100; E[0].status.poison=70; play("venom", A, [E[0]])');
+  eq(ev('E[0].status.poison'),85);
+  ev('EssUp.cards({key:"viperTamer",lv:3})');
+  ok(ev('GAME_CARDS["venom~3"].once && GAME_CARDS["venom~3"].fx[0].cap===15'));
   ev('play("poisonBlade", B, [E[1]])'); eq(ev('E[1].status.poison'), 8, '특성이 없는 대원은 3');
   ev('play("venom", A, [E[2]]); E[2].status = {}; play("venom", A, [E[2]])'); ok(ev('!E[2].status.poison'), '중독이 없으면 아무 일도 없다');
 });

@@ -174,11 +174,12 @@ Object.assign(GAME_ENEMIES, {
 // ---- 2막 엘리트 3종 + 성물함 (구현 53번, content/enemies-act2-elite.md) ----
 Object.assign(GAME_ENEMIES, {
   deathCommander: { name: "망자 기사단장", elite: true, hp: 135, atk: 17, def: 14, mag: 0,
-    passive: { bond: { dmgIn: -30 } }, passiveName: "결속", passiveDesc: "다른 적이 하나라도 살아 있으면 받는 피해가 30% 줄어든다",
+    passive: { bond: { dmgIn: -30 } }, passiveName: "결속", passiveDesc: "다른 적이 살아 있으면 받는 피해가 30% 줄어든다. 결투 다음 턴에는 도발을 무시하고 결투 상대를 친다",
     acts: [
       { id: "charge", name: "돌격", w: 35, target: "allyFront2", fx: [{ op: "dmg", stat: "atk", k: 1.0 }, { op: "push", n: 1, tpos: [1] }] },
       { id: "oath", name: "결속의 맹세", w: 30, target: "enemyAll", kind: "defense", fx: [{ op: "shield", stat: "def", k: 0.8 }, { op: "status", key: "rage", n: 1 }] },
-      { id: "challenge", name: "결투 신청", w: 35, target: "allyHighHp", kind: "debuff", fx: [{ op: "status", key: "challenge", n: 2 }] },
+      { id: "challenge", name: "결투 신청", w: 35, target: "allyPower", kind: "debuff", next: "duelStrike", fx: [{ op: "status", key: "challenge", n: 2 }] },
+      { id: "duelStrike", name: "결투의 일격", w: 0, target: "ally", telegraph: true, fx: [{ op: "dmg", stat: "atk", k: 1.4 }] },
     ] },
   wraithRider: { name: "망령 기병", elite: true, hp: 85, atk: 15, def: 5, mag: 0,
     passive: { gale: 0.5 }, passiveName: "질풍", passiveDesc: "아군 턴마다, 한 명을 노리는 첫 공격으로 받는 피해가 절반으로 줄어든다. 연타는 첫 타격만 줄어든다",

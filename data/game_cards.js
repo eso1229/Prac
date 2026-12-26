@@ -18,7 +18,7 @@ const GAME_CARDS = {
 Object.assign(GAME_CARDS, {
   // 무덤지기의 정수
   shieldUp: { name: "방패 세우기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.6 }] },
-  keeperCry: { name: "묘지기의 외침", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
+  keeperCry: { name: "묘지기의 외침", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "taunt", to: "self", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
   shieldBash: { name: "방패 밀치기", type: "attack", cost: 20, freeAfter: "defense", target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6, plusShield: 0.5 }, { op: "push", n: 1 }] },
   // 부패한 살의 정수
   rotBreath: { name: "썩은 숨", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.8 }] },
@@ -144,8 +144,8 @@ GAME_CARDS.sinCharge = { name: "죄목", type: "skill", cost: 10, target: "none"
 // 새 대상: enemySlot = 적 1명의 칸(고름, 도발과 상관없이) / graveEnemy = 이 대원의 묘혈 칸에 선 적
 Object.assign(GAME_CARDS, {
   // 수문장의 정수
-  shieldWall: { name: "방패벽", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 2.0 }] },
-  counterStance: { name: "반격 태세", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
+  shieldWall: { name: "방패벽", type: "defense", cost: 30, target: "allyAll", fx: [{ op: "shield", stat: "def", k: 1.6 }] },
+  counterStance: { name: "반격 태세", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "taunt", to: "self", n: 2 }, { op: "status", key: "counter", to: "self", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
   spearThrust: { name: "창 찌르기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8 }, { op: "push", n: 1 }] },
   // 처형인의 정수
   axeChop: { name: "도끼질", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }] },
@@ -206,7 +206,7 @@ Object.assign(GAME_CARDS, {
   manaBolt: { name: "마력 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
   manaWard: { name: "마력 방벽", type: "defense", cost: 10, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.3 }] },
   // 파수꾼
-  sentinelShout: { name: "외침", type: "skill", cost: 10, target: "ally", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.0 }] },
+  sentinelShout: { name: "외침", type: "skill", cost: 10, target: "ally", fx: [{ op: "status", key: "taunt", to: "self", n: 2 }, { op: "shield", stat: "def", k: 1.0 }] },
   shieldPush: { name: "방패 내밀기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.8 }] },
   holdFast: { name: "버티기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.4 }, { op: "status", key: "counter", n: 2 }] },
   // 떠돌이 사제
@@ -237,7 +237,7 @@ Object.assign(GAME_CARDS, {
 Object.assign(GAME_CARDS, {
   poisonBlade: { name: "독 묻은 칼", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.8 }, { op: "status", key: "poison", stat: "mag", k: 0.3 }] },
   poisonFog: { name: "독안개", type: "skill", cost: 30, target: "enemyAll", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.3 }] },
-  venom: { name: "맹독", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "multStatus", key: "poison", mul: 2 }] },
+  venom: { name: "맹독", type: "skill", cost: 20, once: true, target: "enemyAny", fx: [{ op: "multStatus", key: "poison", mul: 2, cap: 15 }] },
   flameFist: { name: "불꽃 주먹", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
   fireRing: { name: "화염 고리", type: "attack", cost: 30, target: "enemy12All", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }, { op: "status", key: "burn", n: 2 }] },
   innerFire: { name: "내면의 불", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "burn", n: 2 }] },

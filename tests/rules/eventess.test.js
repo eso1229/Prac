@@ -17,10 +17,13 @@ function setup(ess, opt) {
   return ev;
 }
 
-test('이벤트 정수는 공용 풀(상자·상인·보상)에 없고, 강화 ①②③이 있다', () => {
+test('이벤트 정수는 공용 풀(상자·상인·보상)에 없고, 강화할 수 없다. 이미 받은 강화는 유지한다', () => {
   const ev = load();
   eq(ev('ESSENCE_GROUPS.event.filter(function (k) { return ESSENCE_GROUPS.common.indexOf(k) >= 0; }).length'), 0);
-  eq(ev('ESSENCE_GROUPS.event.map(function (k) { return EssUp.max(k); })'), [3, 3, 3, 3, 3, 3]);
+  eq(ev('ESSENCE_GROUPS.event.map(function (k) { return EssUp.max(k); })'), [0, 0, 0, 0, 0, 0]);
+  ok(ev('ESSENCE_GROUPS.event.every(k=>!EssUp.upgrade({key:k,lv:0}) && !ESSENCE_UP[k])'));
+  eq(ev('EssUp.trait({key:"lantern",lv:1}).lantern'),1);
+  ok(ev('EssUp.cards({key:"arena",lv:1}).some(c=>c.id==="gladiator~1")'));
 });
 
 test('투기장: 처치하면 행동력 +20 (전투당 3번), 검투 처치하면 뽑기, 관중의 환호는 처치 1명당 방어막', () => {

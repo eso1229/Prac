@@ -8,7 +8,7 @@ const EssUp = {
   keyOf: function (e) { return typeof e === "string" ? e : e.key; },
   // 더 강화할 수 있나 (최대 단계 아래)
   room: function (e) { return EssUp.can(EssUp.keyOf(e)) && EssUp.lv(e) < EssUp.max(EssUp.keyOf(e)); },
-  steps: function (key, lv) { return (ESSENCE_UP[key] || []).slice(0, lv || 0); },
+  steps: function (key, lv) { return (ESSENCE_UP[key] || LEGACY_EVENT_UP[key] || []).slice(0, lv || 0); },
   // 다음 단계의 설명 (없으면 "")
   next: function (e) { const s = ESSENCE_UP[EssUp.keyOf(e)]; return EssUp.room(e) ? s[EssUp.lv(e)].d : ""; },
   // 강화가 반영된 특성

@@ -47,14 +47,37 @@ test('성벽 세우기와 떠받치기는 선택한 대원 바로 뒤도 보호�
   }
 });
 
-test('방어막과 도발·반격은 한 대원에게 준다. 후퇴의 이동과 면사포는 쓴 대원에게 남는다', () => {
+test('도발과 반격 태세의 반격은 카드 주인, 방어막은 선택한 대원에게 준다. 후퇴의 이동과 면사포는 쓴 대원에게 남는다', () => {
   const ev=setup();
   ok(ev("Combat.play(st,give('counterStance'),C.uid)"));
-  eq(ev('[A.shield,C.shield,C.status.taunt,C.status.counter]'),[0,11,2,2]);
+  eq(ev('[A.shield,C.shield,A.status.taunt,A.status.counter,C.status.taunt||0,C.status.counter||0]'),[0,11,2,2,0,0]);
   ev("var uid=give('fallBack'), p=Combat.preview(st,uid,[D.uid])");
   eq(ev('[p[A.uid].move.to,!!p[D.uid].move,p[D.uid].shield]'),[2,false,5]);
   ok(ev('Combat.play(st,uid,D.uid)'));
   eq(ev('[A.pos,D.pos,D.shield]'),[2,4,5]);
   ok(ev("Combat.play(st,give('veilMend'),B.uid)"));
   eq(ev('[A.status.veil,B.status.veil||0,A.shield,B.shield]'),[1,0,0,9]);
+});
+
+test('모든 도발 방어막 카드와 강화본은 주인이 도발한다. 전원·추가 칸에는 나눠 막기를 중첩하지 않는다',()=>{
+  const ev=setup();
+  const keys=ev(`ESSENCE_GROUPS.common.forEach(k=>{for(let lv=1;lv<=EssUp.max(k);lv++)EssUp.cards({key:k,lv})});
+    Object.keys(GAME_CARDS).filter(id=>{
+      const d=GAME_CARDS[id];
+      return d.target==='ally' && d.fx.some(f=>f.key==='taunt') && d.fx.some(f=>f.op==='shield');
+    })`);
+  eq([...new Set(keys.map(id=>id.split('~')[0]))].sort(),['counterStance','crFront','dogKnot','fcGate','fwStand','keeperCry','sentinelShout']);
+  for(const id of keys){
+    ev('A.status={}; B.status={}; B.shield=0; st.ap=100');
+    ok(ev("Combat.play(st,give('"+id+"'),B.uid)"));
+    ok(ev('A.status.taunt>0 && !B.status.taunt && B.shield>0'));
+  }
+  const share=load();
+  share(`var st=Combat.begin({seed:7,allies:['a','b','c','d'].map(key=>({key,name:key,essences:['shieldKnight']})),enemies:[{key:'graveKeeper'}],deck:[]});
+    st.ap=100;
+    function cast(id,target){const c={uid:st.nextUid++,id,owner:st.allies[0].uid};st.hand.push(c);return Combat.play(st,c.uid,target)}`);
+  ok(share('cast("shieldWall")'));
+  eq(share('st.allies.map(u=>u.shield)'),[16,16,16,16]);
+  ok(share('cast("kgRampart",st.allies[1].uid)'));
+  eq(share('st.allies.map(u=>u.shield)'),[25,35,31,16]);
 });

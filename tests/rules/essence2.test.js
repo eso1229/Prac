@@ -51,10 +51,10 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다 (뼈 폭�
 });
 
 // ---------- 수문장의 정수 ----------
-test('수문장: 방패벽 아군 전원 방어막 20, 반격 태세 도발 2·반격 2·방어막 11, 창 찌르기 18 + 밀기', () => {
+test('수문장: 방패벽 아군 전원 방어막 16, 반격 태세 도발 2·반격 2·방어막 11, 창 찌르기 18 + 밀기', () => {
   const ev = setup(['gatekeeper'], [], ['bag', 'bag']);
   ev('play("shieldWall")');
-  eq(ev('[A.shield, B.shield]'), [20, 20]);
+  eq(ev('[A.shield, B.shield]'), [16, 16]);
   ev('A.shield = 0; play("counterStance", A, [A])');
   eq(ev('[A.status.taunt, A.status.counter, A.shield]'), [2, 2, 11]);
   ev('var f = E[0]; play("spearThrust", A, [f])');

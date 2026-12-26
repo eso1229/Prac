@@ -62,7 +62,7 @@ Object.assign(GAME_CARDS, {
   klTear: { name: "뜯어먹기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.05, hits: 2 }] },
   klSleeve: { name: "소매 붙들기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "weak", n: 1 }, { op: "draw", n: 1 }] },
   // 문장의 정수
-  crFront: { name: "문장 앞세우기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.3 }, { op: "status", key: "taunt", n: 1 }] },
+  crFront: { name: "문장 앞세우기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.3 }, { op: "status", key: "taunt", to: "self", n: 1 }] },
   crTwice: { name: "두 번 베기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, hits: 2 }] },
   crRend: { name: "문장 찢기", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   // 받아 둔 피의 정수
