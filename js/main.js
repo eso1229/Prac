@@ -2,6 +2,7 @@
 
 // 한 번에 한 화면만 보인다 (겹쳐 뜨는 팝업/결과 창은 닫는다)
 function showScreen(name) {
+  GameAudio.scene(name);
   ["title", "map", "town", "battle2", "party2", "codex"].forEach(function (id) {
     document.getElementById(id).hidden = id !== name;
   });

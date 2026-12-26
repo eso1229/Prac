@@ -11,6 +11,7 @@ function settleBattle(st) {
 function onBattleEnd(st, outcome) {
   const r = outcome || settleBattle(st);
   if (r.nextBattle || r.result === "wearer") return startNode(run.inNode);
+  if (r.result === "win") GameAudio.fx("gain");
   const died = (r.dead.length ? TEXT.party.died(r.dead.map(Party.fullName).join(", ")) : "") +
     (r.care && r.care.total ? (r.dead.length ? "<br>" : "") + TEXT.run.care(r.care.pct, r.care.total) : "");
   if (r.result === "win" && r.actClear) { showTown(); showReward(actNote(r.actClear) + (died ? "<br>" + died : "")); } // 막 돌파: 보스 보상을 받고 마을로
@@ -145,6 +146,7 @@ function showReward(note) {
     on(".rchoice[data-rm]", function (b) { pick = [b.dataset.rm, Number(b.dataset.i)]; draw(); });
     on("#reward-ok", function () {
       const ok = view === "remove" ? Run.removeReward(pick[0], pick[1]) : Run.takeReward(key, pick);
+      if (ok && view !== "remove") GameAudio.fx(pick === "inv" ? "gain" : "equip");
       if (ok && run.pendingReward) { saveRun(); pick = key = null; view = "list"; draw(); }
       else if (ok) finish(); else document.getElementById("reward-msg").textContent = P.invFull;
     });
@@ -164,6 +166,7 @@ function recordHtml(lose) {
 // 막 돌파 한 줄 (보스 보상 창 위에)
 function actNote(act) { return "<b>" + TEXT.run.actTitle(act) + "</b> · " + TEXT.run.actText(Run.bossName(act)) + "<br>" + TEXT.run.actSum(Run.actRecord()); }
 function showRunOver(kind, note) {
+  GameAudio.scene("title");
   const box = document.getElementById("result"), T = TEXT.run, clear = kind === "clear";
   const dawn = clear && run.ending === "true";
   showTitle();

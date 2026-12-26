@@ -173,3 +173,15 @@
 #battle2.dragging .drag-zone.drag-over {background:#dfb86526;box-shadow:inset 0 1px #efce84,inset 0 -1px #efce84}
 #battle2.dragging .b2-slot .drag-preview:not(:has(.pv-path)) {top:26%}
 #battle2.dragging .b2-slot.can:not(.drag-possible) {outline:none;animation:none}
+
+/* 음량 · 설정과 전투에서 같은 스피커 단추를 쓴다. */
+.volume-panel {display:flex;align-items:center;gap:7px;border-block:1px solid #665843;padding:4px 0}
+.volume-panel>div {flex:1;min-width:0}
+.volume-panel label {display:grid;grid-template-columns:50px 1fr 36px;align-items:center;gap:5px;min-height:36px;color:#e8dcc8;font-size:12px}
+.volume-panel input {margin:0;width:100%;min-width:0;accent-color:#dac088;height:34px}
+.volume-panel output {text-align:right;font-variant-numeric:tabular-nums}
+.volume-btn {background:var(--grain),#202932;border:1px solid #907f65;color:#f4e3c2;display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;touch-action:manipulation}
+.volume-btn svg {width:21px;height:21px}
+.volume-btn:active {background:#584933}
+.b2-top .b2-ttl {display:flex;align-items:center;justify-content:space-between;gap:4px}
+.b2-top .b2-turn {flex:none;color:#eee2ce;font-size:12px;white-space:nowrap}

@@ -54,6 +54,7 @@ function showTreasure() {
   document.getElementById("chest-open").onclick = function () {
     const r = Run.openChest();
     if (!r) return;
+    GameAudio.fx(r.kind === "trap" ? "hit" : "gain");
     saveRun();
     showMap();
     if (gearOverflow(showMap)) return;
@@ -154,7 +155,7 @@ function showShop() {
     wire();
   };
   const bg = function () { if (town) showTown(); else showMap(); }; // 뒤 화면 (위쪽 바의 골드·식량도 새로)
-  const back = function () { saveRun(); bg(); view = "list"; pick = null; draw(); box.hidden = false; };
+  const back = function (paid = true) { if (paid) GameAudio.fx("coin"); saveRun(); bg(); view = "list"; pick = null; draw(); box.hidden = false; };
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
@@ -167,7 +168,7 @@ function showShop() {
       return;
     }
     if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
-    on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(); });
+    on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(!!k); });
     on("#shop-relic", function () { const k = Run.shop().relic.key; if (Run.buyRelic()) { msg = S.gotRelic(GAME_RELICS[k].name); back(); } });
     on("#shop-key", function () { if (Run.buyKey()) { msg = S.gotKey(run.keys); back(); } });
     on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
@@ -179,6 +180,7 @@ function showShop() {
     on("#reward-ok", function () {
       if (view === "sell") { // 장비 팔기: 판 뒤에도 목록에 남는다
         const it = run.party.gear[pick], name = it && Gear.data(it.key).name, g = Run.sellGear(pick);
+        if (g) GameAudio.fx("coin");
         msg = g ? G.sold(name, g) : ""; pick = null;
         if (!run.party.gear.length) view = "list";
         saveRun(); bg(); draw(); box.hidden = false; // 위쪽 바의 골드도 새로
