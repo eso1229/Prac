@@ -53,6 +53,40 @@ module.exports = async function (page, w, h) {
     await resume();
     assert.deepEqual(await ev('[run.pendingReward,run.wins]'), [null,1]);
 
+    // 2막 세 번째 방. 전투와 도굴 상자 사이에 창이 닫혀도 지도에서 미완료 절차로 돌아간다.
+    await ev(`Run.create(5); run.act=2; Party.recruit(run.party); run.food=59; Run.explore();
+      for (const id of ['a2r3','a2r7']) { Run.enter(id); Run.resolve(); Run.explore(); }
+      Run.node('a2r8').terrain=['graverob']; showMap(); startNode('a2r8');
+      BattleView.st.enemies.forEach(e=>e.hp=0); Combat.result(BattleView.st); BattleView.refresh()`);
+    await page.click('.b2-close');
+    const progress = () => ev('[run.food,run.gold,run.party.soul,run.wins,run.done,Run.chase().left,run.inNode]');
+    const paid = await progress();
+    assert.deepEqual(paid.slice(3),[1,2,4,'a2r8']);
+    const options = await ev('run.pendingReward.choices');
+    await ev('showScreen("map")');
+    await page.click('.mb-room.at');
+    assert.equal(await page.textContent('#mb-resume'),'보상 확인');
+    await page.click('#mb-resume');
+    assert.deepEqual(await ev('run.pendingReward.choices'),options);
+    await page.click('#reward-skip');
+    await page.click('#reward-skip-ok');
+    assert(await page.isVisible('#chest-open'));
+    await ev('showScreen("map")');
+    await page.click('.mb-room.seen.battle.at');
+    assert.equal(await page.textContent('#mb-resume'),'상자 확인');
+    assert.equal(await page.locator('.mb-far,#mb-go').count(),0);
+    await page.click('#mb-resume');
+    assert(await page.isVisible('#chest-pass'));
+    assert.deepEqual(await progress(),paid);
+    await resume();
+    assert(await page.isVisible('#chest-pass'));
+    assert.deepEqual(await progress(),paid);
+    await page.click('#chest-pass');
+    assert.deepEqual(await ev('[run.inNode,run.map.at,run.done,Run.chase().left,run.wins,run.food]'),[null,'a2r8',3,3,1,paid[0]]);
+    await page.click('.mb-room.revisit.start');
+    await page.click('#mb-go');
+    assert.deepEqual(await ev('[run.map.at,run.food,run.wins]'),['a2r1',paid[0]-1,1]);
+
     await ev('startNewRun(5);startNode(Run.explore()[0]);BattleView.st.allies.forEach(a=>a.hp=0);Combat.result(BattleView.st);BattleView.refresh()');
     assert.equal(await ev('hasSave()'), false);
     await page.reload();

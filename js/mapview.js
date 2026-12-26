@@ -70,7 +70,7 @@ function startNewRun(seed) {
 function resumeRun() {
   MapBoard.sel = null;
   if (gearOverflow(resumeRun)) return;
-  if (run.pendingReward) { if (run.town) showTown(); showReward(); }
+  if (run.pendingReward) { if (run.town) showTown(); else showMap(); showReward(); }
   else if (run.town) showTown(); // 마을에서 끝냈다
   else if (run.inNode) startNode(run.inNode);
   else showMap();
@@ -78,7 +78,8 @@ function resumeRun() {
 
 // 지도에서 칸을 눌렀을 때: 들어가며 식량을 먹고(굶주림이면 먼저 알린다), 그 칸을 연다
 function startNode(id) {
-  const n = Run.node(id), move = Run.walk(id);
+  // 이어하기·연전·상자 확인은 이미 들어온 방이다. 이동이나 식량 계산을 반복하지 않는다.
+  const n = Run.node(id), move = run.inNode === id ? null : Run.walk(id);
   if (!move && run.inNode !== id) return;
   MapBoard.sel = move && move.revisit && run.map.at !== id && !Run.caught() ? id : null;
   saveRun();
@@ -152,7 +153,7 @@ function showMap(loss) {
   camp.textContent = T.toParty + (run.party.members.some(function (m) { return Level.can(run.party, m); }) ? TEXT.level.ready : ""); // 레벨을 올릴 수 있다
   camp.onclick = function () { openParty(); };
   root.appendChild(camp);
-  if (!document.getElementById("result").hidden) return;
+  if (!document.getElementById("result").hidden || run.inNode || run.pendingReward || run.gearOffers?.length) return;
   if (run.tongs) showTongs(); // 장의사의 집게: 기다리는 정수 제거
   else if (run.rooms[0] && run.rooms[0].chase) showCaught(run.rooms[0]);
   else if (run.map && run.map.returnStory) showReturnStory();
