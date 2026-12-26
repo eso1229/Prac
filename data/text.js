@@ -596,6 +596,7 @@ const TEXT = {
     route: function (steps, food, left) { return steps + "칸 · 총 식량 " + food + "개" + (food > left ? " · 부족" : ""); }, done4: "지도가 완성됐다. 보스방까지 길을 열어야 한다.", bossOpen: "보스방에 들어갈 수 있다.",
     look: "멀리 살펴보기", lookNone: "더 볼 곳이 없다", go: "들어간다", food: function (n) { return "식량 -" + n; }, hungry: "식량이 없다 · 굶주림",
     echo: "지난 일의 흔적", echoLine: "지난 선택의 결과가 드러나는 곳", warped: "낯선 곳에 섰다. 앞에 방이 하나 있다.",
+    unfinished: "지금 방을 마치면 이동할 수 있다", resumeGear: "장비 확인", resumeReward: "보상 확인", resumeChest: "상자 확인", resumeRoom: "이어서 진행",
     far: "길이 닿지 않는다", dark: "가까이 가야 무엇인지 보인다", done: "다녀온 방",
     pieceFar: "어둠 속에서 희미하게 빛난다", bossShut: function (n) { return "지도 조각 " + n + "개를 더 모아야 열린다"; }, bossGo: "문이 열려 있다",
     chase: function (d, c) { return d === null ? "뒤쫓는 것이 " + c.left + "방 뒤에 깨어난다" : (c.hunt ? "뒤쫓는 것이 쫓아온다" : "뒤쫓는 것이 떠돈다") + " · " + d + "걸음"; },

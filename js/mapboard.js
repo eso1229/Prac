@@ -56,9 +56,21 @@ const MapBoard = {
     if (foe) rooms += '<div class="mb-foe' + (Run.chase().hunt ? " hunt" : "") + '" style="' + MapBoard.spot(foe) + '"><i></i><i></i></div>';
     return '<div class="mb-map"><svg class="mb-roads">' + roads + "</svg>" + rooms + "</div>";
   },
+  // 방 안이나 정산 중에는 이동 후보가 비어 있다. 창이 사라져도 지도에서 미완료 절차를 다시 연다.
+  pending: function () {
+    if (run.over || run.town) return null;
+    const T = TEXT.map, n = Run.node(run.inNode);
+    if (run.gearOffers?.length) return T.resumeGear;
+    if (run.pendingReward) return T.resumeReward;
+    if (n) return n.chest || n.type === "treasure" ? T.resumeChest : T.resumeRoom;
+    if (run.map.returnStory || run.rooms[0]?.chase || run.tongs) return T.resumeRoom;
+    return null;
+  },
   // 아래 설명 줄: 고른 방의 이름, 대가·환경, 드는 식량, [들어간다]. 고르지 않았으면 안내와 [멀리 살펴보기]
   infoHtml: function () {
     const T = TEXT.map, n = MapBoard.sel && Run.node(MapBoard.sel), v = n && MapBoard.look(n);
+    const pending = MapBoard.pending();
+    if (pending) return '<div class="mb-txt">' + T.unfinished + '</div><button type="button" class="mb-btn go" id="mb-resume">' + pending + '</button>';
     if (!v || (v === "done" && !Run.canRevisit(n))) {
       const why = Run.lookWhy();
       const road = run.road && run.road.at === run.done && run.road.act === run.act && !run.inNode ? run.road.line : null;
@@ -85,6 +97,10 @@ const MapBoard = {
         MapBoard.draw(root);
       };
     });
+    const resume = root.querySelector("#mb-resume");
+    if (resume) resume.onclick = function () {
+      if (resume.isConnected && MapBoard.pending()) resumeRun();
+    };
     const go = root.querySelector("#mb-go"), look = root.querySelector("#mb-look");
     if (go) go.onclick = function () { startNode(MapBoard.sel); };
     if (look) look.onclick = function () { if (Run.lookFar()) { saveRun(); showMap(MAP_GRID.lookFood); } };

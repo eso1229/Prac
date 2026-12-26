@@ -197,7 +197,8 @@ function showReward(note) {
     if (view === "list") fitOfferCards();
     wire();
   };
-  const finish = function () { saveRun(); box.hidden = true; if (run.town) { showTown(); return; } showMap(); if (run.inNode && !run.over) startNode(run.inNode); }; // 보스 보상 뒤에는 마을로 // 이벤트가 이어지면 (이벤트 전투 뒤 장면) 그 방으로
+  // 보상 뒤에는 이어하기와 같은 순서로 다음 창을 연다. 남은 상자나 이벤트가 있으면 그 방부터 마친다.
+  const finish = function () { saveRun(); box.hidden = true; resumeRun(); };
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-id]", function (b) { key = b.dataset.id; pick = null; view = "member"; draw(); });
