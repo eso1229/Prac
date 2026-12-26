@@ -442,7 +442,7 @@ const TEXT = {
     care: function (pct, n) { return "돌봄: 살아 있는 대원이 최대 체력의 " + pct + "%를 회복했다 (합계 +" + n + ")"; },
     graveTitle: "공동묘지 · 합산 보상", gravePick: n => n === 2 ? "정수 6개 중 2개 선택" : "정수를 하나 더 고른다", graveSkip: "남은 선택 넘기기",
     graveNext: "다음 전투로", graveWon: "공동묘지 · 첫 전투 승리", graveWait: "한 번 더 이기면 두 전투의 보상을 함께 받는다.",
-    winTitle: "승리", seeCards: "카드<br>보기", rewardPick: "정수를 하나 고르거나 넘긴다", skip: "넘기기", skipTitle: "정수를 받지 않을까요?", skipAsk: "넘기면 이 정수들은 다시 고를 수 없다.", skipOk: "받지 않고 넘긴다",
+    winTitle: "승리", seeCards: "카드<br>보기", review: "장착 현황", reviewBack: "선택으로 돌아가기", rewardPick: "정수 1개 선택", skip: "넘기기", skipTitle: "정수를 받지 않을까요?", skipAsk: "넘기면 이 정수들은 다시 고를 수 없다.", skipOk: "받지 않고 넘긴다",
     gotFood: function (n) { return "식량 +" + n; },
     gold: function (n, loot) { return "골드 +" + n + (loot ? " · 전투 중 +" + loot : ""); },
     food: "식량", goldLabel: "골드",
@@ -450,7 +450,7 @@ const TEXT = {
     pickMember: "받을 대원을 고른다", slots: function (n, max) { return "정수 " + n + "/" + max; },
     toInv: function (n, max) { return "보유 칸으로 (" + n + "/" + max + ")"; }, back: "뒤로", equipOk: "장착", monster: "몬스터", common: "공용",
     removeBtn: "정수를 받는 대신 하나 제거하기", removeTitle: "정수 제거", removeOk: "제거",
-    removeText: "제거할 정수를 고른다. 정수의 카드가 사라지고 기본 카드가 돌아온다", noEquipped: "장착한 정수가 없다",
+    removeText: name => name + " · 카드도 함께 사라진다", noEquipped: "장착한 정수가 없다",
 
     actTitle: function (a) { return a + "막 돌파"; }, actText: function (boss) { return Josa.add(boss, "을") + " 쓰러뜨렸다. 보상을 챙겨 마을로 돌아간다."; },
     actSum: function (r) { return "이번 막: 지나온 방 " + r.rooms + " · 쓰러뜨린 적 " + r.kills + " · 잃은 대원 " + (r.lost.length ? r.lost.join(", ") : "없음"); }, // 막 정산 (U65)
