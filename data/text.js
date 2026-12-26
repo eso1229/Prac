@@ -85,6 +85,15 @@ const TEXT = {
     })[e.what],
   },
   battle: {
+    freeAfter: { defense: "이번 턴에 이 대원이 방어 카드를 썼으면 비용 0", sacrifice: "이번 턴에 이 대원이 희생했으면 비용 0" },
+    refund: r => "선택한 적 감전당 행동력 +" + r.per + "(최대 " + r.max + ") · 전체 감전 제거",
+    refundTarget: "적 1명 선택",
+    comboHand: {
+      shieldCharge: v => "물리 피해 " + v + "<br>방어 후 무료",
+      shieldBash: v => "물리 피해 " + v + "<br>밀기 1<br>방어 후 무료",
+      crimsonArmor: v => "방어막 " + v + "<br>희생 후 무료",
+      discharge: (v, per, r) => "전체 마법 " + v + "<br>감전당 +" + per + "<br>감전 소모<br>행동력 +0~" + r.max,
+    },
     noPullCut: function (n) { return "당길 적 없으면 −" + n; },
     movePath: function (m) { return m.from === m.to ? "이동 불가" : m.from + "→" + m.to + "열"; },
     moveEffects: { zone: ["범위 밖", "범위 안"], guard: ["호위 해제", "호위 시작"], hide: ["숨기 취소", "뒤로 숨기"], weak: ["위력 복귀", "위력↓"], exposed: ["노출 해제", "노출"], ranged: ["원거리 해제", "원거리↑"], lead: ["지휘 해제", "지휘↑"] },

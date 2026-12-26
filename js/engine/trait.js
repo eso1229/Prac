@@ -162,6 +162,7 @@ const Trait = {
   // 희생한 뒤 (카드 희생·대속): 이번 전투 희생한 양을 적어 두고(늦은 참회), 대가(늦은 혼서)면 체력 비율이 가장 낮은 다른 아군을 회복
   afterSacrifice: function (st, u, n) {
     if (!(n > 0)) return;
+    u.lastSacrificeTurn = st.turn;
     Trait4.onSacrifice(st, u); // 바친 살 (맨발의 정수)
     if (Trait.get(u).lashRage) { Trait.fire(st, u, "lashRage"); Status.apply(st, u, "rage", Trait.get(u).lashRage, u); } // 채찍의 기도 (광신의 정수)
     u.sacTotal = (u.sacTotal || 0) + n;

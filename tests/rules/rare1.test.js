@@ -31,7 +31,7 @@ test('공용 희귀 정수 7개: 희귀 등급, 카드 4장씩, 카드 데이터
   eq(miss, []);
 });
 
-test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다', () => {
+test('모든 카드를 쓸 수 있고 행동력이 비용에서 방전 환급을 뺀 만큼 준다', () => {
   const ev = load();
   const bad = ev(`var bad = [];
     ${JSON.stringify(ALL)}.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (c) {
@@ -41,7 +41,7 @@ test('모든 카드를 쓸 수 있고 행동력이 비용만큼 준다', () => {
       var picks = []; for (var i = 0; i < Combat.pickCount(st, card); i++) picks.push(Combat.targets(st, card, picks)[0]);
       var before = st.ap, okk = Combat.play(st, card.uid, picks.length ? picks : undefined);
       if (!okk) bad.push(c.id + ' 못 씀: ' + Combat.cannotPlay(st, card));
-      else if (before - st.ap !== GAME_CARDS[c.id].cost) bad.push(c.id + ' 비용 ' + (before - st.ap));
+      else if (before - st.ap !== GAME_CARDS[c.id].cost - (c.id === 'discharge' ? 10 : 0)) bad.push(c.id + ' 비용 ' + (before - st.ap));
     }); }); bad`);
   eq(bad, []);
 });
@@ -65,14 +65,16 @@ test('불꽃 수도사: 불꽃 주먹 12 + 화상 2, 화상 걸린 적에게 +20
   ev('play("innerFire")'); eq(ev('[A.status.rage, A.status.burn]'), [2, 2]);
 });
 
-test('폭풍 술사: 마법 공격마다 감전 +1 (번개 14), 연쇄 번개 전원 12 + 감전, 방전 = 감전 1스택당 마법 12 그리고 감전 0', () => {
+test('폭풍 술사: 마법 공격마다 감전 +1 (번개 14), 연쇄 번개 전원 12 + 감전, 방전 = 전원 마법 10 + 감전 1스택당 12 그리고 감전 0', () => {
   const ev = setup(['stormMage']);
   ev('play("lightning", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock]'), [986, 1]);
   ev('play("chainLightning")'); eq(ev('E.map(function (e) { return [e.hp, e.status.shock]; })'), [[988, 1], [974, 2], [988, 1]]);
   ev('play("lightning", A, [E[1]])'); eq(ev('E[1].status.shock'), 3);
-  ev('play("discharge", A, [E[1]])'); eq(ev('[E[1].hp, E[1].status.shock || 0]'), [960 - 36, 0]);
-  eq(ev('text("discharge")'), '마법 피해 감전마다 12, 해독: 감전');
-  ev('play("lightning", B, [E[2]])'); eq(ev('E[2].status.shock'), 1, '특성이 없는 대원의 번개는 감전을 걸지 않는다');
+  ev('play("discharge", A, [E[1]])');
+  eq(ev('E.map(t=>[t.hp,t.status.shock||0])'), [[966,0],[960-46,0],[966,0]]);
+  eq(ev('st.ap'),40);
+  eq(ev('text("discharge")'), '마법 피해 10 (감전마다 +12), 해독: 감전');
+  ev('play("lightning", B, [E[2]])'); eq(ev('E[2].status.shock || 0'), 0, '특성이 없는 대원의 번개는 감전을 걸지 않는다');
   ev('st.ap = 100; E[0].status.shock = 4; play("lightning", A, [E[0]])'); eq(ev('[E[0].status.shock || 0, E[0].status.stun]'), [0, 2], '5스택이면 기절 2턴');
 });
 
@@ -150,4 +152,30 @@ test('화상 (조정): 턴마다 건 쪽 MAG × 0.4 (버림, 최소 1, 방어막
   ev('Status.apply(st, B, "burn", 2, A); Status.transfer(st, B, E[2], "burn")'); eq(ev('[E[2].status.burn, E[2].burnDmg, B.burnDmg]'), [2, 10, undefined]);
   eq(ev('TEXT.fx.status(2, { op: "status", key: "burn", n: 2 }, B)'), '화상 2턴 (턴마다 4)');
   eq(ev('GAME_ENEMIES.archer.mag'), 6);
+});
+
+test('방전 · 선택한 적의 선행 감전만 환급한다. 미리보기, 상한, 3강, 감전 없이 쓰기',()=>{
+  const ev=setup();
+  ev('EssUp.cards({key:"stormMage",lv:3}); E[1].status.shock=4;E[2].status.shock=1;var c=give("discharge~3");st.ap=20');
+  eq(ev('var pr=Combat.preview(st,c.uid,[E[1].uid]);[st.ap,E[1].status.shock,E.map(t=>pr[t.uid].hp)]'),[20,4,[10,82,24]]); // 감전 4의 받는 피해 +25%까지 적용
+  eq(ev('Combat.play(st,c.uid,E[1].uid);[st.ap,E.map(t=>t.status.shock||0)]'),[30,[0,0,0]]);
+  eq(ev('E[0].status.shock=3;play("discharge",A,[E[2]]);[st.ap,E.map(t=>1000-t.hp)]'),[10,[56,92,34]]);
+});
+
+test('붉은 갑주 · 실제로 희생한 대원만 무료. 아군 전원에게 같은 기준, 다음 턴 초기화',()=>{
+  const ev=setup();
+  ev('var c=give("crimsonArmor"), b=give("crimsonArmor",B); Trait.afterSacrifice(st,A,0)');
+  eq(ev('Combat.cost(st,c)'),20);
+  eq(ev('play("bloodOath");[Combat.cost(st,c),Combat.cost(st,b)]'),[0,20]);
+  eq(ev('st.ap=0; Combat.play(st,c.uid);[st.ap,A.shield,B.shield]'),[0,13,13]);
+  eq(ev('Combat.startTurn(st);Combat.cost(st,give("crimsonArmor"))'),20);
+});
+
+test('방패 돌진과 밀치기 · 방어 카드를 쓴 사람만 무료. 2·3강, 다른 할인과 겹침, 턴 경계',()=>{
+  const ev=setup();
+  ev('EssUp.cards({key:"shieldKnight",lv:2});EssUp.cards({key:"shieldKnight",lv:3});var cards=["shieldCharge","shieldCharge~2","shieldCharge~3","shieldBash"].map(id=>give(id));');
+  eq(ev('play("basicDefense",B,[A]);cards.map(c=>Combat.cost(st,c))'),[20,20,20,20]);
+  eq(ev('play("basicDefense",A,[B]);st.nextCut=10;cards.map(c=>Combat.cost(st,c))'),[0,0,0,0]);
+  eq(ev('st.ap=0;cards.map(c=>Combat.play(st,c.uid,E[0].uid))'),[true,true,true,true]);
+  eq(ev('Combat.startTurn(st);cards.map(c=>Combat.cost(st,c))'),[20,20,20,20]);
 });
