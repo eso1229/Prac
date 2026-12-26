@@ -56,6 +56,7 @@ const SCREENS = [
   ['run-over', 'startNewRun(5); showRunOver("lose", "")'],
   ['battle-move', 'BattleView.open(DEV_SETUPS.movement, 3); var s = BattleView.st; s.enemies[2].intent = {act: "rearVolley", chain: true}; BattleView.sel = s.hand.find(c => c.id === "chainPull").uid; BattleView.render()'],
   ['battle2-small', 'BattleView.open(DEV_SETUPS.small, 3)'],
+  ['battle2-guest-bonds', 'startNewRun(5);var guestTeam=Party.create(5);guestTeam.members=[];["lastFerry","brokenIron","snowThread","falseFace"].forEach(k=>{const o=Run.guestOffer(k);Party.recruit(guestTeam,{...o,maxHp:o.hp})});BattleView.open({title:"마을의 인연",allies:Party.battleAllies(guestTeam),enemies:["graveKeeper","archer","archer","graveKeeper"].map(k=>Run.scaled(k,1,"battle"))},3);Fx.heal(BattleView.st,BattleView.st.allies[2],32);BattleView.render()'],
   ['battle2-full', 'BattleView.open(DEV_SETUPS.full, 3)'],
   ['battle2-pile', 'BattleView.open(DEV_SETUPS.full, 3); BattleView.showPile("deck")'],
   ['battle2-targets', 'BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; var c = { uid: 900, id: "devFan", owner: BattleView.st.allies[1].uid };' +

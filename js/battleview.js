@@ -61,6 +61,7 @@ const BattleView = {
     events.forEach(function (e) {
       const u = e.unit ? BattleState.unitById(st, e.unit) : null;
       if (e.type === "turn" && e.side === "ally") BattleView.logs.push(T.logTurn(e.turn));
+      else if (e.type === "guest_bond") BattleView.logs.push(u.name + " · " + TEXT.bond.label(e.key, e.value));
       else if (e.type === "ap") BattleView.carry = e.from;
       else if (e.type === "redraw") BattleView.logs.push(T.logRedraw(GAME_CARDS[e.id].name, e.left));
       else if (e.type === "play") BattleView.logs.push(T.logPlay(BattleState.unitById(st, e.owner).name, GAME_CARDS[e.id].name));
@@ -346,7 +347,8 @@ const BattleView = {
   },
   // 칸 안의 수치 (타종·판결 등)의 뜻
   gaugeLines: function (u) {
-    return Boss.gauges(u).map(function (x) { return "<b>" + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</b> · " + TEXT.explain.gauge[x.key]; });
+    const last = u.relayOwner && BattleState.unitById(BattleView.st, u.relayOwner);
+    return (last ? [TEXT.bond.last(last.name)] : []).concat(Boss.gauges(u).map(function (x) { return "<b>" + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</b> · " + TEXT.explain.gauge[x.key]; }));
   },
 
   // 서약 띠 (적 줄과 아군 줄 사이): 재의 신부의 서약, 서약의 정수를 가진 대원의 서약. 이번 턴에 어겼으면 붉게
@@ -421,7 +423,7 @@ const BattleView = {
   gaugeHtml: function (u) {
     const g = Boss.gauges(u);
     return g.length ? '<div class="b2-gauge' + (g.length > 1 ? " two" : "") + '">' + g.map(function (x) {
-      return '<span class="g-' + x.key + (x.max && x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</span>";
+      return '<span class="g-' + x.key + (x.remaining ? " bond-left" : x.max && x.value >= x.max ? " full" : "") + '">' + TEXT.boss.gauge[x.key] + " " + x.value + (x.max ? "/" + x.max : "") + "</span>";
     }).join(" · ") + "</div>" : "";
   },
   // 거신의 부위 (3막 보스): 남은 겹. 누르면 때릴 부위로 고른다. 대상을 고르는 카드를 들고 누르면 그 부위를 바로 친다

@@ -101,6 +101,7 @@ const BattleFx = {
       case "enemy_act": return F.enemyAct(e);
       case "draw": after.draws.push(e.card); return null;
       case "status": return F.status(e);
+      case "guest_bond": return F.float(e.unit, TEXT.bond.label(e.key, e.value), "buff");
       case "trait_fx": return F.fired(e.unit, "trait", e.fx);
       case "gear_fx": return F.fired(e.unit, "gear", e.fx);
       case "relic": return F.relic(e.key);
