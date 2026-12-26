@@ -113,3 +113,43 @@ test('저장: 보상 대기 중 저장·불러오기, 26번 전 저장(후보 �
   ev('var o = JSON.parse(Run.write()); o.run.pendingReward = ["ghoul", "hunter", "cook"]; delete o.run.gold; delete o.run.wins; Run.read(JSON.stringify(o))');
   eq(ev('[run.pendingReward.choices.length, run.pendingReward.remove, run.gold, run.wins]'), [3, false, 0, 0]);
 });
+
+test('1막 일반 보상: 최근 두 번 지나친 공용 후보만 피한다. 선택 실패·저장·넘기기와 기한 만료', () => {
+  const ev = newRun();
+  eq(ev('REWARD_CONFIG.grades.battle[1]'), [50, 40, 9, 1]);
+  ev('REWARD_CONFIG.grades.battle[1]=[100,0,0,0]; winAt("battle",["ghoul"]); var first=run.pendingReward.choices.slice(1)');
+  ok(!ev('Run.takeReward(first[0],"missing")'));
+  ok(ev('!run.recentPasses && Run.read(Run.write()) && Run.takeReward(first[0],"inv")'));
+  eq(ev('run.recentPasses'), [[ev('first[1]')]]);
+  ev('winAt("battle",[]); var second=run.pendingReward.choices.slice(); Run.takeReward(null)');
+  ok(ev('!second.includes(first[1]) && Run.read(Run.write())'));
+  eq(ev('run.recentPasses'), ev('[[first[1]],second]'));
+  ev('winAt("battle",[]); var third=run.pendingReward.choices.slice(); Run.takeReward(null)');
+  ok(ev('third.every(k=>k!==first[1] && !second.includes(k))'));
+  eq(ev('run.recentPasses'), ev('[second,third]'));
+  ok(ev('Run.create(8); !run.recentPasses'));
+});
+
+test('1막 공용 후보: 보유·장착한 정수는 다시 나오고 같은 등급 대안이 없으면 지나친 후보도 허용한다', () => {
+  const ev = newRun();
+  ev(`var legends=ESSENCE_GROUPS.common.filter(k=>grade(k)==="legend");
+    run.recentPasses=[legends.slice(0,3)]; Party.gain(run.party,legends[0]);
+    Party.equipNew(run.party,run.party.members[0].key,legends[1]);
+    REWARD_CONFIG.grades.battle[1]=[0,0,0,100]`);
+  eq(ev('Run.rewardChoices({enemies:[]},"battle",1).sort()'), ev('[legends[0],legends[1],legends[3]].sort()'));
+  const choices = ev('Run.rewardChoices({enemies:[]},"battle",1,[legends[3]])');
+  eq(choices.sort(), ev('legends.slice(0,3).sort()'));
+});
+
+test('1막 일반 전투 기록은 엘리트·보스·2막 전투·상자와 별개이며 일반 전투에서만 쌓인다', () => {
+  const ev = newRun();
+  ev(`var history=[ESSENCE_GROUPS.common.slice(0,3)], state=run.rng.s;
+    function sample() {
+      run.rng.s=state;
+      return Array.from({length:30},()=>["elite","boss","battle"].map(t=>Run.rewardChoices({enemies:[]},t,t==="battle"?2:1)));
+    }
+    var baseline=sample(); run.recentPasses=history`);
+  eq(ev('sample()'), ev('baseline'));
+  ev('run.pendingReward={src:"chest",choices:history[0]}; Run.takeReward(null); winAt("elite",["gatekeeper"]); Run.takeReward(null); winAt("battle",[],2); Run.takeReward(null)');
+  eq(ev('run.recentPasses'), ev('history'));
+});

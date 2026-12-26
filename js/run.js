@@ -356,6 +356,11 @@ const Run = {
       r.firstGear = first.type === "battle" ? Run.gearDrop(act, first.gearBonus) : Run.uniqueDrop(first, first.type);
       if (RELIC_CONFIG.grades[first.type]) r.relic = Run.relicDrop(RELIC_CONFIG.grades[first.type], act);
     }
+    // 공동묘지는 한 번 정산한다. 첫 전투가 엘리트라면 둘째 전투의 일반 후보만 기억한다.
+    if (type === "battle" && REWARD_CONFIG.recentPasses[act]) {
+      const normal = first?.type === "battle" ? run.pendingReward.choices : choices;
+      run.pendingReward.trackCommon = normal.filter(k => ESSENCE_GROUPS.common.includes(k));
+    }
     if (keepLine) { found.push(keepLine); run.pendingReward.keepAct = act; }
     if (found.length || (evWin && evWin.lines.length)) run.pendingReward.ev = found.concat(evWin ? evWin.lines : []);
     if (penance) { const o = { lines: [TEXT.event.penanceWin] }; RunEvent.apply({ op: "essGain", key: "lateLetter" }, { out: o, picks: [], lost: [] }); run.pendingReward.ev = o.lines; }
@@ -409,7 +414,11 @@ const Run = {
       }
     }
     const tab = C.grades[type] || C.grades.battle, w = tab[act] || tab[Math.max.apply(null, Object.keys(tab).map(Number))];
-    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, excluded.concat(out)));
+    // 보유 칸이나 대원에게 있는 정수는 합치기에 쓸 수 있다.
+    const avoid = type === "battle" && C.recentPasses[act] && run.recentPasses
+      ? run.recentPasses.flat().filter(k => !run.party.inv.some(e => e.key === k) && !run.party.members.some(m => Party.has(m, k)))
+      : [];
+    for (let guard = 0; out.length < C.choices && guard < 50; guard++) add(Run.commonPick(w, excluded.concat(out), avoid));
     return out;
   },
   // 넘친 장비는 추첨 결과 그대로 저장한다. 여러 개면 먼저 나온 것부터 고른다.
@@ -478,13 +487,17 @@ const Run = {
     return gi;
   },
   // 공용 정수 1개: 등급을 확률표 w로 고르고, 그 등급에 남은 것이 없으면 가까운 등급(아래 먼저)에서
-  commonPick: function (w, taken) {
+  commonPick: function (w, taken, avoid = []) {
     const C = REWARD_CONFIG, gi = Run.rollGrade(w);
     const left = function (g) { return ESSENCE_GROUPS.common.filter(function (k) { return GAME_ESSENCES[k].grade === g && taken.indexOf(k) < 0; }); };
     for (let d = 0; d < C.gradeOrder.length; d++) {
       for (const g of [gi - d, gi + d]) {
         const l = g >= 0 && g < C.gradeOrder.length ? left(C.gradeOrder[g]) : [];
-        if (l.length) return Rng.pick(run.rng, l);
+        if (l.length) {
+          // 같은 등급에서만 대체한다. 전부 지나친 후보라면 등급과 중복 금지 규칙을 우선한다.
+          const fresh = avoid.length ? l.filter(k => !avoid.includes(k)) : l;
+          return Rng.pick(run.rng, fresh.length ? fresh : l);
+        }
       }
     }
     return null;
@@ -496,13 +509,22 @@ const Run = {
       if (!r || r.choices.indexOf(key) < 0) return false;
       if (memberKey && memberKey !== "inv" ? !Party.equipNew(run.party, memberKey, key) : !Party.gain(run.party, key)) return false;
       Run.spendPick(key);
-    } else run.pendingReward = null;
+    } else Run.finishReward();
     return true;
+  },
+  // 마지막 선택이나 넘기기가 확정될 때만 기록한다. 앞서 고른 정수는 이미 choices에서 빠졌다.
+  finishReward: function (key) {
+    const r = run.pendingReward, limit = REWARD_CONFIG.recentPasses[run.act];
+    if (limit && r?.trackCommon) {
+      const passed = r.trackCommon.filter(k => k !== key && r.choices.includes(k));
+      run.recentPasses = (run.recentPasses || []).concat([passed]).slice(-limit);
+    }
+    run.pendingReward = null;
   },
   // 공동묘지는 한 번 고른 정수를 빼고 남은 후보에서 다시 고른다. 무료 제거는 한 번만 가능하다.
   spendPick: function (key) {
     const r = run.pendingReward;
-    if (!(r.picks > 1)) { run.pendingReward = null; return; }
+    if (!(r.picks > 1)) { Run.finishReward(key); return; }
     r.picks--;
     if (key) r.choices.splice(r.choices.indexOf(key), 1);
     else r.remove = false;
