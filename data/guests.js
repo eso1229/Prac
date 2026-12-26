@@ -14,11 +14,11 @@ Object.assign(EPITHETS, {
 });
 Object.assign(GAME_CARDS, {
   livLash: { name: "끊긴 사슬", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.55 }, { op: "status", key: "weak", n: 1 }] },
-  livBrace: { name: "쇠고리 받기", type: "defense", cost: 10, target: "self", fx: [{ op: "shield", stat: "def", k: 1.35 }, { op: "draw", n: 1 }] },
+  livBrace: { name: "쇠고리 받기", type: "defense", cost: 10, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.35 }, { op: "draw", n: 1 }] },
   livSpike: { name: "빗장 쐐기", type: "attack", cost: 25, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.7 }] },
   dogHook: { name: "닻줄 감기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "pull", n: 2 }] },
   dogOar: { name: "노 젓기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.6 }, { op: "push", n: 2 }] },
-  dogKnot: { name: "계류 매듭", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 1.9 }, { op: "status", key: "taunt", n: 1 }] },
+  dogKnot: { name: "계류 매듭", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.9 }, { op: "status", key: "taunt", n: 1 }] },
   eirStitch: { name: "눈밭의 봉합", type: "skill", cost: 20, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.6 }, { op: "cure", key: "longest" }] },
   eirLeaf: { name: "서리풀", type: "skill", cost: 25, target: "allyAll", fx: [{ op: "status", key: "regen", n: 2 }] },
   eirWeave: { name: "흰 실 엮기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "mag", k: 1.6 }, { op: "status", key: "regen", n: 1 }] },

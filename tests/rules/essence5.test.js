@@ -26,7 +26,7 @@ test('서리 껍질: 껍질 2겹으로 시작(최대 3겹), 받는 피해 -30%, 
   const ev = setup([['frostWarden']]);
   eq(ev('A.status.iceShell'), 2);
   eq(ev('[hit(E[0], A, 20), A.status.iceShell, E[0].status.freeze]'), [14, 1, 1]);
-  ev('play("fwWrap", A); play("fwWrap", A)');
+  ev('play("fwWrap", A, [A]); play("fwWrap", A, [A])');
   eq(ev('A.status.iceShell'), 3);
 });
 

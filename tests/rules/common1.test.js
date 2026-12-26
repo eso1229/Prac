@@ -54,14 +54,14 @@ test('선제공격: 매 턴 처음 쓰는 공격 카드 +15% (베기 12 → 13),
   ev('play("slash", A, [E[0]])'); eq(ev('E[0].hp'), 987);
   ev('play("slash", A, [E[0]])'); eq(ev('E[0].hp'), 975);
   ev('Trait.turnEnd(st); play("slash", A, [E[0]])'); eq(ev('E[0].hp'), 962);
-  ev('play("raiseShield")'); eq(ev('A.shield'), 13);
+  ev('play("raiseShield", A, [A])'); eq(ev('A.shield'), 13);
 });
 
 test('마력 집중: 매 턴 처음 쓰는 마법 공격 +15% (마력 화살 12 → 13). 물리 공격을 먼저 써도 첫 마법은 오른다', () => {
   const ev = setup(['apprentice'], [], ['bag', 'bag']);
   ev('play("slash", A, [E[1]]); play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 987);
   ev('play("manaBolt", A, [E[0]])'); eq(ev('E[0].hp'), 975);
-  ev('play("manaWard")'); eq(ev('A.shield'), 13);
+  ev('play("manaWard", A, [A])'); eq(ev('A.shield'), 13);
 });
 
 // ---------- 사냥꾼 ----------
@@ -69,7 +69,7 @@ test('원거리: 3·4열이면 공격 피해 +20% (조준 사격 13 → 15). 후
   const ev = setup([], ['hunter'], ['bag']);
   ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 987);
   ev('st.allies.push({ uid: st.nextUid++, key: "c", name: "병", side: "ally", hp: 100, maxHp: 100, atk: 10, def: 10, mag: 10, pos: 3, status: {}, shield: 0 })');
-  ev('play("fallBack", B)'); eq(ev('[B.pos, B.shield]'), [3, 5]);
+  ev('play("fallBack", B, [B])'); eq(ev('[B.pos, B.shield]'), [3, 5]);
   ev('play("aimShot", B, [E[0]])'); eq(ev('E[0].hp'), 972);
 });
 
@@ -129,8 +129,8 @@ test('순례길: 뽑기 2, 다음 턴 손패 -1. 지팡이 짚기: 손패가 없
   ev('st.discard = st.discard.concat(st.hand); st.hand = []; Combat.endTurn(st)'); eq(ev('st.hand.length'), ev('GAME_RULES.handSize') - 1);
   ev('st.hand = []; play("staffStrike", A, [E[0]])'); eq(ev('st.hand.length'), 2);
   ev('give("slash"); play("staffStrike", A, [E[0]])'); eq(ev('st.hand.length'), 3);
-  ev('play("recitePrayer")'); eq(ev('[A.shield, st.hand.length]'), [16, 4]);
-  ev('play("recitePrayer")'); eq(ev('st.hand.length'), 4);
+  ev('play("recitePrayer", A, [A])'); eq(ev('[A.shield, st.hand.length]'), [16, 4]);
+  ev('play("recitePrayer", A, [A])'); eq(ev('st.hand.length'), 4);
 });
 
 // ---------- 파수꾼 ----------
@@ -138,9 +138,9 @@ test('버팀목: 도발 중이면 받는 피해 -35% (10 → 6), 도발이 없�
   const ev = setup(['sentinel'], [], ['hitter']);
   ev('enemyHit(E[0])'); eq(ev('A.hp'), 90);
   ev('A.status.taunt = 1; enemyHit(E[0])'); eq(ev('A.hp'), 84);
-  ev('A.status = {}; play("sentinelShout")'); eq(ev('[A.status.taunt, A.shield]'), [2, 10]);
-  ev('A.shield = 0; play("holdFast")'); eq(ev('[A.shield, A.status.counter]'), [14, 2]);
-  ev('A.shield = 0; play("shieldPush")'); eq(ev('A.shield'), 18);
+  ev('A.status = {}; play("sentinelShout", A, [A])'); eq(ev('[A.status.taunt, A.shield]'), [2, 10]);
+  ev('A.shield = 0; play("holdFast", A, [A])'); eq(ev('[A.shield, A.status.counter]'), [14, 2]);
+  ev('A.shield = 0; play("shieldPush", A, [A])'); eq(ev('A.shield'), 18);
 });
 
 // ---------- 도둑 ----------

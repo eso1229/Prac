@@ -122,7 +122,7 @@ test('묵언 수도자: 쓴 카드가 2장 이하인 턴이면 다음 턴 비축
   ev('play("basicAttack", A, [E[0]]); play("basicAttack", A, [E[0]]); play("basicAttack", A, [E[0]]); st.ap = 0; Combat.endTurn(st)'); eq(ev('st.ap'), 40);
   ev('st.ap = 0; var t = st.turn; play("meditate")'); eq(ev('[st.turn - t, st.ap, st.phase]'), [1, 60, 'player'], '명상 10 + 묵언 10 + 40');
   ev('st.ap = 100; play("heavyBlow", A, [E[0]])'); eq(ev('E[0].hp'), 1000 - 50 - 32);
-  ev('play("silentVow")'); eq(ev('[A.shield, A.status.ward]'), [20, 1]);
+  ev('play("silentVow", A, [A])'); eq(ev('[A.shield, A.status.ward]'), [20, 1]);
 });
 
 test('환전상: 금화 뿌리기 = 골드 -12 → 행동력 +20 (런 골드 + 이 전투 골드가 12 미만이면 못 씀), 뽑히면 행동력 +5. 동전 주머니 14 + 골드 +3', () => {

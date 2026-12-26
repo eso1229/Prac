@@ -62,7 +62,7 @@ Object.assign(GAME_CARDS, {
   klTear: { name: "뜯어먹기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.05, hits: 2 }] },
   klSleeve: { name: "소매 붙들기", type: "skill", cost: 10, target: "enemyAny", fx: [{ op: "status", key: "weak", n: 1 }, { op: "draw", n: 1 }] },
   // 문장의 정수
-  crFront: { name: "문장 앞세우기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.3 }, { op: "status", key: "taunt", n: 1 }] },
+  crFront: { name: "문장 앞세우기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.3 }, { op: "status", key: "taunt", n: 1 }] },
   crTwice: { name: "두 번 베기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5, hits: 2 }] },
   crRend: { name: "문장 찢기", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   // 받아 둔 피의 정수
@@ -90,7 +90,7 @@ Object.assign(GAME_CARDS, {
   hoThrow: { name: "몸 내던지기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "sacrifice", k: 0.06 }, { op: "dmg", kind: "phys", stat: "atk", k: 3.8 }] },
   hoVoice: { name: "빌린 목소리", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "whisper", n: 2 }, { op: "status", key: "rage", n: 1, to: "self" }, { op: "draw", n: 1 }] },
   // 반쪽의 정수
-  faVow: { name: "맹세 되뇌기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 3.0 }] },
+  faVow: { name: "맹세 되뇌기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 3.0 }] },
   faSmile: { name: "웃는 얼굴", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.6 }, { op: "status", key: "weak", n: 1 }] },
   faTurn: { name: "얼굴 뒤집기", type: "skill", cost: 10, target: "self", fx: [{ op: "flipMask" }, { op: "draw", n: 1 }] },
   // 비밀의 정수

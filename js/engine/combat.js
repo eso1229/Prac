@@ -549,7 +549,8 @@ const Combat = {
     });
     const move = Combat.data(c).fx.find(Pos.isMove);
     if (move && (move.op !== "swap" || tl.length === 2)) {
-      tl.forEach(function (u) {
+      const movers = move.to === "self" ? [owner] : tl;
+      movers.forEach(function (u) {
         const before = BattleState.unitById(st, u.uid);
         if (u.hp <= 0 || (move.tpos && !move.tpos.includes(before.pos))) return;
         const p = out[u.uid] || (out[u.uid] = {});

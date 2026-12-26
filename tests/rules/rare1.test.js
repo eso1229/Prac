@@ -106,7 +106,7 @@ test('망치 수도사: 흔들기 14 + 이번 턴 정수리 치기 비용 -10 (2
   ev('var ap = st.ap; Combat.play(st, cs.uid, [E[0].uid])'); eq(ev('[ap - st.ap, E[0].hp, E[0].status.stun]'), [10, 952, 1]);
   ev('play("rattle", A, [E[0]])'); eq(ev('E[0].hp'), 952 - 18, '기절한 적 14 → 18');
   ev('Trait.turnEnd(st); var cs2 = give("crownStrike")'); eq(ev('Combat.cost(st, cs2)'), 30);
-  ev('play("discipline")'); eq(ev('[A.shield, A.status.ward]'), [18, 1]);
+  ev('play("discipline", A, [A])'); eq(ev('[A.shield, A.status.ward]'), [18, 1]);
   eq(ev('text("rattle")'), '물리 피해 14, 이번 턴 정수리 치기 비용 -10');
 });
 
@@ -117,7 +117,7 @@ test('벼락 기사: 전류 창 13 + 감전 1, 도체 = 감전 걸린 적을 치
   ev('E[2].status.shock = 1; var t3 = E[2]; t3.pos = 2; E[1].pos = 3;');
   ev('play("shockSpear", A, [t3])'); eq(ev('t3.status.shock'), 2, '이번 턴 도체 2번을 다 써서 카드의 1만');
   ev('Trait.turnEnd(st); t3.status.shock = 2; play("thunderbolt", A, [t3])'); eq(ev('[t3.hp, t3.status.shock || 0, t3.status.stun]'), [987 - 35, 0, 2], '2 → 도체 3 → 2배 6 (최대 5) → 기절 2턴');
-  ev('st.ap = 100; play("conductArmor")'); eq(ev('[A.shield, A.status.counter]'), [16, 1]);
+  ev('st.ap = 100; play("conductArmor", A, [A])'); eq(ev('[A.shield, A.status.counter]'), [16, 1]);
 });
 
 test('공용 희귀 정수 시험 파티로 여러 시드 전투: 무작위로 써도 오류 없이 끝나고 카드가 사라지지 않는다, 상태 5종이 모두 걸린다', () => {

@@ -69,9 +69,9 @@ test('녹슨 방패: 이 대원의 방어막은 아군 턴 시작에 70%가 남�
 
 test('방패 세우기: 방어막 26 / 묘지기의 외침: 도발 2턴 + 방어막 11', () => {
   const ev = setup(['graveKeeper']);
-  ok(ev(`play('shieldUp')`));
+  ok(ev(`play('shieldUp', A, [A])`));
   eq(ev('A.shield'), 26);
-  ok(ev(`play('keeperCry')`));
+  ok(ev(`play('keeperCry', A, [A])`));
   eq(ev('[A.shield, A.status.taunt]'), [37, 2]);
 });
 

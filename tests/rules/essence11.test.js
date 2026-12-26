@@ -103,7 +103,7 @@ test('맨발: 첫 희생 뒤 다른 대원의 다음 카드 비용 -10, 희생�
   ev('play("piWound")'); eq(ev('lost(E[0])'), 15);
   ev('play("piOffer", B)'); eq(ev('[A.hp, B.poss, B.status.rage, costOf("crTwice", B), costOf("crTwice")]'), [94, 1, 1, 10, 20]);
   ev('play("piWound")'); eq(ev('lost(E[0])'), 33);
-  eq(ev('costOf("crTwice", B)'), 10); ev('play("crFront", null, B)'); eq(ev('costOf("crTwice", B)'), 20);
+  eq(ev('costOf("crTwice", B)'), 10); ev('play("crFront", B, B)'); eq(ev('costOf("crTwice", B)'), 20);
   ev('play("piOffer", B)'); eq(ev('costOf("crTwice", B)'), 20, '턴마다 한 번');
 });
 

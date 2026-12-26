@@ -118,7 +118,7 @@ test('결투사: 같은 적을 연달아 공격하면 +15%씩 (최대 +45%), 다
   ev('play("takeAim", A, [E[2]])'); eq(ev('[A.duelT === E[2].uid, A.duelN, E[2].status.brand]'), [true, 1, 1]);
   ev('A.duelN = 3; E[2].hp = 10; st.ap = 50; play("showdown", A, [E[2]])'); eq(ev('st.ap'), 30);
   ev('A.duelT = E[1].uid; A.duelN = 1; E[1].hp = 10; st.ap = 50; play("showdown", A, [E[1]])'); eq(ev('st.ap'), 0, '가득 차지 않으면 행동력 없음');
-  ev('st.ap = 100; play("parry")'); eq(ev('[A.status.counter, A.shield]'), [2, 8]);
+  ev('st.ap = 100; play("parry", A, [A])'); eq(ev('[A.status.counter, A.shield]'), [2, 8]);
 });
 
 test('재의 마도사: 비용 30 이상 마법 공격 카드를 쓰면 비축 10. 응축 = 다음 마법 공격 +50%, 이번 턴 방어 카드 불가. 재 폭풍 24 전원, 마력 장막 22', () => {
@@ -187,18 +187,18 @@ test('방어 후 남은 손패가 3장이면 한 장을 보충하고 4장이면 
     for (const n of [3,4]) {
       ev(`st.ap=100; st.hand=[]; st.deck=[]; filler(3); A.shield=B.shield=0;
           for(let i=0;i<${n};i++) give('basicAttack');
-          play('${id}', A, GAME_CARDS['${id}'].target === 'ally' ? [B] : undefined)`);
+          play('${id}', A, [B])`);
       eq(ev('[A.shield+B.shield>0,st.hand.length,st.deck.length]'),[true,4,n===3?2:3],id);
     }
   }
 });
 
-test('후반 방어막 6종은 15로 사용하고 원래 대상과 방어량을 유지한다', () => {
+test('후반 방어막 6종은 15로 아군 한 명에게 원래 방어량을 준다', () => {
   const ev = setup([]);
-  for (const [id, target, value] of [['faVow','self',30],['mlShield','ally',30],['thLend','ally',28],
-      ['cpLay','ally',32],['rgRed','self',30],['wsCast','ally',29]]) {
-    ev(`st.ap=15; A.shield=B.shield=0; play('${id}', A, '${target}'==='ally' ? [B] : undefined)`);
-    eq(ev('[st.ap,A.shield,B.shield]'),target==='ally'?[0,0,value]:[0,value,0],id);
+  for (const [id, value] of [['faVow',30],['mlShield',30],['thLend',28],
+      ['cpLay',32],['rgRed',30],['wsCast',29]]) {
+    ev(`st.ap=15; A.shield=B.shield=0; play('${id}', A, [B])`);
+    eq(ev('[st.ap,A.shield,B.shield]'),[0,0,value],id);
   }
 });
 

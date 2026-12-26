@@ -48,7 +48,7 @@ Object.assign(GAME_CARDS, {
   amFire: { name: "아궁이에 넣기", type: "skill", cost: 5, target: "none", fx: [{ op: "burnPick", n: 1 }, { op: "ap", n: 10 }, { op: "draw", n: 1 }] },
   // 붉은 갑옷의 정수
   rgPush: { name: "방패로 밀기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.4 }] },
-  rgRed: { name: "붉은 방패", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 3 }] },
+  rgRed: { name: "붉은 방패", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 3 }] },
   rgRoll: { name: "갑옷째 구르기", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.5 }] },
   // 웃음의 정수
   ljBall: { name: "공 던지기", type: "attack", cost: 20, target: "enemyRandom", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.68, randomHits: 4 }] },
@@ -81,7 +81,7 @@ Object.assign(GAME_CARDS, {
   bsRead: { name: "탄 자리 읽기", type: "skill", cost: 15, target: "none", fx: [{ op: "fromExile", normalCost: true }, { op: "draw", n: 1 }] },
   // 빈 옥좌의 정수
   tsAim: { name: "겨누기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.1 }] },
-  tsLift: { name: "칼 들어 올리기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.6 }, { op: "status", key: "rage", n: 1 }] },
+  tsLift: { name: "칼 들어 올리기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.6 }, { op: "status", key: "rage", n: 1 }] },
   tsJudge: { name: "옥좌의 심판", type: "attack", cost: 45, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3 }] },
   tsSlash: { name: "내려치기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 4.6 }, { op: "courtBreak", n: 1 }] },
 });
