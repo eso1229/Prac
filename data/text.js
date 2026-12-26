@@ -109,7 +109,6 @@ const TEXT = {
     winTitle: "승리", loseTitle: "패배",
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
-    useAgain: "빛나는 칸을 누르면 쓴다",
     drag: {any:"손패 밖에 놓아 사용", enemy:"적 진영에 놓기", ally:"아군 진영에 놓기", one:"빛나는 대상에 놓기", cancel:"놓으면 취소", pick:"놓으면 대상 선택", play:"놓으면 사용"},
     noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFrost: "이미 서리가 걸려 있다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
     logNextBuff: function (name, kind, pct) { return name + " 다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },

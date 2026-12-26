@@ -284,6 +284,7 @@ async function battle2Check(page, w, h) {
   const fan = await page.evaluate(() => BattleView.st.enemies.map(u => u.maxHp - u.hp));
   if (fan.join() !== '9,0,0,9') bad.push(`2명 공격 결과가 이상하다: ${fan}`);
   await page.click('.b2-card[data-uid="901"]');
+  if ((await page.innerText('.b2-actions')).includes('빛나는 칸')) bad.push('선택한 카드에 탭 사용 안내가 남아 있다');
   if (await page.$$eval('.b2-preview', l => l.length) !== 2) bad.push('휩쓸기 미리보기가 1·2열 두 칸에 떠야 한다');
   await page.click('.b2-card[data-uid="901"]'); // 카드를 다시 누르면 쓰지 않고 내려놓는다
   if (!(await page.evaluate(() => BattleView.sel === null && BattleView.st.hand.some(c => c.uid === 901)))) bad.push('카드를 두 번 누르면 쓰이지 않고 내려놓아야 한다');
