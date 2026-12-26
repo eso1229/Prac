@@ -75,7 +75,8 @@ const Combat = {
     st.phase = "player";
     st.turnPlays = 0;
     st.pulled = false; // 끌어내기 (턴당 1번)
-    st.keepAsked = false; // 기록 (기록관)
+    st.keepAsked = false; // 턴 종료 보존 창
+    st.keepUsed = 0; // 책갈피와 함께 고른 기록 장수
     st.exileAsked = false; // 판결 (판결의 정수)
     st.redrawLeft = st.redrawMax;
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
@@ -124,8 +125,7 @@ const Combat = {
   // 아군 턴 끝: 손패를 모두 버림 더미로 → 적 차례 → (승패가 안 났으면) 다음 아군 턴
   endTurn: function (st) {
     if (st.phase !== "player") return;
-    if (Trait.keepAsk(st)) return; // 기록: 보존할 카드를 고른 뒤 (Piles.choose) 다시 끝낸다
-    if (Relic.sealAsk(st)) return; // 봉인된 기록함: 남길 카드를 고른 뒤 다시 끝낸다
+    if (Piles.askKeep(st)) return; // 기록과 봉인된 기록함을 한 번에 고른다
     if (Trait.exileAsk(st)) return; // 판결: 제외할 카드를 고른 뒤 (안 골라도 된다) 다시 끝낸다
     if (Trait5.ask(st)) return;
     Trait.debtCheck(st); // 빌린 시간: 빚이 남았으면 탈진 1턴 (다음 턴 행동력 절반, 빚은 음수 행동력으로 빠진다)
@@ -574,6 +574,7 @@ const Combat = {
     Trait.checkEmber(st); // 마지막 불씨
     Frost.onPlay(st, d, c); // 화상을 거는 카드: 언 손패가 녹는다
     st.hand.splice(st.hand.indexOf(c), 1);
+    delete c.retain; // 이번 손패에서만 지정한 보존은 카드 사용으로 끝난다
     st.played = st.played || {}; st.played[EssUp.baseId(c.id)] = (st.played[EssUp.baseId(c.id)] || 0) + 1; // 카드별 쓴 횟수 (원정 기록)
     st.turnPlays = (st.turnPlays || 0) + 1; // 이번 아군 턴에 쓴 카드 수 (묵언)
     st.turnUids = (st.turnUids || []).concat(c.uid);

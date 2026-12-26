@@ -186,17 +186,10 @@ const Trait = {
     Trait4.battleStart(st); // 대원의 깃듦 (4막 정수)
     BattleState.living(st, "ally").forEach(function (u) { if (Trait.get(u).freeStep) Piles.makeTemp(st, u, "freeStep", 1); });
   },
-  // ---- 기록 (기록관): 아군 턴을 끝낼 때 손패 n장을 골라 보존 (턴마다 한 번 묻는다). 물을 게 있으면 true ----
-  keepAsk: function (st) {
-    if (st.keepAsked) return false;
-    st.keepAsked = true;
-    const n = BattleState.living(st, "ally").reduce(function (m, u) { return Math.max(m, Trait.get(u).keepOne || 0); }, 0);
-    const opts = st.hand.filter(function (c) { return !(c.retain || GAME_CARDS[c.id].retain); });
-    if (!n || !opts.length) return false;
-    st.pending = { kind: "keep", n: n, options: opts.map(function (c) { return c.uid; }) };
-    st.phase = "choose";
-    Events.emit(st, "choose", { kind: "keep", n: n, options: st.pending.options });
-    return true;
+  // 책갈피와 함께 이미 고른 기록은 턴 끝에 다시 묻지 않는다.
+  keepLeft: function (st) {
+    const total = BattleState.living(st, "ally").reduce((n, u) => n + (Trait.get(u).keepOne || 0), 0);
+    return Math.max(0, total - (st.keepUsed || 0));
   },
   // 카드를 다 쓴 뒤 (Piles.finishPlay): 이번 턴 첫 공격·첫 마법 공격을 썼다고 적는다
   afterCard: function (owner, c, st) {

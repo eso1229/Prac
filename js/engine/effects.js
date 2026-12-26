@@ -318,7 +318,13 @@ const Fx = {
       case "retainPick": case "copyCard": { // 책갈피: 보존할 카드, 필사: 베낄 카드 (손패에서 고른다)
         const opts = st.hand.filter(function (c) { return f.op === "copyCard" || !(c.retain || GAME_CARDS[c.id].retain); });
         if (!opts.length || ctx.noWait || (f.op === "copyCard" && st.hand.length >= GAME_RULES.handMax)) break;
-        st.pending = { kind: f.op === "copyCard" ? "copy" : "retain", n: f.n || 1, options: opts.map(function (c) { return c.uid; }) };
+        const n = f.n || 1;
+        st.pending = { kind: f.op === "copyCard" ? "copy" : "retain", n, options: opts.map(c => c.uid) };
+        if (f.op === "retainPick") {
+          const extra = Math.min(Trait.keepLeft(st), Math.max(0, opts.length - n));
+          st.pending.record = extra;
+          st.pending.n += extra;
+        }
         return "wait";
       }
       case "copyDebuffs": { // 고통 잇기: 첫 적의 디버프를 같은 값으로 둘째 적에게
