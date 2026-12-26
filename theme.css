@@ -657,3 +657,18 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
   .popup .ess-head h3:has(.item-art) {flex-direction:column;justify-content:center;gap:4px}
   .popup .ess-head h3 span[class^="g-"] {font-size:min(15px,calc(10cqi - 5.5px))}
 }
+
+/* 손패 교체 · 대상 안내 양쪽에 설명과 교체를 고정한다. */
+.b2-actions { display:grid; grid-template-columns:82px 1fr 82px; align-items:center; gap:4px; padding:3px 8px 4px; line-height:15px; white-space:normal; word-break:keep-all; }
+.b2-actions button { position:relative; margin:0; height:35px; padding:0; font:600 13px var(--display); touch-action:manipulation; }
+.b2-redraw {
+  color:#f2deb0; border:1px solid #ad9260; border-radius:1px;
+  background:var(--grain),linear-gradient(#443727,#221e1c);
+  box-shadow:inset 0 0 0 2px #191614,inset 0 0 0 3px #af915644;
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+}
+.b2-redraw b { margin-left:3px; padding-left:7px; border-left:1px solid #ba9a6677; color:#ffe3a1; font-size:15px; }
+.b2-redraw:disabled { filter:grayscale(1); opacity:.63; }
+.b2-redraw:enabled:active { filter:brightness(1.35); }
+.b2-hand .b2-card.off.sel { filter:grayscale(.45) brightness(.88); }
+.b2-actions .b2-toast { position:static; transform:none; padding:0; border:none; background:none; white-space:normal; color:#edb399; }

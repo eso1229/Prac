@@ -234,12 +234,50 @@ async function battle2Check(page, w, h) {
   await idle();
   if (await page.isVisible('#battle2 .b2-pop') || !await page.evaluate(() =>
     !BattleView.st.hand.length && BattleState.unitAt(BattleView.st, 'ally', 1).shield > 0)) bad.push('방어 카드는 대원에게 바로 써야 한다');
+  // 꽉 찬 손패에서도 사용 불가 카드를 고르고 대원을 살펴본 뒤 같은 칸으로 교체한다.
+  const exchange = await page.evaluate(() => {
+    BattleFx.instant = true;
+    BattleView.open(DEV_SETUPS.small, 3);
+    const s = BattleView.st;
+    BattleState.draw(s, 5);
+    s.ap = 0;
+    s.hand[0].id = "kgRampart";
+    BattleView.render();
+    return {before:s.hand[0].uid, after:s.deck.at(-1).uid};
+  });
+  await page.click('.b2-hand .b2-card');
+  if (!await page.isEnabled('.b2-redraw') || await page.$('.b2-slot.can') || await page.$('.b2-end.glow')) bad.push('행동력이 없어도 교체만 열려야 한다');
+  await inspectAlly();
+  if (await page.evaluate(() => {
+    const r = document.querySelector('.b2-redraw').getBoundingClientRect();
+    return r.right > innerWidth || r.bottom > innerHeight || !document.elementFromPoint(r.x+10,r.y+10).closest('.b2-redraw');
+  })) bad.push('교체 버튼이 가렸다');
+  await page.screenshot({path:path.join(OUT, `battle2-redraw-${w}x${h}.png`)});
+  await page.click('.b2-redraw');
+  if (!await page.evaluate(x => {
+    const s = BattleView.st;
+    return s.hand.length===10 && s.hand[0].uid===x.after && s.discard.at(-1).uid===x.before &&
+      s.redrawLeft===0 && s.ap===0 && BattleView.sel===null && !document.querySelector('.b2-redraw');
+  },exchange)) bad.push('교체 때 카드 위치·행동력·남은 횟수 오류');
+  await page.click('.b2-hand .b2-card');
+  if (await page.isEnabled('.b2-redraw')) bad.push('0회에도 교체 버튼이 열린다');
+  await page.evaluate(() => {
+    BattleView.open(DEV_SETUPS.small, 3);
+    const s=BattleView.st;
+    s.redrawLeft=2;
+    BattleView.tapCard(s.hand[0].uid);
+    const btn=document.querySelector('.b2-redraw');
+    btn.click(); btn.click();
+    BattleFx.instant=false;
+  });
+  if (!await page.evaluate(() => BattleView.st.redrawLeft===1)) bad.push('연속 입력으로 두 번 교체했다');
   // 2명 고르는 카드: 첫 탭에 번호, 두 번째 탭에 쓰임. 고르지 않는 카드: 미리보기 뒤 빛나는 칸을 탭
   await page.evaluate('BattleView.open(DEV_SETUPS.targets, 3); BattleView.st.ap = 100; BattleView.st.hand.push({ uid: 900, id: "devFan", owner: BattleView.st.allies[0].uid }, { uid: 901, id: "devCleave", owner: BattleView.st.allies[0].uid }); BattleView.render()');
   await idle();
   await page.click('.b2-card[data-uid="900"]');
   await page.click('.b2-row.enemy .b2-slot[data-pos="1"]');
   if (await page.$$eval('.b2-pick', l => l.length) !== 1) bad.push('고른 대상에 번호가 안 뜬다');
+  if (await page.isEnabled('.b2-redraw')) bad.push('여러 대상 중 일부를 고른 뒤에도 교체 가능');
   await inspectAlly();
   await page.click('.b2-row.enemy .b2-slot[data-pos="4"]');
   await idle();
@@ -334,6 +372,18 @@ async function runCheck(page, w, h) {
   if (await page.evaluate(() => BattleView.st.allies.length) !== 2) bad.push('전투에 원정대 2명이 나와야 한다');
   if (await page.evaluate(() => run.food) !== 16) bad.push('첫 방에 들어가면 식량 18 → 16');
   if (!(await page.textContent('.b2-top .resbar')).includes('식량 16')) bad.push('전투 위쪽 바에 식량 16이 보여야 한다');
+  if (!await page.evaluate(() => {
+    function replay() {
+      const s = BattleView.st;
+      const before = s.hand.map(c=>c.id);
+      if (!Piles.redraw(s, s.hand[0].uid)) return null;
+      return JSON.stringify([before,s.hand,s.discard,s.deck,s.redrawLeft,run.food]);
+    }
+    const first = replay();
+    if (!first || !loadRun()) return false;
+    resumeRun();
+    return first === replay() && run.food === 16;
+  })) bad.push('이어하기로 전투를 다시 열면 같은 교체와 식량을 재현해야 한다');
   await page.evaluate('var s = BattleView.st; s.allies[0].hp = 61; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()');
   await page.click('.b2-close');
   await page.waitForSelector('#result .rchoice[data-id]', { state: 'visible', timeout: 3000 }).catch(() => bad.push('승리 뒤 정수 보상 창이 떠야 한다'));

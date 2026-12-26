@@ -3,6 +3,28 @@
 // 카드 한 장 표시: temp 임시 카드(덱에 섞이지 않고, 쓰거나 턴이 끝나면 제외) / retain 이번에만 보존
 // 고르는 효과(버리기·찾기·옮길 디버프)는 st.pending에 멈춰 두고, 화면이 Piles.choose로 고르면 남은 효과를 이어서 실행한다.
 const Piles = {
+  // 교체는 카드 사용이나 효과로 버리고 뽑는 행동과 별개다. 행동력이 부족해도 가능하다.
+  canRedraw: function (st, c) {
+    return st.phase === "player" && !st.over && !st.pending && st.redrawLeft > 0 &&
+      !!c && st.hand.includes(c) && !c.temp && !c.sin && !GAME_CARDS[c.id].sin &&
+      (st.deck.length > 0 || st.discard.length > 0);
+  },
+  redraw: function (st, uid) {
+    const c = Combat.card(st, uid);
+    if (!Piles.canRedraw(st, c)) return false;
+    // 10장일 때도 한 자리를 비운다. 재섞기에 지금 낸 카드가 섞이지 않도록 마지막에 버린다.
+    const i = st.hand.indexOf(c);
+    st.hand.splice(i, 1);
+    BattleState.draw(st, 1, false); // 뽑힘 효과 없이 기존 섞기와 닳은 기도서는 유지
+    const next = st.hand.pop();
+    st.hand.splice(i, 0, next);
+    delete c.retain;
+    st.discard.push(c);
+    st.redrawLeft--;
+    Events.emit(st, "redraw", { out: c.id, id: next.id, card: next.uid, left: st.redrawLeft });
+    return true;
+  },
+
   // 효과로 뽑기: 뽑힌 카드의 "뽑힘:" 효과가 발동한다 (턴 시작 손패 채우기는 발동하지 않음)
   draw: function (st, n) {
     const before = st.hand.length;

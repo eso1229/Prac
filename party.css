@@ -90,6 +90,7 @@
 .deck-delta, .deck-added { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
 .deck-delta { padding: 8px 0; background: #11141acc; border-block: 1px solid #574a3b; color: #c8beaa; font-size: 11px; }
 .deck-delta > span { display: grid; min-width: 40px; text-align: center; }
+.deck-delta .deck-redraw { flex-basis:100%; text-align:center; color:#f6d99b; font-size:13px; }
 .deck-delta strong { font-size: 12px; color: #efd49d; }
 .deck-added > span { display: flex; align-items: center; gap: 4px; color: #e2dac6; font-size: 12px; }
 .deck-added .card-art { width: 28px; height: 28px; }

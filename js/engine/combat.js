@@ -20,6 +20,11 @@ const Combat = {
     });
     return deck;
   },
+  // 장착 미리보기와 실제 전투가 동일한 출전 명단 기준을 쓴다.
+  redrawLimit: function (allies) {
+    const n = allies.reduce((sum, u) => sum + (u.hp <= 0 ? 0 : (u.essences || []).length), 0);
+    return GAME_RULES.redrawAt.filter(min => n >= min).length;
+  },
   // 정수 n개일 때 기본 카드 장수
   basicCount: function (n) {
     const R = GAME_RULES;
@@ -35,6 +40,8 @@ const Combat = {
     st.scale = opt.scale || { hp: 1, atk: 1 }; // 이 전투의 막 보정 (전투 중에 바뀌어 나오는 적용, 예: 관 → 구울)
     st.food = opt.food || 0; st.gold = 0; // 식량(요리사 카드), 이 전투에서 더 얻은(쓴) 골드(도둑·환전상) — 전투 뒤 런에 돌려준다
     st.grow = opt.grow || { hand: 0, ap: 0 }; // 레벨을 올려 늘어난 손패·행동력 (level.js)
+    // 전투 도중 대원이 쓰러져도 이번 전투의 한도는 유지한다.
+    st.redrawMax = Combat.redrawLimit(opt.allies || []);
     st.purse = opt.gold || 0; // 전투 전 런 골드 (금화 뿌리기를 쓸 수 있나 볼 때만)
     st.owed = opt.owed || null; // 이벤트에서 진 빚 (이름을 맡기는 책상): { k, turn }
     st.enemies.forEach(Mon.prepare);
@@ -69,6 +76,7 @@ const Combat = {
     st.pulled = false; // 끌어내기 (턴당 1번)
     st.keepAsked = false; // 기록 (기록관)
     st.exileAsked = false; // 판결 (판결의 정수)
+    st.redrawLeft = st.redrawMax;
     st.turnUids = []; // 이번 턴에 쓴 카드 (모래 뒤집기)
     Events.emit(st, "turn", { turn: st.turn, side: "ally" });
     if (st.owed && st.turn >= st.owed.turn) { // 책상의 빚: 방어막으로 막을 수 없고 체력 1은 남는다

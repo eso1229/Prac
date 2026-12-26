@@ -6,6 +6,7 @@ const GAME_RULES = {
   apMax: 100, apStart: 0, apGain: 40, // 전투 시작 0 → 첫 턴 40 (턴 시작마다 +40)
   // 손패
   handSize: 5, handMax: 10,
+  redrawAt: [0, 10, 20], // 출전 대원의 장착 정수 합이 각 기준을 넘거나 같으면 턴당 교체 +1
   // 파티·정수
   partyMax: 4, essInvMax: 20, // 정수 칸은 레벨마다 다르다 (data/level.js)
   // 기본 카드: 공격·방어 각 4장, 정수 1개당 2장씩 빠짐
