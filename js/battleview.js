@@ -236,6 +236,9 @@ const BattleView = {
       (st.pending ? BattleView.chooseHtml() : "") +
       (st.over ? BattleView.resultHtml() : "") +
       '<div class="b2-toast" hidden></div><div class="b2-pop" hidden></div>';
+    // 실제 폭에서 넘치는 긴 문장만 한 단계 줄인다. 짧은 카드는 큰 글씨를 유지한다.
+    const texts = el.querySelectorAll(".b2-hand:not(.compact) .b2-ctext");
+    Array.from(texts).filter(e => e.scrollHeight > e.clientHeight + 1).forEach(e => e.classList.add("fit"));
     BattleView.bind(el);
   },
 
@@ -571,7 +574,7 @@ const BattleView = {
       (vowx ? '<div class="b2-cvow">' + TEXT.boss.cardVow + "</div>" : "") +
       '<div class="b2-cname' + (d.name.length > 5 ? " long" : "") + (d.name.length > 7 ? " x" : "") + '">' + d.name + "</div>" +
       '<div class="b2-ctext' + (text.replace(/<[^>]*>/g, "").length > 18 ? " dense" : "") + '">' + text + "</div>" + // 글이 길면 작게 5줄 (칸에 따라 다른 카드의 대상은 설명 창에서)
-      '<div class="b2-ctarget">' + (d.target === "byPos" ? "" : BattleView.targetLabel(d)) + "</div>" +
+      '<div class="b2-ctarget">' + (d.target === "byPos" ? "" : d.target === "enemy12All" ? TEXT.battle.handFrontPair : BattleView.targetLabel(d)) + "</div>" +
       '<div class="b2-owner">' + owner.name + "</div>" +
       "</div>";
   },

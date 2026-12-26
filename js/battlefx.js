@@ -14,7 +14,9 @@ const BattleFx = {
   },
   impact: function (el, kind) {
     const F = BattleFx, host = el && el.querySelector(".b2-figure");
-    if (!host || F.reduce || F.instant || !F.ink[kind]) return;
+    if (!host || F.instant || !F.ink[kind]) return;
+    F.focusUnit(el, kind);
+    if (F.reduce) return;
     const mark = document.createElement("span");
     mark.className = "ink-impact";
     mark.setAttribute("aria-hidden", "true");
@@ -60,6 +62,19 @@ const BattleFx = {
   anim: function (el, frames, t, easing, keep) {
     if (!el || !el.animate) return null;
     return el.animate(frames, { duration: BattleFx.ms(t), easing: easing || "ease-out", fill: keep ? "forwards" : "none" });
+  },
+
+  // 칸 안쪽에만 잔광을 남긴다. 대상 선택 테두리와 체력 막대는 가리지 않는다.
+  focusUnit: function (el, kind) {
+    const F = BattleFx, host = el.querySelector(".b2-figure");
+    if (!host || F.instant || F.reduce) return;
+    const glow = document.createElement("span");
+    glow.className = "b2-focus cue-" + kind;
+    host.querySelector(".b2-focus")?.remove();
+    host.appendChild(glow);
+    const a = F.anim(glow, [{opacity:0}, {opacity:1,offset:.16}, {opacity:0}], 460);
+    if (a) a.onfinish = a.oncancel = () => glow.remove();
+    else glow.remove();
   },
 
   // 이벤트 목록 재생. 끝나면 done() (보통 BattleView.render)
@@ -212,7 +227,7 @@ const BattleFx = {
     if (e.blocked) F.float(e.unit, TEXT.battle.blocked + e.blocked, "block");
     if (e.blocked && !e.shield) F.shieldBreak(el);
     if (e.hp) {
-      F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
+      if (!F.reduce && Settings.get("shake")) F.anim(el, [{ transform: "translateX(0)", filter: "brightness(2.2)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" },
         { transform: "translateX(-3px)" }, { transform: "translateX(0)", filter: "brightness(1)" }], 260);
       if (e.hp >= u.maxHp * 0.2 && !F.reduce && Settings.get("shake")) F.anim(F.root(), [{ transform: "translate(0,0)" }, { transform: "translate(3px,-2px)" }, { transform: "translate(-3px,2px)" }, { transform: "translate(0,0)" }], 200);
     }
@@ -276,8 +291,8 @@ const BattleFx = {
   float: function (uid, text, cls, big) {
     const F = BattleFx, el = F.slot(uid);
     if (!el) return null;
-    const r = F.rect(el);
-    return F.label(uid, r.cx, r.y + 30, text, "f-" + cls + (big ? " big" : ""));
+    const r = F.rect(el.querySelector(".b2-figure") || el);
+    return F.label(uid, r.cx, r.cy - 11, text, "f-" + cls + (big ? " big" : ""), el);
   },
   // 효과로 버린 카드: 손패에서 더미로 날아간다
   flyToPile: function (uid, pileKey) {

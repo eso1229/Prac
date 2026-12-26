@@ -33,20 +33,38 @@ Object.assign(BattleFx, {
     BattleFx.anim(el, [{ filter: "brightness(1)" }, { filter: "brightness(2.2)" }, { filter: "brightness(1)" }], 500);
   },
   // 떠오르는 작은 글. 같은 자리(key)에 거의 동시에 뜨면 아래로 한 줄씩 비켜 놓고, 화면 옆으로 넘치지 않게 민다
-  label: function (key, x, y, text, cls) {
-    const F = BattleFx, root = F.root(), now = performance.now(), f = document.createElement("div");
-    const same = Array.from(root.querySelectorAll(".b2-float")).filter(function (o) { return o._k === key && now - o._t < F.ms(120); });
-    const down = same.reduce(function (s, o) { return s + (o.classList.contains("big") ? 26 : 15); }, 0);
+  label: function (key, x, y, text, cls, slot) {
+    const F = BattleFx, root = F.root(), f = document.createElement("div");
     f.className = "b2-float " + cls;
     f.textContent = text;
-    f._k = key; f._t = now;
+    f._k = key;
+    if (slot) {
+      // 한 대상의 피해·방어·상태 수치가 같은 곳에 찍히지 않게 세 줄을 순환한다.
+      const active = Array.from(root.querySelectorAll(".b2-float")).filter(o => o._k === key);
+      const lane = active.length ? (active[active.length - 1]._lane + 1) % 3 : 0;
+      active.filter(o => o._lane === lane).forEach(o => o.remove());
+      f._lane = lane;
+      const r = F.rect(slot);
+      f.style.maxWidth = Math.max(48, r.w - 2) + "px";
+      f.classList.add("unit-result");
+      const bottom = F.rect(slot.querySelector(".b2-name")).y;
+      const mid = Math.min(y, bottom - 24);
+      const gap = Math.min(25, Math.max(18, (bottom - r.y - 20) / 3));
+      y = Math.max(r.y + 1, Math.min(bottom - 22, mid + [0, -gap, gap][lane]));
+    }
     root.appendChild(f);
+    if (slot && f.scrollWidth > f.clientWidth) f.classList.add("wordy");
     const half = f.offsetWidth / 2 + 2;
     f.style.left = Math.max(half, Math.min(root.clientWidth - half, x)) + "px";
-    f.style.top = (y + Math.min(down, 70)) + "px";
-    const a = F.anim(f, [{ transform: "translate(-50%,0) scale(1.3)", opacity: 1 }, { transform: "translate(-50%,-10px) scale(1)", opacity: 1, offset: 0.3 },
-      { transform: "translate(-50%,-28px)", opacity: 0 }], 900);
-    if (a) a.onfinish = function () { f.remove(); }; else setTimeout(function () { f.remove(); }, 900);
+    f.style.top = y + "px";
+    const lift = F.reduce ? 0 : slot ? -9 : -22;
+    const a = F.anim(f, [
+      {transform:"translate(-50%,0)",opacity:1},
+      {transform:"translate(-50%,0)",opacity:1,offset:.52},
+      {transform:"translate(-50%," + lift + "px)",opacity:0}
+    ], 840);
+    if (a) a.onfinish = a.oncancel = () => f.remove();
+    else setTimeout(() => f.remove(), F.ms(840));
     return null;
   },
 
@@ -73,6 +91,7 @@ Object.assign(BattleFx, {
       F.anim(chip, [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 0, transform: "scale(0.4)", offset: 0.5 }, { opacity: 1, transform: "scale(1.4)", offset: 0.7 }, { opacity: 1, transform: "scale(1)" }], 480);
     }
     if (!up) return null;
+    F.focusUnit(el, d.type);
     const from = F.actor && F.actor !== e.unit ? F.slot(F.actor) : null;
     if (from && !F.reduce) {
       const a = F.rect(from), b = F.rect(row || el), fly = document.createElement("span");
