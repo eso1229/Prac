@@ -254,7 +254,7 @@ body {background:#080a0d;color:#e6dfd1}
 #battle2 .b2-end.glow {--face:#a13e32;--trim:#fff1d9;outline:none}
 .b2-float {text-shadow:-1px 0 1px #08090c,1px 0 1px #08090c,0 2px 2px #08090c,0 -1px 1px #08090c}
 #title {padding-top:clamp(25px,8.3dvh,80px)}
-#title h2 {font-size:0;line-height:0;background:url("img/ui/vesper-march.svg") center/contain no-repeat;height:clamp(56px,11.7dvh,94px);filter:drop-shadow(2px 3px 0 #090b0f)}
+#title h2 {font-size:0;line-height:0;background:url("img/ui/vesper-march-en.svg") center/contain no-repeat;height:clamp(56px,11.7dvh,94px);filter:drop-shadow(2px 3px 0 #090b0f)}
 #title h2::before {display:none}
 #title:has(.cstart:nth-of-type(4)) {padding-top:6dvh}
 #title .cstart::after,#map .cstart::after,#town .cstart::after,#battle2 .b2-end::after {
