@@ -401,6 +401,8 @@ const Combat = {
   cost: function (st, c) {
     const o = BattleState.unitById(st, c.owner), cut = o && o.costCut ? o.costCut[EssUp.baseId(c.id)] || 0 : 0, base = Combat.data(c).cost;
     if (c.free || c.falseRate) return 0;
+    const after = Combat.data(c).freeAfter;
+    if (o && after && (after === "defense" ? o.lastDefenseTurn : o.lastSacrificeTurn) === st.turn) return 0;
     if (c.temp && Trait.get(BattleState.unitById(st, c.by || c.owner)).tempFree) return 0; // 조제 (연금술사): 이 대원이 만든 임시 카드
     // 맨 앞만 골라 할인을 반복하지 않도록, 선택 가능한 적 중 당길 수 있는 적이 없는 경우만 적용한다.
     const discount = Combat.data(c).noPullCut;
@@ -560,6 +562,12 @@ const Combat = {
   // 카드를 내는 순간, 효과가 나오기 전에 바뀌는 것 (장비·특성·유물·상태). 카드 쓰기와 미리보기가 함께 쓴다: 숫자가 어긋나지 않게
   lay: function (st, c, owner, tl, cost) {
     const d = Combat.data(c);
+    if (d.type === "defense") owner.lastDefenseTurn = st.turn;
+    // 방전은 고른 적의 공격 전 감전만 센다. 메아리로 효과가 반복돼도 환급은 한 번이다.
+    if (d.refund && tl[0]) {
+      const n = Math.min(d.refund.max, (tl[0].status[d.refund.key] || 0) * d.refund.per);
+      if (n) Fx.addAp(st, n);
+    }
     GearFx.onPlay(st, owner, d, c); // 새벽·타종·세 가지 맹세
     if (d.cost > 0 && st.nextCut) st.nextCut = 0; // 기회 포착은 이 카드로 끝
     if (d.cost > 0 && d.type === "attack") st.nextAtkCut = 0; // 흰 발자국
@@ -576,7 +584,8 @@ const Combat = {
     Trait.takeBoost(owner, c); // 날 갈기·갑옷 손질: 이 카드가 받는다
     st.playing = c; // 효과가 끝날 때까지(고르기 포함) 어느 더미에도 없다
     if (st.kingId) King.play(st, owner, d);
-    c.multi = tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
+    c.multi = d.target === "enemyAny" && d.fx[0]?.to === "foes" ?
+      BattleState.living(st, "enemy").length >= 2 : tl.filter(function (u) { return u.side !== owner.side; }).length >= 2; // 균형 (일월의 정수): 적 2명 이상
     if (owner.finale && d.finaleTarget) { owner.finale = false; owner.finaleOn = true; } // 마지막 악장: 이 지휘봉이 세 칸 효과를 모두
     Status.onCardPlayed(st, owner); // 골절
     Trait5.paid(st, owner, cost);

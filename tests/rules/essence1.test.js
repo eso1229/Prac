@@ -41,7 +41,7 @@ test('모든 정수 카드: 쓸 수 있고, 행동력이 비용만큼 줄고, �
   const ev = setup(['corpsePriest'], ['graveWitch']);
   const bad = ev(`var bad = [];
     ESSENCE_GROUPS.act1.forEach(function (k) { GAME_ESSENCES[k].cards.forEach(function (cc) {
-      st.ap = 100; A.status = {}; A.locked = false; B.status = { weak: 2, burn: 2 }; filler(3);
+      st.ap = 100; delete A.lastDefenseTurn; A.status = {}; A.locked = false; B.status = { weak: 2, burn: 2 }; filler(3);
       E.forEach(function (e) { e.hp = 1000; e.status = {}; });
       var c = give(cc.id), picks = [];
       for (var i = 0; i < Combat.pickCount(st, c); i++) picks.push(Combat.targets(st, c, picks).slice(-1)[0]);

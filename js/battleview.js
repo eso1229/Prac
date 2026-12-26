@@ -557,7 +557,9 @@ const BattleView = {
   cardHtml: function (c, choosing) {
     const st = BattleView.st, d = Combat.data(c), owner = BattleState.unitById(st, c.owner);
     const off = choosing ? null : Combat.cannotPlay(st, c);
-    const full = BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
+    const brief = TEXT.battle.comboHand[EssUp.baseId(c.id)], f = d.fx[0];
+    const full = brief ? brief(Fx.calc(owner, null, f, c) + (f.plusShield ? Math.floor(owner.shield * f.plusShield) : 0),
+      f.perStatus && Math.floor(owner[f.stat] * f.perStatus.k), d.refund) : BattleView.cardText(c), text = Kw.mark(d.target === "byPos" ? full.replace(/ \((적|아군)[^)]*\)/g, "") : full), tag = BattleView.cardTag(c);
     const vowx = !choosing && !off && Vow.breaks(st, c); // 쓰면 서약 위반
     const cls = (Court.isMarked(st, c) ? " scorched" : "") + (c.temp ? " temp" : "") + ((d.retain || c.retain) ? " keep" : "") + (choosing && BattleView.chosen.indexOf(c.uid) >= 0 ? " chosen" : "") + (Frost.iced(st, c) ? " iced" : ""); // iced = 언 카드 (3막 서리)
     return '<div class="b2-card t-' + d.type + cls + (BattleView.sel === c.uid ? " sel" : "") + (off ? " off" : "") + (vowx ? " vowx" : "") + '" data-uid="' + c.uid + '"' +

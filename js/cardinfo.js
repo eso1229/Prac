@@ -29,6 +29,7 @@ const CardInfo = {
   },
 
   targetLabel: function (d) {
+    if (d.refund) return TEXT.battle.refundTarget;
     const t = TEXT.target[d.target];
     return typeof t === "function" ? t(d.n || 1) : (t || "");
   },
@@ -36,7 +37,7 @@ const CardInfo = {
   // 카드 데이터 d의 글 전체 (뽑힘·버림 효과 포함)
   text: function (d, owner, card, st) {
     const T = TEXT.battle;
-    return CardInfo.fxText(owner, d.fx, card, st) + (d.noPullCut ? ", " + T.noPullCut(d.noPullCut) : "") + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
+    return CardInfo.fxText(owner, d.fx, card, st) + (d.freeAfter ? "<br>" + T.freeAfter[d.freeAfter] : "") + (d.refund ? "<br>" + T.refund(d.refund) : "") + (d.noPullCut ? ", " + T.noPullCut(d.noPullCut) : "") + (d.onDrawn ? "<br>" + T.onDrawn + CardInfo.fxText(owner, d.onDrawn, card, st) : "") + (d.onDiscard ? "<br>" + T.onDiscard + CardInfo.fxText(owner, d.onDiscard, card, st) : "");
   },
   // 설명 창의 줄: [비용 · 종류 · 대상], [표시] 카드 글. 표시와 본문의 키워드는 눌렀을 때만 풀이한다. cost = 지금 비용 (없으면 원래 비용)
   lines: function (d, owner, card, st, tag, cost) {

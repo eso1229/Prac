@@ -19,7 +19,7 @@ Object.assign(GAME_CARDS, {
   // 무덤지기의 정수
   shieldUp: { name: "방패 세우기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "def", k: 2.6 }] },
   keeperCry: { name: "묘지기의 외침", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.1 }] },
-  shieldBash: { name: "방패 밀치기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6, plusShield: 0.5 }, { op: "push", n: 1 }] },
+  shieldBash: { name: "방패 밀치기", type: "attack", cost: 20, freeAfter: "defense", target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.6, plusShield: 0.5 }, { op: "push", n: 1 }] },
   // 부패한 살의 정수
   rotBreath: { name: "썩은 숨", type: "skill", cost: 15, target: "enemyAny", fx: [{ op: "status", key: "poison", stat: "mag", k: 0.8 }] },
   burst: { name: "터뜨리기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1, plusStatus: "poison" }] },
@@ -243,7 +243,8 @@ Object.assign(GAME_CARDS, {
   innerFire: { name: "내면의 불", type: "skill", cost: 10, target: "self", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "burn", n: 2 }] },
   lightning: { name: "번개", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.4 }] },
   chainLightning: { name: "연쇄 번개", type: "attack", cost: 40, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.2 }] },
-  discharge: { name: "방전", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 0, perStatus: { key: "shock", k: 1.2 } }, { op: "cure", key: "shock" }] },
+  discharge: { name: "방전", type: "attack", cost: 20, target: "enemyAny", refund: { key: "shock", per: 10, max: 30 },
+    fx: [{ op: "dmg", to: "foes", kind: "mag", stat: "mag", k: 1, perStatus: { key: "shock", k: 1.2 } }, { op: "cure", to: "foes", key: "shock", text: "" }] },
   frostArrow: { name: "서리 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }, { op: "status", key: "freeze", n: 1 }] },
   iceJail: { name: "얼음 감옥", type: "skill", cost: 20, target: "enemyAny", fx: [{ op: "status", key: "freeze", n: 3 }] },
   shatter: { name: "깨뜨리기", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.8, ifTarget: { key: "freeze", at: 4, dmgOut: 100 } }] },
@@ -265,7 +266,7 @@ Object.assign(GAME_CARDS, {
 // 물약 3종(potion*)은 물약 조제가 만드는 임시 카드다 (연금술사가 만들면 비용 0)
 Object.assign(GAME_CARDS, {
   stepIn: { name: "막아서기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }, { op: "drawIf", max: 3, n: 1 }] },
-  shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
+  shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, freeAfter: "defense", target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
   steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   brewPotion: { name: "물약 조제", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTempRandom", ids: ["potionVital", "potionAwaken", "potionCatalyst"] }] },
   potionVital: { name: "활력 물약", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.2 }] },
@@ -302,7 +303,7 @@ Object.assign(GAME_CARDS, {
   bloodStrike: { name: "피의 일격", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "sacrifice", k: 0.05 }, { op: "dmg", kind: "phys", stat: "atk", k: 2.2 }] },
   bloodOath: { name: "피의 서약", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.1 }, { op: "ap", n: 30 }] },
   thirst: { name: "갈증", type: "attack", cost: 30, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.0, drain: 1.0 }] },
-  crimsonArmor: { name: "붉은 갑주", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "lostHp", k: 0.3, plus: { stat: "def", k: 1 } }] },
+  crimsonArmor: { name: "붉은 갑주", type: "defense", cost: 20, freeAfter: "sacrifice", target: "allyAll", fx: [{ op: "shield", stat: "lostHp", k: 0.3, plus: { stat: "def", k: 1 } }] },
   warCouncil: { name: "작전 회의", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2 }] },
   seizeChance: { name: "기회 포착", type: "skill", cost: 0, target: "none", fx: [{ op: "nextCut", n: 10 }] },
   command: { name: "명령", type: "skill", cost: 15, target: "ally", fx: [{ op: "pickFree" }] },
