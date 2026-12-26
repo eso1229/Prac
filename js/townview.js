@@ -185,15 +185,26 @@ function showTemple(msg) {
   document.getElementById("temple-back").onclick = function () { box.hidden = true; };
 }
 // 신전 정수 제거: 장착 정수 1개를 고른다 (정수마다 가격)
-function showTempleRemove(pick) {
+function showTempleRemove(pick, msg) {
   const box = document.getElementById("result"), T = TEXT.town, e = pick && Party.member(run.party, pick[0]).essences[pick[1]];
-  box.innerHTML = '<div class="popup reward">' + essRemoveView(pick, e ? T.removeOk(Run.templePrice(e.key)) : "", function (k) { return TEXT.run.shop.price(Run.templePrice(k)); }) + "</div>";
+  const left = Run.templeLeft(), price = e && Run.templePrice(e.key);
+  const note = msg || (price > run.gold ? TEXT.event.noGold : "");
+  box.innerHTML = '<div class="popup reward">' + resourceStrip(TEXT.run.goldLabel + " " + run.gold) +
+    (note ? '<div class="cnotice" role="status">' + note + '</div>' : '') +
+    essRemoveView(pick, e ? T.removeOk(price) : "", k => TEXT.run.shop.price(Run.templePrice(k)),
+      null, T.removeH(left, TEMPLE_CONFIG.removeMax)) + "</div>";
   box.hidden = false;
   bindEssRemove(box, showTempleRemove);
   const ok = document.getElementById("reward-ok");
-  if (ok) ok.onclick = function () {
-    const name = GAME_ESSENCES[e.key].name, gone = Run.templeRemove(pick[0], pick[1]);
-    saveRun(); showTown(); showTemple(gone ? T.removed(name) : TEXT.event.noGold);
-  };
+  if (!left) box.querySelectorAll("[data-rm]").forEach(b => { b.disabled = true; });
+  if (ok) {
+    ok.disabled = !left || price > run.gold;
+    ok.onclick = function () {
+      const gone = Run.templeRemove(pick[0], pick[1]);
+      if (gone) { saveRun(); showTown(); }
+      // 제거된 칸의 다음 정수가 자동으로 선택되지 않게 대원만 유지한다.
+      showTempleRemove([pick[0]], gone ? T.removed(GAME_ESSENCES[e.key].name) : TEXT.event.noGold);
+    };
+  }
   document.getElementById("reward-back").onclick = function () { showTemple(); };
 }

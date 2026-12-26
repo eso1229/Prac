@@ -54,7 +54,20 @@
 }
 
 /* 긴 특성은 따로 스크롤한다. 카드 보기와 정비 조작은 손이 닿는 곳에 남는다. */
-#party2 .p2-info:has(.p2-cards) {display:flex;align-items:stretch;gap:7px;min-height:46px;overflow:visible}
+#party2 .p2-info:has(.p2-cards) {display:flex;align-items:stretch;gap:7px;min-height:46px;max-height:min(24dvh,150px);overflow:visible}
+#party2 .p2-tabs .relic-count {--icon:100% 66.667%;display:block;white-space:nowrap;min-width:0}
+#party2 .p2-tabs .p2-tab {padding:0 3px;--size:18px}
+#party2 .p2-ess-copy > * {display:block;margin:0 0 4px}
+#party2 .p2-ess-copy {word-break:keep-all;overflow-wrap:anywhere;min-width:0}
+#party2 .p2-card-list span {display:block;color:#c7d6e1}
+#party2 .ci-box > div:first-of-type > b:first-child {display:block;margin-bottom:4px}
+#party2 .ci-box .ci-up > div {margin-top:4px}
+.shop-balances > span {--size:14px;padding-inline:1px}
+.shop-balances {position:sticky;top:0;z-index:3;align-items:center;margin:0 0 8px;
+  padding:4px 2px;flex-wrap:nowrap;font-size:12px;white-space:nowrap;background-color:#10151b}
+.shop-balances .relic-count {flex:1 0 auto;white-space:nowrap;justify-content:center;min-height:34px;padding:0 6px;
+  color:#d8ceb7;font:inherit;border-inline:1px solid #635847;background:var(--grain),#262626}
+.popup.shop {padding-top:0;scroll-padding-top:50px}
 .p2-ess-copy {flex:1;overflow:auto;overscroll-behavior:contain;padding:3px 0;line-height:1.42;font-size:calc(12px * var(--tz,1))}
 #party2 .p2-cards {
  min-width:70px;min-height:44px;padding:4px 6px;flex:none;color:#f0d9ab;font:700 13px var(--display);

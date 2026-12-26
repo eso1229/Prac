@@ -55,7 +55,7 @@ const Explain = {
       const d = GAME_ESSENCES[k];
       return d && { title: itemArt("ess", k) + Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.party.baseStats, lines: CardInfo.essLines({ key: k, lv: +lv || 0 }, CardInfo.unitOf(null, null)) };
     },
-    epi: function (k) { const d = EPITHETS[k]; return d && { title: epiName(d), sub: TEXT.epi.title + " · " + TEXT.epi.type[d.type], lines: [Kw.mark(d.desc), Explain.flavor(d.line), TEXT.epi.onlyEvent] }; },
+    epi: function (k) { const d = EPITHETS[k]; return d && { title: epiName(d), sub: TEXT.epi.title + " · " + TEXT.epi.type[d.type], lines: [Kw.mark(d.desc), Explain.flavor(d.line)] }; },
     note: function (k) { const n = TEXT.explain.note[k]; return n && { title: n.t, lines: n.d().map(function (l) { return Kw.mark(l); }) }; },
     vow: function () { return { title: TEXT.boss.vow, lines: Explain.vowLines(BattleView.st) }; },
     // 전투의 카드 더미: 그 카드 한 장 (uid)
