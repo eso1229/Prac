@@ -194,7 +194,7 @@ Object.assign(GAME_CARDS, {
   chainHook: { name: "갈고리", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.1 }, { op: "pull", n: 1 }] },
   kick: { name: "걷어차기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "push", n: 1 }] },
   // 전령
-  dispatch: { name: "급보", type: "skill", cost: 0, target: "none", fx: [{ op: "draw", n: 2, apPerSkill: 5 }] },
+  dispatch: { name: "급보", type: "skill", cost: 0, target: "none", once: true, fx: [{ op: "draw", n: 2, apPerSkill: 5 }] },
   dash: { name: "질주", type: "skill", cost: 5, target: "allyAdj", fx: [{ op: "swapOwner" }, { op: "draw", n: 1 }] },
   throwDagger: { name: "단검 던지기", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.2 }],
     onDiscard: [{ op: "dmg", kind: "phys", stat: "atk", k: 0.9, to: "randomFoe" }] },
@@ -267,7 +267,7 @@ Object.assign(GAME_CARDS, {
 Object.assign(GAME_CARDS, {
   stepIn: { name: "막아서기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "def", k: 1.5 }, { op: "drawIf", max: 3, n: 1 }] },
   shieldCharge: { name: "방패 돌진", type: "attack", cost: 20, freeAfter: "defense", target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "def", k: 0, fromShield: 3.0 }] },
-  steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
+  steadfast: { name: "굳건함", type: "skill", cost: 20, target: "self", once: true, fx: [{ op: "status", key: "counter", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   brewPotion: { name: "물약 조제", type: "skill", cost: 10, target: "none", fx: [{ op: "makeTempRandom", ids: ["potionVital", "potionAwaken", "potionCatalyst"] }] },
   potionVital: { name: "활력 물약", type: "skill", cost: 10, target: "ally", fx: [{ op: "heal", stat: "mag", k: 1.2 }] },
   potionVitalUp: { name: "활력 물약+", type: "skill", cost: 10, target: "ally", up: true, fx: [{ op: "heal", stat: "mag", k: 1.6 }] }, // 연금술사 강화 ②
@@ -284,7 +284,7 @@ Object.assign(GAME_CARDS, {
   marchDrum: { name: "진군 북", type: "skill", cost: 10, target: "allyAll", fx: [{ op: "status", key: "rage", n: 1 }] },
   beat: { name: "박자", type: "skill", cost: 5, target: "ally", fx: [{ op: "status", key: "counter", n: 1 }, { op: "shield", stat: "def", k: 0.6 }] },
   restBeat: { name: "쉼표", type: "skill", cost: 15, target: "allyAll", fx: [{ op: "status", key: "regen", n: 1 }] },
-  warDrum: { name: "결전의 북", type: "skill", cost: 20, target: "ally", fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "ward", n: 2 }] },
+  warDrum: { name: "결전의 북", type: "skill", cost: 20, target: "ally", once: true, fx: [{ op: "status", key: "rage", n: 2 }, { op: "status", key: "ward", n: 2 }] },
   meditate: { name: "명상", type: "skill", cost: 0, target: "none", fx: [{ op: "reserve", n: 10 }, { op: "endTurn" }] },
   heavyBlow: { name: "묵직한 일격", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 3.2 }] },
   silentVow: { name: "침묵의 맹세", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.0 }, { op: "status", key: "ward", n: 1 }] },

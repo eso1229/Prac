@@ -30,6 +30,31 @@ const EssUp = {
       return { id: EssUp.makeCard(c.id, lv, mine), n: c.n + mine.reduce(function (s, x) { return s + (x.n || 0); }, 0) };
     });
   },
+  // 대기 목록은 강화 전 카드 ID를 한 장당 하나씩 저장한다.
+  // 동료를 잃으면 한도를 넘긴 카드가 복귀하고, 충원하면 기존 선택이 다시 적용된다.
+  plan: function (e, size, bench = e?.bench) {
+    const rows = EssUp.cards(e).map(c => ({ id:c.id, base:EssUp.baseId(c.id), n:c.n, total:c.n }));
+    const total = rows.reduce((n,c) => n+c.n, 0), rule = GAME_RULES.deckChoice;
+    const limit = Math.max(0, Math.min(size-1, rule.maxOut, total-rule.minCards));
+    const out = [];
+    let repeat = rows.reduce((n,c) => n + (GAME_CARDS[c.id].once ? 0 : c.n), 0);
+    if (Array.isArray(bench)) for (const id of bench) {
+      if (out.length >= limit) break;
+      const c = rows.find(x => x.base === id && x.n);
+      if (!c) continue;
+      if (!GAME_CARDS[c.id].once) {
+        if (repeat <= 1) continue;
+        repeat--;
+      }
+      c.n--;
+      out.push(id);
+    }
+    return {rows, total, limit, out, count:total-out.length};
+  },
+  inDeck: function (e, size) {
+    if (!e?.bench?.length) return EssUp.cards(e);
+    return EssUp.plan(e,size).rows.filter(c => c.n).map(c => ({id:c.id,n:c.n}));
+  },
   // 바뀐 카드를 만든다 (이미 있으면 그대로)
   makeCard: function (id, lv, steps) {
     const nid = id + "~" + lv;

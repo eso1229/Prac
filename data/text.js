@@ -312,6 +312,16 @@ const TEXT = {
     tongsTitle: "장의사의 집게 — 장착한 정수 1개를 떼어 낼 수 있다", tongsOk: "이 정수를 뺀다", skip: "빼지 않는다",
     censerBtn: "향로에 태우기", censerNote: "쉬는 대신 장착한 정수 1개를 없앤다. 식량은 들지 않는다", censerTitle: "재 묻은 향로 — 태울 정수를 고른다", censerOk: "이 정수를 태운다",
   },
+  deckChoice: {
+    title: "카드 편성", apply: "적용", hint: "장착 정수 눌러 카드 편성", saved: "편성을 저장했다",
+    solo: "동료가 합류하면 카드를 고를 수 있다.",
+    repeat: "반복해서 쓸 카드가 한 장은 필요하다.",
+    extra: "동료가 줄어 대기 카드 일부가 복귀했다.",
+    count: (n,total) => "사용 " + n + "/" + total,
+    limit: n => "동료당 1장 · 이 정수는 최대 " + n + "장 대기",
+    deck: n => "덱 " + n + "장",
+    remove: name => name + " 한 장 빼기", add: name => name + " 한 장 넣기"
+  },
   party: {
     title: "원정대",
     count: function (n, max) { return n + " / " + max + "명"; },

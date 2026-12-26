@@ -119,7 +119,7 @@ function reviewEquipped(box, key) {
       (m.essences.map((e, i) => {
         const trait = EssUp.trait(e);
         return '<button type="button" class="rchoice owned-ess" data-owned="' + i + '">' +
-          essName(e.key) + (e.lv ? ' +' + e.lv : '') + '<small>' + (trait?.name || TEXT.party.cardList(EssUp.cards(e))) + '</small></button>';
+          essName(e.key) + (e.lv ? ' +' + e.lv : '') + '<small>' + (trait?.name || TEXT.party.cardList(EssUp.inDeck(e,run.party.members.length))) + '</small></button>';
       }).join("") || '<div class="cempty">' + T.noEquipped + '</div>') +
       '</div>' + essBtn("rest-go", ' id="ess-return"', T.reviewBack);
     bindRoster(panel, draw);
@@ -144,7 +144,7 @@ function essRemoveView(pick, okLabel, price, backLabel, title) {
     const label = essName(e.key) + (e.lv ? ' +' + e.lv : '') +
       (price ? ' <em class="rkind">' + price(e.key) + '</em>' : '');
     return essRow(essBtn(pick?.[1] === i ? "sel" : "", ' data-rm="' + m.key + '" data-i="' + i + '"',
-      label, TEXT.party.cardList(EssUp.cards(e))), e, m.key);
+      label, TEXT.party.cardList(EssUp.inDeck(e,run.party.members.length))), e, m.key);
   });
   return '<h3>' + (title || T.removeTitle) + '</h3>' + essRoster(m.key) +
     '<div class="roster-name">' + Party.fullName(m) + '</div><div class="roster-list">' +
