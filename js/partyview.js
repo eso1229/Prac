@@ -135,7 +135,7 @@ const PartyView = {
     const d = GAME_ESSENCES[e.key];
     PartyView.confirm(T.equipTitle(d.name, Party.fullName(m)), [T.equipChange(Object.assign(Party.equipPreview(p, memberKey, e.key), { cards: EssUp.cards(e).reduce(function (n, c) { return n + c.n; }, 0) })),
       PartyView.deckPreview(p, memberKey, e), d.trait ? d.trait.name + " · " + (EssUp.trait(e).desc || d.trait.desc) : "", T.burnValue(Level.burnValue(e)), "<b>" + T.noUnequip + "</b>"], T.equip, function () {
-      Party.equip(p, memberKey, invIdx);
+      if (Party.equip(p, memberKey, invIdx)) GameAudio.fx("equip");
       PartyView.sel = null;
       PartyView.changed();
     });

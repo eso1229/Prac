@@ -101,6 +101,7 @@ const BattleFx = {
 
   // 이벤트 하나. 기다릴 것이 있으면 Promise를 돌려준다
   step: function (e, after) {
+    GameAudio.battle(e);
     const st = BattleView.st, F = BattleFx;
     if (F.TRAIT_OF[e.type]) F.fired(e.unit, "trait", F.TRAIT_OF[e.type]);
     switch (e.type) {

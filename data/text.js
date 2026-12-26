@@ -459,6 +459,7 @@ const TEXT = {
   // 도감 (구현 60번). fx·to·target = 적 행동 글: 적 쪽 대상을 "아군"(우리)·"적"(몬스터)으로 쓴다
   settings: {
     title: "설정", close: "닫기", saved: "저장됨", toTitle: "처음 화면으로",
+    music: "배경음악", effects: "효과음", muted: "음소거 해제", mute: "전체 음소거",
     speed: "연출 속도", shake: "화면 흔들림", text: "설명 창 글자", tips: "첫 전투 안내", tipsAgain: "다시 보기", tipsOn: "다음 전투에서 표시",
     note: { speed: "전투 연출과 이벤트 글 표시", shake: "큰 피해를 입을 때", text: "카드 설명·보상·이벤트 창", tips: "카드, 행동력, 적 예고" },
     opts: { speed: ["1배", "2배", "3배"], shake: ["켬", "끔"], text: ["보통", "크게", "더 크게"] },

@@ -84,7 +84,8 @@ const GearView = {
         ev.stopPropagation();
         const s = GearView.sel;
         if (!s || s.m === row.dataset.key) return;
-        if (s.inv !== undefined) Gear.equip(p, row.dataset.key, s.inv); else Gear.move(p, s.m, s.slot, row.dataset.key);
+        const ok = s.inv !== undefined ? Gear.equip(p, row.dataset.key, s.inv) : Gear.move(p, s.m, s.slot, row.dataset.key);
+        if (ok) GameAudio.fx("equip");
         GearView.sel = null;
         PartyView.changed();
       };

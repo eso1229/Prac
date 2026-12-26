@@ -3,7 +3,7 @@
 const Settings = {
   KEY: "darkdeck_settings",
   // speed 연출 속도, shake 화면 흔들림, text 설명 창 글자 크기, tips 첫 전투 안내를 봤나
-  data: { speed: 1, shake: true, text: 1, tips: false },
+  data: { speed: 1, shake: true, text: 1, tips: false, music: 35, effects: 55, muted: false },
   // 화면에 나오는 순서와 고를 값
   ROWS: [["speed", [1, 2, 3]], ["shake", [true, false]], ["text", [1, 1.15, 1.3]]],
 
@@ -22,6 +22,11 @@ const Settings = {
     Settings.data[k] = v;
     try { localStorage.setItem(Settings.KEY, JSON.stringify(Settings.data)); localStorage.removeItem("darkdeck_fx_speed"); } catch (e) { /* 이번에만 적용 */ }
     Settings.apply();
+    if (["music", "effects", "muted"].includes(k)) {
+      GameAudio.unlock();
+      GameAudio.apply();
+      if (k === "effects" && v) GameAudio.fx("card");
+    }
   },
   // CSS가 쓰는 값: --fx = 연출 속도, --tz = 설명 창 글자 크기
   apply: function () {
@@ -30,11 +35,29 @@ const Settings = {
     s.setProperty("--tz", Settings.data.text);
   },
 
+  soundButton() {
+    const T = TEXT.settings, muted = Settings.get("muted");
+    return '<button class="volume-btn" aria-label="' + (muted ? T.muted : T.mute) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z" fill="currentColor"/>' +
+      '<path fill="none" stroke="currentColor" stroke-width="2" d="' +
+      (muted ? "M15 9l6 6m0-6-6 6" : "M15 8q4 4 0 8M18 5q7 7 0 14") + '"/></svg></button>';
+  },
+  toggleMute() {
+    Settings.set("muted", !Settings.get("muted"));
+  },
+  audioRows() {
+    const T = TEXT.settings;
+    return '<div class="volume-panel"><div>' + ["music", "effects"].map(k => {
+      const n = Math.round(GameAudio.level(k)*100);
+      return '<label><b>' + T[k] + '</b><input type="range" min="0" max="100" step="5" value="' + n +
+        '" data-volume="' + k + '"><output>' + n + '%</output></label>';
+    }).join("") + '</div>' + Settings.soundButton() + '</div>';
+  },
   open: function () {
     const T = TEXT.settings, old = document.getElementById("settings-pop"), pop = old || document.createElement("div");
     const inRun = document.getElementById("title").hidden; // 탐색·마을에서 열었다: 도감과 처음 화면으로 가는 버튼 (원정은 저장되어 [이어하기]로 돌아온다)
     pop.id = "settings-pop";
-    pop.innerHTML = '<div class="popup set-box"><h3>' + T.title + "</h3>" + Settings.ROWS.map(function (r) {
+    pop.innerHTML = '<div class="popup set-box"><h3>' + T.title + "</h3>" + Settings.audioRows() + Settings.ROWS.map(function (r) {
       return '<div class="set-row"><div><b>' + T[r[0]] + "</b>" + (T.note[r[0]] ? "<small>" + T.note[r[0]] + "</small>" : "") + '</div><div class="set-opts">' + r[1].map(function (v, i) {
         return '<button class="set-opt' + (Settings.get(r[0]) === v ? " on" : "") + '" data-k="' + r[0] + '" data-i="' + i + '">' + T.opts[r[0]][i] + "</button>";
       }).join("") + "</div></div>";
@@ -43,6 +66,13 @@ const Settings = {
       (inRun ? '<div class="set-opts set-go"><button class="set-opt" id="set-codex">' + TEXT.codex.title + '</button><button class="set-opt" id="set-title">' + T.toTitle + "</button></div>" : "") +
       '<button class="punequip" id="set-close">' + T.close + "</button></div>";
     if (!old) document.body.appendChild(pop);
+    pop.querySelector(".volume-btn").onclick = () => { Settings.toggleMute(); Settings.open(); };
+    pop.querySelectorAll("[data-volume]").forEach(input => {
+      input.oninput = () => {
+        input.nextElementSibling.textContent = input.value + "%";
+        Settings.set(input.dataset.volume, +input.value);
+      };
+    });
     pop.onclick = function (ev) { if (ev.target === pop) pop.remove(); };
     pop.querySelectorAll(".set-opt[data-k]").forEach(function (b) {
       b.onclick = function () { const r = Settings.ROWS.find(function (x) { return x[0] === b.dataset.k; }); Settings.set(r[0], r[1][+b.dataset.i]); Settings.open(); };

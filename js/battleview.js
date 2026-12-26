@@ -218,7 +218,7 @@ const BattleView = {
         '<button class="b2-redraw"' + (canSwap && Piles.canRedraw(st, selCard) ? "" : " disabled") + '>' + label + '</button></div>';
     }
     el.innerHTML =
-      '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
+      '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + '<span class="b2-turn">' + T.turnLabel(st.turn) + '</span></span>' + BattleView.res() + "<span>" + Settings.soundButton() + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       KingView.bar(st) + WearView.bar(st) +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + CourtView.warning(st) + "</div>" +
@@ -682,6 +682,13 @@ const BattleView = {
     const tr = el.querySelector(".b2-terrain");
     if (tr) tr.onclick = function (ev) { ev.stopPropagation(); BattleView.showTerrain(); };
     el.querySelector(".b2-log").onclick = function (ev) { ev.stopPropagation(); BattleView.showLog(); };
+    const mute = function (ev) {
+      ev.stopPropagation();
+      Settings.toggleMute();
+      ev.currentTarget.outerHTML = Settings.soundButton();
+      el.querySelector(".volume-btn").onclick = mute;
+    };
+    el.querySelector(".volume-btn").onclick = mute;
     el.querySelector(".b2-speed").onclick = function (ev) { ev.stopPropagation(); BattleFx.toggleSpeed(); ev.target.textContent = BattleFx.speed + "×"; };
     const again = el.querySelector(".b2-again"), close = el.querySelector(".b2-close");
     if (again) again.onclick = function () { BattleView.open(BattleView.setup, Math.floor(Math.random() * 1000000)); };
