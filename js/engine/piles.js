@@ -38,6 +38,7 @@ const Piles = {
     const i = st.hand.indexOf(c);
     if (i < 0) return;
     st.hand.splice(i, 1);
+    delete c.retain;
     if (c.temp) { st.exile.push(c); Events.emit(st, "to_exile", { card: c.uid, temp: true }); Trait.onExile(st, c); }
     else { st.discard.push(c); Events.emit(st, "discard", { card: c.uid }); }
     Piles.trigger(st, c, "onDiscard");
@@ -87,15 +88,43 @@ const Piles = {
     return !filter || ((!filter.type || d.type === filter.type) && (!filter.id || EssUp.baseId(c.id) === filter.id));
   },
 
+  // 턴 끝에 기록은 필수, 봉인된 기록함은 선택이다. 임시 카드는 기록 몫으로만 고른다.
+  askKeep: function (st) {
+    if (st.keepAsked) return false;
+    st.keepAsked = true;
+    const record = Trait.keepLeft(st), seal = Relic.fx(st).seal || 0;
+    if (!record && !seal) return false;
+    const pool = st.hand.filter(c => !c.retain && !GAME_CARDS[c.id].retain);
+    const normal = pool.filter(c => !c.temp);
+    const options = (record ? normal.concat(pool.filter(c => c.temp)) : normal).map(c => c.uid);
+    if (!options.length) return false;
+    const min = Math.min(record, options.length);
+    const n = Math.min(options.length, min + Math.min(seal, normal.length));
+    const kind = record ? "keep" : "seal";
+    st.pending = { kind, n, min, options, upTo: !record };
+    st.phase = "choose";
+    Events.emit(st, "choose", { kind, n, options });
+    return true;
+  },
+
   // ---- 고르기 ----
   // 골라야 하는 장수 (후보가 모자라면 있는 만큼)
   chooseCount: function (st) { return st.pending ? Math.min(st.pending.n, st.pending.options.length) : 0; },
+  chooseMin: function (st) {
+    const p = st.pending;
+    return p?.min ?? (p?.upTo ? 0 : Piles.chooseCount(st));
+  },
+  // 기록함으로는 임시 카드를 고를 수 없다. 선택 순서에 관계없이 기록 몫을 먼저 배정한다.
+  fitsKeep: function (st, ids) {
+    return st.pending.kind !== "keep" || st.hand.filter(c => c.temp && ids.includes(c.uid)).length <= st.pending.min;
+  },
   // 고른 카드 uid 목록을 받아 처리하고 남은 효과를 이어 간다. 성공하면 true
   choose: function (st, uids) {
     const p = st.pending;
     if (!p) return false;
     uids = (uids || []).filter(function (id, i, l) { return l.indexOf(id) === i; });
-    if ((p.upTo ? uids.length > Piles.chooseCount(st) : uids.length !== Piles.chooseCount(st)) || uids.some(function (id) { return p.options.indexOf(id) < 0; })) return false;
+    if (uids.length < Piles.chooseMin(st) || uids.length > Piles.chooseCount(st) ||
+        !Piles.fitsKeep(st, uids) || uids.some(id => !p.options.includes(id))) return false;
     st.pending = null;
     st.phase = "player";
     Events.emit(st, "chosen", { kind: p.kind, cards: uids });
@@ -141,23 +170,23 @@ const Piles = {
       });
     } else if (p.kind === "back") { // 되감기·모래 뒤집기: 버림 더미에서 손패로
       uids.forEach(function (id) { Piles.toHand(st, st.discard, id); });
-    } else if (p.kind === "seal") { // 봉인된 기록함: 고른 카드를 이번에만 남긴다 (0장도 된다)
-      uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; });
-      if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
- } else if (p.kind === "peek") { // 눈금: 덱 맨 위 카드를 버린다 (안 골라도 된다)
+    } else if (p.kind === "peek") { // 눈금: 덱 맨 위 카드를 버린다 (안 골라도 된다)
       uids.forEach(function (id) { Piles.discardTop(st, id); });
       return true;
     } else if (p.kind === "dir") { // 줄자 던지기: 고른 쪽으로 (남은 효과보다 먼저)
       p.ctx.queue.unshift({ op: uids[0], n: p.dirN });
     } else if (p.kind === "brew") { // 물약 조제 (강화): 고르지 않은 물약은 사라진다
       p.options.filter(function (id) { return uids.indexOf(id) < 0; }).forEach(function (id) { const c = st.hand.find(function (x) { return x.uid === id; }); if (c) st.hand.splice(st.hand.indexOf(c), 1); });
-    } else if (p.kind === "free" || p.kind === "retain" || p.kind === "keep" || p.kind === "copy") { // 명령·책갈피·기록·필사
-      const c = st.hand.find(function (x) { return x.uid === uids[0]; });
+    } else if (p.kind === "free" || p.kind === "copy") {
+      const c = st.hand.find(x => x.uid === uids[0]);
       if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }
-      else if (p.kind === "copy") { const ctx = Fx.unpack(st, p.ctx); Piles.makeTemp(st, BattleState.unitById(st, c.owner), c.id, 1, ctx.owner); }
-      else { uids.forEach(function (id) { st.hand.find(function (x) { return x.uid === id; }).retain = true; }); Events.emit(st, "retain", { count: uids.length, pick: true }); }
+      else { const ctx = Fx.unpack(st, p.ctx); Piles.makeTemp(st, BattleState.unitById(st, c.owner), c.id, 1, ctx.owner); }
+    } else if (p.kind === "retain" || p.kind === "keep" || p.kind === "seal") {
+      if (p.record) st.keepUsed += p.record;
+      st.hand.forEach(c => { if (uids.includes(c.uid)) c.retain = true; });
+      if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
+      if (p.kind !== "retain") { Combat.endTurn(st); return true; }
     }
-    if (p.kind === "keep" || p.kind === "seal") { Combat.endTurn(st); return true; } // 기록·봉인된 기록함: 고른 뒤 턴을 마저 끝낸다
     if (Fx.resume(st, Fx.unpack(st, p.ctx))) Piles.finishPlay(st);
     return true;
   },
@@ -189,6 +218,7 @@ const Piles = {
     const i = st.hand.indexOf(c);
     if (i < 0) return;
     st.hand.splice(i, 1);
+    delete c.retain;
     st.exile.push(c);
     Events.emit(st, "to_exile", { card: c.uid, temp: !!c.temp });
     Trait.onExile(st, c);

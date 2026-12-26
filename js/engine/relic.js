@@ -55,7 +55,6 @@ const Relic = {
   // 아군 턴 시작 (행동력 받기 전): 횟수 세기를 지우고, 약초 주머니 (아군 전용 디버프 1종)
   turnStart: function (st) {
     st.rc = {};
-    st.sealAsked = false;
     st.enemies.forEach(function (e) { delete e.ring; }); // 맞물린 반지: 이번 턴 공격한 대원
     const hp = Relic.fx(st).herbPouch;
     if (!hp) return;
@@ -223,18 +222,6 @@ const Relic = {
   ringPct: function (src, t) {
     const r = t && t.ring;
     return r && src && r.by.length && r.by[0] !== src.uid ? r.k : 0;
-  },
-  // 봉인된 기록함: 아군 턴을 끝낼 때 손패를 n장까지 골라 남긴다 (턴마다 한 번 묻는다). 물을 게 있으면 true
-  sealAsk: function (st) {
-    const n = Relic.fx(st).seal;
-    if (!n || st.sealAsked) return false;
-    st.sealAsked = true;
-    const opts = st.hand.filter(function (c) { return !c.temp && !(c.retain || GAME_CARDS[c.id].retain); });
-    if (!opts.length) return false;
-    st.pending = { kind: "seal", n: n, upTo: true, options: opts.map(function (c) { return c.uid; }) };
-    st.phase = "choose";
-    Events.emit(st, "choose", { kind: "seal", n: n, options: st.pending.options });
-    return true;
   },
   fullDraw: function (st) { return !!Relic.fx(st).seal; }, // 다음 턴 손패와 상관없이 5장
   // 버림 더미를 섞어 덱으로 만들 때: 닳은 기도서

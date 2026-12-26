@@ -912,6 +912,45 @@ async function epic1Check(page, w, h) {
     const c = await page.textContent('.b2-hand .b2-card[data-uid="1003"] .b2-cost').catch(() => '');
     if (c !== '30') bad.push('다음 턴에는 명령이 풀려 비용이 원래대로: ' + c);
   }
+  // 연출이 끝나기 전, 확인을 누른 같은 호출 안에서 기존 창이 사라져야 한다.
+  const savedInstant = await page.evaluate(() => BattleFx.instant);
+  const earlyClose = await page.evaluate(() => {
+    BattleFx.instant = true;
+    BattleView.open({ allies: [{key:"a",name:"갑",essences:["archivist"]}], enemies:[{key:"graveKeeper"}] }, 7);
+    const st = BattleView.st, owner = st.allies[0].uid;
+    const make = id => ({uid:st.nextUid++, id, owner});
+    st.hand = ["bookmark","basicAttack","basicDefense","basicAttack"].map(make);
+    st.deck = Array.from({length:10}, () => make("basicDefense"));
+    Combat.play(st, st.hand[0].uid);
+    BattleView.refresh();
+    const click = sel => document.querySelector(sel).click();
+    const confirm = () => {
+      const button = document.querySelector(".b2-chok");
+      BattleFx.instant = false;
+      button.click();
+      return !button.isConnected && !document.querySelector(".b2-choose") && BattleFx.busy;
+    };
+    click(".b2-chcards .b2-card");
+    const one = document.querySelector(".b2-chok").disabled;
+    click(".b2-chcards .b2-card:not(.chosen)");
+    return confirm() && one && st.hand.length === 5 && st.hand.filter(c => c.retain).length === 2;
+  });
+  if (!earlyClose) bad.push('책갈피와 기록을 함께 고른 직후 선택창이 닫혀야 한다');
+  await page.waitForFunction(() => !BattleFx.busy);
+  const end = await page.evaluate(() => {
+    BattleFx.instant = true;
+    document.querySelector(".b2-end").click();
+    const st = BattleView.st;
+    const advanced = st.turn === 2 && !st.pending && !document.querySelector(".b2-choose");
+    document.querySelector(".b2-end").click();
+    document.querySelector(".b2-chcards .b2-card")?.click();
+    BattleFx.instant = false;
+    document.querySelector(".b2-chok")?.click();
+    return advanced && BattleFx.busy && st.turn === 3 && !document.querySelector(".b2-choose");
+  });
+  if (!end) bad.push('이미 쓴 기록은 건너뛰고 다음 턴에는 확인 즉시 창을 닫아야 한다');
+  await page.waitForFunction(() => !BattleFx.busy);
+  await page.evaluate(saved => { BattleFx.instant = saved; }, savedInstant);
   console.log(`  ${bad.length ? '실패' : '통과'}  에픽 1차 (명령·기록) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;
 }

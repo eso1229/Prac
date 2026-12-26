@@ -201,3 +201,45 @@ test('후반 방어막 6종은 15로 사용하고 원래 대상과 방어량을 
     eq(ev('[st.ap,A.shield,B.shield]'),target==='ally'?[0,0,value]:[0,value,0],id);
   }
 });
+
+test('책갈피와 기록은 함께 고르고, 카드 2장을 뽑은 뒤 턴 끝에 다시 묻지 않는다', () => {
+  for (const lv of [0, 2]) {
+    const ev = setup([{key:'archivist', lv}]);
+    const n = lv ? 3 : 2;
+    ev('filler(16); for(let i=0;i<4;i++)give("basicDefense"); var saved=give("judgment"); saved.retain=true; play("bookmark")');
+    eq(ev('[st.pending.kind,Piles.chooseCount(st),st.pending.options.includes(saved.uid)]'), ['retain',n,false]);
+    ok(ev('var ids=st.pending.options.slice(0,Piles.chooseCount(st)); !Piles.choose(st,ids.slice(1)) && st.keepUsed===0'));
+    ok(ev('Piles.choose(st,ids) && !Piles.choose(st,ids)'));
+    eq(ev('[st.hand.length,st.hand.filter(c=>c.retain).length,st.keepUsed]'),[7,n+1,n-1]);
+    eq(ev('Combat.endTurn(st); [st.turn,st.phase,st.hand.filter(c=>ids.includes(c.uid)).length,st.keepUsed]'),[2,'player',n,0]);
+    eq(ev('Combat.endTurn(st); [st.pending.kind,Piles.chooseCount(st)]'),['keep',n-1]);
+  }
+});
+
+test('기록: 한 턴에 책갈피를 다시 써도 기록 몫은 한 번, 보존할 카드가 부족하면 남은 몫만 턴 끝에', () => {
+  const ev = setup(['archivist']);
+  ev('filler(20); give("basicAttack");give("basicDefense");play("bookmark");Piles.choose(st,st.pending.options);play("bookmark")');
+  eq(ev('Piles.chooseCount(st)'),1);
+  eq(ev('Piles.choose(st,[st.pending.options[0]]); Combat.endTurn(st); [st.turn,st.phase]'),[2,'player']);
+  ev('st.hand=[];give("basicAttack");play("bookmark");Piles.choose(st,st.pending.options);Combat.endTurn(st)');
+  eq(ev('[st.pending.kind,Piles.chooseCount(st),st.pending.options.length]'),['keep',1,2]);
+});
+
+test('기록관 둘과 봉인된 기록함도 한 번에 고른다. 기록 몫만 필수, 임시 카드는 기록으로만 보존', () => {
+  const ev = setup(['archivist'],['archivist'],null,{relics:['sealedCase']});
+  ev(`filler(18);var ids=[],temps=[]; for(let i=0;i<3;i++){temps.push(give('basicAttack',A,true).uid);ids.push(give('basicDefense').uid)}
+    Combat.endTurn(st)`);
+  eq(ev('[Piles.chooseMin(st),Piles.chooseCount(st)]'),[2,5]);
+  ok(ev('!Piles.choose(st,[]) && !Piles.choose(st,[ids[0]]) && !Piles.choose(st,temps)'));
+  ok(ev('Piles.choose(st,temps.slice(0,2).concat(ids))'));
+  eq(ev('[st.turn,st.phase,st.hand.length,st.events.filter(e=>e.type==="choose").length]'),[2,'player',10,1]);
+  ok(ev('Combat.endTurn(st); Piles.choose(st,st.pending.options.slice(0,2))'));
+  eq(ev('[st.turn,st.hand.length]'),[3,7]);
+});
+
+test('보존한 카드를 사용하거나 버리면 다음에 다시 뽑을 때까지 보존이 남지 않는다', () => {
+  const ev=setup(['archivist']);
+  ev('filler(10); var a=give("basicAttack"),b=give("basicDefense");play("bookmark");Piles.choose(st,[a.uid,b.uid])');
+  ok(ev('a.retain && b.retain && Combat.play(st,a.uid,[E[0].uid])'));
+  ok(ev('Piles.discardCard(st,b); !a.retain && !b.retain'));
+});

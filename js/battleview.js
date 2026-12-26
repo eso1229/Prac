@@ -526,13 +526,13 @@ const BattleView = {
           path.changes.map(function (x) { return '<small>' + T.moveNote(x) + '</small>'; }).join("") + "</button>";
       }).join("") + '</div><button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1, sweep: 1, burn: 1 }, title = { sweep: T.chooseSweep, burn: T.chooseBurn, exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: p.normalCost ? T.chooseRead : T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep, seal: T.chooseSeal(need), retain: T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1, sweep: 1, burn: 1 }, title = { sweep: T.chooseSweep, burn: T.chooseBurn, exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: p.normalCost ? T.chooseRead : T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep(Piles.chooseMin(st), need), seal: T.chooseSeal(need), retain: p.record ? T.chooseBookmark(need) : T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
     const pool = fromHand[p.kind] ? st.hand : p.kind === "back" ? st.discard : p.kind === "unexile" ? st.exile : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
     return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : title[p.kind] || T.chooseSearch) + "</h3>" +
       '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, true); }).join("") + "</div>" +
-      '<button class="b2-chok"' + (BattleView.chosen.length === need || p.upTo ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
+      '<button class="b2-chok"' + (BattleView.chosen.length >= Piles.chooseMin(st) ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
   },
 
   // choosing = 고르기 창 안의 카드 (흐리게 하지 않고, 고른 카드는 표시)
@@ -620,11 +620,20 @@ const BattleView = {
       Kw.longPress(b, function () { BattleView.showCard(+b.dataset.uid); });
       b.onclick = function (ev) {
         ev.stopPropagation();
+        if (BattleFx.busy || !b.isConnected || !st.pending) return;
         const id = +b.dataset.uid, i = BattleView.chosen.indexOf(id), need = Piles.chooseCount(st);
+        const scroll = b.parentElement.scrollTop;
         if (i >= 0) BattleView.chosen.splice(i, 1);
         else if (need === 1) BattleView.chosen = [id];
-        else if (BattleView.chosen.length < need) BattleView.chosen.push(id);
+        else if (BattleView.chosen.length < need) {
+          if (!Piles.fitsKeep(st, BattleView.chosen.concat(id))) {
+            BattleView.toast(TEXT.battle.keepTempLimit(st.pending.min));
+            return;
+          }
+          BattleView.chosen.push(id);
+        }
         BattleView.render();
+        el.querySelector(".b2-chcards").scrollTop = scroll;
       };
     });
     el.querySelectorAll(".b2-chst").forEach(function (b) {
@@ -633,7 +642,14 @@ const BattleView = {
     const chok = el.querySelector(".b2-chok");
     if (chok) chok.onclick = function (ev) {
       ev.stopPropagation();
-      if (BattleFx.busy || !Piles.choose(st, BattleView.chosen)) return;
+      if (BattleFx.busy || !chok.isConnected || st !== BattleView.st || !st.pending) return;
+      const kind = st.pending.kind;
+      if (!Piles.choose(st, BattleView.chosen)) return;
+      // 이전 화면을 쓰는 전투 연출이 끝날 때까지 확인 창이 남거나 다시 눌리지 않게 한다.
+      chok.closest(".b2-choose").remove();
+      if (kind === "keep" || kind === "seal" || kind === "retain") {
+        BattleView.chosen.forEach(id => el.querySelector('.b2-hand [data-uid="' + id + '"]')?.classList.add("keep"));
+      }
       BattleView.chosen = [];
       BattleView.refresh();
     };
