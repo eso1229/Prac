@@ -96,16 +96,19 @@ Object.assign(Run, {
     return true;
   },
   inTown: function () { return !!run.town; },
-  // ---- 대장간 (구현 50번): 귀환마다 장비 1번 강화. run.town.smith = 이번 귀환에 강화한 횟수 ----
+  // ---- 대장간. 착용 여부와 장비에 관계없이 이번 귀환의 횟수를 공유한다. ----
   // 강화할 수 있는 장비 (착용·보유 칸): [{ ref, it, m }] (js/runevent.js의 이름과 같다)
   smithTargets: function () { return RunEvent.gearTargets({ up: true }); },
-  smithPrice: function (it) { return SMITH_CONFIG.base[Gear.data(it.key).grade] * ((it.lv || 0) + 1); },
-  smithLeft: function () { return run.town ? Math.max(0, SMITH_CONFIG.perReturn - (run.town.smith || 0)) : 0; },
+  smithLimit: function () { return run.town ? SMITH_CONFIG.perReturn[run.town.act - 1] || 0 : 0; },
+  smithLeft: function () { return Math.max(0, Run.smithLimit() - (run.town?.smith || 0)); },
+  smithBase: function (it) { return SMITH_CONFIG.base[Gear.data(it.key).grade] * ((it.lv || 0) + 1); },
+  smithRate: function () { return SMITH_CONFIG.multipliers[run.town?.smith || 0]; },
+  smithPrice: function (it) { return Run.smithBase(it) * (Run.smithRate() || 1); },
   // 강화할 수 없는 이유 (되면 null)
   smithWhy: function (ref) {
     const x = Run.smithTargets().find(function (t) { return t.ref === ref; }), T = TEXT.town;
     if (!x) return T.noTarget;
-    if (!Run.smithLeft()) return T.smithUsed;
+    if (!Run.smithLeft()) return Run.smithLimit() === 1 ? T.smithUsed : T.smithSpent;
     if (run.gold < Run.smithPrice(x.it)) return TEXT.event.noGold;
     return null;
   },
@@ -117,6 +120,25 @@ Object.assign(Run, {
     run.town.smith = (run.town.smith || 0) + 1;
     Gear.upgrade(x.it, x.m);
     return x.it;
+  },
+
+  // 2막 뒤부터 귀환마다 한 번. 상점 새로고침이나 저장 시점에 따라 내용물이 바뀌지 않는다.
+  hasSmithChest: function () { return !!run.town && run.town.act >= SMITH_CONFIG.chest.from; },
+  smithChestWhy: function () {
+    const T = TEXT.town;
+    if (!Run.hasSmithChest() || run.town.chestGear) return T.chestUsed;
+    if ((run.keys || 0) < SMITH_CONFIG.chest.keys) return T.keyShort;
+    if (Gear.invFull(run.party)) return T.chestFull;
+    return null;
+  },
+  openSmithChest: function () {
+    if (Run.smithChestWhy()) return null;
+    const c = SMITH_CONFIG.chest, rng = Rng.make(run.seed + run.town.act * c.seedStep);
+    const key = Gear.rollCommon(rng, c.grades);
+    if (!key || !Gear.gain(run.party, key, 0, run.act)) return null;
+    run.keys -= c.keys;
+    run.town.chestGear = key;
+    return key;
   },
 
   // ---- 신전 (구현 50번): 장착 정수 제거 (귀환마다 3번, run.town.removed = 쓴 횟수), 저주 지우기 ----

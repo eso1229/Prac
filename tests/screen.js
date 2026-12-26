@@ -1156,6 +1156,7 @@ async function cardNameCheck(page, w, h) {
     fail += await require('./screen_explain')(page, w, h);
     if (await page.$('#dev-btn')) { fail++; console.log('  실패  ?dev=1 없이도 DEV 버튼이 보인다'); }
     fail += await require('./screen_save')(page, w, h);
+    fail += await require('./screen_smith')(page, w, h);
     await page.close();
     fail += await devCheck(browser, w, h);
     fail += await wearerCheck(browser, w, h);

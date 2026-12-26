@@ -43,6 +43,8 @@ const SCREENS = [
   ['food-shop', 'startNewRun(5); run.gold=12; run.food=14; run.act=2; Run.arriveTown(1); showTown(); showShop(); document.querySelector("[data-food]").scrollIntoView({block:"center"})'],
   ['run-town-shop', 'startNewRun(5); run.gold = 300; run.act = 2; Run.arriveTown(1); showTown(); showShop()'],
   ['run-town-smith', 'startNewRun(5); run.gold = 300; ["devSword", "devMail"].forEach(function (k) { Gear.gain(run.party, k, 0, 1); }); Gear.equip(run.party, run.party.members[0].key, 0); run.act = 2; Run.arriveTown(1); showTown(); showSmith("", Run.smithTargets()[0].ref)'],
+  ['run-town-smith-late', 'startNewRun(5); run.gold=500; run.keys=5; run.act=4; Run.arriveTown(3); run.town.smith=1; GEAR_GROUPS.common.slice(0,24).forEach(k=>Gear.gain(run.party,k,0,3)); showTown(); showSmith("",Run.smithTargets()[0].ref)'],
+  ['run-town-smith-chest', 'startNewRun(5); run.keys=5; run.act=4; Run.arriveTown(3); showTown(); showSmith("",null,true)'],
   ['run-town-temple', 'startNewRun(5); run.gold = 300; var M = run.party.members; Party.equipNew(run.party, M[0].key, "porter"); Mark.add(M[0], "plague", 3); Mark.add(M[1], "frailty", "act"); run.act = 2; Run.arriveTown(1); showTown(); showTemple()'],
   ['run-town-board', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showBoard()'],
   ['run-town-go', 'startNewRun(5); run.act = 2; Run.arriveTown(1); showTown(); showDepart()'],
