@@ -87,7 +87,7 @@ const TEXT = {
   battle: {
     freeAfter: { defense: "이번 턴에 이 대원이 방어 카드를 썼으면 비용 0", sacrifice: "이번 턴에 이 대원이 희생했으면 비용 0" },
     refund: r => "선택한 적 감전당 행동력 +" + r.per + "(최대 " + r.max + ") · 전체 감전 제거",
-    refundTarget: "적 1명 선택",
+    refundTarget: "적 1명 선택", handFrontPair: "적 1·2열",
     comboHand: {
       shieldCharge: v => "물리 피해 " + v + "<br>방어 후 무료",
       shieldBash: v => "물리 피해 " + v + "<br>밀기 1<br>방어 후 무료",
@@ -329,7 +329,7 @@ const TEXT = {
     discardTitle: function (ess) { return Josa.add(ess, "을") + " 태운다"; },
     merge: "합치기", mergeTitle: function (ess) { return ess + " 합치기"; }, mergeNote: "강화할 정수를 고른다. 선택한 정수는 +1 강화되고 재료로 쓴 정수는 사라진다.",
     mergeTo: function (who, lv) { return who + " · +" + lv + " → +" + (lv + 1); }, invSlot: "보유 칸", merged: function (ess, lv) { return ess + " +" + lv + "로 강화했다"; },
-    release: "방출", releaseTitle: function (name) { return Josa.add(name, "을") + " 내보낸다"; },
+    release: "방출", releaseConfirm: "방출 확정", releaseTitle: function (name) { return Josa.add(name, "을") + " 내보낸다"; },
     releaseNote: function (ess, gear) { return "장착한 정수 " + ess + "개는 함께 사라진다. 장비 " + gear + "개는 보유 칸으로 돌아온다. 되돌릴 수 없다."; },
     released: function (name) { return Josa.add(name, "이") + " 원정대를 떠났다"; },
     invFull: "보유 칸이 가득 찼다 (20)",
@@ -338,7 +338,7 @@ const TEXT = {
   },
   // 레벨과 혼불 (content/growth.md, data/level.js)
   level: {
-    soul: "혼불", lv: function (n) { return "레벨 " + n; }, got: function (n) { return "혼불 +" + n; }, ready: " · 레벨을 올릴 수 있다",
+    soul: "혼불", lv: function (n) { return "레벨 " + n; }, got: function (n) { return "혼불 +" + n; }, ready: " · 레벨 상승 가능",
     stat: { atk: "공격력", mag: "마력", def: "방어력" },
     need: function (c, have) { return "혼불 " + c + "개가 든다 (가진 혼불 " + have + "개)"; },
     gives: function (hp, a, b) { return "최대 체력이 " + hp + " 늘어난다." + (b > a ? " 정수 칸이 " + b + "개가 된다." : ""); },

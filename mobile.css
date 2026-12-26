@@ -1,0 +1,145 @@
+/* 좁은 세로 화면. 조작부와 글이 쓸 자리를 먼저 두고 나머지 높이를 전장에 배분한다. */
+.b2-top {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto;
+  height:auto; flex:none; padding:2px 6px 3px; column-gap:4px;
+}
+.b2-top .b2-ttl {white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:17px;font-size:13px;color:#f1dfbd}
+.b2-top .resbar {grid-row:2; justify-content:flex-start;flex-wrap:wrap;gap:1px 8px;font-size:11px;line-height:17px}
+.b2-top>span:last-child {grid-area:1/2/3/3;display:flex;align-items:center;gap:5px;font-size:12px;margin:0}
+.b2-top .b2-speed {width:44px;height:38px;font-size:14px;background:var(--grain),#202932;border-color:#907f65;color:#f4e3c2;touch-action:manipulation}
+.b2-top .b2-speed:active {background:#584933}
+.resbar:not(.b2-top .resbar) {flex-wrap:wrap;row-gap:3px;column-gap:clamp(6px,2vw,12px);line-height:1.35}
+.resbar .rb-relics {min-width:0;flex-wrap:wrap;justify-content:center}
+@media (max-width:350px) {
+ .b2-top .resbar {column-gap:5px}
+ .b2-top .rb-food,.b2-top .rb-gold {--size:12px}
+ .b2-top .rb-relic {width:14px;height:14px}
+ .b2-top>span:last-child {gap:2px}
+}
+.b2-row .b2-name.long {white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere;line-height:1.14;font-size:11px;letter-spacing:-.45px}
+.b2-row .b2-name.long.x {font-size:10.5px}
+.b2-slot .b2-preview:not(:has(.pv-path)) {top:42%;bottom:auto;transform:translate(-50%,-50%);padding:1px 4px;line-height:1.15;font-variant-numeric:tabular-nums}
+.b2-slot.can .b2-preview {box-shadow:0 1px #c9af81,0 2px 6px #0008}
+
+/* 다섯 장까지는 본문과 대상, 소유자에 각각 한 칸을 준다. */
+.b2-hand:not(.compact) {height:clamp(162px,26dvh,192px);padding-top:10px}
+.b2-hand:not(.compact) .b2-card {
+ display:grid;grid-template-rows:3px minmax(0,1fr) 17px 62px 15px 14px;
+ padding:0 2px 2px;align-content:stretch;
+}
+.b2-hand:not(.compact) .b2-band {position:static;margin-inline:-2px}
+.b2-hand:not(.compact) .b2-etch {height:auto;min-height:0;margin-top:0}
+.b2-hand:not(.compact) .b2-cname {margin:0;line-height:17px}
+.b2-hand:not(.compact) .b2-ctext {
+ font-size:11.5px;line-height:1.15;letter-spacing:-.42px;min-height:0;max-height:none;
+ margin:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;
+}
+.b2-hand:not(.compact) .b2-ctext.dense {font-size:10.5px;line-height:1.14}
+.b2-hand:not(.compact) .b2-ctext.fit {font-size:9.5px;line-height:1.08;letter-spacing:-.52px;word-break:normal}
+.b2-hand:not(.compact) :is(.b2-owner,.b2-ctarget) {position:static;font-size:11px;line-height:14px;white-space:nowrap;letter-spacing:-.55px}
+.b2-hand:not(.compact) .b2-ctarget {font-weight:650;color:#432f21;border-top:1px solid #a7977c}
+.b2-hand:not(.compact) .b2-owner {color:#3d3831}
+.b2-hand:not(.compact) .b2-cost {left:-1px;top:0;line-height:19px}
+.b2-hand:not(.compact) .b2-cost.down {background:#11271e;color:#b5f5ba;border-color:#92c49f}
+.b2-hand:not(.compact) .b2-cost s {left:1px;top:19px;padding:0 2px;background:#101519ec;color:#c1b6a5;line-height:11px}
+.b2-hand:not(.compact) .b2-ctag {right:0;top:0;max-width:calc(100% - 21px);line-height:11px}
+.b2-hand:not(.compact) .b2-card.sel {transform:translateY(-6px) scale(1.02)}
+.b2-hand.compact .b2-owner {font-size:11px;bottom:2px}
+.b2-summary .b2-effect {display:block;max-height:3lh;overflow:auto;white-space:normal;line-height:1.28;overscroll-behavior:contain}
+.b2-log.hint:has(.b2-summary) {white-space:normal;overflow:visible}
+@media(max-height:610px) {
+ #battle2 {gap:2px;padding-bottom:4px}
+ .b2-hand:not(.compact) {height:155px}
+ .b2-hand:not(.compact) .b2-card {grid-template-rows:3px minmax(0,1fr) 16px 62px 15px 14px}
+}
+
+/* 긴 특성은 따로 스크롤한다. 카드 보기와 정비 조작은 손이 닿는 곳에 남는다. */
+#party2 .p2-info:has(.p2-cards) {display:flex;align-items:stretch;gap:7px;min-height:46px;overflow:visible}
+.p2-ess-copy {flex:1;overflow:auto;overscroll-behavior:contain;padding:3px 0;line-height:1.42;font-size:calc(12px * var(--tz,1))}
+#party2 .p2-cards {
+ min-width:70px;min-height:44px;padding:4px 6px;flex:none;color:#f0d9ab;font:700 13px var(--display);
+ border:1px solid transparent;border-image:var(--iron);border-image-width:9px;
+ border-radius:0;background:var(--grain),linear-gradient(115deg,#30291f,#19191c)
+}
+#party2 .p2-cards:active {filter:brightness(1.35)}
+#party2 .p2-line {align-items:center;column-gap:4px}
+#party2 .p2-name {min-width:0;overflow-wrap:anywhere;line-height:1.18;text-wrap:balance}
+#party2 .p2-hp {display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+#party2 .p2-release {min-width:44px;height:33px;padding:3px 6px;font-size:12px;margin:0}
+#party2 .p2-release:not(.p2-lv) {margin-left:9px;color:#d4a99a;border-color:#69453c;background:var(--grain),#251b1a}
+#party2 .p2-dismiss h3 {color:#eebaa5}
+#party2 .p2-dismiss .p2-pbtns {gap:18px;margin-top:16px}
+#party2 .p2-dismiss .p2-pbtns button {min-height:46px;font-size:15px;padding:4px;white-space:nowrap}
+#party2 .p2-dismiss .p2-ok {background:var(--grain),#501f1a;color:#ffe1d8;border:1px solid #a25c4a;clip-path:none}
+#party2 .p2-dismiss .p2-ok:disabled {opacity:.55}
+#party2 .p2-dismiss .p2-no {background:var(--grain),var(--bone);color:#251f19;clip-path:var(--nicks)}
+/* 먹빛 바탕과 닳은 철제 테두리를 공통으로 사용한다. */
+#codex .p2-tab, #party2 .p2-tab {min-height:36px}
+#codex .cx-h, .popup .shop-h, .popup .reward-pick {
+ background:var(--grain),linear-gradient(100deg,#30291e,#191d21 80%);
+ color:#e8d0a5;font:700 14px/1.4 var(--display);padding:5px 9px;
+ border:1px solid transparent;border-image:var(--iron);border-image-width:9px
+}
+#codex .cx-grid {gap:6px}
+#codex .cx-cell {
+ border:1px solid transparent;border-image:var(--iron);border-image-width:8px;
+ background:var(--grain),linear-gradient(105deg,#10161c,#1d2026);
+ padding:7px 6px;min-height:56px;column-gap:5px
+}
+#codex .cx-cell b {line-height:1.32;overflow-wrap:anywhere;text-wrap:balance}
+#codex .cx-cell small {font:12px/1.32 system-ui,sans-serif;color:#c9bfae}
+#codex .cx-cell .item-art {width:clamp(30px,9vw,40px);margin:0}
+#codex .cx-cell:active,.popup .ess-see:active {filter:brightness(1.3)}
+#town .tw-sign b {line-height:1.4}
+#town .tw-sign small,.popup .ev-choice small,.ess-offer+.ess-see,.popup .ex-see {
+ font:12px/1.4 system-ui,sans-serif;letter-spacing:-.25px
+}
+.popup .ev-choice small {display:block;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
+.popup :is(.ev-text,.ev-lines) {line-height:1.68;word-break:keep-all;overflow-wrap:anywhere}
+.ess-offer+.ess-see,.popup .ex-see {min-width:48px;min-height:44px;color:#f2ddb1}
+.ess-see::before,.ex-see::before {--size:22px;margin-bottom:3px}
+
+/* 숫자는 해당 전투 칸 폭 안에서만 뜬다. 강조는 기존 타격 그림 주변에 짧게 남긴다. */
+.b2-focus {--tint:#da785f;position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:linear-gradient(0deg,color-mix(in srgb,var(--tint) 40%,transparent),transparent 75%);
+ box-shadow:inset 0 -2px var(--tint);mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent)}
+.cue-spell,.cue-debuff {--tint:#c29cde}
+.cue-heal,.cue-buff {--tint:#a7d68b}
+.cue-guard,.cue-break {--tint:#92c8ee}
+.b2-figure .ink-impact {width:94%;z-index:2}
+#battle2 .unit-result {
+ padding:1px 4px 2px;line-height:1.1;background:var(--grain),#090c10eb;
+ box-shadow:0 1px currentColor;font-size:17px;letter-spacing:-.3px;text-align:center;
+}
+#battle2 .unit-result.big {font-size:20px}
+#battle2 .unit-result:is(.f-buff,.f-debuff,.f-block) {font-size:12px;line-height:16px}
+#battle2 .unit-result.wordy {font-size:10.5px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.14}
+#battle2 .unit-result.f-shield::before {content:"";display:inline-block;vertical-align:0;width:10px;height:12px;margin-right:3px;background:currentColor;clip-path:polygon(50% 0,100% 14%,87% 70%,50% 100%,13% 70%,0 14%)}
+#battle2 .unit-result.f-mag {color:#e0baff}
+#battle2 .unit-result.f-phys {color:#ffddcd}
+#battle2 .unit-result.f-block,#battle2 .unit-result.f-shield {color:#addafe}
+#map #map-camp {white-space:nowrap;letter-spacing:-.4px;padding-inline:14px}
+#party2 .p2-dismiss .p2-pbtns button::after {inset:3px}
+#party2 .p2-dismiss .p2-ok {--trim:#a25c4a}
+#party2 .p2-dismiss .p2-no {--trim:#85745b;text-shadow:none}
+#party2 .p2-dismiss .p2-pbtns button::before {display:none}
+/* 구형 투명 터치 여백이 옆 버튼의 영역을 침범하지 않도록 새 크기에 맞춘다. */
+.b2-top .b2-speed::after {inset:-3px -1px}
+#party2 .p2-release::after {inset:-4px -2px}
+@media(max-width:350px) {
+ .b2-hand .b2-card .b2-cname.long.x {margin-inline:-2px;letter-spacing:-1.55px}
+}
+
+/* 유품과 왕의 예고가 동시에 뜨는 최종전에서는 둘을 나란히 둔다. */
+@media(max-height:670px) {
+ .wear-bar {display:grid;grid-template-columns:minmax(0,1fr) 48%;align-items:stretch}
+ .wear-bar .wear-plan {font-size:12px;line-height:1.28;padding:2px 3px;max-height:62px;overflow:auto}
+ .wear-plan small {margin-top:2px;font-size:11px}
+ .wear-items {border-top:0;border-left:1px solid #453931}
+ .wear-items button {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;min-width:0;min-height:44px;font-size:11px}
+ .wear-items .keep-icon {width:24px;height:24px;margin:0}
+ .wear-bar ~ .b2-row.enemy .b2-intent:has(.b2-front:only-child) {position:absolute;top:3px;left:2px;width:auto;justify-content:flex-start}
+ .wear-bar ~ .b2-row.enemy .b2-figure {margin-top:auto}
+ .wear-bar ~ .b2-log .b2-summary {max-height:46px;overflow:auto;line-height:1.25}
+ .wear-bar ~ .b2-log .b2-effect {display:inline;margin-left:6px}
+}

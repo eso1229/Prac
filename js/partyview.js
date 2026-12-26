@@ -42,7 +42,7 @@ const PartyView = {
       '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
         return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
-      '<div class="p2-info">' + (selEss ? PartyView.essInfo(selEss.key) + ' <button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button> · <b>" + T.pickMember + "</b>" : "") + "</div>" +
+      '<div class="p2-info">' + (selEss ? '<span class="p2-ess-copy">' + PartyView.essInfo(selEss.key) + ' · <b>' + T.pickMember + '</b></span><button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button>" : "") + "</div>" +
       '<div class="p2-bottom">' +
         (selEss ? (Party.mergeTargets(p, PartyView.sel).length ? '<button class="p2-merge">' + T.merge + "</button>" : "") + '<button class="p2-discard">' + T.discard + " +" + Level.burnValue(selEss) + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
@@ -158,11 +158,18 @@ const PartyView = {
   // 대원 방출 (구현 51번): 정수는 사라지고 장비는 보유 칸으로
   askRelease: function (memberKey) {
     const p = PartyView.party, T = TEXT.party, m = Party.member(p, memberKey);
-    PartyView.confirm(T.releaseTitle(Party.fullName(m)), [T.releaseNote(m.essences.length, Gear.worn(m).length)], T.release, function () {
+    PartyView.confirm(T.releaseTitle(Party.fullName(m)), [T.releaseNote(m.essences.length, Gear.worn(m).length)], T.releaseConfirm, function () {
       Party.release(p, memberKey);
       PartyView.changed();
       PartyView.toast(T.released(Party.fullName(m)));
     });
+    // 방출 버튼과 같은 쪽에는 취소를 두고, 두 번 누른 터치가 확정으로 이어지지 않게 한다.
+    const box = document.querySelector("#party2 .p2-pop .p2-pbox");
+    box.classList.add("p2-dismiss");
+    const ok = box.querySelector(".p2-ok");
+    ok.disabled = true;
+    box.querySelector(".p2-no").focus({preventScroll:true});
+    setTimeout(() => { ok.disabled = false; }, 550);
   },
   // 레벨 올리기 (level.js): 무엇이 늘어나는지 보여 주고 능력치 하나를 고른다
   askLevel: function (memberKey) {

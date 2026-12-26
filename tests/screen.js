@@ -1158,6 +1158,7 @@ async function cardNameCheck(page, w, h) {
     fail += await require('./screen_save')(page, w, h);
     fail += await require('./screen_smith')(page, w, h);
     fail += await require('./screen_guests')(page, w, h);
+    fail += await require('./screen_mobile')(page, w, h);
     await page.close();
     fail += await devCheck(browser, w, h);
     fail += await wearerCheck(browser, w, h);
