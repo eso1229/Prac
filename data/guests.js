@@ -29,16 +29,16 @@ Object.assign(GAME_CARDS, {
 ESSENCE_GROUPS.guests = Object.keys(TOWN_GUESTS);
 Object.assign(GAME_ESSENCES, {
   brokenIron: { name: "탈옥수의 정수", grade: "epic",
-    trait: { name: "빗장 깨기", desc: "약화된 적에게 주는 피해가 25% 늘어난다", vs: { weak: { at: 1, dmgOut: 25 } } },
+    trait: { name: "연쇄 탈주", desc: "한 턴에 서로 다른 대원이 번갈아 공격 카드를 쓰면 행동력 10을 얻고 1장을 뽑는다. 턴마다 최대 2회", relayStrike: { limit: 2, ap: 10, draw: 1 } },
     cards: [{ id: "livLash", n: 2 }, { id: "livBrace", n: 1 }, { id: "livSpike", n: 1 }] },
   lastFerry: { name: "뱃사공의 정수", grade: "epic",
-    trait: { name: "물살", desc: "적을 밀거나 당겨 움직이면 공격력의 40%만큼 추가 물리 피해를 준다. 도발 중 받는 피해가 12% 줄어든다", pushHit: 0.4, tauntGuard: -12 },
+    trait: { name: "닻줄 결계", desc: "아군이 적을 밀거나 당기면 전원에게 도겐 방어력의 75%만큼 방어막을 준다. 이동이 막히면 대신 그 적에게 방어력의 200%만큼 물리 피해를 준다. 카드당 1회, 턴마다 최대 2회", moorLine: { limit: 2, shield: 0.75, hit: 2 } },
     cards: [{ id: "dogHook", n: 2 }, { id: "dogOar", n: 1 }, { id: "dogKnot", n: 1 }] },
   snowThread: { name: "봉합사의 정수", grade: "epic",
-    trait: { name: "설원의 약초", desc: "부여한 재생이 매 턴 최대 체력의 8%를 회복한다", regenRate: 0.08 },
+    trait: { name: "생명의 실", desc: "아군이 회복할 때 넘친 양을 포함해 절반을 실로 모은다. 한도는 에이라 마력의 2배다. 아군 방어막을 뚫은 적의 공격 피해를 실이 대신 받는다. 관통은 제외한다", whiteThread: { share: 0.5, cap: 2 } },
     cards: [{ id: "eirStitch", n: 1 }, { id: "eirLeaf", n: 1 }, { id: "eirWeave", n: 2 }] },
   falseFace: { name: "대역의 정수", grade: "epic",
-    trait: { name: "죄목 낭독", desc: "적에게 걸린 디버프 한 종류마다 주는 피해가 9% 늘어난다", perDebuff: 9 },
+    trait: { name: "대역의 선고", desc: "아군 카드의 효과가 끝날 때 대상에게 디버프가 3종 이상이면 적 전체에 카시안 마력의 150%만큼 마법 피해를 준다. 적이 하나면 300%다. 턴마다 1회", royalWrit: { limit: 1, need: 3, single: 3, all: 1.5 } },
     cards: [{ id: "casCrack", n: 2 }, { id: "casSeal", n: 1 }, { id: "casAsh", n: 1 }] },
 });
 

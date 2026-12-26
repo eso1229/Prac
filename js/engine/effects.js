@@ -162,12 +162,13 @@ const Fx = {
         return false;
       }
     }
+    if (ctx.card) GuestBond.after(st, ctx);
     return true;
   },
   // 멈춘 효과를 상태에 담기 (유닛 대신 uid로)
-  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, queue: ctx.queue, card: !!ctx.card, single: !!ctx.single }; },
+  pack: function (ctx) { return { owner: ctx.owner.uid, targets: ctx.targets.map(function (u) { return u.uid; }), kills: ctx.kills, moored: ctx.moored, queue: ctx.queue, card: !!ctx.card, single: !!ctx.single }; },
   unpack: function (st, p) {
-    return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, queue: p.queue,
+    return { owner: BattleState.unitById(st, p.owner), targets: p.targets.map(function (id) { return BattleState.unitById(st, id); }), kills: p.kills, moored: p.moored, queue: p.queue,
       card: p.card ? st.playing : null, single: p.single };
   },
   one: function (st, ctx, f) {
@@ -448,8 +449,17 @@ const Fx = {
       case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.reduce(st, t, f.key, f.n); Trait.embalm(st, owner, t, b); }); break;
-      case "push": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, 1, f.n || 1)) { ctx.shifted = true; Fx.pushHit(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 발 묶기 (장비), 녹슨 족쇄 (유물)
-      case "pull": tl.forEach(function (t) { if (!GearFx.rooted(owner, t) && Pos.shift(st, t, -1, (f.n || 1) + (t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0))) { ctx.shifted = true; Fx.pushHit(st, owner, t); GearFx.onPull(st, owner, t); Relic.onMove(st, owner, t); } }); break; // 사슬 감기 (장비), 줄 감기 (측량사의 쇠줄자): +1칸
+      case "push":
+      case "pull": tl.forEach(function (t) {
+        const pull = f.op === "pull", extra = pull && t.side !== owner.side ? GearFx.get(owner).pullPlus || 0 : 0;
+        const moved = !GearFx.rooted(owner, t) && Pos.shift(st, t, pull ? -1 : 1, (f.n || 1) + extra);
+        if (t.hp > 0) GuestBond.move(st, ctx, t, moved);
+        if (!moved) return;
+        ctx.shifted = true;
+        Fx.pushHit(st, owner, t);
+        if (pull) GearFx.onPull(st, owner, t);
+        Relic.onMove(st, owner, t);
+      }); break;
       case "swap": Pos.swap(st, tl[0], tl[1]); break;
       case "revive": Mon.revive(st, owner, f.k); break;
       case "gimmick": Boss.set(st, owner, f.key, Math.min(f.max || Infinity, f.set !== undefined ? f.set : Boss.get(owner, f.key) + (f.add || 0))); break;
@@ -530,6 +540,7 @@ const Fx = {
     u.hp += got;
     Lake.note(st, u, "guard", got);
     Events.emit(st, "heal", { unit: u.uid, amount: got, left: u.hp });
+    GuestBond.weave(st, u, n);
     if (n > got) Relic.onOverheal(st, u, n - got); // 묘지기의 등잔
     return got;
   },

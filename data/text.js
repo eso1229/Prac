@@ -166,9 +166,14 @@ const TEXT = {
     aimed: "노림", allTargets: "전원",
     bannerEnemy: "적 차례", fast: "빨리 감기", bannerAlly: function (n) { return n + "턴 · 아군 차례"; }, blocked: "막",
   },
+  bond: {
+    label: (key, n) => ({relayStrike:"연쇄 탈주", moorLine:"닻줄 결계", anchorHit:"닻 내리기", royalWrit:"대역의 선고",
+      whiteThread:"실 +" + n, threadGuard:"실로 " + n + " 흡수"})[key],
+    last: name => "직전 공격 · " + name,
+  },
   boss: {
     title: "보스", phase: function (n) { return n + "페이즈"; },
-    gauge: { poss: "깃듦", fiend: "악마", maskPerson: "사람 낯", maskDemon: "악마 낯", regal: "왕관", regalNext: "다음", shed: "방패", hearsay: "비밀", sweepAsh: "태움", changeAp: "셈", threeSteps: "걸음", toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
+    gauge: { relayStrike: "연쇄", moorLine: "닻줄", whiteThread: "실", royalWrit: "선고", poss: "깃듦", fiend: "악마", maskPerson: "사람 낯", maskDemon: "악마 낯", regal: "왕관", regalNext: "다음", shed: "방패", hearsay: "비밀", sweepAsh: "태움", changeAp: "셈", threeSteps: "걸음", toll: "타종", stop: "멈춤", open: "열림까지", gToll: "종추", verdict: "판결", alone: "홀로", wake: "깨어남까지", poise: "기세", host: "깃듦까지", demon: "악마", facePerson: "사람", faceDemon: "악마", faceBack: "제압", crown: "왕관", crownNext: "다음", rite: "의식", riteStop: "끊기", chosen: "그릇까지", hands: "손", split: "떨어짐", join: "붙기까지", secrets: "비밀", sewn: "조각", snow: "눈발", flurry: "눈발", interest: "이자", intact: "흐트러짐 없이" },
     pact: "거래", pactTake: "받는다", pactTaken: "이번 거래를 받았다", pactFull: "갚지 않은 계약이 많아 새 거래가 없다", pactDue: "갚을 날", pactPay: "대가를 치른다", // 서리 계약자 (3막)
     pactLeft: function (n) { return n + "턴 뒤"; }, pactDeals: "거래의 종류",
     pactGain: { ap: function (v) { return "행동력 +" + v; }, draw: function (v) { return "카드 " + v + "장 뽑기"; }, dmg: function (v) { return "이번 턴 주는 피해 +" + v + "%"; }, heal: function (v) { return "전원 체력 " + Math.round(v * 100) + "% 회복"; }, cleanse: function () { return "전원의 디버프를 모두 지움"; }, open: function (v) { return "이번 턴 계약자가 받는 피해 +" + v + "%"; } },
@@ -348,6 +353,12 @@ const TEXT = {
     guild: () => "상단의 인장 · 마을 골드 비용 " + TOWN_CONFIG.guildCut + "% 할인",
     guildShort: () => "인장 " + TOWN_CONFIG.guildCut + "% 할인",
     baseHire: n => "기본 영입가 " + n + "골드",
+    guestBuild: {
+      brokenIron: "전령과 도둑의 가벼운 공격을 번갈아 쓴다.",
+      lastFerry: "동료에게도 쇠사슬 간수의 정수를 주면 닻줄을 자주 쓸 수 있다.",
+      snowThread: "떠돌이 사제의 재생으로 체력이 가득 찬 동료도 실을 모은다.",
+      falseFace: "독사 조련사의 중독에 약화와 부패를 더해 선고를 내린다.",
+    },
     guestEss: key => TOWN_GUESTS[key].name + " 전용 · 강화 불가",
     guestGroup: "고유 대원", storyGroup: "마을의 인연", guildActs: "1~4막",
     guestWait: name => name + " 대기 중",
@@ -453,7 +464,7 @@ const TEXT = {
     see: "설명",
     intentTitle: "다음 행동", intentPower: function (n) { return "방어 전 예상 피해 " + n; }, intentDark: "어두워서 보이지 않는다", intentBig: "강력한 기술은 대상을 미리 확인할 수 있다.",
     intent: { attack: "공격", defense: "방어막을 얻는다", buff: "자신이나 다른 적에게 강화 효과를 준다", debuff: "아군에게 디버프를 건다", charge: "다음 턴의 강력한 기술을 준비한다", summon: "소환체를 불러낸다" },
-    gauge: { poss: "아군 턴이 끝날 때마다 1씩 줄고, 다 되면 악마의 모습이 된다", fiend: "악마의 모습으로 싸운다. 주는 피해가 30%, 받는 피해가 10% 늘어난다. 대관식의 정수를 낀 대원이 살아 있으면 받는 피해는 늘지 않는다",
+    gauge: { relayStrike: "이번 턴 남은 연쇄 탈주 횟수", moorLine: "이번 턴 남은 닻줄 결계 횟수", whiteThread: "파티 전체가 나눠 쓰는 실. 다음 턴에도 유지된다", royalWrit: "이번 턴 남은 대역의 선고 횟수", poss: "아군 턴이 끝날 때마다 1씩 줄고, 다 되면 악마의 모습이 된다", fiend: "악마의 모습으로 싸운다. 주는 피해가 30%, 받는 피해가 10% 늘어난다. 대관식의 정수를 낀 대원이 살아 있으면 받는 피해는 늘지 않는다",
       maskPerson: "다음 아군 턴까지 받는 피해가 25% 줄어든다. 다음 턴에는 악마 얼굴이 된다", maskDemon: "이번 턴에 주는 피해가 40% 늘어난다. 다음 턴에는 사람 얼굴이 된다", regal: "왕관을 썼다. 주는 피해가 30% 늘고, 다음 아군 턴까지 받는 피해가 20% 준다. 이번 턴 처음 쓰는 카드의 비용이 10 줄어든다", regalNext: "다음 아군 턴에 왕관을 쓴다",
       sweepAsh: "재의 정수로 태운 카드 수. 1장마다 원정대 피해 +5% (최대 +50%)", changeAp: "낸 행동력. 100마다 행동력 +5, 1장 뽑기", threeSteps: "세 걸음까지 남은 턴. 0이면 이번 턴에 본인 피해 +100%, 다른 대원 +40%",
       shed: "이번 턴 처음 쓰는 공격 카드에 더해지는 피해", hearsay: "적에게 걸린 디버프만큼 늘어난 피해", facePerson: "사람으로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 악마가 된다. 지금은 받는 피해가 40% 줄어 있다", faceDemon: "악마로 있을 남은 턴. 적 턴이 끝날 때마다 1씩 줄고, 다 되면 사람으로 돌아온다. 지금은 받는 피해가 40%, 주는 피해가 30% 늘어나 있다", faceBack: "이번 턴에 체력을 이만큼 깎으면 곧바로 사람으로 돌아오고, 하려던 행동은 사라진다",

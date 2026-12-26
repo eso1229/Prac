@@ -68,6 +68,7 @@ const Combat = {
   // 아군 턴 시작: ① 아군 방어막 사라짐 → ② 지속 피해·회복 → ③ 행동력 +40과 비축(최대 100) → ⑤ 손패 5장 → ⑥ 적이 다음 행동을 고르고 공개 ④ 좌절이면 행동력 절반
   startTurn: function (st) {
     st.turn++;
+    GuestBond.start(st);
     if (st.wearer) Wearer.start(st);
     GearFx5.start(st);
     Relic5.pay(st);
@@ -619,6 +620,7 @@ const Combat = {
     n = Mon.capHit(t, n); // 흩어지는 뼈: 한 번에 받는 피해 상한
     const blocked = pierce ? 0 : Math.min(Math.ceil(t.shield / (shieldMul || 1)), n);
     t.shield = Math.max(0, t.shield - blocked * (shieldMul || 1));
+    if (!pierce) n -= GuestBond.absorb(st, src, t, n - blocked);
     let hpLoss = Math.min(t.hp, n - blocked);
     const hold = hpLoss >= t.hp && hpLoss > 0 && (Mon.undying(t) ? Mon.passive(t).undying.k : GearFx.undying(t)); // 불굴(몬스터·장비): 체력 1로 버틴다, 값 = 방어막 계수
     const lethal = !hold && hpLoss >= t.hp && hpLoss > 0;

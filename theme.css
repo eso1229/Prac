@@ -709,3 +709,5 @@ button.guest-ess { min-height:44px; margin:3px; padding:6px; background:var(--sl
 .guest-ess .item-art { width:24px; vertical-align:middle; margin-right:3px; }
 .explain-pop .ci-box:has(.guest-ess) { max-height:calc(94dvh / var(--tz,1)); }
 .explain-pop .ci-box:has(.guest-ess) .ess-close { position:sticky;bottom:0;background:var(--slate); }
+.guest-build { color:#b5d4c9; font-size:13px; line-height:1.55; margin:4px 0; word-break:keep-all; }
+.b2-gauge .bond-left,.b2-gauge .g-whiteThread { color:#b8e2cf; }

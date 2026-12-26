@@ -286,7 +286,7 @@ const Trait = {
     const t = Trait.get(u).toll, v = Trait.get(u).verdictEss, out = [];
     if (t) out.push({ key: "toll", value: u.toll || 0, max: t.max });
     if (v) out.push({ key: "verdict", value: u.verdictN || 0, max: v.max }); // 판결 (판결의 정수)
-    return out.concat(Trait3.gauges(u), Trait4.gauges(u), Trait5.gauges(u));
+    return GuestBond.gauges(u).concat(out, Trait3.gauges(u), Trait4.gauges(u), Trait5.gauges(u));
   },
   // 방어막·회복 % (Fx.pct): 망자의 축복 (자신이 아닌 아군에게)
   supportPct: function (src, t) {

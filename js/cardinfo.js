@@ -62,6 +62,7 @@ const CardInfo = {
       return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + Kw.keepPercent(s.d) + "</div>";
     }).join("") + "</div>");
     else out.push('<div class="ci-up">' + (TOWN_GUESTS[key] ? TEXT.town.guestEss(key) : T.upNever) + "</div>");
+    if (TOWN_GUESTS[key]) out.push('<div class="guest-build">' + TEXT.town.guestBuild[key] + '</div>');
     return out.concat(CardInfo.essCards(e, owner));
   },
   essCards: function (e, owner) {
