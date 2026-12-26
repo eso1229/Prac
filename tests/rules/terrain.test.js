@@ -169,3 +169,15 @@ test('공동묘지 패배는 정산하지 않고, 첫 보상을 이미 받은 �
   const old = graveRun();
   eq(old('n.grave=1;Run.read(Run.write());fight();[run.pendingReward.gold,run.pendingReward.choices.length]'),[45,3]);
 });
+
+test('공동묘지: 두 선택을 마친 뒤에 한 번만 기록하며 엘리트 쪽 후보는 제외한다', () => {
+  for (const type of ['battle', 'elite']) {
+    const ev = graveRun(type);
+    ev(`fight(); fight();
+      var all=run.pendingReward.choices.slice(), normal=all.slice(${type === 'elite' ? 3 : 0});
+      var common=all.filter(k=>ESSENCE_GROUPS.common.includes(k)), a=common[0], b=common[common.length-1]`);
+    ok(ev('a!==b && Run.takeReward(a,"inv") && Run.read(Run.write()) && !run.recentPasses'));
+    ok(ev('Run.takeReward(b,"inv")'));
+    eq(ev('run.recentPasses'), ev('[normal.filter(k=>common.includes(k) && k!==a && k!==b)]'));
+  }
+});
