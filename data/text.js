@@ -409,7 +409,7 @@ const TEXT = {
     departText: function (act, food, n, max) { return "식량 " + food + " · 대원 " + n + "/" + max + "명.<br>" + act + "막으로 내려가면 다음 보스를 쓰러뜨릴 때까지 돌아올 수 없다."; },
   },
   run: {
-    gameTitle: "재의 원정",
+    gameTitle: "베스퍼 마치",
     loadFailed: "저장을 읽을 수 없다", loadHelp: "저장한 원정은 그대로 남아 있다. 다시 읽어도 열리지 않으면 기기의 저장 권한을 확인한다.",
     readAgain: "다시 읽기", restore: "이전 저장으로 복구", notSaved: "저장 실패 · 다시 저장", clearFailed: "종료 기록 실패 · 다시 시도",
     resume: "이어하기", newRun: "새 원정", newAsk: "하던 원정이 지워진다. 되돌릴 수 없다.", newNo: "돌아간다", newOk: "지우고 새로 시작",
