@@ -143,3 +143,33 @@
  .wear-bar ~ .b2-log .b2-summary {max-height:46px;overflow:auto;line-height:1.25}
  .wear-bar ~ .b2-log .b2-effect {display:inline;margin-left:6px}
 }
+
+/* 손패에서 전장으로 끌기. 손가락 아래의 판정은 원래 칸에 남겨 둔다. */
+.b2-hand .b2-card {touch-action:none;cursor:grab}
+.b2-hand .b2-card img {-webkit-user-drag:none;pointer-events:none}
+#battle2.dragging {cursor:grabbing;user-select:none;-webkit-user-select:none}
+.drag-layer {position:absolute;inset:0;z-index:22;pointer-events:none;color:#bbac98}
+.drag-layer.ready {color:#ffdf91}
+.drag-layer svg {display:block;overflow:hidden}
+.drag-shadow,.drag-thread {fill:none;stroke-linecap:round}
+.drag-shadow {stroke:#0b0b0edd;stroke-width:6}
+.drag-thread {stroke:currentColor;stroke-width:3;stroke-dasharray:4 6}
+.ready .drag-thread {stroke-dasharray:none}
+.drag-arrow {fill:currentColor;stroke:#121014;stroke-linejoin:round;stroke-width:1.5}
+.drag-hint {
+ position:absolute;left:0;right:0;padding:3px 5px;line-height:17px;min-height:24px;
+ background:var(--grain),#0c0e12;border-block:1px solid #75634d;font-size:13px;text-align:center
+}
+.b2-hand .b2-card.drag-source {transform:translateY(-6px);filter:brightness(1.1);box-shadow:0 0 0 2px #f3d697;z-index:3;cursor:grabbing}
+.b2-hand.compact .b2-card.drag-source {transform:translateY(-2px)}
+#battle2.dragging .b2-slot .b2-preview:not(.drag-preview),
+#battle2.dragging .b2-slot.can::before {display:none}
+#battle2.dragging .b2-slot.drag-possible {outline:1px dashed #dcc9a7;outline-offset:-1px}
+#battle2.dragging .b2-slot.drag-over {
+ outline:2px solid #ffe3a4;outline-offset:-1px;
+ background:linear-gradient(0deg,#9b793b5c,transparent 80%);box-shadow:inset 0 0 14px #efc46942
+}
+#battle2.dragging .drag-zone {background:#dfb86512;box-shadow:inset 0 1px #c8b18973,inset 0 -1px #c8b18973}
+#battle2.dragging .drag-zone.drag-over {background:#dfb86526;box-shadow:inset 0 1px #efce84,inset 0 -1px #efce84}
+#battle2.dragging .b2-slot .drag-preview:not(:has(.pv-path)) {top:26%}
+#battle2.dragging .b2-slot.can:not(.drag-possible) {outline:none;animation:none}
