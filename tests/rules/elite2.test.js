@@ -24,13 +24,18 @@ test('결속: 다른 적이 살아 있으면 받는 피해 -30%, 혼자 남으�
   eq(ev('Fx.pct(A, E[0], "dmg", {})'), 0);
 });
 
-test('돌격: 아군 1·2열을 치고 1열만 1칸 민다. 결투 신청: 체력이 가장 높은 대원에게 결투 2턴', () => {
+test('돌격: 아군 1·2열을 치고 1열만 1칸 민다. 결투 신청: 공격력 또는 마력이 가장 높은 대원에게 결투 2턴', () => {
   const ev = setup(['deathCommander']);
   ev('act(E[0], "charge")');
   eq(ev('[A.hp, B.hp, C.hp, A.pos, B.pos]'), [83, 83, 100, 2, 1]);
-  ev('act(E[0], "challenge")');
+  ev('A.hp=150; A.status.taunt=3; B.atk=20; C.mag=21; act(E[0], "challenge")');
   eq(ev('[C.status.challenge, C.challengeBy === E[0].uid]'), [2, true]);
-  eq(ev('Fx.pct(E[0], C, "dmg", {}) - Fx.pct(E[0], A, "dmg", {})'), 25);
+  ev('E[0].intent=Combat.pickIntent(st,E[0],null)');
+  eq(ev('[E[0].intent.act,E[0].intent.target===C.uid]'),['duelStrike',true]);
+  eq(ev('Combat.aimAlly(st,E[0])===C'),true);
+  ev('Combat.enemyAct(st,E[0])');
+  eq(ev('[A.hp,C.hp]'),[150,71]);
+  eq(ev('Fx.pct(E[0], C, "dmg", {}) - Fx.pct(E[0], B, "dmg", {})'), 25);
 });
 
 test('질풍: 아군 턴마다 처음 받는 단일 대상 공격의 첫 타격만 절반', () => {
@@ -65,4 +70,14 @@ test('성물함: 있으면 대주교가 체력 1 아래로 안 내려간다. 동
   eq(ev('E.filter(function (u) { return u.key === "reliquary"; }).length'), 2, '두 번까지');
   ev('act(E[0], "raiseRelic"); hit(E[0])');
   eq(ev('[E[0].hp, Combat.result(st)]'), [0, 'win']);
+});
+
+test('결투가 도발보다 먼저다. 다른 적은 도발을 따르고 결투가 풀리면 기사단장도 다시 도발을 따른다',()=>{
+  const ev=setup(['deathCommander','cursedXbow']);
+  ev('A.status.taunt=3; E[1].status.taunt=2; B.atk=25; act(E[0],"challenge");var c={uid:998,id:"basicAttack",owner:B.uid}');
+  eq(ev('Combat.targets(st,c)'),ev('[E[0].uid]'));
+  ok(ev('Combat.aimAlly(st,E[1])===A && Combat.aimAlly(st,E[0])===B'));
+  ev('Status.remove(st,B,"challenge")');
+  eq(ev('Combat.targets(st,c)'),ev('[E[1].uid]'));
+  ok(ev('Combat.aimAlly(st,E[0],B.uid)===A'));
 });

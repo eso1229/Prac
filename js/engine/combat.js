@@ -259,7 +259,8 @@ const Combat = {
     u.hist = (u.hist || []).concat(a.id).slice(-GAME_RULES.actRepeatMax);
     // 예고형만 대상을 지금 정해서 공개한다 (바뀌지 않음). 앞 행동(preAim)이 미리 정한 대상이 있으면 그 대상
     let target = null;
-    if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(Combat.aimable(st)) : Combat.aimAlly(st, u);
+    if (a.target === "allyPower") target = Combat.challengerTarget(st);
+    else if (a.preAim) target = a.preAim === "lowHp" ? Mon.lowest(Combat.aimable(st)) : Combat.aimAlly(st, u);
     else if (a.telegraph && a.target === "ally") {
       const keep = u.nextTarget ? BattleState.unitById(st, u.nextTarget) : null;
       target = keep && keep.hp > 0 ? keep : a.aim === "frozen" ? Rng.pick(st.rng, Frost.mostFrozen(Combat.aimable(st))) : Combat.aimAlly(st, u);
@@ -279,14 +280,26 @@ const Combat = {
     if (!u.mask) Events.emit(st, "reroll", { unit: u.uid, act: n.act });
     return true;
   },
-  // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 도발 → 예고로 정한 대상 → 몬스터 패시브 → 살아 있는 아군 모두 같은 확률 (칸과 상관없다, 2026-12-23)
+  // 결투는 결투를 건 유닛과 그 상대 사이에서만 도발보다 우선한다.
+  challenged: function (st, u) {
+    return Combat.aimable(st).find(a => a.status.challenge > 0 && a.challengeBy === u.uid);
+  },
+  // 공격력·마력 중 높은 수치가 같으면 도발하지 않은 대원, 뒤 칸 순이다.
+  challengerTarget: function (st) {
+    const power = a => Math.max(a.atk, a.mag);
+    return Combat.aimable(st).sort((a,b) => power(b)-power(a) ||
+      Number(!!a.status.taunt)-Number(!!b.status.taunt) || b.pos-a.pos)[0];
+  },
+  // 아군 1명 고르기 (GAME_DESIGN.md 2-5): 결투 → 도발 → 예고로 정한 대상 → 몬스터 패시브 → 살아 있는 아군 모두 같은 확률 (칸과 상관없다, 2026-12-23)
   aimAlly: function (st, u, fixedUid) {
     const A = Combat.aimable(st);
     if (!A.length) return null;
-    const taunt = A.filter(function (a) { return a.status.taunt > 0; });
-    if (taunt.length && !Mon.passive(u).ignoreTaunt) return taunt[0]; // 높은 곳 (3막): 도발에 끌리지 않는다
     const duel = Status.duelFilter(u, A); // 결투: 건 유닛만
     if (duel.length === 1 && duel !== A) return duel[0];
+    const marked = Combat.challenged(st, u);
+    if (marked) return marked;
+    const taunt = A.filter(function (a) { return a.status.taunt > 0; });
+    if (taunt.length && !Mon.passive(u).ignoreTaunt) return taunt[0]; // 높은 곳 (3막): 도발에 끌리지 않는다
     const fixed = fixedUid ? A.find(function (a) { return a.uid === fixedUid; }) : null;
     if (fixed) return fixed;
     const aim = Mon.passive(u).aim;
@@ -328,7 +341,10 @@ const Combat = {
       case "ally": { const t = Combat.aimAlly(st, u, u.intent && u.intent.target); return t ? [t] : []; }
       case "allyFront": return A.length ? [A[0]] : [];
       case "allyFront2": return A.slice(0, 2); // 돌격: 아군 1·2열 둘 다
-      case "allyHighHp": { const t = A.slice().sort(function (a, b) { return b.hp - a.hp || a.pos - b.pos; })[0]; return t ? [t] : []; } // 결투 신청: 체력이 가장 높은 아군
+      case "allyPower": {
+        const t = A.find(x => x.uid === u.intent?.target) || Combat.challengerTarget(st);
+        return t ? [t] : [];
+      }
       case "allyRear": { const l = A.filter(function (x) { return x.pos >= 3; }); return l.length ? l : A.slice(-1); } // 얼음 기둥 (거신): 3·4열, 없으면 맨 뒤
       case "allyBack": return A.length ? [A[A.length - 1]] : [];
       case "allyAll": return A;
@@ -448,14 +464,15 @@ const Combat = {
     const sp = Combat.spec(st, c), owner = BattleState.unitById(st, c.owner);
     const E = BattleState.living(st, "enemy"), A = BattleState.living(st, "ally");
     const ids = function (l) { return l.map(function (u) { return u.uid; }); };
+    const foes = list => ids(Combat.tauntFilter(Status.duelFilter(owner, list)));
     switch (sp.type) {
-      case "enemy12": return ids(Status.duelFilter(owner, Combat.tauntFilter(E.filter(function (u) { return u.pos <= 2; })))); // 결투: 건 유닛만
-      case "enemyAny": case "enemyN": return ids(Status.duelFilter(owner, Combat.tauntFilter(E)));
+      case "enemy12": return foes(E.filter(u => u.pos <= 2)); // 결투: 건 유닛만
+      case "enemyAny": case "enemyN": return foes(E);
       case "enemySlot": return ids(E);
       case "ally": case "allyN": return ids(A);
       case "allyOther": return ids(A.filter(function (u) { return u !== owner; }));
       case "allyAdj": return owner && Pos.movable(owner) ? ids(A.filter(function (u) { return Math.abs(u.pos - owner.pos) === 1 && Pos.movable(u); })) : [];
-      case "allyThenEnemy": return (picks || []).length ? ids(Combat.tauntFilter(E)) : ids(A);
+      case "allyThenEnemy": return (picks || []).length ? foes(E) : ids(A);
       default: return [];
     }
   },

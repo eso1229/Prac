@@ -46,7 +46,7 @@ const GAME_STATUS = {
   oblivion: { name: "망각", type: "debuff", stack: "stacks", mark: "망", max: 2, playerOnly: true, noDecay: true, handCut: 1,
     desc: "다음 턴에 뽑는 카드가 1스택마다 1장 줄어든다 (최대 2장). 그 턴이 시작되면 사라진다" },
   challenge: { name: "결투", type: "debuff", stack: "longer", mark: "결", duelOut: 25,
-    desc: "한 명을 노릴 때 결투를 건 상대만 노릴 수 있다. 그 상대에게서 받는 피해도 25% 늘어난다" },
+    desc: "단일 대상은 도발보다 결투 상대가 우선이다. 결투를 건 상대에게 받는 피해가 25% 늘어난다" },
   anoint: { name: "성유", type: "buff", stack: "longer", mark: "성", dmgIn: -20, desc: "받는 피해가 20% 줄어든다" },
   restacked: { name: "다시 쌓은 뼈", type: "buff", stack: "longer", mark: "쌓", hitCap: 8, clearAtEnemyTurn: true,
     desc: "한 번에 잃는 체력이 더 줄어든다. 몬스터는 8까지, 대원은 최대 체력의 10%까지만 잃는다" },

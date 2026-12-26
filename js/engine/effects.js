@@ -254,7 +254,7 @@ const Fx = {
           const n = Fx.calc(owner, t, Fx.adjust(st, f, t), ctx.card), share = Trait.get(owner).shareShield; // 나눠 막기 (방패 기사): 다른 아군에게 주면 자신도 절반
           Combat.gainShield(st, t, n);
           Trait5.wax(st, ctx, tl, n);
-          if (share && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
+          if (share && ctx.card && GAME_CARDS[ctx.card.id].target === "ally" && !f.to && t !== owner && t.side === owner.side && owner.hp > 0) Combat.gainShield(st, owner, Math.floor(n * share));
         });
         break;
       case "heal":
@@ -457,7 +457,7 @@ const Fx = {
         st.pending = { kind: "status", n: 1, options: opts, from: from.uid, to: to.uid };
         return "wait";
       }
-      case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, v * (f.mul - 1), owner); }); break; // 맹독·낙뢰
+      case "multStatus": tl.forEach(function (t) { const v = t.status[f.key] || 0; if (v > 0 && t.hp > 0) Status.apply(st, t, f.key, Math.min(v * (f.mul - 1), f.cap ?? Infinity), owner); }); break; // 맹독·낙뢰
       case "costCut": owner.costCut = Object.assign({}, owner.costCut); owner.costCut[f.id] = (owner.costCut[f.id] || 0) + f.n; Events.emit(st, "cost_cut", { unit: owner.uid, id: f.id, n: owner.costCut[f.id] }); break; // 흔들기
       case "reduce": tl.forEach(function (t) { const b = Trait.debuffSum(t); Status.reduce(st, t, f.key, f.n); Trait.embalm(st, owner, t, b); }); break;
       case "push":

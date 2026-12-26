@@ -62,6 +62,8 @@ const CardInfo = {
     if (EssUp.can(key)) out.push('<div class="ci-up"><b>' + T.upTitle(lv, EssUp.max(key)) + "</b>" + ESSENCE_UP[key].slice(0, EssUp.max(key)).map(function (s, i) {
       return '<div class="' + (i < lv ? "on" : "") + '">' + T.upStep(i, i < lv) + " " + Kw.keepPercent(s.d) + "</div>";
     }).join("") + "</div>");
+    else if (ESSENCE_GROUPS.event.includes(key)) out.push('<div class="ci-up">' + T.upEvent +
+      EssUp.steps(key, lv).map(s => '<div class="on">✓ ' + Kw.keepPercent(s.d) + '</div>').join("") + "</div>");
     else out.push('<div class="ci-up">' + (TOWN_GUESTS[key] ? TEXT.town.guestEss(key) : T.upNever) + "</div>");
     if (TOWN_GUESTS[key]) out.push('<div class="guest-build">' + TEXT.town.guestBuild[key] + '</div>');
     return out.concat(CardInfo.essCards(e, owner));

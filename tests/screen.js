@@ -1019,7 +1019,8 @@ async function wearerCheck(browser, w, h) { // 새로 고침을 하므로 다른
   await page.goto('file://' + path.join(ROOT, 'index.html'));
   const bad = [], win = 'var s = BattleView.st; s.enemies.forEach(function (e) { e.hp = 0; }); Combat.result(s); BattleView.render()';
   const foe = () => page.evaluate('BattleView.st ? BattleView.st.enemies[0].key : ""');
-  await page.evaluate('startNewRun(7); run.act = 5; run.keep = [1, 2, 3, 4]; Run.nearBoss(); showMap()');
+  // 첫 전투 안내는 settingsCheck에서 세 단계 모두 확인한다. 결말 전용 원정은 이미 본 상태로 저장한다.
+  await page.evaluate('Settings.set("tips",true); startNewRun(7); run.act = 5; run.keep = [1, 2, 3, 4]; Run.nearBoss(); showMap()');
   await page.click('#map .mb-room.go.boss');
   await page.click('#mb-go');
   await page.evaluate(win);

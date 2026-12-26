@@ -192,7 +192,7 @@ const GAME_ESSENCES = {
     cards: [{ id: "shockSpear", n: 2 }, { id: "thunderbolt", n: 1 }, { id: "conductArmor", n: 1 }] },
   // ---- 공용 정수 희귀 2차 7: 방어·버프·유틸 (구현 33번, essences-list-3.md·-7.md·-8.md) ----
   shieldKnight: { name: "방패 기사의 정수", grade: "rare",
-    trait: { name: "나눠 막기", desc: "다른 아군에게 방어막을 주면 자신도 그 절반을 얻는다", shareShield: 0.5 },
+    trait: { name: "나눠 막기", desc: "다른 아군 한 명을 지정해 준 방어막의 절반을 자신도 얻는다. 전원과 추가 대상은 제외한다", shareShield: 0.5 },
     cards: [{ id: "stepIn", n: 2 }, { id: "shieldCharge", n: 1 }, { id: "steadfast", n: 1 }] },
   alchemist: { name: "연금술사의 정수", grade: "rare",
     trait: { name: "조제", desc: "이 대원이 만든 임시 카드는 비용이 0이다", tempFree: true },
@@ -260,7 +260,7 @@ const GAME_ESSENCES = {
   storyteller: { name: "이야기꾼의 정수", grade: "epic",
     trait: { name: "긴 이야기", desc: "이 대원이 장착한 정수 3개마다 매 턴 카드를 1장 더 뽑는다", perEss: { hand: { per: 3, n: 1 } } },
     cards: [{ id: "nextTale", n: 2 }, { id: "sharpTongue", n: 1 }, { id: "hushedCrowd", n: 1 }] },
-  // ---- 이벤트 전용 정수 6종 (구현 45번, content/essences-list-4.md): 이벤트에서만 얻는다 (상점·상자·보상 풀에 없다). 강화할 수 있다 ----
+  // ---- 이벤트 전용 정수 6종 (구현 45번, content/essences-list-4.md): 이벤트에서만 얻는다 (상점·상자·보상 풀에 없다). 강화할 수 없다 ----
   arena: { name: "투기장의 정수", grade: "rare", event: true,
     trait: { name: "함성", desc: "적을 쓰러뜨리면 행동력을 20 얻는다 (전투마다 3번까지)", killAp: { n: 20, max: 3 } },
     cards: [{ id: "gladiator", n: 2 }, { id: "throwNet", n: 1 }, { id: "crowdCheer", n: 1 }] },
