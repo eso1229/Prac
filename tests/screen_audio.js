@@ -15,7 +15,7 @@ module.exports = async function audioCheck(page,w,h) {
     await page.click('.title-set');
     await wait('GameAudio.playing?.name==="hearth"');
     const local = await ev('GameAudio.local');
-    if (!local) await wait('GameAudio.ctx.state==="running" && GameAudio.bank?.duration>=11.99');
+    if (!local) await wait('GameAudio.ctx.state==="running" && GameAudio.bank?.duration>=13.99');
     else await wait('GameAudio.playing.src.currentTime>0');
     for (const [k,v] of [['music',20],['effects',40]]) {
       await page.locator('[data-volume="'+k+'"]').fill(String(v));
@@ -54,6 +54,28 @@ module.exports = async function audioCheck(page,w,h) {
     await page.click('.b2-top .volume-btn');
     await ev('GameAudio.scene("map");GameAudio.scene("battle2");GameAudio.scene("town")');
     await wait('GameAudio.playing?.name==="hearth" && !GameAudio.pending');
+    // 실제 버튼 한 번에 일반음과 전용음이 겹치지 않는다. 화면이 바뀌는 버튼도 포함한다.
+    await ev(`window.heard=[]; window.originalFx=GameAudio.fx;
+      GameAudio.fx=key=>{heard.push(key);originalFx(key)};showTitle()`);
+    const clickSound = async (selector, sound) => {
+      await ev('heard.length=0');
+      await page.click(selector,{timeout:4500});
+      await wait('!GameAudio.pendingClick');
+      assert.deepEqual(await ev('heard.slice()'),[sound],selector);
+    };
+    await clickSound('.title-set','button');
+    await clickSound('#set-close','button');
+    await ev(scenes['run-town-shop']);
+    await clickSound('[data-gbuy="0"]','cashier');
+    await clickSound('#shop-refresh','coin');
+    await ev('startNewRun(6);run.gold=300;startNode(Run.addRoom("shop",true).id)');
+    await clickSound('[data-food="5"]','cashier');
+    await clickSound('[data-buy="0"]','button');
+    await clickSound('#reward-back','button');
+    await ev(scenes['run-reward-gear']);
+    await clickSound('[data-id="hunter"]','button');
+    await clickSound('[data-m="'+await ev('run.party.members[0].key')+'"]','button');
+    await clickSound('#reward-ok','equip');
     assert.deepEqual(errors,[]);
     console.log('  통과  소리 7곡·음량 저장·음소거·연타·화면 전환과 복귀 '+w+'×'+h);
     return 0;
