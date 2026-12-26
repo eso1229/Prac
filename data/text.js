@@ -110,6 +110,7 @@ const TEXT = {
     again: "다시", close: "닫기",
     pickTarget: function (got, need) { return "대상을 고른다" + (need > 1 ? " (" + got + "/" + need + ")" : ""); },
     useAgain: "빛나는 칸을 누르면 쓴다",
+    drag: {any:"손패 밖에 놓아 사용", enemy:"적 진영에 놓기", ally:"아군 진영에 놓기", one:"빛나는 대상에 놓기", cancel:"놓으면 취소", pick:"놓으면 대상 선택", play:"놓으면 사용"},
     noHp: "체력이 모자라다", noBone: "뼈 하수인이 없다", noFrost: "이미 서리가 걸려 있다", noFood: "식량이 모자라다", noGold: "골드가 모자라다",
     logNextBuff: function (name, kind, pct) { return name + " 다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
     nextBuff: function (kind, pct) { return "다음 " + TEXT.battle.buffKind[kind] + " +" + pct + "%"; },
@@ -495,7 +496,7 @@ const TEXT = {
     },
   },
   tips: { // 첫 전투 안내 (구현 63번)
-    card: "카드를 고른 뒤 빛나는 칸을 눌러 쓴다. 다시 누르면 취소한다. 교체를 누르면 행동력 소모 없이 한 장을 바꾼다.",
+    card: "카드를 대상에게 끌어 놓거나 카드와 대상을 차례로 누른다. 손패로 되돌리거나 다시 누르면 취소한다. 교체는 행동력을 쓰지 않는다.",
     ap: function (gain, max) { return "카드 왼쪽 위 숫자는 행동력 비용이다. 매 턴 " + gain + "씩 회복하고 최대 " + max + "까지 모을 수 있다."; },
     intent: "적 머리 위에 다음 행동이 표시된다. 검 옆 숫자는 예상 피해다.",
     next: "화면을 누르면 다음", done: "화면을 누르면 시작", skip: "건너뛰기",

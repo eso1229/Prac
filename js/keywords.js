@@ -43,5 +43,6 @@ const Kw = {
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (t) { el.addEventListener(t, stop); });
     el.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     el.addEventListener("click", function (ev) { if (el._long) { el._long = false; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+    return stop;
   },
 };

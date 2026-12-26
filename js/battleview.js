@@ -613,7 +613,7 @@ const BattleView = {
     const st = BattleView.st;
     el.querySelectorAll(".b2-hand .b2-card").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); BattleView.tapCard(+b.dataset.uid); };
-      Kw.longPress(b, function () { BattleView.showCard(+b.dataset.uid); });
+      CardDrag.bind(b);
     });
     // 고르기 창: 카드를 눌러 고르기·빼기, 다 고르면 [확인]
     el.querySelectorAll(".b2-chcards .b2-card").forEach(function (b) {
