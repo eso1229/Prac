@@ -9,7 +9,7 @@
 
 ## 2. 현재 상태
 - 전투 손패는 탭과 끌기를 모두 지원한다. `js/carddrag.js`가 조준과 취소를 맡고 놓으면 기존 `BattleView.tapUnit` 또는 `tapPart`로 넘긴다. `tests/screen_drag.js`가 터치 입력을 점검한다.
-- **[최종 개발 계획](PLAN4.md) 6단계 완료.** [음악과 효과음](audio/README.md)은 `js/audio.js`에서 재생한다. 설정은 기존 `darkdeck_settings`에 저장하고 전투 속도 옆에서 빠르게 음소거한다. 다음은 7단계 첫 플레이와 반복 플레이 개선이다.
+- **[최종 개발 계획](PLAN4.md) 6단계 완료.** [음악 7곡과 효과음 14종](audio/README.md)은 `js/audio.js`에서 재생한다. 설정은 기존 `darkdeck_settings`에 저장하고 전투 속도 옆에서 빠르게 음소거한다. 다음은 7단계 첫 플레이와 반복 플레이 개선이다.
 - [모바일 화면·연출](content/ui.md#mobile5)은 `mobile.css`를 마지막에 불러온다. `tests/screen_mobile.js`가 글자 3단계, 목록 스크롤, 최종전, 방출 확정을 확인한다.
 - [고유 대원과 마을 할인](content/town.md#guests)을 구현하고 네 대원의 파티 연계 효과를 추가했다. 정밀 정찰은 폐기했다. 조합 카드 4장도 보강했다. 희생·방어는 같은 대원의 같은 턴만, 방전은 선택한 적의 공격 전 감전만 환급에 반영한다. 식량 조정은 보류한다.
 - 출전 정수 합이 0·10·20개에 도달하면 매 턴 1·2·3장을 교체한다. 횟수는 Combat.redrawLimit에서 계산하고 Piles.redraw에서 한 장씩 교체한다. 카드 재우기는 넣지 않았다. 저장 형식과 전투 재시작 규칙을 유지한다.

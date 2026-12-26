@@ -4,7 +4,7 @@ const GameAudio = {
   ctx: null, track: "hearth", playing: null, pending: null, bank: null,
   voices: new Set(), last: new Map(), away: false,
   // cues.mp3에서 각 효과의 시작 시각(초). 한 칸은 잔향까지 1초다.
-  cue: {card:0, cut:1, spell:2, guard:3, hit:4, fall:5, status:6, heal:7, equip:8, gain:9, coin:10, turn:11},
+  cue: {card:0, cut:1, spell:2, guard:3, hit:4, fall:5, status:6, heal:7, equip:8, gain:9, coin:10, turn:11, button:12, cashier:13},
 
   level(key) {
     const n = Settings.get(key);
@@ -60,7 +60,8 @@ const GameAudio = {
     GameAudio.voices.clear();
   },
   async load(name, signal) {
-    const res = await fetch("audio/" + name + ".mp3", {signal});
+    const url = name === "cues" ? "audio/cues.mp3?v=2" : "audio/" + name + ".mp3";
+    const res = await fetch(url, {signal});
     if (!res.ok) throw new Error(name);
     return GameAudio.ctx.decodeAudioData(await res.arrayBuffer());
   },
@@ -76,8 +77,7 @@ const GameAudio = {
     a.music.gain.setTargetAtTime(mute ? 0 : a.level("music") * .67, c.currentTime, .025);
     a.effects.gain.setTargetAtTime(mute ? 0 : a.level("effects") * .78, c.currentTime, .012);
     if (!mute && a.level("effects") && !a.bank && !a.loading) {
-      a.loading = true;
-      a.load("cues").then(buffer => { a.bank = buffer; }).catch(() => {}).finally(() => { a.loading = false; });
+      a.loading = a.load("cues").then(buffer => { a.bank = buffer; }).catch(() => {}).finally(() => { a.loading = false; });
     }
     a.sync();
   },
@@ -120,20 +120,37 @@ const GameAudio = {
     } catch (_) { /* 로딩이 취소되거나 실패하면 다음 화면에서 다시 시도한다. */ }
     finally { if (a.pending === job) a.pending = null; }
   },
+  // 버튼 안의 그림을 눌러도 한 번만. 같은 입력에서 장착·구매 등이 성공하면 그 소리가 우선이다.
+  button(e) {
+    const a = GameAudio, btn = e.target.closest?.("button, [role=button]");
+    if (!e.isTrusted || !btn || btn.matches(":disabled, [aria-disabled=true], .volume-btn")) return;
+    const time = performance.now();
+    const play = () => {
+      if (a.pendingClick !== e) return;
+      a.pendingClick = null;
+      if (!e.defaultPrevented && performance.now() - time < 200) a.fx("button");
+    };
+    a.pendingClick = e;
+    // 화면을 바꾸거나 전파를 멈추는 버튼도 처리한 뒤 확인한다. 첫 입력만 음원 해독을 기다린다.
+    setTimeout(() => a.loading ? a.loading.then(play) : play(), 0);
+  },
   fx(key) {
+    GameAudio.pendingClick = null;
     const a = GameAudio, c = a.ctx;
     if (document.hidden || a.away || Settings.get("muted") || !a.level("effects")) return;
     if (a.local ? !a.started : !a.bank || c.state !== "running") return;
     const now = a.local ? performance.now() / 1000 : c.currentTime;
     // 동시 광역 피해는 한 번만. 연타와 잔향도 세 겹까지만 허용한다.
     if (now - (a.last.get(key) ?? -1) < .12) return;
+    // 짧은 버튼음은 뒤의 무음 구간까지 자리를 차지하지 않는다.
+    const duration = key === "button" ? .11 : key === "equip" ? .52 : .96;
     if (a.local) {
       if (a.voices.size >= 3) return;
       const offset = a.cue[key], voice = {src:new Audio("audio/cues.mp3")}, src = voice.src;
       const stop = () => { src.pause(); a.voices.delete(voice); };
       src.volume = a.level("effects") * .6 / Math.sqrt(a.voices.size + 1);
       src.currentTime = offset;
-      src.onplaying = () => setTimeout(stop, 960);
+      src.onplaying = () => setTimeout(stop, duration * 1000);
       src.onended = stop;
       a.voices.add(voice);
       a.last.set(key, now);
@@ -152,7 +169,7 @@ const GameAudio = {
     gain.connect(a.effects);
     gain.gain.value = 1 / Math.sqrt(a.voices.size + 1);
     src.onended = () => a.voices.delete(voice);
-    src.start(now, a.cue[key], .99);
+    src.start(now, a.cue[key], duration);
     a.last.set(key, now);
     a.voices.add(voice);
   },
@@ -174,6 +191,7 @@ const GameAudio = {
   },
   visibility() {
     const a = GameAudio;
+    a.pendingClick = null;
     if (a.local) {
       if (document.hidden || a.away) a.localStop();
       return a.localMusic();
@@ -188,6 +206,7 @@ const GameAudio = {
   }
 };
 for (const type of ["pointerup", "keydown", "click"]) window.addEventListener(type, GameAudio.unlock, true);
+document.addEventListener("click", GameAudio.button, true);
 document.addEventListener("visibilitychange", GameAudio.visibility);
 window.addEventListener("pagehide", () => { GameAudio.away = true; GameAudio.visibility(); });
 window.addEventListener("pageshow", () => { GameAudio.away = false; GameAudio.visibility(); });

@@ -155,7 +155,7 @@ function showShop() {
     wire();
   };
   const bg = function () { if (town) showTown(); else showMap(); }; // 뒤 화면 (위쪽 바의 골드·식량도 새로)
-  const back = function (paid = true) { if (paid) GameAudio.fx("coin"); saveRun(); bg(); view = "list"; pick = null; draw(); box.hidden = false; };
+  const back = function (sound = "cashier") { if (sound) GameAudio.fx(sound); saveRun(); bg(); view = "list"; pick = null; draw(); box.hidden = false; };
   const wire = function () {
     const on = function (sel, f) { box.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { f(b); }; }); };
     on(".rchoice[data-buy]", function (b) { idx = Number(b.dataset.buy); pick = null; view = "member"; draw(); });
@@ -168,7 +168,7 @@ function showShop() {
       return;
     }
     if (Run.buyGear(Number(b.dataset.gbuy))) { msg = S.gotGear(Gear.data(it.key).name); back(); } else { msg = Gear.invFull(run.party) ? G.full : S.noGold; draw(); } });
-    on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(!!k); });
+    on(".rchoice[data-food]", function (b) { const k = Run.buyFood(Number(b.dataset.food)); msg = k ? S.gotFood(k) : ""; back(k ? "cashier" : null); });
     on("#shop-relic", function () { const k = Run.shop().relic.key; if (Run.buyRelic()) { msg = S.gotRelic(GAME_RELICS[k].name); back(); } });
     on("#shop-key", function () { if (Run.buyKey()) { msg = S.gotKey(run.keys); back(); } });
     on("#shop-remove", function () { pick = null; view = "remove"; draw(); });
@@ -187,9 +187,9 @@ function showShop() {
         return;
       }
       const ok = view === "remove" ? Run.shopRemove(pick[0], pick[1]) : Run.buyEssence(idx, pick);
-      if (ok) back(); else { msg = view === "remove" ? S.noGold : (pick === "inv" ? TEXT.party.invFull : S.noGold); draw(); }
+      if (ok) back(view === "remove" ? "coin" : "cashier"); else { msg = view === "remove" ? S.noGold : (pick === "inv" ? TEXT.party.invFull : S.noGold); draw(); }
     });
-    on("#shop-refresh", function () { if (Run.refreshShop()) back(); });
+    on("#shop-refresh", function () { if (Run.refreshShop()) back("coin"); });
     on("#shop-leave", function () { if (town) { box.hidden = true; saveRun(); showTown(); return; } Run.leaveShop(); roomDone(box); });
   };
   draw();
