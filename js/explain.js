@@ -27,6 +27,14 @@ const Explain = {
 
   // 종류마다 { title, lines }. arg = data-i의 ":" 뒤, lv = 두 번째 ":" 뒤
   kinds: {
+    guest: function (k) {
+      if (!TOWN_GUESTS[k]) return null;
+      const o = Run.guestOffer(k), T = TEXT.town;
+      return { title: Party.fullName(o), sub: TEXT.level.lv(o.lv),
+        lines: [T.baseHire(Run.offerPrice(o, true)), T.stats(o), Kw.mark(EPITHETS[k].desc),
+          o.essences.map(key => Explain.tag("ess", key, itemArt("ess", key) + GAME_ESSENCES[key].name, "guest-ess")).join(""),
+          TEXT.party.baseStats, ...CardInfo.essLines(k, CardInfo.unitOf(null, null))] };
+    },
     wearer: () => WearView.help(BattleView.st),
     keepsakes: () => KeepView.list(),
     royal: function (key) {

@@ -12,7 +12,7 @@ const ITEM_ART = {
     "looseLedger", "sharedCup", "boneNecklace", "endlessScroll"
   ]),
   ess: new Set([
-    "coachman", "storyteller"
+    "coachman", "storyteller", ...ESSENCE_GROUPS.guests
   ]),
   card: new Set([
     "wheelRam", "sharpTongue", "pullReins", "nightHaste", "nextTale", "hushedCrowd",
@@ -43,6 +43,7 @@ function placeArt(key) {
 }
 
 const EVENT_ART = new Set([
+  ...ESSENCE_GROUPS.guests, "guildSeal",
   "trace1", "trace2", "trace3", "trace4",
   "lethe", "starvingPilgrims", "floodedChapel", "brokenMirror", "bloodAltar",
   "armory", "deadTrader", "chainArena", "forge", "skullGambler",
@@ -138,11 +139,14 @@ const CARD_ART = {
   "fkSoup": 327, "wsPour": 328, "wsCast": 329, "wsPot": 330,
   "rcStamp": 331, "rcHurry": 332, "rcBlade": 333, "rcOrder": 334,
   "bsLine": 335, "bsWrite": 336, "bsRead": 337, "tsAim": 338,
-  "tsLift": 339, "tsJudge": 340, "tsSlash": 341
+  "tsLift": 339, "tsJudge": 340, "tsSlash": 341,
+  livLash: 343, livBrace: 344, livSpike: 345, dogHook: 346, dogOar: 347, dogKnot: 348,
+  eirStitch: 349, eirLeaf: 350, eirWeave: 351, casCrack: 352, casSeal: 353, casAsh: 354
 };
 
 // 시작 번호가 큰 원화부터 찾는다.
 const CARD_SHEETS = [
+  { start: 343, sheet: 22, cols: 3, rows: 4 },
   { start: 331, sheet: 21, cols: 4 },
   { start: 319, sheet: 20, cols: 4 },
   { start: 307, sheet: 19, cols: 4 },
@@ -178,7 +182,8 @@ const PARTY_ART = [
   ["소른", "아델", "로즈", "베른"],
   ["카일", "이사", "로웬", "마르타", "오렌", "세이", "틸다", "브란", "엘로"],
   ["리안", "하겐", "이본", "달리", "가웨", "네사", "우르", "헬가", "멜"],
-  ["파엘", "드렌", "요나", "라벤", "시안", "올가", "테오", "윈"]
+  ["파엘", "드렌", "요나", "라벤", "시안", "올가", "테오", "윈"],
+  ESSENCE_GROUPS.guests.map(k => TOWN_GUESTS[k].name)
 ];
 
 function partyPortrait(name) {
@@ -186,7 +191,7 @@ function partyPortrait(name) {
   const key = name === "리아" ? "아델" : name === "가렌" ? "베른" : name;
   const sheet = PARTY_ART.findIndex(function (names) { return names.includes(key); });
   const tile = sheet < 0 ? 8 : PARTY_ART[sheet].indexOf(key);
-  const cols = sheet === 0 ? 2 : 3, step = 100 / (cols - 1);
+  const cols = sheet === 0 || sheet === 4 ? 2 : 3, step = 100 / (cols - 1);
   const direction = sheet === 0 && tile >= 2 ? "left" : "right";
   return '<span aria-hidden="true" class="b2-portrait sheet-' + (sheet < 0 ? 4 : sheet + 1) + ' faces-' + direction +
     '" style="background-position:' + (tile % cols * step) + '% ' + (Math.floor(tile / cols) * step) + '%"></span>';

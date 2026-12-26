@@ -698,3 +698,14 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .smith-loot .item-art {width:64px; height:64px; margin:2px auto}
 .smith-loot strong {color:var(--g)}
 .smith-loot .ex-see {margin:6px auto 0; min-width:68px}
+
+/* 마을 인연. 기존 선술집의 초상과 영입 버튼 사이에 만난 장소를 남긴다. */
+.guild-cut,.guest-origin { color:#e8c68a; font:600 12px/1.5 var(--display); word-break:keep-all; }
+small.guild-cut { display:block; }
+.tw-tavern .tw-offer.guest { background:linear-gradient(95deg,#75492042,transparent),var(--slate); border-color:#b48a58; }
+.tw-offer.guest .b2-portrait { grid-row:1/5; }
+.tw-offer.guest .tw-oname { word-break:keep-all; }
+button.guest-ess { min-height:44px; margin:3px; padding:6px; background:var(--slate); border:1px solid #8c765c; color:#ebcf99; font-size:13px; }
+.guest-ess .item-art { width:24px; vertical-align:middle; margin-right:3px; }
+.explain-pop .ci-box:has(.guest-ess) { max-height:calc(94dvh / var(--tz,1)); }
+.explain-pop .ci-box:has(.guest-ess) .ess-close { position:sticky;bottom:0;background:var(--slate); }

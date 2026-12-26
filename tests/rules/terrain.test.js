@@ -94,12 +94,11 @@ test('도굴 가능: 방을 끝내면 보물상자 (열거나 지나가면 방�
   eq(ev('[Run.passChest(), run.inNode]'), [true, null]);
 });
 
-test('정밀 정찰: terrainScout 특성이 있으면 들어가기 전에 지형이 보인다 (없으면 모른다)', () => {
+test('지형은 지도에 공개하지 않고 전투용으로 유지한다. 옛 정찰 속성도 무시한다', () => {
   const ev = load();
-  ev('Run.create(2)');
-  eq(ev('Run.seesTerrain()'), false);
-  ev('GAME_ESSENCES.devScout = { name: "시험 정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout")');
-  eq(ev('Run.seesTerrain()'), true);
+  ev('Run.create(2); Run.explore(); var room = run.rooms[0]; room.terrain = ["mud"]; GAME_ESSENCES.devScout = { trait: { terrainScout: 1 }, cards: [] }; Party.equipNew(run.party,run.party.members[0].key,"devScout")');
+  eq(ev('typeof Run.seesTerrain'), 'undefined');
+  eq(ev('Run.terrainOf(room)'), ['mud']);
 });
 
 // ---- 얼음 지형 4 (3막, 2026-12-24) ----

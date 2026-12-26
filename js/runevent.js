@@ -49,7 +49,10 @@ const RunEvent = {
     const d = GAME_EVENTS[key], E = RunEvent.ev(), n = E.seen[key] || 0;
     if (!d || d.dev) return false;
     if (d.pool === "later") return false; // 뒷일은 예약된 방에서만 (js/runmemory.js)
-    if (d.pool !== "common" && d.pool !== "series" && d.pool !== act) return false;
+    if (d.pool === "town") {
+      const guest = TOWN_GUESTS[key];
+      if (act >= MAP_CONFIG.acts || (guest && (guest.act !== act || E.town?.guest))) return false;
+    } else if (d.pool !== "common" && d.pool !== "series" && d.pool !== act) return false;
     if (d.series && (d.series.part > 1 || (EVENT_SERIES[d.series.key].act && EVENT_SERIES[d.series.key].act !== act) || RunEvent.series()[d.series.key])) return false; // 시리즈는 아직 시작하지 않은 1편만 (막 고유면 그 막)
     if (d.series) {
       const def = EVENT_SERIES[d.series.key], left = def.parts - 1;
@@ -231,6 +234,7 @@ const RunEvent = {
     }
     const T = TEXT.event, L = ctx.out.lines, p = run.party, act = run.act;
     const who = function () {
+      if (f.who === "front") return [RunEvent.front()].filter(Boolean);
       if (f.who === "pick") return ctx.pick ? [ctx.pick] : [];
       if (f.who === "random") { if (!ctx.rand || p.members.indexOf(ctx.rand) < 0) ctx.rand = p.members.length ? Rng.pick(run.rng, p.members) : null; return ctx.rand ? [ctx.rand] : []; }
       return p.members.slice();
@@ -313,6 +317,7 @@ const RunEvent = {
       case "payBack": if (run.gold >= f.gold) { run.gold -= f.gold; L.push(T.gold(-f.gold)); } else { const k = Math.min(run.food, f.food); run.food -= k; L.push(T.food(-k)); } break; // 등불을 돌려준다
       case "bossIf": (Run.bossKey(act) === f.boss ? f.fx : f.else || []).forEach(function (g) { RunEvent.apply(g, ctx); }); break; // 이번 막 보스에 따라
       case "flag": RunEvent.setFlag(f.key, f.n, f.add); L.push(typeof T.flag[f.key] === "function" ? T.flag[f.key](f.n) : T.flag[f.key]); break;
+      case "key": run.keys = (run.keys || 0) + 1; L.push(TEXT.piece.key(run.keys)); break;
       case "piece": L.push(Run.gainPiece(RunEvent.node())); break; // 지도 조각 1개
       case "mem": RunEvent.remember(f.key, f.v); break;
       case "epi": who().forEach(function (m) { // 수식어 바꾸기: key 그것으로 / turn 오명을 뒤집는다 / type 그 종류에서 무작위 (없으면 아무거나)
@@ -333,7 +338,7 @@ const RunEvent = {
         const list = RunEvent.curses(m).sort(function (a, b) { return Mark.rank(b.left) - Mark.rank(a.left); }), gone = f.all ? list : list.slice(0, 1);
         gone.forEach(function (it) { Mark.remove(m, m.marks.indexOf(it)); L.push(T.cured(Party.fullName(m), Mark.data(it.key))); });
       }); break;
-      case "town": { const E = RunEvent.ev(); E.town = E.town || {}; E.town[f.key] = f.n === undefined ? true : f.n; L.push(T.town(f.key)); break; }
+      case "town": { const E = RunEvent.ev(); E.town = E.town || {}; E.town[f.key] = f.n === undefined ? true : f.n; L.push(T.town(f.key, f.n)); break; }
     }
   },
   // 강화 시도 하나: sure면 확정, 아니면 성공 60%. 실패하면 30%로 그 대원에게 저주 "마른 상처" 2전투 (EVENT_CONFIG)

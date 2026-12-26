@@ -68,10 +68,10 @@ module.exports = async function explainCheck(page, w, h) {
   })) bad.push('피해 종류, 수치 묶음, 설명 닫기 또는 장비 보상 문구');
   await page.click('#codex .p2-no');
   await page.click('#codex .cx-close');
-  // 탐색 화면: 지형을 눌러도 방에 들어가지 않는다
+  // 탐색 화면에서는 이전 정찰 속성이 있어도 지형을 노출하지 않는다
   await page.evaluate('startNewRun(5); GAME_ESSENCES.devScout = { name: "정찰", grade: "common", trait: { name: "정찰", desc: "", terrainScout: 1 }, cards: [] }; Party.equipNew(run.party, run.party.members[0].key, "devScout");' +
     ' run.rooms[0].terrain = ["mud", "stench"]; MapBoard.sel = run.rooms[0].id; showMap()');
-  await see('탐색 지형', '#map .mb-info .ex-see[data-i]', '시취', '!run.inNode && !document.getElementById("map").hidden');
+  if (await page.evaluate(() => !!document.querySelector('#map .mb-info [data-i^="terrain:"]') || /시취|진흙/.test(document.querySelector('#map .mb-info').textContent))) bad.push('전투 전 지형 노출');
   await see('식량', '#map .rb-food', '굶주려서'); await see('지도 조각', '#map .ex-gauge', '열쇠');
   await page.evaluate('Run.makePiece(run.rooms[0], "lock"); showMap()');
   await see('조각 방', '#map .mb-info .ex-see[data-i]', '열쇠', '!run.inNode');

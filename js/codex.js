@@ -87,7 +87,7 @@ const Codex = {
     Object.keys(GAME_ENCOUNTERS).forEach(function (a) {
       out.push({ title: T.normal(a), keys: G["act" + a] || [] }, { title: T.elite(a), keys: G["act" + a + "Elite"] || [] }, { title: T.boss(a), keys: G["act" + a + "Boss"] || [] });
     });
-    out.push({ title: T.eventOnly, keys: G.event });
+    out.push({ title: T.eventOnly, keys: G.event }, { title: TEXT.town.guestGroup, keys: G.guests });
     return out;
   },
 
@@ -95,7 +95,8 @@ const Codex = {
   events: function () { return Object.keys(GAME_EVENTS).filter(function (k) { return !GAME_EVENTS[k].dev; }); },
   event: function () {
     const T = TEXT.codex.group, all = Codex.events(), by = function (f) { return all.filter(function (k) { return f(GAME_EVENTS[k]); }); };
-    return [{ title: T.eventCommon, keys: by(function (d) { return d.pool === "common"; }) }]
+    return [{ title: T.eventCommon, keys: by(function (d) { return d.pool === "common"; }) },
+      { title: TEXT.town.storyGroup, keys: by(function (d) { return d.pool === "town"; }) }]
       .concat(Object.keys(GAME_ENCOUNTERS).map(function (a) { return { title: T.eventAct(a), keys: by(function (d) { return d.pool === Number(a); }) }; }))
       .concat(Object.keys(EVENT_SERIES).map(function (s) { return { title: T.series(EVENT_SERIES[s].name), keys: by(function (d) { return d.series && d.series.key === s; }) }; }))
       .concat([{ title: T.later, keys: by(function (d) { return d.pool === "later"; }) }, { title: T.piece, keys: by(function (d) { return d.pool === "piece"; }) }]);

@@ -252,12 +252,15 @@ const TEXT = {
     essGain: function (d, ok) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span> " + (ok ? "— 보유 칸으로" : "— 보유 칸이 가득 차 두고 왔다"); },
     loseEss: function (d, who) { return '정수 <span class="g-' + d.grade + '">' + d.name + "</span>" + Josa.pick(d.name, "을") + " 잃었다" + (who ? " (" + who + ")" : ""); },
     relic: function (d) { return '유물 <span class="g-' + d.grade + '">' + d.name + "</span><small>" + d.desc + "</small>"; },
-    town: function (key) { return ({ tavernCut: "다음 마을 선술집에서 용병 한 명의 값을 깎아 준다", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
+    town: function (key, value) {
+      if (key === "guest") return "다음 마을 선술집에서 " + Josa.add(TOWN_GUESTS[value].name, "을") + " 영입할 수 있다.";
+      if (key === "guild") return "상단의 인장 · 다음 마을 골드 비용 " + TOWN_CONFIG.guildCut + "% 할인";
+      return ({ tavernCut: "다음 마을 선술집에서 용병 한 명의 값을 깎아 준다", brother: "다음 마을 선술집에 용병의 동생이 기다린다" })[key] || "다음 마을에서 무언가 기다린다"; },
     // 선택지 미리보기 (확실한 거래)
     hint: {
       epi: function (f) { return TEXT.event.whoText(f.who) + "의 수식어가 " + (f.key ? "'" + EPITHETS[f.key].name + "'" + Josa.pick(EPITHETS[f.key].name, "으로") + " 바뀐다" : f.type ? "무작위 " + TEXT.epi.type[f.type] + " 수식어로 바뀐다" : "무작위로 바뀐다"); },
       epiOffer: function (f) { return TEXT.epi.type[f.type] + " 수식어 " + EPITHET_CONFIG.offer + "개 가운데 하나를 고른다"; }, epiSwap: function () { return "고른 대원과 맨 앞 대원의 수식어를 맞바꾼다"; },
-      piece: function () { return "지도 조각 +1"; }, path: function () { return "가까운 지도 조각 쪽으로 샛길이 열린다"; }, foeGone: function (f) { return TEXT.event.foeGone(f.n); },
+      key: () => "열쇠 +1", piece: function () { return "지도 조각 +1"; }, path: function () { return "가까운 지도 조각 쪽으로 샛길이 열린다"; }, foeGone: function (f) { return TEXT.event.foeGone(f.n); },
       warp: function (f) { return { piece: "가장 가까운 지도 조각 방 앞으로 간다", boss: "보스방에 가까운 방 앞으로 간다", dark: "멀리 떨어진 아무 방 앞으로 간다" }[f.to]; }, chase: function (f) { return "뒤쫓는 것이 " + Math.abs(f.n) + "걸음 " + (f.n > 0 ? "다가온다" : "멀어진다"); },
       gold: function (f) { return "골드 " + (f.n < 0 ? f.n : "+" + f.n); }, food: function (f) { return "식량 " + (f.n < 0 ? f.n : "+" + f.n); },
       soul: function (f) { return TEXT.level.got(f.n); }, burn: function (f) { return "고른 보유 정수를 태운다. 혼불이 " + f.k + "배로 남는다"; }, level: function (f) { return TEXT.event.whoText(f.who) + " 레벨 +1"; },
@@ -342,6 +345,14 @@ const TEXT = {
     full: "식량이 가득 찼다.", noGold: "식량을 살 골드가 부족하다.",
   },
   town: {
+    guild: () => "상단의 인장 · 마을 골드 비용 " + TOWN_CONFIG.guildCut + "% 할인",
+    guildShort: () => "인장 " + TOWN_CONFIG.guildCut + "% 할인",
+    baseHire: n => "기본 영입가 " + n + "골드",
+    guestEss: key => TOWN_GUESTS[key].name + " 전용 · 강화 불가",
+    guestGroup: "고유 대원", storyGroup: "마을의 인연", guildActs: "1~4막",
+    guestWait: name => name + " 대기 중",
+    guestSource: key => TOWN_GUESTS[key].act + "막 「" + GAME_EVENTS[key].name + "」 이후 선술집에서 " + TOWN_GUESTS[key].name + " 영입",
+    guestLeave: name => Josa.add(name, "은") + " 이번에 떠나면 다시 만날 수 없다.",
     title: "마을", arrive: function (boss) { return Josa.add(boss, "을") + " 쓰러뜨리고 마을로 돌아왔다."; },
     mood: "선술집에만 불이 켜져 있다.", healed: "생존한 대원 모두 체력을 회복했다.",
     fac: { board: "게시판", tavern: "선술집", shop: "상점", smith: "대장간", temple: "신전" },

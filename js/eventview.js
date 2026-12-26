@@ -41,6 +41,8 @@ function eventScene() {
       if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면
       if (c.epiKey) return essBtn("ev-choice", ' data-ev="' + i + '"', epiName(EPITHETS[c.epiKey]), epiDesc(EPITHETS[c.epiKey]), false); // 수식어 고르기 장면
       const b = essBtn(c.leave ? "rest-go" : "ev-choice", ' data-ev="' + i + '"', eventLabel(c), why || eventHint(c), !!why), marks = eventMarks(c);
+      const guest = (c.fx || []).find(f => f.op === "town" && f.key === "guest");
+      if (guest) return Explain.row(b, "guest", guest.n);
       return marks.length ? Explain.row(b, "mark", marks.join(",")) : b;
     }).join(""));
   eventScroll(box);

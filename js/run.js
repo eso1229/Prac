@@ -148,11 +148,6 @@ const Run = {
   // 방에 붙은 지형 (옛 저장에는 없다)
   terrainOf: function (n) { return (n && n.terrain) || []; },
   hasTerrain: function (n, k) { return Run.terrainOf(n).indexOf(k) >= 0; },
-  // 정밀 정찰: 들어가기 전에 방의 지형이 보이나 (정수 특성·장비·유물·각인의 terrainScout)
-  seesTerrain: function () {
-    return Mark.partySum(run.party, "terrainScout") > 0 || !!Relic.fxOf(run.relics || []).terrainScout ||
-      run.party.members.some(function (m) { return Trait.of(m.essences).terrainScout || Gear.fxOf(Gear.worn(m)).terrainScout; });
-  },
   // 방을 끝냈다: 지도 조각을 얻었으면 센다. 보스방이면 마을을 거쳐 다음 막(조각 0), 마지막 막이면 원정 완료. 얻은 조각 수
   resolve: function () {
     const n = runIndex[run.inNode];
