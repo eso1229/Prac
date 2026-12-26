@@ -63,7 +63,22 @@ module.exports = async function (page, w, h) {
     const paid = await progress();
     assert.deepEqual(paid.slice(3),[1,2,4,'a2r8']);
     const options = await ev('run.pendingReward.choices');
-    await ev('showScreen("map")');
+    // 정비·설정이 보상 뒤에서 실행되면 화면 전환이 보상을 지웠다. 실제 탭 이동과 지연 클릭을 모두 검사한다.
+    await page.keyboard.press('Tab');
+    assert(await ev('!!document.activeElement.closest("#result")'));
+    await ev('document.querySelector("#map-camp").click(); document.querySelector("#map .set-btn").click()');
+    assert(await page.isVisible('#reward-skip'));
+    assert(!await page.isVisible('#settings-pop'));
+    await page.locator('.reward-list [data-id]').first().click();
+    await page.locator('.rchoice[data-m]:enabled').first().click();
+    await page.click('#ess-review');
+    await ev('showMap()');
+    assert(await page.isVisible('#ess-return'));
+    await page.click('#ess-return');
+    assert(await page.isVisible('#reward-ok'));
+    assert.deepEqual(await progress(),paid);
+    // 외부에서 강제로 숨겨진 경우에도 기존 지도 복구 버튼이 작동한다.
+    await ev('document.getElementById("result").hidden = true');
     await page.click('.mb-room.at');
     assert.equal(await page.textContent('#mb-resume'),'보상 확인');
     await page.click('#mb-resume');
@@ -71,7 +86,9 @@ module.exports = async function (page, w, h) {
     await page.click('#reward-skip');
     await page.click('#reward-skip-ok');
     assert(await page.isVisible('#chest-open'));
-    await ev('showScreen("map")');
+    await ev('showMap()');
+    assert(await page.isVisible('#chest-pass'));
+    await ev('document.getElementById("result").hidden = true');
     await page.click('.mb-room.seen.battle.at');
     assert.equal(await page.textContent('#mb-resume'),'상자 확인');
     assert.equal(await page.locator('.mb-far,#mb-go').count(),0);
@@ -83,9 +100,25 @@ module.exports = async function (page, w, h) {
     assert.deepEqual(await progress(),paid);
     await page.click('#chest-pass');
     assert.deepEqual(await ev('[run.inNode,run.map.at,run.done,Run.chase().left,run.wins,run.food]'),[null,'a2r8',3,3,1,paid[0]]);
+    assert(!await ev('document.getElementById("map").inert'));
     await page.click('.mb-room.revisit.start');
     await page.click('#mb-go');
     assert.deepEqual(await ev('[run.map.at,run.food,run.wins]'),['a2r1',paid[0]-1,1]);
+
+    // 상자를 열면 방은 끝나지만 획득 확인과 장의사의 집게 선택은 남아 있다.
+    await ev(`startNewRun(8); Run.enter(Run.addRoom("treasure", true).id); showMap(); showTreasure();
+      const chests=TREASURE_CONFIG.chests, rollRelic=Relic.roll;
+      try {
+        TREASURE_CONFIG.chests={relic:1}; Relic.roll=()=>"undertakerTongs";
+        document.getElementById("chest-open").click();
+      } finally { TREASURE_CONFIG.chests=chests; Relic.roll=rollRelic; }
+      showMap()`);
+    assert(await page.isVisible('#chest-ok'));
+    await page.click('#chest-ok');
+    await ev('showMap()');
+    assert(await page.isVisible('#reward-back'));
+    await page.click('#reward-back');
+    assert.deepEqual(await ev('[run.tongs,run.relics,document.getElementById("result").hidden]'),[false,['undertakerTongs'],true]);
 
     await ev('startNewRun(5);startNode(Run.explore()[0]);BattleView.st.allies.forEach(a=>a.hp=0);Combat.result(BattleView.st);BattleView.refresh()');
     assert.equal(await ev('hasSave()'), false);

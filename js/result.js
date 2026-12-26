@@ -167,7 +167,7 @@ function showReward(note) {
     box.innerHTML = '<div class="popup room"><h3>' + TEXT.map.remnantWin + '</h3>' +
       (note ? '<div class="ptrait">' + note + '</div>' : '') + '<div class="rgold">' + TEXT.event.gold(R.gold + R.loot) +
       '</div><button class="punequip" id="remnant-ok">' + T.go + '</button></div>';
-    box.hidden = false;
+    presentResult();
     document.getElementById("remnant-ok").onclick = function () {
       Run.takeReward(); saveRun(); box.hidden = true; showMap();
     };
@@ -193,7 +193,7 @@ function showReward(note) {
     else if (view === "skip") h = "<h3>" + T.skipTitle + '</h3><div class="ptrait">' + T.skipAsk + '</div><button class="punequip" id="reward-skip-ok">' + T.skipOk + "</button>" + btn("rest-go", ' id="reward-back"', T.back);
     else h = essRemoveView(pick, T.removeOk);
     box.innerHTML = '<div class="popup reward">' + h + '<div class="cnotice" id="reward-msg"></div></div>';
-    box.hidden = false;
+    presentResult();
     if (view === "list") fitOfferCards();
     wire();
   };

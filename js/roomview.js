@@ -4,7 +4,7 @@
 function roomPopup(html) {
   const box = document.getElementById("result");
   box.innerHTML = '<div class="popup room">' + html + "</div>";
-  box.hidden = false;
+  presentResult();
   return box;
 }
 function roomDone(box) { saveRun(); box.hidden = true; showMap(); }
