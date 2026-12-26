@@ -1,5 +1,10 @@
 // 유물 화면 (구현 39번): 위쪽 바의 유물 줄, 누르면 보유 유물 목록, 장의사의 집게(얻을 때 정수 제거). 규칙은 js/engine/relic.js·js/run.js
 const RelicView = {
+  // 정비·상점에서는 수량을 표시하고 같은 유물 목록을 연다.
+  countButton: function (keys, cls = "") {
+    return '<button type="button" class="rb-relics relic-count ' + cls + '">' +
+      TEXT.relic.title + ' ' + (keys || []).length + '</button>';
+  },
   // 위쪽 바에 넣을 유물 줄: 그림이 없으면 이름 첫 글자 (6개를 넘으면 +n). 없으면 빈 글
   barHtml: function (keys, max) { // max = 보여 줄 개수 (전투 위쪽 줄은 좁아서 적게)
     if (!keys || !keys.length) return "";

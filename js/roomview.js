@@ -126,7 +126,7 @@ function showShop() {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop + townDiscount() : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
+      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop + townDiscount() : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
           return essOffer(it.key, ' data-buy="' + i + '"', { priceTag: priceTag(it.price, it.sold), off: it.sold || run.gold < it.price });
@@ -148,7 +148,10 @@ function showShop() {
     } else if (view === "sell") h = gearSellView(pick);
     else if (view === "member") h = essMemberView(sh.stock[idx].key, pick, (pick === "inv" ? S.buyInv : S.buyOk)(sh.stock[idx].price));
     else h = essRemoveView(pick, pick?.length === 2 ? S.removeOk(Run.shopRemovePrice(Party.member(run.party, pick[0]).essences[pick[1]].key)) : "", function (k) { return S.price(Run.shopRemovePrice(k)); });
-    box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
+    const balances = '<div class="shop-balances resource-strip"><span class="rb-gold">' +
+      T.goldLabel + ' ' + run.gold + '</span>' + RelicView.countButton(run.relics) +
+      '<span class="rb-food">' + T.food + ' ' + run.food + '</span></div>';
+    box.innerHTML = '<div class="popup room shop">' + balances + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
     msg = "";
     box.hidden = false;
     if (view === "list") {

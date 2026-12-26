@@ -137,7 +137,7 @@ function reviewEquipped(box, key) {
 }
 
 // 제거할 정수 고르기. [대원 키]는 대원만 선택한 상태라 확인 버튼을 열지 않는다.
-function essRemoveView(pick, okLabel, price, backLabel) {
+function essRemoveView(pick, okLabel, price, backLabel, title) {
   const T = TEXT.run, m = rosterMember(pick?.[0]);
   const selected = pick && m.essences[pick[1]];
   const rows = m.essences.map((e, i) => {
@@ -146,7 +146,7 @@ function essRemoveView(pick, okLabel, price, backLabel) {
     return essRow(essBtn(pick?.[1] === i ? "sel" : "", ' data-rm="' + m.key + '" data-i="' + i + '"',
       label, TEXT.party.cardList(EssUp.cards(e))), e, m.key);
   });
-  return '<h3>' + T.removeTitle + '</h3>' + essRoster(m.key) +
+  return '<h3>' + (title || T.removeTitle) + '</h3>' + essRoster(m.key) +
     '<div class="roster-name">' + Party.fullName(m) + '</div><div class="roster-list">' +
     (rows.join("") || '<div class="cempty">' + T.noEquipped + '</div>') + '</div>' +
     (selected ? '<div class="roster-confirm">' + T.removeText(GAME_ESSENCES[selected.key].name) + '</div><button class="punequip" id="reward-ok">' + okLabel + '</button>' : '') +

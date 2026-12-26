@@ -28,9 +28,10 @@ const PartyView = {
     el.innerHTML =
       '<div class="p2-top"><span>' + T.title + "</span><span>" + TEXT.level.soul + " " + (p.soul || 0) + " · " + T.count(p.members.length, GAME_RULES.partyMax) + "</span></div>" +
       (PartyView.msg ? '<div class="p2-msg">' + PartyView.msg + "</div>" : "") +
-      '<div class="p2-tabs"><button class="p2-tab' + (gear ? "" : " on") + '" data-tab="ess">' + T.tabEss + '</button><button class="p2-tab' + (gear ? " on" : "") + '" data-tab="gear">' + T.tabGear + "</button></div>" +
+      '<div class="p2-tabs"><button class="p2-tab' + (gear ? "" : " on") + '" data-tab="ess">' + T.tabEss + '</button><button class="p2-tab' + (gear ? " on" : "") + '" data-tab="gear">' + T.tabGear + "</button>" +
+        (run?.party === p ? RelicView.countButton(run.relics, "p2-tab") : "") + "</div>" +
       (gear ? GearView.html() + '<div class="p2-bottom">' + GearView.bottomHtml() + '<button class="p2-close">' + T.close + "</button></div>" + '<div class="p2-pop" hidden></div><div class="p2-toast" hidden></div>' : PartyView.essHtml(p, selEss));
-    el.querySelectorAll(".p2-tab").forEach(function (b) { b.onclick = function () { PartyView.tab = b.dataset.tab; PartyView.sel = null; GearView.sel = null; PartyView.render(); }; });
+    el.querySelectorAll(".p2-tab[data-tab]").forEach(function (b) { b.onclick = function () { PartyView.tab = b.dataset.tab; PartyView.sel = null; GearView.sel = null; PartyView.render(); }; });
     if (gear) { el.querySelector(".p2-close").onclick = function () { if (PartyView.onClose) PartyView.onClose(); else showTitle(); }; GearView.bind(el); return; }
     PartyView.bind(el);
   },
@@ -42,7 +43,7 @@ const PartyView = {
       '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
         return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
-      '<div class="p2-info">' + (selEss ? '<span class="p2-ess-copy">' + PartyView.essInfo(selEss.key) + ' · <b>' + T.pickMember + '</b></span><button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button>" : "") + "</div>" +
+      '<div class="p2-info">' + (selEss ? '<span class="p2-ess-copy">' + PartyView.essInfo(selEss) + '<b>' + T.pickMember + '</b></span><button class="p2-cards" data-key="' + selEss.key + '">' + T.seeCards + "</button>" : "") + "</div>" +
       '<div class="p2-bottom">' +
         (selEss ? (Party.mergeTargets(p, PartyView.sel).length ? '<button class="p2-merge">' + T.merge + "</button>" : "") + '<button class="p2-discard">' + T.discard + " +" + Level.burnValue(selEss) + "</button>" : (PartyView.onClose ? "" : '<button class="p2-battle"' + (p.members.length ? "" : " disabled") + ">" + T.testBattle + "</button>")) +
         '<button class="p2-close">' + T.close + "</button></div>" +
@@ -74,9 +75,13 @@ const PartyView = {
     const d = GAME_ESSENCES[e.key] || { name: e.key, grade: "common" };
     return '<span class="p2-chip g-' + d.grade + cls + '"' + attr + ">" + itemArt("ess", e.key) + (short ? d.name.replace(/의 정수$/, "") : d.name) + (e.lv ? "+" + e.lv : "") + "</span>";
   },
-  essInfo: function (key) {
-    const d = GAME_ESSENCES[key];
-    return d ? d.name + " (" + TEXT.grade[d.grade] + ")" + (d.trait ? " · " + TEXT.battle.trait + " " + d.trait.name + ": " + d.trait.desc : "") + " · " + TEXT.party.cardList(d.cards) : key;
+  essInfo: function (e) {
+    const d = GAME_ESSENCES[e.key], trait = EssUp.trait(e);
+    if (!d) return e.key;
+    const cards = EssUp.cards(e).map(c => '<span>' + TEXT.party.cardList([c]) + '</span>');
+    return '<b>' + d.name + (e.lv ? " +" + e.lv : "") + ' · ' + TEXT.grade[d.grade] + '</b>' +
+      (trait ? '<span><strong>' + trait.name + '</strong> ' + trait.desc + '</span>' : '') +
+      '<span class="p2-card-list">' + cards.join("") + '</span>';
   },
 
   bind: function (el) {
