@@ -38,7 +38,7 @@ const ESSENCE_UP = {
   bloodKnight: [{ d: "'피의 일격'의 피해가 공격력의 260%로 늘어난다", c: "bloodStrike", i: 1, set: { k: 2.6 } }, { d: "'피의 갈망'이 체력 60% 이하부터 발동한다", t: { lowHp: { below: 0.6, dmgOut: 30, healIn: 30 } } }, { d: "'피의 서약' 카드를 1장 더 받는다", c: "bloodOath", n: 1 }],
   tactician: [{ d: "'작전 회의'로 카드를 3장 뽑는다", c: "warCouncil", i: 0, set: { n: 3 } }, { d: "'다음 수'로 카드를 3장까지 더 뽑는다", t: { handPlus: { per: 20, max: 3 } } }, { d: "'명령'의 비용이 10으로 줄어든다", c: "command", cost: 10 }],
   wraithHunter: [{ d: "'은 화살'의 피해가 공격력의 210%로 늘어난다", c: "silverArrow", i: 0, set: { k: 2.1 } }, { d: "디버프 하나마다 피해가 15% 늘어난다", t: { perDebuff: 15 } }, { d: "'심판'의 비용이 30으로 줄어든다", c: "judgment", cost: 30 }],
-  archivist: [{ d: "'무거운 책'의 피해가 공격력의 320%로 늘어난다", c: "heavyTome", i: 0, set: { k: 3.2 } }, { d: "'기록'으로 손패를 2장 남긴다", t: { keepOne: 2 } }, { d: "'필사'의 비용이 0으로 줄어든다", c: "transcribe", cost: 0 }],
+  archivist: [{ d: "'무거운 책'의 피해가 공격력의 320%로 늘어난다", c: "heavyTome", i: 0, set: { k: 3.2 } }, { d: "'기록'으로 손패를 최대 2장 보존할 수 있다", t: { keepOne: 2 } }, { d: "'필사'의 비용이 0으로 줄어든다", c: "transcribe", cost: 0 }],
   mercySaint: [{ d: "'치유의 손'의 회복이 마력의 250%로 늘어난다", c: "healingHand", i: 0, set: { k: 2.5 } }, { d: "'성역'의 비용이 30으로 줄어든다", c: "sanctuary", cost: 30 }, { d: "'대신 아파하기' 카드를 1장 더 받는다", c: "sufferFor", n: 1 }],
   curseWeaver: [{ d: "'저주 엮기'의 비용이 10으로 줄어든다", c: "weaveCurse", cost: 10 }, { d: "디버프가 둘 이상인 적이 주는 피해가 35% 줄어든다", t: { weakAura: -35 } }, { d: "'저주 터뜨리기'를 써도 디버프가 사라지지 않는다", c: "curseBurst", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, perDebuffK: 1.2 }] }],
   duelist: [{ d: "'찌르고 빠지기'의 피해가 공격력의 220%로 늘어난다", c: "thrustRetreat", i: 1, set: { k: 2.2 } }, { d: "같은 적을 이어서 공격할 때마다 피해가 20%씩 늘어난다", t: { duel: { per: 20, max: 3 } } }, { d: "'결판'의 비용이 40으로 줄어든다", c: "showdown", cost: 40 }],

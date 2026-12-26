@@ -526,13 +526,14 @@ const BattleView = {
           path.changes.map(function (x) { return '<small>' + T.moveNote(x) + '</small>'; }).join("") + "</button>";
       }).join("") + '</div><button class="b2-chok"' + (BattleView.chosen.length === need ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
     }
-    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1, sweep: 1, burn: 1 }, title = { sweep: T.chooseSweep, burn: T.chooseBurn, exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: p.normalCost ? T.chooseRead : T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep(Piles.chooseMin(st), need), seal: T.chooseSeal(need), retain: p.record ? T.chooseBookmark(need) : T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const fromHand = { discard: 1, keep: 1, seal: 1, retain: 1, free: 1, copy: 1, brew: 1, exile: 1, vexile: 1, sweep: 1, burn: 1 }, title = { sweep: T.chooseSweep, burn: T.chooseBurn, exile: T.chooseExile, vexile: T.chooseVexile(p.left), unexile: p.normalCost ? T.chooseRead : T.chooseUnexile, peek: T.choosePeek, brew: T.chooseBrew, keep: T.chooseKeep(p.tempLimit, need), seal: T.chooseSeal(need), retain: p.record ? T.chooseBookmark(need) : T.chooseRetain, free: T.chooseFree, copy: T.chooseCopy, foresee: T.chooseForesee, back: T.chooseBack(need) };
+    const skipKeep = !BattleView.chosen.length && ["keep", "seal", "retain"].includes(p.kind);
     const pool = fromHand[p.kind] ? st.hand : p.kind === "back" ? st.discard : p.kind === "unexile" ? st.exile : st.deck;
     const cards = p.options.map(function (id) { return pool.find(function (c) { return c.uid === id; }); }).filter(Boolean);
     if (p.kind === "search") cards.sort(function (a, b) { return GAME_CARDS[a.id].name < GAME_CARDS[b.id].name ? -1 : 1; }); // 덱 순서를 알 수 없게
     return '<div class="b2-choose"><div class="b2-chbox"><h3>' + (p.kind === "discard" ? T.chooseDiscard(need) : title[p.kind] || T.chooseSearch) + "</h3>" +
       '<div class="b2-chcards">' + cards.map(function (c) { return BattleView.cardHtml(c, true); }).join("") + "</div>" +
-      '<button class="b2-chok"' + (BattleView.chosen.length >= Piles.chooseMin(st) ? "" : " disabled") + ">" + T.chooseOk(BattleView.chosen.length, need) + "</button></div></div>";
+      '<button class="b2-chok"' + (BattleView.chosen.length >= Piles.chooseMin(st) ? "" : " disabled") + ">" + (skipKeep ? T.noRetain : T.chooseOk(BattleView.chosen.length, need)) + "</button></div></div>";
   },
 
   // choosing = 고르기 창 안의 카드 (흐리게 하지 않고, 고른 카드는 표시)
@@ -627,7 +628,7 @@ const BattleView = {
         else if (need === 1) BattleView.chosen = [id];
         else if (BattleView.chosen.length < need) {
           if (!Piles.fitsKeep(st, BattleView.chosen.concat(id))) {
-            BattleView.toast(TEXT.battle.keepTempLimit(st.pending.min));
+            BattleView.toast(TEXT.battle.keepTempLimit(st.pending.tempLimit));
             return;
           }
           BattleView.chosen.push(id);

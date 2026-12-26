@@ -223,7 +223,7 @@ const GAME_ESSENCES = {
     trait: { name: "약점 추적", desc: "적에게 걸린 디버프 하나마다 그 적에게 주는 피해가 10% 늘어난다", perDebuff: 10 },
     cards: [{ id: "silverArrow", n: 2 }, { id: "blessedWater", n: 1 }, { id: "purifyingLight", n: 1 }, { id: "judgment", n: 1 }] },
   archivist: { name: "기록관의 정수", grade: "epic",
-    trait: { name: "기록", desc: "매 턴 손패 1장을 보존한다. 책갈피를 쓸 때 함께 고르고, 남은 장수는 턴 끝에 고른다", keepOne: 1 },
+    trait: { name: "기록", desc: "매 턴 손패 1장까지 보존할 수 있다. 책갈피를 쓸 때 함께 고르거나 턴 끝에 고른다", keepOne: 1 },
     cards: [{ id: "bookmark", n: 1 }, { id: "indexCard", n: 2 }, { id: "heavyTome", n: 1 }, { id: "transcribe", n: 1 }] },
   mercySaint: { name: "자비의 성녀의 정수", grade: "epic",
     trait: { name: "넘치는 은혜", desc: "회복하고 남은 양은 체력이 가장 적게 남은 다른 아군에게 돌아간다. 전투에서 이기면 모두가 체력을 12% 회복한다", overflow: true, care: 0.12 },

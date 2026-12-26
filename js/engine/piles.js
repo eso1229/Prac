@@ -88,7 +88,7 @@ const Piles = {
     return !filter || ((!filter.type || d.type === filter.type) && (!filter.id || EssUp.baseId(c.id) === filter.id));
   },
 
-  // 턴 끝에 기록은 필수, 봉인된 기록함은 선택이다. 임시 카드는 기록 몫으로만 고른다.
+  // 턴 끝에 기록과 봉인된 기록함 모두 0장부터 고른다. 임시 카드는 기록 몫으로만 고른다.
   askKeep: function (st) {
     if (st.keepAsked) return false;
     st.keepAsked = true;
@@ -98,10 +98,10 @@ const Piles = {
     const normal = pool.filter(c => !c.temp);
     const options = (record ? normal.concat(pool.filter(c => c.temp)) : normal).map(c => c.uid);
     if (!options.length) return false;
-    const min = Math.min(record, options.length);
-    const n = Math.min(options.length, min + Math.min(seal, normal.length));
+    const tempLimit = Math.min(record, options.length);
+    const n = Math.min(options.length, tempLimit + Math.min(seal, normal.length));
     const kind = record ? "keep" : "seal";
-    st.pending = { kind, n, min, options, upTo: !record };
+    st.pending = { kind, n, tempLimit, options, upTo: true };
     st.phase = "choose";
     Events.emit(st, "choose", { kind, n, options });
     return true;
@@ -116,7 +116,7 @@ const Piles = {
   },
   // 기록함으로는 임시 카드를 고를 수 없다. 선택 순서에 관계없이 기록 몫을 먼저 배정한다.
   fitsKeep: function (st, ids) {
-    return st.pending.kind !== "keep" || st.hand.filter(c => c.temp && ids.includes(c.uid)).length <= st.pending.min;
+    return st.pending.kind !== "keep" || st.hand.filter(c => c.temp && ids.includes(c.uid)).length <= st.pending.tempLimit;
   },
   // 고른 카드 uid 목록을 받아 처리하고 남은 효과를 이어 간다. 성공하면 true
   choose: function (st, uids) {
@@ -182,7 +182,7 @@ const Piles = {
       if (p.kind === "free") { c.free = true; Events.emit(st, "free", { card: c.uid }); }
       else { const ctx = Fx.unpack(st, p.ctx); Piles.makeTemp(st, BattleState.unitById(st, c.owner), c.id, 1, ctx.owner); }
     } else if (p.kind === "retain" || p.kind === "keep" || p.kind === "seal") {
-      if (p.record) st.keepUsed += p.record;
+      if (p.record) st.keepUsed += p.record; // 책갈피와 함께 제시한 기록은 건너뛰어도 다시 묻지 않는다.
       st.hand.forEach(c => { if (uids.includes(c.uid)) c.retain = true; });
       if (uids.length) Events.emit(st, "retain", { count: uids.length, pick: true });
       if (p.kind !== "retain") { Combat.endTurn(st); return true; }
