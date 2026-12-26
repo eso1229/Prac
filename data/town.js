@@ -31,7 +31,11 @@ const TOWN_SHOP_CONFIG = {
   refresh: { base: 15, step: 15 },      // 진열 새로고침 15 → 30 → 45… (선술집과 따로, 막을 클리어하면 처음으로)
 };
 
-// 대장간 (town.md "대장간"): 장비만, 귀환마다 1번 (이월 없음). 비용 = 기본가 × 목표 단계(1~3). 강화 1번마다 장비 스탯 +15% (GEAR_CONFIG.upPct)
-const SMITH_CONFIG = { perReturn: 1, base: { common: 15, rare: 25, epic: 40, legend: 65 } };
+// 대장간. 막을 마치고 돌아온 순서에 따른 횟수와 이번 귀환의 강화 순서별 배율.
+const SMITH_CONFIG = {
+  perReturn: [1, 2, 3, 3], multipliers: [1, 2, 3],
+  base: { common: 15, rare: 25, epic: 40, legend: 65 },
+  chest: { from: 2, keys: 3, grades: [0, 75, 25, 0], seedStep: 7919 }
+};
 // 신전 (town.md "신전"): 장착한 정수 제거 (귀환마다 3번까지, 유물 장의사의 집게가 있으면 반값), 저주 지우기 (1개당, 횟수 제한 없음)
 const TEMPLE_CONFIG = { removeMax: 3, removePrice: { common: 25, rare: 45, epic: 70, legend: 110 }, cursePrice: 40 };

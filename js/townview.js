@@ -5,7 +5,7 @@ function showTown() {
   root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + Settings.btnHtml() + "</h2>" +
     '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
     '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
-    townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.open ? T.facDesc[f.key] : T.closed }; })) +
+    townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.key === "smith" && Run.hasSmithChest() ? T.smithChest : f.open ? T.facDesc[f.key] : T.closed }; })) +
     '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + partyPortrait(m.name) + '<span class="chip-name">' + m.name + "</span><br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
     '<button class="end-turn cstart" id="town-party">' + TEXT.run.toParty + "</button>" +
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";
@@ -72,26 +72,86 @@ function showTavernEss(key) {
   document.getElementById("tw-essback").onclick = function () { showTavern(); };
 }
 
-// 대장간 (구현 50번): 강화할 장비를 고르고 [강화]. 귀환마다 1번, 확정 성공
-function showSmith(msg, pick) {
-  const box = document.getElementById("result"), T = TEXT.town, G = TEXT.gear, list = Run.smithTargets(), left = Run.smithLeft();
-  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("smith") + "<h3>" + T.fac.smith + '</h3><div class="ptrait">' + (left ? T.smithText : T.smithUsed) + "</div>" +
-    (list.length ? list.map(function (x) {
-      const d = Gear.data(x.it.key), lv = x.it.lv || 0, next = Gear.stats(Object.assign({}, x.it, { lv: lv + 1 }));
-      return Explain.row(essBtn((pick === x.ref ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"', itemArt("gear", x.it.key) + '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span> <em class="rkind">' + T.smithPrice(lv + 1, Run.smithPrice(x.it)) + "</em>",
-        (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] + " · " + G.statList(Gear.stats(x.it)) + " → " + G.statList(next), !left), "gear", x.it.key + ":" + lv);
-    }).join("") : '<div class="ptrait">' + T.smithNone + "</div>") +
-    (pick ? '<button class="punequip" id="smith-ok"' + (Run.smithWhy(pick) ? " disabled" : "") + ">" + T.smithOk + "</button>" : "") +
-    '<div class="cnotice">' + (msg || "") + "</div>" + essBtn("rest-go", ' id="smith-back"', TEXT.run.back) + "</div>";
+// 대장간. 목록만 스크롤하고 선택한 장비의 결제 금액과 뒤로 가기는 하단에 유지한다.
+function smithOffer(x, selected, left) {
+  const T = TEXT.town, G = TEXT.gear, it = x.it, d = Gear.data(it.key), lv = it.lv || 0;
+  const name = '<span class="g-' + d.grade + '">' + d.name + (lv ? "+" + lv : "") + '</span>';
+  const price = left ? '<strong class="shop-price">' + Run.smithPrice(it) + '</strong>' : "";
+  return Explain.row(essBtn((selected ? "sel " : "") + "g-" + d.grade, ' data-ref="' + x.ref + '"',
+    itemArt("gear", it.key) + name + price, (x.m ? Party.fullName(x.m) : T.invGear) + " · " + G.slot[d.slot] +
+    " · " + G.statList(Gear.stats(it)), !left), "gear", it.key + ":" + lv + ":" + (it.act || 1));
+}
+
+function smithQuote(x) {
+  const it = x.it, d = Gear.data(it.key), T = TEXT.town, G = TEXT.gear, lv = it.lv || 0;
+  const before = Gear.stats(it), after = Gear.stats({...it, lv:lv + 1}), price = Run.smithPrice(it);
+  const diff = Object.keys(after).filter(k => after[k] !== before[k]).map(k =>
+    G.stat[k] + " " + before[k] + " → " + after[k]).join(" · ");
+  const special = lv+1 === GEAR_CONFIG.upMax && d.up3Text ? '<small>' + G.fxUp3 + " · " + d.up3Text + '</small>' : "";
+  return '<div class="smith-quote"><strong>' + d.name + " +" + lv + " → +" + (lv+1) + '</strong>' +
+    '<div>' + diff + '</div>' + special + '<div class="smith-total">' +
+    '<span>' + T.smithCost(Run.smithBase(it), Run.smithRate(), price) + '</span>' +
+    '<span' + (price > run.gold ? ' class="short"' : '') + '>' + T.smithGold(run.gold-price) + '</span></div></div>';
+}
+
+function smithChestHtml() {
+  const C = SMITH_CONFIG.chest, T = TEXT.town, key = run.town.chestGear;
+  if (key) {
+    const d = Gear.data(key), stats = Gear.stats({key, act:run.act, lv:0});
+    return '<h3>' + T.chestGot + '</h3><div class="smith-loot">' + itemArt("gear", key) +
+      '<strong class="g-' + d.grade + '">' + d.name + '</strong><div>' + TEXT.grade[d.grade] + " · " +
+      TEXT.gear.slot[d.slot] + " · " + TEXT.gear.statList(stats) + '</div>' +
+      Explain.tag("gear",key + ":0:" + run.act,TEXT.explain.see) + '</div><div class="ptrait">' + T.chestUsed + '</div>';
+  }
+  const why = Run.smithChestWhy();
+  return '<h3>' + T.chestTitle + '</h3><div class="smith-quote">' + T.chestInfo(run.act, C.grades) +
+    '<strong>' + T.chestKeys(run.keys || 0, C.keys) + '</strong></div><div class="ptrait">' + T.chestNote + '</div>' +
+    (why ? '<div class="cnotice">' + why + '</div>' : '') +
+    '<button id="smith-open" class="punequip"' + (why ? ' disabled' : '') + '>' + T.chestOpen(C.keys) + '</button>';
+}
+
+function showSmith(msg, pick, chest) {
+  const T = TEXT.town, list = Run.smithTargets(), left = Run.smithLeft(), limit = Run.smithLimit();
+  const current = left && list.find(x => x.ref === pick);
+  const tabs = Run.hasSmithChest();
+  const tab = tabs && chest;
+  const head = tabs ? '<div class="smith-tabs"><button id="smith-gear" aria-pressed="' + !tab + '">' + T.smithTab +
+    '</button><button id="smith-chest" aria-pressed="' + !!tab + '">' + roomIcon("treasure") + T.chestTab + '</button></div>' :
+    '<h3>' + T.fac.smith + '</h3>';
+  const content = tab ? smithChestHtml() :
+    '<div class="smith-count">' + (left ? T.smithCount(left, limit, Run.smithRate()) : limit === 1 ? T.smithUsed : T.smithSpent) + '</div>' +
+    (list.length ? '<div class="smith-list">' + list.map(x => smithOffer(x, x === current, left)).join("") + '</div>' :
+      '<div class="ptrait">' + T.smithNone + '</div>') +
+    (current ? smithQuote(current) : '') + (msg ? '<div class="smith-msg" role="status">' + msg + '</div>' : '');
+  const box = document.getElementById("result");
+  box.innerHTML = '<div class="popup room smith-panel">' + resBar(run.food, run.gold, 0, run.relics) +
+    placeArt(tab ? run.town.chestGear ? "opened" : "chest" : "smith") + head + content +
+    '<div class="smith-actions">' + essBtn("rest-go", ' id="smith-back"', TEXT.run.back) +
+    (current ? '<button class="punequip" id="smith-ok"' + (Run.smithWhy(pick) ? " disabled" : "") + ">" + T.smithOk + "</button>" : "") +
+    '</div></div>';
   box.hidden = false;
-  box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) { b.onclick = function () { showSmith("", b.dataset.ref); }; });
-  const ok = document.getElementById("smith-ok");
+  box.querySelectorAll(".rchoice[data-ref]").forEach(function (b) {
+    b.onclick = function () { showSmith("", b.dataset.ref === pick ? null : b.dataset.ref); };
+  });
+  const chosen = box.querySelector(".smith-list .sel");
+  if (chosen) chosen.scrollIntoView({block:"nearest"});
+  if (tabs) {
+    box.querySelector("#smith-gear").onclick = () => showSmith();
+    box.querySelector("#smith-chest").onclick = () => showSmith("", null, true);
+  }
+  const open = box.querySelector("#smith-open");
+  if (open) open.onclick = function () {
+    if (!open.isConnected || !Run.openSmithChest()) return;
+    saveRun(); showTown(); showSmith("", null, true);
+  };
+  const ok = box.querySelector("#smith-ok");
   if (ok) ok.onclick = function () {
+    if (!ok.isConnected) return;
     const it = Run.smithUp(pick);
-    saveRun(); showTown();
+    if (it) { saveRun(); showTown(); }
     showSmith(it ? T.smithDone(Gear.data(it.key).name, it.lv) : Run.smithWhy(pick) || "");
   };
-  document.getElementById("smith-back").onclick = function () { box.hidden = true; };
+  box.querySelector("#smith-back").onclick = function () { box.hidden = true; };
 }
 
 // 신전 (구현 50번): 정수 제거 (남은 횟수) / 저주 지우기

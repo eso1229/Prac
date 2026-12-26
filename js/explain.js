@@ -39,9 +39,9 @@ const Explain = {
     terrain: function (k) { const l = k.split(",").filter(function (x) { return GAME_TERRAIN[x]; }); return l.length && { title: TEXT.terrain.title, lines: l.map(function (x) { return Explain.terrainLine(x); }) }; },
     relic: function (k) { const d = GAME_RELICS[k]; return d && { title: itemArt("relic", k) + Explain.gradeName(d), sub: TEXT.grade[d.grade] + " · " + TEXT.relic.title, lines: [Kw.mark(d.desc), Explain.flavor(d.line)] }; },
     mark: function (k) { const l = k.split(",").filter(function (x) { return Mark.data(x); }); return l.length && { title: TEXT.event.markKind[Mark.data(l[0]).type], lines: l.map(function (x) { return Explain.markLine(x); }) }; },
-    gear: function (k, lv) {
+    gear: function (k, lv, act) {
       const d = GAME_EQUIPMENT[k];
-      return d && { title: itemArt("gear", k) + Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.gear.slot[d.slot], lines: Explain.gearLines(k, lv) };
+      return d && { title: itemArt("gear", k) + Explain.gradeName(d, lv), sub: TEXT.grade[d.grade] + " · " + TEXT.gear.slot[d.slot], lines: Explain.gearLines(k, lv, act) };
     },
     ess: function (k, lv) {
       const d = GAME_ESSENCES[k];
@@ -65,8 +65,8 @@ const Explain = {
   epiLine: function (k) { const d = EPITHETS[k]; return '<b class="epi-' + d.type + '">' + TEXT.epi.title + " · " + d.name + "</b> " + Kw.mark(d.desc); },
   markLine: function (k) { const m = Mark.data(k); return '<b class="mk-' + m.type + '">' + signArt(k, true) + TEXT.event.markKind[m.type] + " · " + m.name + "</b> " + Kw.mark(m.desc); },
   // 장비: 스탯, 특수효과, 3강 효과, 카드, 글, 나온 키워드 설명
-  gearLines: function (k, lv) {
-    const G = TEXT.gear, B = TEXT.battle, d = GAME_EQUIPMENT[k], out = [G.statList(Gear.stats({ key: k, lv: +lv || 0 }))];
+  gearLines: function (k, lv, act) {
+    const G = TEXT.gear, B = TEXT.battle, d = GAME_EQUIPMENT[k], out = [G.statList(Gear.stats({ key: k, lv: +lv || 0, act: +act }))];
     (d.fxText || []).forEach(function (x) { out.push('<b class="kw-kw">' + x[0] + "</b> " + Kw.mark(x[1])); });
     if (d.up3Text) out.push('<b class="kw-kw">' + G.fxUp3 + "</b> " + Kw.mark(d.up3Text));
     (d.cards || []).forEach(function (c) {
@@ -92,8 +92,8 @@ const Explain = {
     el.onclick = function (ev) { ev.stopPropagation(); el.remove(); };
     document.body.appendChild(el);
   },
-  open: function (kind, arg, lv) {
-    const r = Explain.kinds[kind] && Explain.kinds[kind](arg, lv);
+  open: function (kind, arg, lv, act) {
+    const r = Explain.kinds[kind] && Explain.kinds[kind](arg, lv, act);
     if (r) Explain.pop(r);
     return !!r;
   },
@@ -103,5 +103,5 @@ document.addEventListener("click", function (ev) {
   const t = ev.target.closest && ev.target.closest("[data-i], b.kw[data-kw]"), b = t && t.closest("button, .b2-card");
   if (!t || (b && b !== t)) return;
   const a = t.dataset.i ? t.dataset.i.split(":") : ["word", t.dataset.kw];
-  if (Explain.open(a[0], a[1], a[2])) { ev.stopPropagation(); ev.preventDefault(); }
+  if (Explain.open(a[0], a[1], a[2], a[3])) { ev.stopPropagation(); ev.preventDefault(); }
 }, true);

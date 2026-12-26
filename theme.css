@@ -672,3 +672,29 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .b2-redraw:enabled:active { filter:brightness(1.35); }
 .b2-hand .b2-card.off.sel { filter:grayscale(.45) brightness(.88); }
 .b2-actions .b2-toast { position:static; transform:none; padding:0; border:none; background:none; white-space:normal; color:#edb399; }
+
+/* 대장간 · 긴 장비 목록과 결제 영역을 분리한다. */
+.popup.room.smith-panel {display:flex; flex-direction:column; gap:6px; text-align:center; word-break:keep-all}
+.smith-panel > :not(.smith-list) {flex:none;margin-block:0}
+.smith-panel .place-art {height:clamp(48px,11dvh,94px)}
+.smith-panel:has(.smith-quote) .place-art.smith {height:7dvh}
+.smith-panel .place-art:is(.chest,.opened) {height:16dvh}
+.smith-tabs,.smith-actions {display:flex;gap:6px}
+.smith-tabs button,.smith-actions button {flex:1; margin:0; min-height:40px; width:auto; text-align:center}
+.smith-tabs button {color:#c7beb1; background:var(--slate); border:1px solid transparent; border-image:var(--iron);border-image-width:9px;font:700 14px var(--display)}
+.smith-tabs svg {width:17px;height:17px;vertical-align:-3px;margin-right:5px;fill:currentColor}
+.smith-tabs button[aria-pressed=true] {color:#ffe0a1;box-shadow:inset 0 -2px #bc9656,inset 0 0 18px #9f743344}
+.smith-count,.smith-msg {color:#efd29a;font-size:13px;line-height:1.5}
+.smith-list {min-height:76px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#765e48 #181719}
+.smith-list .rchoice {font-size:13px; line-height:1.35;padding:7px 6px}
+.smith-list .rchoice small {font-size:12px;word-break:normal}
+.smith-list .rchoice.sel {box-shadow:inset 0 0 0 2px #e2be7c}
+.smith-list .shop-price {margin-left:5px}
+.smith-quote,.smith-loot {padding:8px; background:var(--slate);border:1px solid transparent;border-image:var(--iron);border-image-width:11px;font-size:13px;line-height:1.55;color:#e6decd}
+.smith-quote strong,.smith-loot strong {display:block;font:700 15px/1.55 var(--display);color:#ffdb98}
+.smith-quote small {display:block;font-size:12px;color:#bbd6ec}
+.smith-total {display:flex;justify-content:space-around;flex-wrap:wrap;gap:2px 7px;border-top:1px solid #71604488;margin-top:4px;padding-top:4px;font-size:12px}
+.smith-total .short {color:#ffae94}
+.smith-loot .item-art {width:64px; height:64px; margin:2px auto}
+.smith-loot strong {color:var(--g)}
+.smith-loot .ex-see {margin:6px auto 0; min-width:68px}
