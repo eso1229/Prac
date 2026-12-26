@@ -554,6 +554,27 @@ async function settingsCheck(page, w, h) {
   }
   if (await page.$('#tips') || !(await page.evaluate('Settings.get("tips")'))) bad.push('안내를 다 보면 사라지고 다시 뜨지 않아야 한다');
   await page.click('.b2-hand .b2-card'); await page.click('.b2-cinfo'); await over('카드 설명');
+  // 비용 부족과 대원을 고를 때도 현재 보유량을 보여 준다.
+  const funds = await page.evaluate(() => {
+    const errors = [];
+    for (const [key, index, gold, food] of [['bloodAltar',1,59,0],['starvingPilgrims',0,0,7]]) {
+      startNewRun(6);
+      Run.enter(Run.addRoom("event",true).id);
+      run.gold=gold; run.food=food;
+      showMap(); showEvent(key);
+      document.querySelector('#result .ev-reveal')?.click();
+      const hasFunds = () => document.querySelector('.ev-funds .rb-gold')?.textContent === '골드 '+gold &&
+        document.querySelector('.ev-funds .rb-food')?.textContent === '식량 '+food;
+      const b = document.querySelector('[data-ev="'+index+'"]');
+      if (!hasFunds() || b.disabled !== (gold === 59)) errors.push(key+' 비용과 보유량');
+      if (!b.disabled) {
+        b.click();
+        if (!hasFunds() || !document.querySelector('#result [data-m]') || run.food !== food) errors.push(key+' 지불 전');
+      }
+    }
+    return errors;
+  });
+  bad.push(...funds);
   // 이벤트 글: 한 줄씩, 누르면 바로 전부 (그 탭은 선택지를 고르지 않는다)
   await page.evaluate('Settings.set("speed", 1); startNewRun(5); run.gold = 200; Party.equipNew(run.party, run.party.members[0].key, "giant"); var r = Run.addRoom("event", true); run.rooms.push({ id: r.id }); Run.enter(r.id); showMap(); showEvent("pyre")').catch(e => bad.push(e.message.slice(0, 200)));
   await over('이벤트');
@@ -793,6 +814,33 @@ async function foodCheck(page, w, h) {
 // 방랑 상인: 식량 사기 → 위쪽 바 갱신, 정수 사서 장착, 떠나면 탐색 화면
 async function shopCheck(page, w, h) {
   const bad = [];
+  // 구매와 상세 화면 왕복 뒤 같은 목록 위치로 돌아오는지 확인한다.
+  const positions = await page.evaluate(() => {
+    const errors = [];
+    for (const town of [false,true]) {
+      startNewRun(6);
+      if (town) { run.act=2; Run.arriveTown(1); showTown(); }
+      else startNode(Run.addRoom("shop",true).id);
+      run.gold=2000; run.food=8; showShop();
+      const list = () => document.querySelector('#result .popup.shop');
+      for (const sel of ['[data-food="5"]','[data-gbuy="0"]','[data-buy="2"]','#shop-refresh']) {
+        const el = list().querySelector(sel);
+        if (!el || el.disabled) throw Error('상점 상품 없음 ' + sel);
+        list().scrollTop = Math.max(30, el.offsetTop - list().clientHeight / 2);
+        const y = list().scrollTop;
+        if (y <= 0) throw Error("상점 준비 " + sel);
+        el.click();
+        if (sel.includes('data-buy')) {
+          list().querySelector('[data-m="inv"]').click();
+          list().querySelector('#reward-ok').click();
+        }
+        if (Math.abs(list().scrollTop - Math.min(y,list().scrollHeight-list().clientHeight)) > 2)
+          errors.push((town ? '마을' : '방랑') + ' 스크롤 ' + sel);
+      }
+    }
+    return errors;
+  });
+  bad.push(...positions);
   await page.evaluate('startNewRun(6); run.gold = 300; var r = Run.addRoom("shop", true); startNode(r.id)');
   if (!await page.evaluate(() => {
     const msg = document.querySelector('#result .ex-line'), range = document.createRange();

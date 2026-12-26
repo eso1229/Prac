@@ -571,6 +571,8 @@ body:has(#dev-btn) .b2-top {padding-left:40px}
 .resource-strip {display:flex; justify-content:center; flex-wrap:wrap; gap:5px 0; font-size:13px; padding-inline:4px}
 .resource-strip > span {flex:auto; text-align:center; padding-inline:3px; color:#eed190}
 .resource-strip > span + span {border-left:1px solid #635847}
+.ev-funds {position:sticky;top:-14px;z-index:2;margin:6px 0;background:#10151b}
+.ev-funds .resource-strip {margin:0;padding-block:5px}
 .resource-strip .rb-food {color:#e1d9c1}
 .resource-strip .rb-soul {color:#b6dce7}
 .screen > .resbar {padding:4px 5px; border-image-width:9px}
