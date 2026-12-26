@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 736 147" role="img">
+  <title>Vesper March</title>
+  <defs>
+    <linearGradient id="ivory" x2="0" y2="1">
+      <stop stop-color="#fff0d2"/>
+      <stop offset=".57" stop-color="#ebdab9"/>
+      <stop offset="1" stop-color="#b39b76"/>
+    </linearGradient>
+    <path id="e" d="M0 22H46L47 40L38 28H19V57H33L40 49V72L33 63H19V94H37L49 79L45 100H0L7 93V30Z"/>
+    <path id="r" d="M0 22H28Q53 22 53 42Q53 57 36 63L53 92L63 103L42 98L22 62Q41 59 40 43Q40 27 19 27V93L26 100H0L7 93V29Z"/>
+  </defs>
+  <g fill="url(#ivory)">
+    <path d="M0 5L37 9L29 16L47 78L65 16L57 9L84 5L73 17L42 118L11 17Z"/>
+    <use href="#e" x="80"/>
+    <path transform="translate(137)" d="M43 20V44L33 28Q13 21 12 37C12 52 47 58 47 79Q46 103 17 102L2 99L0 75L11 93Q33 102 35 84C37 67 1 62 1 40Q2 16 33 21L38 23Z"/>
+    <path transform="translate(192)" d="M0 22H27Q53 22 53 44Q53 66 24 66Q42 60 40 43Q39 27 19 27V92L28 100H0L7 93V29Z"/>
+    <use href="#e" x="250"/>
+    <use href="#r" x="307"/>
+    <path transform="translate(391)" d="M0 5L23 9L46 74L69 9L91 5L82 17V97L92 113L59 104L67 96V34L42 107L16 34V94L25 104L0 108L9 95V17Z"/>
+    <path transform="translate(481)" fill-rule="evenodd" d="M0 100L8 92L32 16L56 92L64 100H37L44 93L38 73H21L15 93L22 100Z M22 67H36L29 43Z"/>
+    <use href="#r" x="547"/>
+    <path transform="translate(611)" d="M47 18V45L37 28C10 17 5 99 36 95L49 78L45 99C-17 123-11 4 41 22Z"/>
+    <path transform="translate(666)" d="M0 22H26L19 29V57H42V29L35 22H61L54 29V93L61 100H35L42 93V63H19V93L26 100H0L7 93V29Z"/>
+  </g>
+  <path fill="#cdb389" d="M82 129L335 127L341 123L347 129L341 135L335 131Z M646 129L393 127L387 123L381 129L387 135L393 131Z M364 110L368 124L377 129L368 133L364 146L360 133L351 129L360 124Z"/>
+</svg>
