@@ -121,7 +121,7 @@ function showShop() {
   const T = TEXT.run, S = T.shop, G = TEXT.gear, box = document.getElementById("result"), town = !!run.town, W = TEXT.town;
   const priceTag = (price, sold) => sold ? '<strong class="shop-sold">' + S.sold + '</strong>' :
     '<strong class="shop-price">' + S.price(price) + '</strong>';
-  let view = "list", idx = -1, pick = null, msg = "";
+  let view = "list", idx = -1, pick = null, msg = "", listTop = 0;
   const draw = function () {
     const sh = Run.shop();
     let h;
@@ -151,7 +151,13 @@ function showShop() {
     box.innerHTML = '<div class="popup room shop">' + h + '<div class="cnotice" id="reward-msg">' + msg + "</div></div>";
     msg = "";
     box.hidden = false;
-    if (view === "list") fitOfferCards();
+    if (view === "list") {
+      fitOfferCards();
+      // 구매·새로고침은 목록을 새로 만든다. 확인 화면으로 넘어가기 전의 위치도 기억한다.
+      const list = box.firstElementChild;
+      list.scrollTop = listTop;
+      list.addEventListener("click", () => { listTop = list.scrollTop; }, true);
+    }
     wire();
   };
   const bg = function () { if (town) showTown(); else showMap(); }; // 뒤 화면 (위쪽 바의 골드·식량도 새로)

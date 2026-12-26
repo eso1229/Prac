@@ -31,12 +31,22 @@ function eventLabel(c) {
   return (c.cost ? "[" + [c.cost.gold ? T.costGold(c.cost.gold) : "", c.cost.food ? T.costFood(c.cost.food) : "", c.cost.key ? T.costKey(c.cost.key) : "", c.cost.soul ? TEXT.level.soul + " " + c.cost.soul : ""].filter(Boolean).join(" · ") + "] " : "") +
     (c.need && c.need.members ? "[" + T.needMembers(c.need.members) + "] " : "") + (c.pick === "member" ? "[" + (c.pickNeed && c.pickNeed.stat ? T.needStat(c.pickNeed.stat, c.pickNeed.n) : c.pickNeed && c.pickNeed.epi ? TEXT.epi.need[c.pickNeed.epi] : c.pickNeed && c.pickNeed.has ? GAME_ESSENCES[c.pickNeed.has].name : T.oneMember) + "] " : "") + c.label;
 }
+// 대가가 있는 장면에서만 현재 잔액을 보여 준다. 확률 선택의 결과는 미리 밝히지 않는다.
+function eventFunds() {
+  const T = TEXT.run;
+  return '<div class="ev-funds">' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) + '</div>';
+}
+function eventSpends(c) {
+  const spends = f => f.op === "foodPct" || f.op === "payBack" || (f.op === "gold" || f.op === "food") && f.n < 0;
+  return c.cost?.gold || c.cost?.food || c.need?.gold || c.need?.food ||
+    c.fx?.some(spends) || c.roll?.some(r => r.fx?.some(spends));
+}
 function eventScene() {
   const T = TEXT.event, d = RunEvent.data(RunEvent.node().event.key), sc = RunEvent.scene();
   const past = RunEvent.node().event.past;
   const reminder = past && GAME_EVENTS[past.from] ? '<div class="ev-recall">' + T.recall(GAME_EVENTS[past.from].name, past.label) + '</div>' : "";
   const box = roomPopup(eventArt(RunEvent.node().event.key) + '<h3 class="ev-title tone-' + d.tone + '">' + d.name + '</h3>' + reminder + eventText(RunEvent.fill(sc.text, { front: RunEvent.front(), pick: RunEvent.chosen(), deed: RunEvent.topDeed() })) +
-    sc.choices.map(function (c, i) {
+    (sc.choices.some(eventSpends) ? eventFunds() : "") + sc.choices.map(function (c, i) {
       const why = RunEvent.why(c);
       if (c.gearKey) return Explain.row(essBtn("ev-choice", ' data-ev="' + i + '"', '<span class="g-' + GAME_EQUIPMENT[c.gearKey].grade + '">' + c.label + "</span>", G2line(c.gearKey), false), "gear", c.gearKey); // 장비 고르기 장면
       if (c.epiKey) return essBtn("ev-choice", ' data-ev="' + i + '"', epiName(EPITHETS[c.epiKey]), epiDesc(EPITHETS[c.epiKey]), false); // 수식어 고르기 장면
@@ -134,7 +144,7 @@ function eventReveal(pop, id) {
 // 대원 1명 고르기 (피를 바친다 등): 살아 있는 대원 버튼 + 뒤로. 정수를 잃는 선택은 고른 뒤 [확인] (U71). pick = 고른 대원 키
 function eventPickMember(i, c, pick) {
   const T = TEXT.event, epi = (c.fx || []).some(function (f) { return /^epi/.test(f.op); }), ask = (c.fx || []).some(function (f) { return f.op === "remove" || f.op === "loseEss"; });
-  const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + T.pickMember + "</div>" +
+  const box = roomPopup("<h3>" + c.label + "</h3>" + (eventSpends(c) ? eventFunds() : "") + '<div class="ptrait">' + T.pickMember + "</div>" +
     run.party.members.map(function (m) { const ok = RunEvent.memberOk(c, m), has = Mark.list(m).map(function (it) { return it.key; }), b = essBtn(pick === m.key ? "ev-on" : "", ' data-m="' + m.key + '"', Party.fullName(m) + ' <em class="rkind">' + m.hp + "/" + m.maxHp + "</em>", (ok ? "" : T.noTarget) + (epi && Epithet.of(m) ? (ok ? "" : "<br>") + epiDesc(Epithet.of(m)) : ok ? markLine(m) : ""), !ok); return has.length ? Explain.row(b, "mark", has.join(",")) : b; }).join("") +
     (ask ? '<div class="ptrait">' + eventHint(c) + '</div><button class="punequip" id="ev-pick-ok"' + (pick ? "" : " disabled") + ">" + TEXT.event.pickSure + "</button>" : "") +
     essBtn("rest-go", ' id="ev-back"', TEXT.run.back));
@@ -155,7 +165,7 @@ function eventPickThing(i, c, sel, member) {
     const d = GAME_ESSENCES[x.e.key];
     return '<span class="g-' + d.grade + '">' + d.name + (x.e.lv ? "+" + x.e.lv : "") + "</span>";
   };
-  const box = roomPopup("<h3>" + c.label + '</h3><div class="ptrait">' + (c.pick.gear ? T.pickGear : T.pickEss(need)) + "</div>" +
+  const box = roomPopup("<h3>" + c.label + "</h3>" + (eventSpends(c) ? eventFunds() : "") + '<div class="ptrait">' + (c.pick.gear ? T.pickGear : T.pickEss(need)) + "</div>" +
     (grouped ? essRoster(active, list.some(x => !x.m)) : "") +
     (!visible.length ? '<div class="cempty">' + TEXT.run.noEquipped + '</div>' : '') +
     visible.map(function (x) {

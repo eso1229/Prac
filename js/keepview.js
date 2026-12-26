@@ -47,7 +47,7 @@ function showKeep() {
   const n = RunKeep.room();
   if (n.keepFight) return KeepView.fight();
   const a = n.act, d = EVENT_CONFIG.keep.rooms[a], T = TEXT.keep;
-  const box = roomPopup(eventArt("trace" + a) + '<h3>' + d.name + '</h3>' + eventText(d.text) +
+  const box = roomPopup(eventArt("trace" + a) + '<h3>' + d.name + '</h3>' + eventText(d.text) + (a === 3 ? eventFunds() : "") +
     d.choices.map((label,i) => essBtn("ev-choice", ' data-ev="' + i + '"', label, T.cost[a-1][i] +
       (a===3 && run.party.members.length>1 ? T.strong : ""), !RunKeep.options(i).length)).join("") +
     essBtn("rest-go", ' data-ev="leave"', T.leave, T.later));

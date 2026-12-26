@@ -175,7 +175,7 @@ function showReturnStory() {
   const art = r.enemies ? '<div class="remnant-art">' + r.enemies.map(k => itemArt("enemy", k)).join("") + '</div>' : "";
   box.innerHTML = '<div class="popup room">' + art + '<h3>' + (r.enemies ? T.remnant : T.returnTitle) + '</h3><p class="return-story">' +
     T.road(r) + '</p>' + (info ? '<div class="ptrait">' + info + '</div>' : '') +
-    '<button class="punequip" id="return-go" data-return="' + action + '">' + label + '</button>' + second + '</div>';
+    (r.offer || r.evade ? eventFunds() : "") + '<button class="punequip" id="return-go" data-return="' + action + '">' + label + '</button>' + second + '</div>';
   box.hidden = false;
   box.querySelectorAll("[data-return]").forEach(function (b) {
     b.onclick = function () {
