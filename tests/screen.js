@@ -932,7 +932,7 @@ async function epic1Check(page, w, h) {
       return !button.isConnected && !document.querySelector(".b2-choose") && BattleFx.busy;
     };
     click(".b2-chcards .b2-card");
-    const one = document.querySelector(".b2-chok").disabled;
+    const one = !document.querySelector(".b2-chok").disabled;
     click(".b2-chcards .b2-card:not(.chosen)");
     return confirm() && one && st.hand.length === 5 && st.hand.filter(c => c.retain).length === 2;
   });
@@ -951,6 +951,15 @@ async function epic1Check(page, w, h) {
   });
   if (!end) bad.push('이미 쓴 기록은 건너뛰고 다음 턴에는 확인 즉시 창을 닫아야 한다');
   await page.waitForFunction(() => !BattleFx.busy);
+  const skip = await page.evaluate(() => {
+    BattleFx.instant = true;
+    document.querySelector(".b2-end").click();
+    const btn = document.querySelector(".b2-chok");
+    if (!btn || btn.disabled || btn.textContent !== "보존 안 함") return false;
+    btn.click();
+    return BattleView.st.turn === 4 && !BattleView.st.pending && !document.querySelector(".b2-choose");
+  });
+  if (!skip) bad.push('0장으로 보존 안 함을 누르면 바로 다음 턴으로 넘어가야 한다');
   await page.evaluate(saved => { BattleFx.instant = saved; }, savedInstant);
   console.log(`  ${bad.length ? '실패' : '통과'}  에픽 1차 (명령·기록) ${w}×${h}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
   return bad.length ? 1 : 0;

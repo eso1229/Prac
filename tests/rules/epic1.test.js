@@ -208,7 +208,7 @@ test('책갈피와 기록은 함께 고르고, 카드 2장을 뽑은 뒤 턴 끝
     const n = lv ? 3 : 2;
     ev('filler(16); for(let i=0;i<4;i++)give("basicDefense"); var saved=give("judgment"); saved.retain=true; play("bookmark")');
     eq(ev('[st.pending.kind,Piles.chooseCount(st),st.pending.options.includes(saved.uid)]'), ['retain',n,false]);
-    ok(ev('var ids=st.pending.options.slice(0,Piles.chooseCount(st)); !Piles.choose(st,ids.slice(1)) && st.keepUsed===0'));
+    ok(ev('var ids=st.pending.options.slice(0,Piles.chooseCount(st)); !Piles.choose(st,ids.concat(saved.uid)) && st.keepUsed===0'));
     ok(ev('Piles.choose(st,ids) && !Piles.choose(st,ids)'));
     eq(ev('[st.hand.length,st.hand.filter(c=>c.retain).length,st.keepUsed]'),[7,n+1,n-1]);
     eq(ev('Combat.endTurn(st); [st.turn,st.phase,st.hand.filter(c=>ids.includes(c.uid)).length,st.keepUsed]'),[2,'player',n,0]);
@@ -225,12 +225,12 @@ test('기록: 한 턴에 책갈피를 다시 써도 기록 몫은 한 번, 보�
   eq(ev('[st.pending.kind,Piles.chooseCount(st),st.pending.options.length]'),['keep',1,2]);
 });
 
-test('기록관 둘과 봉인된 기록함도 한 번에 고른다. 기록 몫만 필수, 임시 카드는 기록으로만 보존', () => {
+test('기록관 둘과 봉인된 기록함도 한 번에 고른다. 0장도 가능, 임시 카드는 기록으로만 보존', () => {
   const ev = setup(['archivist'],['archivist'],null,{relics:['sealedCase']});
   ev(`filler(18);var ids=[],temps=[]; for(let i=0;i<3;i++){temps.push(give('basicAttack',A,true).uid);ids.push(give('basicDefense').uid)}
     Combat.endTurn(st)`);
-  eq(ev('[Piles.chooseMin(st),Piles.chooseCount(st)]'),[2,5]);
-  ok(ev('!Piles.choose(st,[]) && !Piles.choose(st,[ids[0]]) && !Piles.choose(st,temps)'));
+  eq(ev('[Piles.chooseMin(st),Piles.chooseCount(st)]'),[0,5]);
+  ok(ev('!Piles.choose(st,ids.concat(temps)) && !Piles.choose(st,temps)'));
   ok(ev('Piles.choose(st,temps.slice(0,2).concat(ids))'));
   eq(ev('[st.turn,st.phase,st.hand.length,st.events.filter(e=>e.type==="choose").length]'),[2,'player',10,1]);
   ok(ev('Combat.endTurn(st); Piles.choose(st,st.pending.options.slice(0,2))'));
@@ -242,4 +242,24 @@ test('보존한 카드를 사용하거나 버리면 다음에 다시 뽑을 때�
   ev('filler(10); var a=give("basicAttack"),b=give("basicDefense");play("bookmark");Piles.choose(st,[a.uid,b.uid])');
   ok(ev('a.retain && b.retain && Combat.play(st,a.uid,[E[0].uid])'));
   ok(ev('Piles.discardCard(st,b); !a.retain && !b.retain'));
+});
+
+test('책갈피와 기록에서 0장 또는 일부만 선택해도 2장을 뽑고, 턴 끝에 같은 몫을 다시 묻지 않는다', () => {
+  for (const n of [0,1,2]) {
+    const ev = setup([{key:'archivist', lv:2}]);
+    ev('filler(18); for(let i=0;i<4;i++) give("basicDefense"); play("bookmark")');
+    eq(ev('[Piles.chooseMin(st),Piles.chooseCount(st)]'),[0,3]);
+    ok(ev(`Piles.choose(st,st.pending.options.slice(0,${n}))`));
+    eq(ev('[st.hand.length,st.hand.filter(c=>c.retain).length,st.keepUsed]'),[6,n,2]);
+    eq(ev('Combat.endTurn(st); [st.turn,st.phase,st.hand.length]'),[2,'player',5]);
+  }
+});
+
+test('기록과 기록함이 함께 있어도 0장과 1장 모두 허용한다', () => {
+  for (const n of [0,1]) {
+    const ev=setup(['archivist'],['archivist'],null,{relics:['sealedCase']});
+    ev('filler(18); for(let i=0;i<6;i++) give("basicDefense"); Combat.endTurn(st)');
+    ok(ev(`Piles.choose(st,st.pending.options.slice(0,${n}))`));
+    eq(ev('[st.turn,st.phase,st.hand.length]'),[2,'player',5+n]);
+  }
 });

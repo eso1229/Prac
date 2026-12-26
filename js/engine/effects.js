@@ -326,6 +326,7 @@ const Fx = {
         st.pending = { kind: f.op === "copyCard" ? "copy" : "retain", n, options: opts.map(c => c.uid) };
         if (f.op === "retainPick") {
           const extra = Math.min(Trait.keepLeft(st), Math.max(0, opts.length - n));
+          st.pending.upTo = true;
           st.pending.record = extra;
           st.pending.n += extra;
         }
