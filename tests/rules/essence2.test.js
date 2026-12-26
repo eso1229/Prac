@@ -124,10 +124,10 @@ test('뼈 폭발: 하수인이 없으면 못 쓴다. 있으면 1개 부수고(�
   eq(ev('[A.status.boneMinion || 0, st.hand.length, E[0].hp, E[1].hp, E[1].status.rot]'), [0, 1, 989, 989, 2]);
 });
 
-test('생명 흡수: 마법 15, 체력 비율이 가장 낮은 아군이 15 회복. 피의 대가: 체력 -8, 행동력 +20', () => {
+test('생명 흡수: 마법 15, 더 다친 아군이 있어도 자신이 15 회복. 피의 대가: 체력 -8, 행동력 +20', () => {
   const ev = setup(['necromancer'], [], ['bag']);
-  ev('B.hp = 50; play("lifeDrain", A, [E[0]])');
-  eq(ev('[E[0].hp, B.hp]'), [985, 65]);
+  ev('A.hp = 85; B.hp = 50; play("lifeDrain", A, [E[0]])');
+  eq(ev('[E[0].hp, A.hp, B.hp]'), [985, 100, 50]);
   ev('st.ap = 50; play("bloodPrice")');
   eq(ev('[A.hp, st.ap]'), [92, 70]);
 });
