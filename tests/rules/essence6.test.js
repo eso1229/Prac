@@ -57,7 +57,7 @@ test('거신: 공격 카드에 최대 체력 5% (대상마다 1번, 연타는 �
   eq(ev('[lost(E[1], function () { play("shBite", A, [E[1]]); }), lost(E[1], function () { play("shBite", B, [E[1]]); })]'), [19, 14]);
   ev('E[1].shield = 50; E[1].status.iceShell = 3');
   eq(ev('lost(E[1], function () { play("coSlam", A, [E[1]]); })'), 67);
-  ev('A.shield = 0; B.shield = 0; st.ap = 100; play("coHold", A)');
+  ev('A.shield = 0; B.shield = 0; st.ap = 100; play("coHold", A, [A])');
   eq(ev('[A.shield, B.shield]'), [12, 20]);
 });
 

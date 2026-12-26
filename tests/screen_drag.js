@@ -87,6 +87,15 @@ module.exports = async function dragCheck(page, w, h) {
     await start('breathe');
     assert.equal((await drag('.b2-top')).cards,0);
     await start('shieldUp');
+    assert.deepEqual(await drag(enemy),before);
+    const guard = await drag(ally);
+    assert.deepEqual(guard.shield,[0,26]);
+    assert.equal(guard.ap,55);
+    await start('bpArmor');
+    await page.click(card);
+    await page.click(ally);
+    assert.deepEqual((await snapshot()).shield,[0,24]);
+    await start('devBrace');
     const self = await drag(enemy);
     assert.ok(self.shield[0]>0 && !self.shield[1]);
 

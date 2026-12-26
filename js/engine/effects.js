@@ -136,7 +136,11 @@ const Fx = {
     if (f.to === "others") return BattleState.living(st, side).filter(function (u) { return u !== ctx.owner; }); // 재가 되다: 다른 아군 전원
     if (f.to === "randomFoe") { const l = other === "ally" ? Combat.aimable(st) : BattleState.living(st, other); return l.length ? [Rng.pick(st.rng, l)] : []; } // 적이 고르면 묻힘은 빠진다
     if (f.to === "twin") { const p = Boss.partner(st, ctx.owner); return [p && p.hp > 0 ? p : ctx.owner]; } // 월식: 짝 성상 (홀로 남으면 자신)
-    if (f.to === "behind") { const b = BattleState.unitAt(st, side, ctx.owner.pos + (ctx.owner.size || 1)); return b && b.hp > 0 ? [b] : []; } // 성벽: 쓰는 유닛 바로 뒤 칸
+    if (f.to === "behind" || f.to === "behindTarget") {
+      const front = f.to === "behind" ? ctx.owner : ctx.targets[0];
+      const b = front && BattleState.unitAt(st, front.side, front.pos + (front.size || 1));
+      return b && b.hp > 0 ? [b] : [];
+    }
     if (f.to === "sides") {
       const t = ctx.targets[0];
       return t ? [t.pos - 1, t.pos + 1].map(function (p) { return BattleState.unitAt(st, t.side, p); }).filter(function (x) { return x && x !== t; }) : [];

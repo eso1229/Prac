@@ -26,7 +26,7 @@ test('호위 기사: 바로 뒤 칸 대원이 받는 단일 대상 피해의 45%
   const ev = setup([['cryptKnight']]);
   ev('act(E[0], "cleave", B)');
   eq(ev('[100 - B.hp, 100 - A.hp]'), [14 - 6, 6]);
-  ev('play("kgRampart", A)');
+  ev('play("kgRampart", A, [A])');
   eq(ev('[A.shield, B.shield, C.shield]'), [19, 15, 0]);
 });
 

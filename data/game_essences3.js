@@ -60,8 +60,8 @@ ESSENCE_GROUPS.act3 = ["frostWarden", "iceGorger", "snowHound", "glacierButcher"
 Object.assign(GAME_CARDS, {
   // 서리 껍질의 정수
   fwRam: { name: "방패 박기", type: "attack", cost: 15, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.7 }, { op: "status", key: "freeze", n: 1 }] },
-  fwWrap: { name: "껍질 두르기", type: "defense", cost: 20, target: "self", fx: [{ op: "status", key: "iceShell", n: 2 }, { op: "shield", stat: "def", k: 0.9 }] },
-  fwStand: { name: "버티고 서기", type: "skill", cost: 15, target: "self", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.0 }] },
+  fwWrap: { name: "껍질 두르기", type: "defense", cost: 20, target: "ally", fx: [{ op: "status", key: "iceShell", n: 2 }, { op: "shield", stat: "def", k: 0.9 }] },
+  fwStand: { name: "버티고 서기", type: "skill", cost: 15, target: "ally", fx: [{ op: "status", key: "taunt", n: 2 }, { op: "shield", stat: "def", k: 1.0 }] },
   // 삼킨 얼음의 정수
   igStomp: { name: "얼음 짓밟기", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.3 }, { op: "status", key: "freeze", n: 1 }] },
   igHowl: { name: "찬 울음", type: "attack", cost: 25, target: "enemy12All", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.3 }, { op: "status", key: "freeze", n: 1 }] },
@@ -93,8 +93,8 @@ Object.assign(GAME_CARDS, {
   btChoke: { name: "숨 막기", type: "attack", cost: 25, target: "enemyAll", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.3, ifIcedK: 0.4 }] },
   // 근위의 정수
   fcSpear: { name: "근위의 창", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 2.4 }, { op: "shield", stat: "def", k: 0.7, to: "self" }] },
-  fcGate: { name: "문 앞에 서기", type: "defense", cost: 20, target: "self", fx: [{ op: "shield", stat: "def", k: 2.5 }, { op: "status", key: "taunt", n: 1 }] },
-  fcOath: { name: "언 맹세", type: "defense", cost: 25, target: "self", fx: [{ op: "status", key: "iceShell", n: 2 }, { op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 0.9 }] },
+  fcGate: { name: "문 앞에 서기", type: "defense", cost: 20, target: "ally", fx: [{ op: "shield", stat: "def", k: 2.5 }, { op: "status", key: "taunt", n: 1 }] },
+  fcOath: { name: "언 맹세", type: "defense", cost: 25, target: "ally", fx: [{ op: "status", key: "iceShell", n: 2 }, { op: "status", key: "counter", n: 2 }, { op: "shield", stat: "def", k: 0.9 }] },
   // 눈보라의 정수
   bhArrow: { name: "눈 화살", type: "attack", cost: 10, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.0 }, { op: "status", key: "freeze", n: 1 }] },
   bhTrack: { name: "흰 발자국", type: "skill", cost: 10, target: "none", fx: [{ op: "draw", n: 1 }, { op: "nextAtkCut", n: 10 }] },
@@ -106,7 +106,7 @@ Object.assign(GAME_CARDS, {
   // 거신의 정수
   coSlam: { name: "내려찍기", type: "attack", cost: 40, target: "enemyAny", fx: [{ op: "breakShield" }, { op: "breakShell", text: "" }, { op: "dmg", kind: "phys", stat: "atk", k: 6.2 }] },
   coSweep: { name: "팔 휩쓸기", type: "attack", cost: 30, target: "enemyAll", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 1.9 }] },
-  coHold: { name: "떠받치기", type: "defense", cost: 15, target: "self", fx: [{ op: "shield", stat: "maxHp", k: 0.12 }, { op: "shield", stat: "def", k: 2.0, to: "behind" }] },
+  coHold: { name: "떠받치기", type: "defense", cost: 15, target: "ally", fx: [{ op: "shield", stat: "maxHp", k: 0.12 }, { op: "shield", stat: "def", k: 2.0, to: "behindTarget" }] },
   coPulse: { name: "언 맥박", type: "skill", cost: 15, target: "self", fx: [{ op: "status", key: "iceShell", n: 1 }, { op: "status", key: "rage", n: 1 }, { op: "draw", n: 1 }] },
   // 거울의 정수
   mlWave: { name: "거울 물결", type: "attack", cost: 20, target: "enemy12All", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5 }] },

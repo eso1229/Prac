@@ -611,7 +611,7 @@ const TEXT = {
     soon: "가장 가까운 지도 조각까지 길이 드러난다" },
   terrain: { round: n => "전투 " + n + " / 2", last: "이기면 두 전투의 보상을 합산한다. 정수 6개 중 2개를 고른다.", legacy: "마지막 전투다. 이기면 이번 전투의 보상을 받는다.", label: "환경", title: "이 방의 환경", hidden: "？", none: "환경 없음", scout: function (l) { return l.length ? "환경 · " + l.join(" · ") : "환경 없음"; }, // 지형 (구현 59번)
     chestLine: "파헤쳐진 무덤 사이에 상자가 하나 있다." },
-  fxTo: { self: " (자신)", behind: " (뒤 칸 아군)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
+  fxTo: { self: " (자신)", behindTarget: " (대상 뒤 칸)", foe12: " (적 1·2열)", foes: " (적 전원)" }, // 효과의 to가 카드 대상과 다를 때 붙인다 (구현 54번)
   // 카드 글 (v = 계산된 수치, f = 효과 데이터)
   fx: {
     dmg: function (v, f, o) {

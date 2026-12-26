@@ -55,7 +55,7 @@ test('수문장: 방패벽 아군 전원 방어막 20, 반격 태세 도발 2·�
   const ev = setup(['gatekeeper'], [], ['bag', 'bag']);
   ev('play("shieldWall")');
   eq(ev('[A.shield, B.shield]'), [20, 20]);
-  ev('A.shield = 0; play("counterStance")');
+  ev('A.shield = 0; play("counterStance", A, [A])');
   eq(ev('[A.status.taunt, A.status.counter, A.shield]'), [2, 2, 11]);
   ev('var f = E[0]; play("spearThrust", A, [f])');
   eq(ev('[f.hp, f.pos]'), [982, 2]);
@@ -148,7 +148,7 @@ test('타종: 이 대원의 카드마다 +1 (최대 7), 줄 당기기는 +3, 다
 
 test('메아리: 방어막 11 + 타종 1당 3 (쓰는 카드의 타종 +1 뒤). 울림: 적 전원 마법 9 + 공명 1', () => {
   const ev = setup(['funeralBell'], [], ['bag', 'bag']);
-  ev('A.toll = 2; play("echo")');
+  ev('A.toll = 2; play("echo", A, [A])');
   eq(ev('[A.toll, A.shield]'), [3, 20]);
   ev('play("tollRing")');
   eq(ev('[E[0].hp, E[1].status.resonance]'), [991, 1]);
@@ -180,7 +180,7 @@ test('묘혈 옮기기: 고른 적의 칸으로. 매장: 묘혈 칸의 적에게
   eq(ev('Combat.cannotPlay(st, give("buryCard"))'), '대상이 없다');
   ev('st.hand = []; A.graveMark = 3; var f = E[1]; play("digSwing", A, [f])');
   eq(ev('[f.hp, f.pos]'), [980, 3]);
-  ev('play("dirtCover")');
+  ev('play("dirtCover", A, [A])');
   eq(ev('[A.shield, A.status.regen]'), [17, 2]);
 });
 
@@ -194,7 +194,7 @@ test('서약: 아군 턴 시작에 서약 1개 공개 (바로 앞 서약은 빼�
 
 test('서약 위반: 누가 어겨도 정수를 가진 대원이 체력 5를 잃는다 (서약마다). 지키면 턴 끝에 비축 20, 면사포 +1 (최대 3)', () => {
   const ev = setup(['ashBride'], [], ['bag']);
-  ev('A.vows = ["silence"]; A.vowTurn = { attack: 0, cost: 0, broke: 0, brokeKeys: {} }; play("keeperCry", B)');
+  ev('A.vows = ["silence"]; A.vowTurn = { attack: 0, cost: 0, broke: 0, brokeKeys: {} }; play("keeperCry", B, [B])');
   eq(ev('[A.hp, B.hp]'), [95, 100]);
   ev('Vow.allyTurnEnd(st)');
   eq(ev('[st.reserve || 0, A.status.veil || 0]'), [0, 0], '어겼으면 보상 없음');
@@ -221,11 +221,11 @@ test('재의 입맞춤 19 + 화상 3, 부케 던지기 11 (면사포가 있으�
   eq(ev('[E[0].hp, E[0].status.burn]'), [981, 3]);
   ev('play("bouquetToss")');
   eq(ev('E[1].hp'), 989);
-  ev('play("veilMend")');
+  ev('play("veilMend", A, [A])');
   eq(ev('[A.status.veil, A.shield]'), [1, 9]);
   ev('play("bouquetToss")');
   eq(ev('E[1].hp'), 973);
-  ev('A.status.veil = 3; play("veilMend")');
+  ev('A.status.veil = 3; play("veilMend", A, [A])');
   eq(ev('A.status.veil'), 3);
 });
 
