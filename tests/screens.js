@@ -9,6 +9,7 @@ const SCREENS = [
   ['load-error', 'startNewRun(5); run.gold++; saveRun(); localStorage.setItem(SaveData.KEY, "invalid"); showTitle(); tryResume(false)'],
   ['gear-overflow', 'startNewRun(4);while (!Gear.invFull(run.party)) Gear.gain(run.party,"rustySword"); Run.offerGear("ashVeil");gearOverflow(showMap)'],
   ['gear-compare', 'document.querySelector("[data-old]").click()'],
+  ['deck-redraw', 'startNewRun(4); run.party.members.forEach((m,i)=>m.essences=Object.keys(GAME_ESSENCES).slice(0,5-i).map(key=>({key,lv:0}))); Party.gain(run.party,"bloodKnight"); openParty(); PartyView.askEquip(run.party.members[1].key,0)'],
   ['deck-change', 'startNewRun(4); Party.gain(run.party,"wanderSoldier"); openParty(); PartyView.askEquip(run.party.members[0].key,0)'],
   ['settings', 'showTitle(); Settings.open()'],
   ['settings-run', 'startNewRun(5); Settings.open()'],

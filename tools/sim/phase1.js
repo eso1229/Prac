@@ -1,6 +1,7 @@
 // PLAN4 1단계. 실제 게임의 전투 직전 상태를 모아 같은 적·지형·시드로 비교한다.
 // node tools/sim/phase1.js collect 0 80 > /tmp/runs.jsonl  (0부터 80 미만)
 // node tools/sim/phase1.js early /tmp/runs.jsonl   또는 compare (1막) / act2 (같은 저장에서 2막)
+// node tools/sim/phase1.js act2 입력파일 --through5  (2단계 비교용, 5막까지 수집)
 // node tools/sim/phase1.js late 0 21   (5막, --ratio는 적 배율 비교, --draw는 방어 후 뽑기)
 // 각 줄이 원정 또는 비교 한 건이다. 입력은 위 명령으로 만든 파일만 사용한다.
 'use strict';
@@ -175,7 +176,7 @@ const rules = RULE_FILES.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).j
 // 자동 플레이의 실제 선택 지점만 관찰한다. 원본이 달라졌을 때 빈 통계로 넘어가지 않는다.
 let ai = AI;
 for (const [before, after] of [
-  ['if (Run.inTown() && realStop)', 'if (Run.inTown() && run.act > 2)'],
+  ['if (Run.inTown() && realStop)', process.argv.includes('--through5') ? 'if (Run.inTown() && run.act > 5)' : 'if (Run.inTown() && run.act > 2)'],
   ['tryDeal(st); var b = bestPlay(st);', 'obs.hand(st); tryDeal(st); var b = bestPlay(st);'],
   ['if (!playP(st, b.c.uid, b.p))', 'if (!obs.play(st, b.c, b.p))'],
   ['plays++; choosePending(st);', 'plays++; choosePending(st); obs.endPlay();']

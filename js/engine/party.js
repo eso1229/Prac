@@ -110,6 +110,7 @@ const Party = {
       const cards = Combat.buildDeck(allies), counts = { total: cards.length, attack: 0, defense: 0, skill: 0, cost: 0 };
       cards.forEach(function (c) { const d = GAME_CARDS[c.id]; counts[d.type]++; counts.cost += d.cost; });
       counts.cost = (counts.cost / (counts.total || 1)).toFixed(1);
+      counts.redraw = Combat.redrawLimit(allies);
       return counts;
     }
     const before = summary(), m = allies.find(function (a) { return a.key === memberKey; });

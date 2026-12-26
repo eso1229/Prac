@@ -123,7 +123,9 @@ const PartyView = {
     const names = Object.assign({ total: T.deckTotal }, TEXT.cardType, { cost: T.baseMean });
     return '<span class="deck-delta">' + Object.keys(names).map(function (k) {
       return '<span>' + names[k] + '<strong>' + delta.before[k] + ' → ' + delta.after[k] + '</strong></span>';
-    }).join("") + '</span><span class="deck-added">' + delta.cards.map(function (c) {
+    }).join("") + (delta.before.redraw !== delta.after.redraw ?
+      '<strong class="deck-redraw">' + T.redrawGain(delta.before.redraw, delta.after.redraw) + '</strong>' : "") +
+      '</span><span class="deck-added">' + delta.cards.map(function (c) {
       return '<span>' + itemArt("card", c.id) + GAME_CARDS[c.id].name + " ×" + c.n + '</span>';
     }).join("") + '</span>';
   },

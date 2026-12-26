@@ -62,6 +62,7 @@ const BattleView = {
       const u = e.unit ? BattleState.unitById(st, e.unit) : null;
       if (e.type === "turn" && e.side === "ally") BattleView.logs.push(T.logTurn(e.turn));
       else if (e.type === "ap") BattleView.carry = e.from;
+      else if (e.type === "redraw") BattleView.logs.push(T.logRedraw(GAME_CARDS[e.id].name, e.left));
       else if (e.type === "play") BattleView.logs.push(T.logPlay(BattleState.unitById(st, e.owner).name, GAME_CARDS[e.id].name));
       else if (e.type === "damage") BattleView.logs.push(T.logDamage(u.name, e.amount, e.blocked));
       else if (e.type === "shield" && e.amount > 0) BattleView.logs.push(T.logShield(u.name, e.amount));
@@ -164,8 +165,9 @@ const BattleView = {
   render: function () {
     const st = BattleView.st, T = TEXT.battle, el = document.getElementById("battle2");
     const selCard = BattleView.sel !== null ? Combat.card(st, BattleView.sel) : null;
-    const choose = selCard && Combat.needsTarget(st, selCard);
-    const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : selCard ? BattleView.useSpots(selCard) : [];
+    const blocked = selCard && Combat.cannotPlay(st, selCard);
+    const choose = selCard && !blocked && Combat.needsTarget(st, selCard);
+    const targets = BattleView.pulling ? Boss.pullOptions(st) : choose ? Combat.targets(st, selCard, BattleView.picks) : selCard && !blocked ? BattleView.useSpots(selCard) : [];
     // 미리보기: 고르는 카드는 후보마다 따로(차례대로 고르는 카드는 앞에서 고른 대상과 함께), 고르지 않는 카드는 맞힐 대상 전체
     let prev = {};
     const swapping = selCard && Combat.data(selCard).fx.some(function (f) { return f.op === "swap"; });
@@ -177,7 +179,7 @@ const BattleView = {
       const w = st.wearer;
       if (w && id === w.uid && w.host && p[w.host]) prev[w.host] = p[w.host];
     });
-    else if (selCard) prev = Combat.preview(st, selCard.uid);
+    else if (selCard && !blocked) prev = Combat.preview(st, selCard.uid);
     // 예고형 행동이 노리는 아군 (U4: 붉은 표시)
     const aimed = {}, zone = Combat.zones(st);
     if (st.wearer && !st.over) Wearer.plan(st).targets.forEach(a=>aimed[a.uid]=1);
@@ -203,14 +205,24 @@ const BattleView = {
         T.costLabel(Combat.cost(st, selCard), d.cost) + (target ? " · " + target : "") +
         '<span class="b2-effect">' + BattleView.cardText(selCard) + "</span></span>";
     }
-    const anyPlayable = st.hand.some(function (c) { return !Combat.cannotPlay(st, c); });
+    const anyPlayable = st.hand.some(c => !Combat.cannotPlay(st, c));
+    const canSwap = !BattleView.pulling && !BattleView.picks.length && st.hand.some(c => Piles.canRedraw(st, c));
+    let actions = !anyPlayable && canSwap ? T.redrawHint : logText;
+    if (selCard) {
+      const locked = selCard.temp || selCard.sin || Combat.data(selCard).sin;
+      const empty = !st.deck.length && !st.discard.length;
+      const label = locked ? T.redrawLocked : empty && st.redrawLeft ? T.redrawEmpty : T.redraw + " <b>" + st.redrawLeft + "</b>";
+      actions = '<div class="b2-actions"><button class="b2-cinfo">' + T.cardInfo + '</button>' +
+        (blocked ? '<span class="b2-toast">' + blocked + '</span>' : '<span>' + logText + '</span>') +
+        '<button class="b2-redraw"' + (canSwap && Piles.canRedraw(st, selCard) ? "" : " disabled") + '>' + label + '</button></div>';
+    }
     el.innerHTML =
       '<div class="b2-top"><span class="b2-ttl">' + (BattleView.setup.title || TEXT.party.testBattle) + "</span>" + BattleView.res() + "<span>" + T.turnLabel(st.turn) + ' <button class="b2-speed">' + BattleFx.speed + "×</button></span></div>" +
       KingView.bar(st) + WearView.bar(st) +
       '<div class="b2-row enemy">' + [1, 2, 3, 4].map(function (p) { return BattleView.slotHtml("enemy", p, view); }).join("") + "</div>" +
       '<div class="b2-vs">' + BattleView.limitHtml(st) + BattleView.terrainHtml(st) + BattleView.vowHtml(st) + BattleView.lakeHtml(st) + BattleView.pactHtml(st) + BattleView.debtHtml(st) + CourtView.warning(st) + "</div>" +
       '<div class="b2-row ally">' + [4, 3, 2, 1].map(function (p) { return BattleView.slotHtml("ally", p, view); }).join("") + "</div>" +
-      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + summary + logText + (selCard ? '<button class="b2-cinfo">' + T.cardInfo + "</button>" : "") + "</div>" +
+      '<div class="b2-log' + (selCard ? " hint" : "") + '">' + summary + actions + "</div>" +
       '<div ' + handAttrs + '>' +
         st.hand.map(function (c) { return BattleView.cardHtml(c); }).join("") + "</div>" +
       '<div class="b2-bottom">' +
@@ -218,7 +230,7 @@ const BattleView = {
           return '<button class="b2-pile" data-pile="' + k + '">' + PILE_ICONS[k] + T[k] + "<b>" + st[k].length + "</b></button>";
         }).join("") + "</div>" +
         BattleView.apHtml(selCard ? Combat.cost(st, selCard) : 0) +
-        '<button class="b2-end' + (anyPlayable ? "" : " glow") + '">' + T.endTurn + "</button>" +
+        '<button class="b2-end' + (anyPlayable || canSwap ? "" : " glow") + '">' + T.endTurn + "</button>" +
       "</div>" +
       (st.pending ? BattleView.chooseHtml() : "") +
       (st.over ? BattleView.resultHtml() : "") +
@@ -531,6 +543,7 @@ const BattleView = {
   // 카드 설명 (U14: 길게 누르기, 고른 카드의 ⓘ): 비용·종류·대상, 카드 글과 누를 수 있는 키워드
   showCard: function (uid) {
     const r = BattleView.cardExplain(uid);
+    if (r && Combat.card(BattleView.st, uid)) r.lines.push(TEXT.battle.redrawHelp(BattleView.st.redrawMax, GAME_RULES.redrawAt));
     if (r) BattleView.popup(r.title, r.lines);
   },
   cardExplain: function (uid) {
@@ -617,6 +630,17 @@ const BattleView = {
       BattleView.chosen = [];
       BattleView.refresh();
     };
+    const redraw = el.querySelector(".b2-redraw");
+    if (redraw) {
+      const uid = BattleView.sel;
+      redraw.onclick = function (ev) {
+        ev.stopPropagation();
+        if (BattleFx.busy || st !== BattleView.st || uid !== BattleView.sel || BattleView.picks.length || BattleView.pulling) return;
+        if (!Piles.redraw(st, uid)) return;
+        BattleView.cancel();
+        BattleView.refresh();
+      };
+    }
     const ci = el.querySelector(".b2-cinfo");
     if (ci) ci.onclick = function (ev) { ev.stopPropagation(); BattleView.showCard(BattleView.sel); }; // 고른 카드 설명
     const pull = el.querySelector(".b2-pull");
@@ -675,11 +699,10 @@ const BattleView = {
   tapCard: function (uid) {
     if (BattleFx.busy) return;
     const st = BattleView.st, c = Combat.card(st, uid);
-    const why = Combat.cannotPlay(st, c);
-    if (why) { BattleView.cancel(); BattleView.render(); BattleView.toast(why); return; }
+    if (!c || st.over || st.pending || st.phase !== "player") return;
     if (BattleView.sel === uid) {
       BattleView.cancel(); // 고른 카드를 다시 누르면 내려놓는다 (실수로 쓰지 않게, 2026-12-23)
-    } else { BattleView.sel = uid; BattleView.picks = []; }
+    } else { BattleView.cancel(); BattleView.sel = uid; }
     BattleView.render();
   },
 
@@ -702,6 +725,7 @@ const BattleView = {
     }
     if (BattleView.sel === null) { BattleView.showUnit(uid); return; } // 카드를 고르지 않았으면 유닛 상세
     const c = Combat.card(st, BattleView.sel);
+    if (!c || Combat.cannotPlay(st, c)) { BattleView.showUnit(uid); return; }
     const i = BattleView.picks.indexOf(uid);
     if (i >= 0) { BattleView.picks.splice(i, 1); BattleView.render(); return; }
     const manual = Combat.needsTarget(st, c);
@@ -725,7 +749,7 @@ const BattleView = {
   },
 
   toast: function (text) {
-    const t = document.querySelector("#battle2 .b2-toast");
+    const t = document.querySelector("#battle2 > .b2-toast");
     t.textContent = text;
     t.hidden = false;
     clearTimeout(BattleView.toastTimer);
