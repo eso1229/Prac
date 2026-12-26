@@ -39,7 +39,8 @@ const PartyView = {
   essHtml: function (p, selEss) {
     const T = TEXT.party;
     return '<div class="p2-members">' + (p.members.length ? p.members.map(PartyView.memberHtml).join("") : '<div class="p2-empty">' + T.allDead + "</div>") + "</div>" +
-      '<div class="p2-invhead">' + T.inv(p.inv.length, GAME_RULES.essInvMax) + "</div>" +
+      '<div class="p2-invhead">' + T.inv(p.inv.length, GAME_RULES.essInvMax) +
+        (p.members.some(m=>m.essences.length) ? '<span class="p2-plan-hint">' + TEXT.deckChoice.hint + '</span>' : "") + "</div>" +
       '<div class="p2-inv">' + (p.inv.length ? p.inv.map(function (e, i) {
         return PartyView.chipHtml(e, ' data-inv="' + i + '"', PartyView.sel === i ? " sel" : "");
       }).join("") : '<div class="p2-none">' + T.invEmpty + "</div>") + "</div>" +
@@ -57,7 +58,7 @@ const PartyView = {
     const slots = [];
     for (let s = 0; s < Math.max(Level.slots(m), m.essences.length); s++) {
       const e = m.essences[s];
-      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', "", true) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
+      slots.push(e ? PartyView.chipHtml(e, ' data-ess="' + e.key + '"', e.bench?.length && EssUp.plan(e,p.members.length).out.length ? " edited" : "", true) : '<span class="p2-slot' + (can && s === m.essences.length ? " can" : "") + '"></span>');
     }
     return '<div class="p2-member' + (can ? " can" : "") + '" data-key="' + m.key + '" style="--c:' + (ALLY_COLORS[i] || "#888") + '">' +
       '<div class="p2-pos">' + partyPortrait(m.name) + "<b>" + (i + 1) + (i === 0 ? "<small>" + TEXT.battle.front + "</small>" : "") + "</b></div>" +
@@ -197,9 +198,65 @@ const PartyView = {
       PartyView.toast(TEXT.level.got(n));
     });
   },
+  // 장착한 정수의 카드 편성. 닫으면 버리고 적용할 때만 원정에 기록한다.
+  editCards: function (e, m, pop) {
+    const p = PartyView.party, T = TEXT.deckChoice, d = GAME_ESSENCES[e.key], size = p.members.length;
+    const start = EssUp.plan(e,size), total = Combat.buildDeck(Party.battleAllies(p)).length;
+    const lines = CardInfo.essLines(e,CardInfo.unitOf(p,m));
+    const info = lines.splice(0,lines.length - start.rows.length);
+    let plan = start;
+    pop.innerHTML = '<div class="p2-pbox ci-box p2-plan">' +
+      '<h3>' + itemArt("ess",e.key) + d.name + (e.lv ? " +" + e.lv : "") + ' <small>' + m.name + '</small></h3>' +
+      '<div class="plan-head"><strong>' + T.title + '</strong><span aria-live="polite"></span></div>' +
+      '<div class="plan-note"></div><div class="plan-scroll">' +
+      info.map(l=>'<div>' + l + '</div>').join("") + lines.join("") + '</div>' +
+      '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + '</button>' +
+      '<button class="p2-ok">' + T.apply + '</button></div></div>';
+    pop.hidden = false;
+    const cards = pop.querySelectorAll(".plan-scroll > .ci-card"), ok = pop.querySelector(".p2-ok");
+    const update = function () {
+      const changed = plan.rows.some((c,i)=>c.n !== start.rows[i].n);
+      ok.disabled = !changed;
+      pop.querySelector(".plan-head span").textContent = T.deck(total+plan.count-start.count);
+      const blocked = !changed && (e.bench?.length || 0) > start.out.length;
+      const tip = !plan.limit ? T.solo : blocked ? T.extra : T.limit(plan.limit);
+      pop.querySelector(".plan-note").textContent = tip;
+      cards.forEach((card,i) => {
+        const row = plan.rows[i], name = GAME_CARDS[row.id].name;
+        const canDrop = EssUp.plan(e,size,plan.out.concat(row.base)).count < plan.count;
+        card.classList.toggle("plan-out",!row.n);
+        card.querySelector("b").textContent = name;
+        card.querySelector("output").textContent = T.count(row.n,row.total);
+        const minus = card.querySelector(".plan-minus");
+        minus.disabled = !canDrop;
+        card.querySelector(".plan-plus").disabled = row.n === row.total;
+        card.querySelector("small.plan-lock").textContent = row.n && !canDrop && plan.out.length < plan.limit ? T.repeat : "";
+      });
+    };
+    cards.forEach((card,i) => {
+      const {base,id} = plan.rows[i], name = GAME_CARDS[id].name;
+      card.insertAdjacentHTML("beforeend",'<div class="plan-step"><button class="plan-minus">−</button>' +
+        '<output></output><button class="plan-plus">+</button></div><small class="plan-lock"></small>');
+      const minus = card.querySelector(".plan-minus"), plus = card.querySelector(".plan-plus");
+      minus.setAttribute("aria-label",T.remove(name));
+      plus.setAttribute("aria-label",T.add(name));
+      minus.onclick = () => { plan = EssUp.plan(e,size,plan.out.concat(base)); update(); };
+      plus.onclick = () => { plan = EssUp.plan(e,size,plan.out.filter((_,j)=>j !== plan.out.lastIndexOf(base))); update(); };
+    });
+    const close = () => { pop.hidden = true; };
+    pop.onclick = ev => { if (ev.target === pop) close(); };
+    pop.querySelector(".p2-no").onclick = close;
+    ok.onclick = () => {
+      if (!Party.setBench(p,m.key,e,plan.out)) return;
+      PartyView.changed();
+      PartyView.toast(T.saved + " · " + T.deck(total+plan.count-start.count));
+    };
+    update();
+  },
   // 정수 설명 창: 특성, 카드마다 비용·종류·대상·글과 누를 수 있는 키워드. memberKey가 있으면 그 대원의 스탯으로 계산 (보유 칸은 기본 스탯)
   showEss: function (e, memberKey) { // e = { key, lv }
     const p = PartyView.party, m = memberKey ? Party.member(p, memberKey) : null, d = GAME_ESSENCES[e.key], pop = document.querySelector("#party2 .p2-pop");
+    if (m) return PartyView.editCards(e,m,pop);
     pop.innerHTML = '<div class="p2-pbox ci-box"><h3>' + itemArt("ess", e.key) + '<span class="g-' + d.grade + '">' + d.name + (e.lv ? "+" + e.lv : "") + "</span> <small>" + TEXT.grade[d.grade] + (m ? " · " + Party.fullName(m) : " · " + TEXT.party.baseStats) + "</small></h3>" +
       CardInfo.essLines(e, CardInfo.unitOf(p, m)).map(function (l) { return "<div>" + l + "</div>"; }).join("") +
       '<div class="p2-pbtns"><button class="p2-no">' + TEXT.party.close + "</button></div></div>";

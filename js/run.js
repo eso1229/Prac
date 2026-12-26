@@ -216,11 +216,11 @@ const Run = {
       owed: type === "boss" ? Run.owed(n.act) : null,
       title: TEXT.run.battleTitle(n.act, n.remnant ? "remnant" : n.chase ? "chase" : type) + (type === "boss" ? " · " + Run.bossName(n.act) : ""),
       ...(keys.includes("lateKing") ? Run.kingSetup() : {}),
-      scale: Run.scale(n.act, type),
+      scale: Run.scale(n.act, type, n.chase),
       allies: Party.battleAllies(run.party), grow: Level.party(run.party), relics: (run.relics || []).slice(),
       food: run.food || 0, gold: run.gold || 0,
       enemies: keys.map(function (k) {
-        let e = Run.chaseScale(Run.scaled(k, n.act, type), n);
+        let e = Run.chaseScale(Run.scaled(k, n.act, type, n.chase), n);
         if (n.remnant) e.hp = Math.max(1, Math.floor(e.hp * ROAD_CONFIG.remnant.hp));
         if (Run.hasTerrain(n, "mutation")) e = Terrain.mutate(e);
         if (bell && k === "funeralBell") e.gimmick = { toll: bell };
@@ -245,14 +245,14 @@ const Run = {
     return d.lineup ? d.lineup.slice() : [k].concat(d.companions || []); // lineup = 보스 자리를 포함한 시작 배치
   },
   // 막 보정 × 종류 보정 (data/encounters.js). 체력 버림, 공격·마법 반올림. 소환체는 그대로
-  scaled: function (key, act, type) {
-    const d = GAME_ENEMIES[key], m = Run.scale(act, type);
+  scaled: function (key, act, type, chase) {
+    const d = GAME_ENEMIES[key], m = Run.scale(act, type, chase);
     if (d.summon) return { key: key };
     return { key: key, hp: Math.floor(d.hp * m.hp), atk: Math.round((d.atk || 0) * m.atk), mag: Math.round((d.mag || 0) * m.atk) };
   },
   // 막 보정 × 종류 보정 배율 { hp, atk } (전투 중에 바뀌어 나오는 적도 이 배율을 쓴다: Combat.begin의 scale)
-  scale: function (act, type) {
-    const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = (a.kind && a.kind[type]) || S.kind[type] || S.kind.battle; // 막마다 다른 종류 보정 (3막 보스)
+  scale: function (act, type, chase) {
+    const S = ENEMY_SCALE, a = S.act[act] || S.act[Math.max.apply(null, Object.keys(S.act).map(Number))], k = (!chase && a.kind && a.kind[type]) || S.kind[type] || S.kind.battle; // 추격자는 막별 엘리트 추가 보정에서 제외한다
     return { hp: a.hp * k.hp, atk: a.atk * k.atk };
   },
   // 엘리트 조합: 3종 중 하나(같은 확률), 지도 조각 2개부터 강화 조합. 같은 칸은 이어하기에도 같은 조합

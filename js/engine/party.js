@@ -69,6 +69,16 @@ const Party = {
     Party.addTrait(m, e);
     return true;
   },
+  // 정비에서 확정한 편성만 적용한다. 기본·장비 카드는 선택 대상이 아니다.
+  setBench: function (p, memberKey, e, bench) {
+    const m = Party.member(p,memberKey);
+    if (!m || !m.essences.includes(e) || !Array.isArray(bench)) return false;
+    const plan = EssUp.plan(e,p.members.length,bench);
+    if (plan.out.length !== bench.length) return false;
+    if (bench.length) e.bench = plan.out;
+    else delete e.bench;
+    return true;
+  },
   // 장착 정수 제거 (엘리트·보스 보상, 뒤에 신전·상인): 카드도 함께 사라지고 기본 카드가 돌아온다. 제거한 정수 또는 null
   removeEssence: function (p, memberKey, idx) {
     const m = Party.member(p, memberKey);

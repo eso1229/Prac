@@ -101,8 +101,37 @@ module.exports = async function rosterCheck(page, w, h) {
     }
     await click('#reward-back');
     await click('#temple-back');
+    // 장착한 정수는 한 장 단위로 편성한다. 취소와 확정 후 저장을 구분한다.
+    await page.evaluate(()=>{
+      Party.equipNew(run.party,run.party.members[0].key,'gatekeeper');
+      Party.recruit(run.party);
+      showTown();
+    });
+    await click('#town-party');
+    const openCards=()=>click('#party2 [data-ess="gatekeeper"]');
+    const deckSize=()=>page.evaluate(()=>Combat.buildDeck(Party.battleAllies(run.party)).length);
+    const full=await deckSize();
+    await openCards();
+    await click('.plan-minus');
+    assert.ok(await page.evaluate(()=>{
+      const el=document.querySelector('.p2-plan'), r=el.getBoundingClientRect();
+      return r.bottom<=innerHeight+1 && r.top>=-1 && el.scrollWidth<=el.clientWidth+1;
+    }));
+    await click('.p2-plan .p2-no');
+    assert.equal(await deckSize(),full);
+    await openCards();
+    await click('.plan-minus');
+    await click('.plan-minus');
+    assert.equal(await page.locator('.plan-minus:enabled').count(),0);
+    assert.ok((await page.innerText('.plan-head')).includes(String(full-2)));
+    await click('.plan-plus');
+    await click('.p2-plan .p2-ok');
+    assert.equal(await deckSize(),full-1);
+    await click('#party2 .p2-close');
+    assert.ok(await page.evaluate(()=>loadRun()));
+    assert.equal(await deckSize(),full-1);
     assert.deepEqual(errors,[]);
-    console.log('  통과  장착 현황·대원별 제거·두 대원 봉헌·정비·상점·신전 '+w+'×'+h);
+    console.log('  통과  장착 현황·대원별 제거·두 대원 봉헌·정비·상점·신전·카드 편성 '+w+'×'+h);
     return 0;
   } catch(e) {
     console.log('  실패  장착 현황 '+w+'×'+h,e.stack,errors);

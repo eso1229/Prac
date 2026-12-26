@@ -164,7 +164,7 @@ const ENCOUNTER_RULES = { threeChance: 0.4, threeChanceDeep: 0.6, seenWeight: 0.
 // 막 보정 × 전투 종류 보정. 체력은 버림, 공격·마법은 반올림. 방어(DEF)는 그대로. 소환체는 보정하지 않는다
 // 보스 전투(함께 나오는 적 포함)에는 종류 보정을 곱하지 않는다 (boss: 1)
 const ENEMY_SCALE = {
-  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15 }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } },
+  act: { 1: { hp: 1.2, atk: 1.75 }, 2: { hp: 1.8, atk: 2.15, kind: { elite: { hp: 1.25, atk: 1.7 } } }, 3: { hp: 2.75, atk: 3.0, kind: { boss: { hp: 1.2, atk: 1.35 } } },
     4: { hp: 4.1, atk: 4.0, kind: { boss: { hp: 1.2, atk: 1.35 } } }, // 4막은 4막에 들어오는 원정대로 끝까지 돌려 맞춘 값 (돌파 약 70%). kind = 그 막에서만 다른 종류 보정 (3막 보스, 2026-12-24 content/balance.md)
     5: { hp: 7, atk: 10, kind: { boss: { hp: 1.2, atk: 1.35 } } } }, // 5막도 같은 방법으로 맞춘 값 (돌파 약 70%, 2026-12-25 content/balance.md)
   kind: { battle: { hp: 1.25, atk: 1.65 }, elite: { hp: 1.15, atk: 1.6 }, boss: { hp: 1.12, atk: 1.12 } },

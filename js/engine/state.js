@@ -60,8 +60,21 @@ const BattleState = {
     st.phase = 'player';
     Events.emit(st, 'battle_start', {});
   },
+  // 턴 시작에는 손에 카드가 없는 대원을 우선한다. 기존 더미에서 먼저 만난
+  // 한 장씩만 앞으로 보내고, 나머지 순서와 난수는 유지한다. 효과 뽑기·교체와 구분한다.
+  spread: function (st,n) {
+    const missing = new Set(BattleState.living(st,"ally").map(u=>u.uid));
+    if (missing.size < 2 || n <= 0) return;
+    for (const c of st.hand) missing.delete(c.owner);
+    const first = [];
+    for (let i=st.deck.length-1; i>=0 && first.length<n && missing.size; i--) {
+      if (missing.delete(st.deck[i].owner)) first.push(st.deck.splice(i,1)[0]);
+    }
+    st.deck.push(...first.reverse());
+  },
   // n장 뽑기. 덱이 비면 버림 더미를 섞어 덱으로. 손패는 최대 handMax장. start = 턴 시작 뽑기
   draw: function (st, n, start) {
+    if (start) BattleState.spread(st,Math.min(n,GAME_RULES.handMax-st.hand.length-(st.kingId && King.sinDue(st) ? 1 : 0)));
     let got = 0;
     for (let i = 0; i < n; i++) {
       if (st.hand.length >= GAME_RULES.handMax - (start && st.kingId && King.sinDue(st) ? 1 : 0)) break;

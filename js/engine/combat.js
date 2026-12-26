@@ -11,7 +11,7 @@ const Combat = {
       for (let i = 0; i < b.attack; i++) deck.push({ id: "basicAttack", owner: a.key });
       for (let i = 0; i < b.defense; i++) deck.push({ id: "basicDefense", owner: a.key });
       ess.forEach(function (e) {
-        EssUp.cards(e).forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); }); // 강화 반영 (essup.js)
+        EssUp.inDeck(e, party.length).forEach(function (c) { for (let i = 0; i < c.n; i++) deck.push({ id: c.id, owner: a.key }); }); // 강화 반영 (essup.js)
       });
       (a.gear || []).forEach(function (g) { // 장비 카드: 기본 카드를 줄이지 않는다
         const d = GAME_EQUIPMENT[typeof g === "string" ? g : g.key];
