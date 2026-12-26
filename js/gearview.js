@@ -54,9 +54,10 @@ const GearView = {
       (d.cards ? " · " + T.cards(d.cards) : "") + GearView.fxHtml(d, g.lv) + (hint ? " · <b>" + hint + "</b>" : "") + Explain.flavor(d.desc) : g.key;
   },
   // 특수효과 글: 이름(굵게) 설명, 3강 효과 (3강이면 켜진 색)
-  fxHtml: function (d, lv) {
-    return (d.fxText || []).map(function (x) { return " · <b>" + x[0] + "</b> " + x[1]; }).join("") +
-      (d.up3Text ? ' · <span class="g2-up3' + ((lv || 0) >= GEAR_CONFIG.upMax ? " on" : "") + '"><b>' + TEXT.gear.fxUp3 + "</b> " + d.up3Text + "</span>" : "");
+  // 전투에서 키워드 설명은 효과 본문에만 붙인다. 효과 이름은 그대로 둔다.
+  fxHtml: function (d, lv, mark = text => text) {
+    return (d.fxText || []).map(function (x) { return " · <b>" + x[0] + "</b> " + mark(x[1]); }).join("") +
+      (d.up3Text ? ' · <span class="g2-up3' + ((lv || 0) >= GEAR_CONFIG.upMax ? " on" : "") + '"><b>' + TEXT.gear.fxUp3 + "</b> " + mark(d.up3Text) + "</span>" : "");
   },
 
   bind: function (el) {

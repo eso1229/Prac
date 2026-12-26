@@ -96,7 +96,7 @@ Object.assign(GAME_EQUIPMENT, {
     fxText: [["사슬 감기", "카드로 당긴 적에게 약화를 1턴 건다"]], desc: "피가 말라 굳었다." },
   // 뼈를 엮는 강령술사
   boneStaff: { name: "뼈 엮은 지팡이", slot: "weapon", grade: "epic", from: "necromancer", price: 150, stats: { mag: 7, hp: 20 }, fx: { drainLow: 0.15 },
-    fxText: [["생명 흡수", "마법 피해를 주면 체력이 가장 적게 남은 아군이 그 15%만큼 회복한다"]], desc: "뼈와 뼈가 서로를 붙든다." },
+    fxText: [["생명 흡수", "마법 피해로 깎은 체력의 15%만큼 체력 비율이 가장 낮은 아군을 회복한다"]], desc: "뼈와 뼈가 서로를 붙든다." },
   necroShroud: { name: "강령술사의 수의", slot: "body", grade: "rare", from: "necromancer", price: 85, stats: { hp: 30, mag: 2 }, fx: { deathHeal: 0.03 },
     fxText: [["망자의 몫", "적이 쓰러질 때마다 최대 체력의 3%를 회복한다"]], desc: "죽은 자의 몫을 챙긴다." },
   boneBoots: { name: "뼈 장화", slot: "legs", grade: "rare", from: "necromancer", price: 75, stats: { hp: 30, atk: 2 }, fx: { selfDraw: { n: 1, perTurn: 2 } },

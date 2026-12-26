@@ -69,6 +69,20 @@ test('강령술사: 생명 흡수(마법 피해 15% → 가장 낮은 아군), �
   eq(ev('st.hand.length'), 2);
 });
 
+test('뼈 엮은 지팡이 + 생명 흡수: 본인 100%와 최저 체력 비율 아군 15%를 따로 계산하고 예고한다', () => {
+  const ev = setup(['boneStaff']);
+  ev('A.mag=20; A.hp=60; B.hp=10; var c=give("lifeDrain"), p=Combat.preview(st,c.uid,[E[0].uid])');
+  eq(ev('[p[A.uid].heal, p[B.uid].heal, A.hp, B.hp]'), [30, 4, 60, 10]);
+  ev('Combat.play(st,c.uid,[E[0].uid])');
+  eq(ev('[E[0].hp, A.hp, B.hp]'), [970, 90, 14]);
+  ev('A.hp=30; B.hp=40; E[0].shield=10; play("lifeDrain")');
+  eq(ev('[E[0].hp, A.hp, B.hp]'), [950, 50, 43], '방어막을 제외한 20 기준, 자신이 회복한 뒤 최저 비율을 다시 고른다');
+  ev('E[0].shield=30; play("lifeDrain")');
+  eq(ev('[A.hp, B.hp]'), [50, 43], '모두 막히면 둘 다 회복하지 않는다');
+  ev('A.hp=10; B.hp=70; play("lifeDrain")');
+  eq(ev('[A.hp, B.hp]'), [44, 70], '본인이 여전히 최저라면 두 효과를 모두 받는다');
+});
+
 test('장송의 종: 여운(마법 피해 → 공명 1, 턴당 2번), 종지기의 귀(받는 마법 -10%), 타종(카드마다 +1, 3에서 공격 +100%), 멈추지 않는 종(40 이상 → 비축 10), 울림 막기(전원 공격 -25%)', () => {
   let ev = setup(['ringerHood']);
   ev('play("zap"); play("zap"); play("zap")');

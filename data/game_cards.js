@@ -154,7 +154,7 @@ Object.assign(GAME_CARDS, {
   behead: { name: "참수", type: "attack", cost: 60, target: "enemyAny", fx: [{ op: "dmg", kind: "phys", stat: "atk", k: 5.5 }, { op: "onKill", fx: [{ op: "ap", n: 30 }] }] },
   // 강령의 정수
   raiseBone: { name: "뼈 일으키기", type: "skill", cost: 20, target: "self", fx: [{ op: "status", key: "boneMinion", n: 1 }] },
-  lifeDrain: { name: "생명 흡수", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, drainTo: "lowest" }] },
+  lifeDrain: { name: "생명 흡수", type: "attack", cost: 20, target: "enemyAny", fx: [{ op: "dmg", kind: "mag", stat: "mag", k: 1.5, drain: 1.0 }] },
   boneBurst: { name: "뼈 폭발", type: "attack", cost: 0, target: "enemyAll", fx: [{ op: "breakBone" }, { op: "dmg", kind: "mag", stat: "mag", k: 1.1 }, { op: "status", key: "rot", n: 2 }] },
   bloodPrice: { name: "피의 대가", type: "skill", cost: 0, target: "self", fx: [{ op: "sacrifice", k: 0.08 }, { op: "ap", n: 20 }] },
   // 조종의 정수

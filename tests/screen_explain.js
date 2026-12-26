@@ -88,6 +88,20 @@ module.exports = async function explainCheck(page, w, h) {
   await page.evaluate('BattleView.render()');
   await page.click('.b2-hand .b2-card >> nth=0');
   if (await page.$('.explain-pop')) bad.push('손패의 카드를 누르면 설명이 아니라 카드가 골라져야 한다');
+  // 장비 효과 이름과 실제 카드 키워드는 같은 단어여도 구별한다.
+  await page.evaluate(() => {
+    BattleView.open({allies:[{key:'a',name:'시전자',gear:['boneStaff']}],enemies:[{key:'dummy'}]},3);
+    const s = BattleView.st;
+    s.hand = [{uid:s.nextUid++,id:'lifeDrain',owner:s.allies[0].uid}];
+    BattleView.render();
+    BattleView.showUnit(s.allies[0].uid);
+  });
+  const detail = '#battle2 .b2-pop';
+  if (!(await page.textContent(detail)).includes('생명 흡수') || await page.$(detail+' [data-kw="흡수"]')) bad.push('장비 효과 이름에 흡수 설명이 붙었다');
+  await see('지팡이 효과 본문',detail+' [data-kw="마법 피해"]','마력');
+  await page.evaluate('BattleView.showCard(BattleView.st.hand[0].uid)');
+  if (!(await page.textContent(detail)).includes('흡수 100%')) bad.push('생명 흡수 카드에 회복 비율이 없다');
+  await see('카드의 흡수',detail+' [data-kw="흡수"]','자신의 체력');
   // 상점: 골드가 없어 흐린 장비·유물도 [설명]은 눌린다
   await page.evaluate('startNewRun(5); run.gold = 0; var xs = Run.addRoom("shop", true); Run.enter(xs.id); showMap(); showShop()');
   await see('상점 장비', '#result .ex-see[data-i^="gear"]', '', '!document.getElementById("result").hidden');
