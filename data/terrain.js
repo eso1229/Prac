@@ -1,5 +1,5 @@
 // 지형과 환경 효과 (구현 59번, content/terrain.md). 수치는 정함 (시뮬레이션으로 조정)
-// 전투·엘리트 방에 0~2개가 붙는다. 들어가기 전에는 모른다 (정밀 정찰 terrainScout가 있으면 보인다). 효과 규칙은 js/engine/terrain.js
+// 전투·엘리트 방에 0~2개가 붙는다. 들어가기 전에는 모른다. 효과 규칙은 js/engine/terrain.js
 const TERRAIN_CONFIG = {
   rooms: ["battle", "elite"],          // 붙는 방
   count: [[0, 40], [1, 40], [2, 20]],  // [개수, 확률 %]

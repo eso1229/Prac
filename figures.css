@@ -76,10 +76,11 @@
   -webkit-mask-image: linear-gradient(black 76%, transparent);
   mask-image: linear-gradient(black 76%, transparent);
 }
-.b2-portrait:not(.sheet-1) { background-size: 300% 300%; }
+.b2-portrait:not(.sheet-1):not(.sheet-5) { background-size: 300% 300%; }
 .sheet-2 { background-image: url("img/party/sheet2.webp"); }
 .sheet-3 { background-image: url("img/party/sheet3.webp"); }
 .sheet-4 { background-image: url("img/party/sheet4.webp"); }
+.sheet-5 { background-image: url("img/party/sheet5.webp"); }
 .b2-figure .b2-portrait { height: auto; width: 110%; width: min(138cqw, 108cqh); }
 .p2-member .p2-pos { position: relative; flex: none; width: clamp(36px,11vw,48px); }
 .p2-pos .b2-portrait, .tw-offer .b2-portrait {

@@ -71,10 +71,9 @@ const MapBoard = {
       return '<div class="mb-txt"><b>' + MapBoard.name(n) + '</b><span' + (blocked || food > run.food ? ' class="foe"' : "") + '>' + line + '</span></div>' +
         '<button type="button" class="mb-btn go" id="mb-go">' + T.step + '<small' + (run.food ? ">" + T.food(MAP_GRID.backFood) : ' class="low">' + T.hungry) + '</small></button>';
     }
-    const terr = Run.seesTerrain() && n.known && TERRAIN_CONFIG.rooms.indexOf(n.type) >= 0 && !n.piece ? Run.terrainOf(n) : null;
     const sub = n.goal === "boss" ? (Run.mapDone() ? (RunKeep.missing(n.act) ? TEXT.keep.missed : T.bossGo) : T.bossShut(Run.need() - run.pieces)) :
       n.goal === "keepsake" ? TEXT.keep.hint : n.goal === "piece" && !n.known ? T.pieceFar : n.piece ? Explain.tag("note", "piece_" + n.piece, TEXT.piece.kind[n.piece]) :
-      !n.known ? T.dark : MapBoard.echo(n) ? T.echoLine : terr ? (terr.length ? Explain.tag("terrain", terr.join(","), terr.map(function (t) { return GAME_TERRAIN[t].name; }).join(" · ")) : TEXT.terrain.none) : T.kind[n.type] || "";
+      !n.known ? T.dark : MapBoard.echo(n) ? T.echoLine : T.kind[n.type] || "";
     return '<div class="mb-txt"><b>' + MapBoard.name(n) + "</b><span" + (v === "go" && Run.chaseMeets(n) ? ' class="foe">' + (Run.chaseAt() === n.id ? T.foeHere : T.foeWay) : ">" + sub) + "</span></div>" +
       (v === "go" ? '<button type="button" class="mb-btn go" id="mb-go">' + T.go + "<small" + (run.food <= 0 ? ' class="low">' + T.hungry : run.food < Run.walkFood(n) ? ' class="low">' + T.food(run.food) : ">" + T.food(Run.walkFood(n))) + "</small></button>" : '<span class="mb-far">' + T.far + "</span>");
   },

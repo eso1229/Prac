@@ -1,6 +1,7 @@
 // 마을 (content/town.md, 구현 47번~): 막 보스를 쓰러뜨리면 마을로 귀환한다 (마지막 막은 마을 없이 클리어).
 // 시설 목록은 이 순서로 그린다. open: 지금 문을 열었나 (선술집 48번, 상점 49번, 대장간·신전 50번에서 연다). 이름·설명 글은 data/text.js의 TEXT.town
 const TOWN_CONFIG = {
+  guildCut: 20, // 불탄 외상 장부. 이번 귀환의 골드 결제에만 적용
   heal: true, // 귀환하면 살아 있는 대원 모두 체력 최대로 (병원 없음)
   facilities: [
     { key: "board", open: true },   // 게시판: 다음 막 보스와 기믹 한 줄 (무료)

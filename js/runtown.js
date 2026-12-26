@@ -3,10 +3,19 @@
 Object.assign(Run, {
   // 막 보스를 쓰러뜨렸다 (다음 막이 있을 때): 마을 도착, 살아 있는 대원 모두 체력 최대로
   arriveTown: function (act) {
+    const pending = RunEvent.ev().town || {};
     run.town = { act: act };
+    if (pending.guild) run.town.guild = true;
+    delete pending.guild;
     if (TOWN_CONFIG.heal) run.party.members.forEach(function (m) { m.hp = m.maxHp; });
     Run.tavernOpen();
     run.townShop = null; // 마을 상점: 귀환마다 새 진열 (처음 들를 때 만든다)
+  },
+
+  // 진열가는 만들 때 한 번만, 그 밖의 비용은 결제 전에 계산한다. 개인 할인과는 곱연산.
+  townPrice: function (gold) {
+    const rate = run?.town?.guild ? 100 - TOWN_CONFIG.guildCut : 100;
+    return Math.max(1, Math.round(gold * rate / 100));
   },
 
   // ---- 마을 상점 (구현 49번): run.townShop = { stock, gear, removed: true(정수 제거는 신전), refresh: 새로고침 횟수 } ----
@@ -15,7 +24,7 @@ Object.assign(Run, {
     if (!run.townShop) { const C = TOWN_SHOP_CONFIG; run.townShop = { stock: Run.shopEss(C.grades, run.act, C.essences), gear: Run.shopGear(C.grades, run.act, C.gear), removed: true, refresh: 0 }; }
     return run.townShop;
   },
-  shopRefreshPrice: function () { const sh = Run.shop(), R = (run.town ? TOWN_SHOP_CONFIG : SHOP_CONFIG).refresh; return R.base + R.step * ((sh && sh.refresh) || 0); }, // 마을 상점과 방랑 상인 (상인마다 따로)
+  shopRefreshPrice: function () { const sh = Run.shop(), R = (run.town ? TOWN_SHOP_CONFIG : SHOP_CONFIG).refresh; return Run.townPrice(R.base + R.step * ((sh && sh.refresh) || 0)); }, // 마을 상점과 방랑 상인 (상인마다 따로)
   // 새로고침: 15 → 30 → 45… 팔리지 않은 진열을 다시 뽑는다 (산 자리는 "팔림"으로 남는다). 성공하면 true
   refreshShop: function () {
     const sh = Run.shop(); if (!sh) return false;
@@ -36,11 +45,23 @@ Object.assign(Run, {
   // 매물 = { name, title, hp, atk, def, mag, essences: [정수 키], price, cut?: 할인 %, brother?: true, hired?: true }
   tavernOpen: function () {
     const E = RunEvent.ev(), T = E.town || {}, offers = [];
+    const guest = TOWN_GUESTS[T.guest];
+    if (guest && guest.act === run.town.act) offers.push(Run.guestOffer(T.guest));
+    delete T.guest;
     if (T.brother) offers.push(Run.makeOffer({ brother: true }));
     if (T.tavernCut) offers.push(Run.makeOffer({ cut: T.tavernCut }));
     while (offers.length < TAVERN_CONFIG.offers) offers.push(Run.makeOffer({}));
     delete T.brother; delete T.tavernCut; // 다음 마을 한 번만
     run.tavern = { offers: offers, refresh: 0 };
+  },
+  // 일반 매물과 같은 레벨·가격표. 성장 능력치와 두 번째 정수까지 인물별로 고정한다.
+  guestOffer: function (key) {
+    const g = TOWN_GUESTS[key], lv = LEVEL_CONFIG.hire[Math.min(3, g.act)];
+    const o = { guest: key, name: g.name, title: EPITHETS[key].name, lv: lv,
+      hp: g.hp + (lv - 1) * LEVEL_CONFIG.hp, atk: g.atk, def: g.def, mag: g.mag, essences: [key, g.second] };
+    o[g.growth] += (lv - 1) * LEVEL_CONFIG.stat;
+    o.price = Run.offerPrice(o);
+    return o;
   },
   // 매물 1명. o.brother = 용병의 동생 (정수 2개, 1개 에픽, 할인), o.cut = 할인 %
   makeOffer: function (o) {
@@ -60,10 +81,11 @@ Object.assign(Run, {
   // 능력 점수 = (HP-100)/10 + (ATK+DEF+MAG-30)
   offerScore: function (o) { return (o.hp - 100) / 10 + (o.atk + o.def + o.mag - 30); },
   // 영입가 = 40 + 정수 가격 합 × 50% + 능력 점수 × 5, 할인이 있으면 깎는다 (최소 1)
-  offerPrice: function (o) {
+  offerPrice: function (o, beforeDiscount) {
     const P = TAVERN_CONFIG.price, ess = o.essences.reduce(function (s, k) { return s + SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]; }, 0);
     const base = Math.round(P.base + ess * P.essPct / 100 + Run.offerScore(o) * P.perScore) + EPITHET_CONFIG.price[(Epithet.of(o) || { type: "zero" }).type]; // 수식어: 긍정 +, 부정 -
-    return Math.max(1, Math.round(base * (100 - (o.cut || 0)) / 100));
+    if (beforeDiscount) return base;
+    return Run.townPrice(base * (100 - (o.cut || 0)) / 100);
   },
   // 영입할 수 없는 이유 (되면 null)
   hireWhy: function (i) {
@@ -86,13 +108,13 @@ Object.assign(Run, {
     return m;
   },
   // 새로고침: 15 → 30 → 45… 남은 일반 매물을 다시 뽑는다 (영입한 자리·용병의 동생·할인 매물은 그대로)
-  refreshPrice: function () { const R = TAVERN_CONFIG.refresh; return R.base + R.step * (run.tavern ? run.tavern.refresh : 0); },
+  refreshPrice: function () { const R = TAVERN_CONFIG.refresh; return Run.townPrice(R.base + R.step * (run.tavern ? run.tavern.refresh : 0)); },
   refreshTavern: function () {
     const n = Run.refreshPrice();
     if (!run.town || run.gold < n) return false;
     run.gold -= n;
     run.tavern.refresh++;
-    run.tavern.offers = run.tavern.offers.map(function (o) { return o.hired || o.brother || o.cut ? o : Run.makeOffer({}); });
+    run.tavern.offers = run.tavern.offers.map(function (o) { return o.hired || o.guest || o.brother || o.cut ? o : Run.makeOffer({}); });
     return true;
   },
   inTown: function () { return !!run.town; },
@@ -101,7 +123,7 @@ Object.assign(Run, {
   smithTargets: function () { return RunEvent.gearTargets({ up: true }); },
   smithLimit: function () { return run.town ? SMITH_CONFIG.perReturn[run.town.act - 1] || 0 : 0; },
   smithLeft: function () { return Math.max(0, Run.smithLimit() - (run.town?.smith || 0)); },
-  smithBase: function (it) { return SMITH_CONFIG.base[Gear.data(it.key).grade] * ((it.lv || 0) + 1); },
+  smithBase: function (it) { return Run.townPrice(SMITH_CONFIG.base[Gear.data(it.key).grade] * ((it.lv || 0) + 1)); },
   smithRate: function () { return SMITH_CONFIG.multipliers[run.town?.smith || 0]; },
   smithPrice: function (it) { return Run.smithBase(it) * (Run.smithRate() || 1); },
   // 강화할 수 없는 이유 (되면 null)
@@ -142,7 +164,7 @@ Object.assign(Run, {
   },
 
   // ---- 신전 (구현 50번): 장착 정수 제거 (귀환마다 3번, run.town.removed = 쓴 횟수), 저주 지우기 ----
-  templePrice: function (key) { const k = Relic.fxOf(run.relics || []).tongs || 1; return Math.floor(TEMPLE_CONFIG.removePrice[GAME_ESSENCES[key].grade] * k); }, // 장의사의 집게: 반값
+  templePrice: function (key) { const k = Relic.fxOf(run.relics || []).tongs || 1; return Run.townPrice(Math.floor(TEMPLE_CONFIG.removePrice[GAME_ESSENCES[key].grade] * k)); }, // 장의사의 집게: 반값
   templeLeft: function () { return run.town ? Math.max(0, TEMPLE_CONFIG.removeMax - (run.town.removed || 0)) : 0; },
   // 장착 정수 제거: 그 정수의 카드가 사라지고 기본 카드가 되살아난다. 제거한 정수 또는 null
   templeRemove: function (memberKey, idx) {
@@ -153,10 +175,11 @@ Object.assign(Run, {
     return Party.removeEssence(run.party, memberKey, idx);
   },
   // 저주 지우기: 대원의 i번 각인(저주)을 지운다. 성공하면 true
+  cursePrice: function () { return Run.townPrice(TEMPLE_CONFIG.cursePrice); },
   cureCurse: function (memberKey, i) {
     const m = Party.member(run.party, memberKey), it = m && Mark.list(m)[i];
-    if (!run.town || !it || Mark.data(it.key).type !== "curse" || run.gold < TEMPLE_CONFIG.cursePrice) return false;
-    run.gold -= TEMPLE_CONFIG.cursePrice;
+    if (!run.town || !it || Mark.data(it.key).type !== "curse" || run.gold < Run.cursePrice()) return false;
+    run.gold -= Run.cursePrice();
     Mark.remove(m, i);
     return true;
   },

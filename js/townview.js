@@ -1,11 +1,18 @@
 // 마을 화면 (content/town.md "마을 화면 구현 방식" ②: SVG 실루엣 풍경). 그림은 js/townart.js, 규칙은 js/runtown.js
+function waitingGuest() {
+  return run.tavern?.offers.find(o => o.guest && !o.hired);
+}
+function townDiscount() {
+  return run.town?.guild ? '<small class="guild-cut">' + TEXT.town.guildShort() + '</small>' : "";
+}
 function showTown() {
   showScreen("town");
   const root = document.getElementById("town"), T = TEXT.town, a = run.town.act;
+  const guest = waitingGuest();
   root.innerHTML = resBar(run.food, run.gold, 0, run.relics) + "<h2>" + T.title + Settings.btnHtml() + "</h2>" +
     '<div class="tw-head"><b>' + TEXT.run.actTitle(a) + "</b> · " + T.arrive(Run.bossName(a)) + "</div>" +
-    '<div class="ptrait tw-mood">' + T.mood + "<br>" + T.healed + "</div>" +
-    townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.key === "smith" && Run.hasSmithChest() ? T.smithChest : f.open ? T.facDesc[f.key] : T.closed }; })) +
+    '<div class="ptrait tw-mood">' + (run.town.guild ? '<b class="guild-cut">' + T.guild() + '</b>' : T.mood) + "<br>" + T.healed + "</div>" +
+    townScene(TOWN_CONFIG.facilities.map(function (f) { return { key: f.key, open: f.open, name: T.fac[f.key], desc: f.key === "tavern" && guest ? T.guestWait(guest.name) : f.key === "smith" && Run.hasSmithChest() ? T.smithChest : f.open ? T.facDesc[f.key] : T.closed }; })) +
     '<div class="party">' + run.party.members.map(function (m) { return '<div class="chip">' + partyPortrait(m.name) + '<span class="chip-name">' + m.name + "</span><br>" + m.hp + "/" + m.maxHp + "</div>"; }).join("") + "</div>" +
     '<button class="end-turn cstart" id="town-party">' + TEXT.run.toParty + "</button>" +
     '<button class="end-turn cstart tw-go" id="town-go">' + T.go(run.act) + "</button>";
@@ -35,6 +42,7 @@ function showDepart() {
   const box = document.getElementById("result"), T = TEXT.town;
   box.innerHTML = '<div class="popup room"><h3>' + T.departTitle + '</h3><div class="ptrait">' + T.departText(run.act, run.food, run.party.members.length, GAME_RULES.partyMax) + "</div>" +
     FoodView.depart() +
+    (waitingGuest() ? '<div class="cnotice">' + T.guestLeave(waitingGuest().name) + '</div>' : "") +
     '<button class="punequip" id="depart-ok">' + T.go(run.act) + '</button><button class="rchoice rest-go" id="depart-back">' + T.stay + "</button></div>";
   box.hidden = false;
   document.getElementById("depart-ok").onclick = function () { Run.leaveTown(); saveRun(); showMap(); };
@@ -44,10 +52,11 @@ function showDepart() {
 // 선술집 (구현 48번): 매물 4명 (이름·스탯·정수·영입가), 영입, 새로고침. 정수 이름을 누르면 그 정수 설명
 function showTavern(msg) {
   const box = document.getElementById("result"), T = TEXT.town, full = run.party.members.length >= GAME_RULES.partyMax;
-  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax) + '<small class="food-note">' + TEXT.foodPreview.note + '</small>') + "</div>" +
+  box.innerHTML = '<div class="popup room tw-tavern">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("tavern") + "<h3>" + T.fac.tavern + townDiscount() + '</h3><div class="ptrait">' + (full ? T.partyFull : T.tavernText(run.party.members.length, GAME_RULES.partyMax) + '<small class="food-note">' + TEXT.foodPreview.note + '</small>') + "</div>" +
     run.tavern.offers.map(function (o, i) {
       const why = Run.hireWhy(i);
-      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.brother ? " brother" : "") + '">' + partyPortrait(o.name) + '<div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
+      return '<div class="tw-offer' + (o.hired ? " hired" : "") + (o.guest ? " guest" : o.brother ? " brother" : "") + '">' + partyPortrait(o.name) + '<div class="tw-oname"><b>' + epiFull(o) + "</b> <small>" + TEXT.level.lv(o.lv || 1) + "</small>" + (o.cut ? ' <em class="tw-cut">-' + o.cut + "%</em>" : "") + "</div>" +
+        (o.guest ? '<div class="guest-origin">' + GAME_EVENTS[o.guest].name + '</div>' : "") +
         '<div class="tw-ostat">' + T.stats(o) + "</div>" +
         '<div class="tw-oess">' + o.essences.map(function (k) { const d = GAME_ESSENCES[k]; return '<button class="tw-ess" data-k="' + k + '">' + itemArt("ess", k) + '<span class="g-' + d.grade + '">' + d.name + "</span></button>"; }).join("") + "</div>" +
         (full || o.hired ? "" : FoodView.hire(o)) +
@@ -115,9 +124,9 @@ function showSmith(msg, pick, chest) {
   const current = left && list.find(x => x.ref === pick);
   const tabs = Run.hasSmithChest();
   const tab = tabs && chest;
-  const head = tabs ? '<div class="smith-tabs"><button id="smith-gear" aria-pressed="' + !tab + '">' + T.smithTab +
+  const head = tabs ? '<div class="smith-tabs"><button id="smith-gear" aria-pressed="' + !tab + '">' + T.smithTab + townDiscount() +
     '</button><button id="smith-chest" aria-pressed="' + !!tab + '">' + roomIcon("treasure") + T.chestTab + '</button></div>' :
-    '<h3>' + T.fac.smith + '</h3>';
+    '<h3>' + T.fac.smith + townDiscount() + '</h3>';
   const content = tab ? smithChestHtml() :
     '<div class="smith-count">' + (left ? T.smithCount(left, limit, Run.smithRate()) : limit === 1 ? T.smithUsed : T.smithSpent) + '</div>' +
     (list.length ? '<div class="smith-list">' + list.map(x => smithOffer(x, x === current, left)).join("") + '</div>' :
@@ -158,13 +167,13 @@ function showSmith(msg, pick, chest) {
 function showTemple(msg) {
   const box = document.getElementById("result"), T = TEXT.town, C = TEMPLE_CONFIG, curses = [];
   run.party.members.forEach(function (m) { Mark.list(m).forEach(function (it, i) { if (Mark.data(it.key).type === "curse") curses.push([m, it, i]); }); });
-  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("temple") + "<h3>" + T.fac.temple + '</h3><div class="ex-line">' + T.templeLine + "</div>" +
+  box.innerHTML = '<div class="popup room">' + resBar(run.food, run.gold, 0, run.relics) + placeArt("temple") + "<h3>" + T.fac.temple + townDiscount() + '</h3><div class="ex-line">' + T.templeLine + "</div>" +
     '<div class="shop-h">' + T.removeH(Run.templeLeft(), C.removeMax) + "</div>" + essBtn("", ' id="temple-remove"', T.removeBtn, T.removeNote(Relic.fxOf(run.relics || []).tongs), !Run.templeLeft()) +
-    '<div class="shop-h">' + T.curseH(C.cursePrice) + "</div>" +
+    '<div class="shop-h">' + T.curseH(Run.cursePrice()) + "</div>" +
     (curses.length ? curses.map(function (x) {
       const d = Mark.data(x[1].key);
-      return essBtn("", ' data-cm="' + x[0].key + '" data-ci="' + x[2] + '"', Party.fullName(x[0]) + ' · <span class="mk-curse">' + d.name + '</span> <em class="rkind">' + TEXT.run.shop.price(C.cursePrice) + "</em>",
-        d.desc + " · " + TEXT.event.dur(x[1].left), run.gold < C.cursePrice);
+      return essBtn("", ' data-cm="' + x[0].key + '" data-ci="' + x[2] + '"', Party.fullName(x[0]) + ' · <span class="mk-curse">' + d.name + '</span> <em class="rkind">' + TEXT.run.shop.price(Run.cursePrice()) + "</em>",
+        d.desc + " · " + TEXT.event.dur(x[1].left), run.gold < Run.cursePrice());
     }).join("") : '<div class="ptrait">' + T.noCurse + "</div>") +
     '<div class="cnotice">' + (msg || "") + "</div>" + essBtn("rest-go", ' id="temple-back"', TEXT.run.back) + "</div>";
   box.hidden = false;

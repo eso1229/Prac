@@ -100,14 +100,14 @@ Object.assign(Run, {
   shopEss: function (grades, act, n, taken) {
     const w = Run.chestGrades(grades, act), keys = [], skip = (taken || []).slice();
     for (let g = 0; keys.length < n && g < 50; g++) { const k = Run.commonPick(w, skip); if (k) { keys.push(k); skip.push(k); } }
-    return keys.map(function (k) { return { key: k, price: SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade], sold: false }; });
+    return keys.map(function (k) { return { key: k, price: Run.townPrice(SHOP_CONFIG.essPrice[GAME_ESSENCES[k].grade]), sold: false }; });
   },
   shopGear: function (grades, act, n, taken) {
     const w = Run.chestGrades(grades, act), keys = [], skip = taken || [];
     for (let g = 0; keys.length < n && g < 50; g++) { const k = Gear.rollCommon(run.rng, w); if (k && keys.indexOf(k) < 0 && skip.indexOf(k) < 0) keys.push(k); }
-    return keys.map(function (k) { return { key: k, price: Gear.price(k), sold: false }; });
+    return keys.map(function (k) { return { key: k, price: Run.townPrice(Gear.price(k)), sold: false }; });
   },
-  foodPrice: function () { return run.town ? TOWN_SHOP_CONFIG.foodPrice : SHOP_CONFIG.foodPrice; }, // 마을 5, 방랑 상인 7
+  foodPrice: function () { return run.town ? Run.townPrice(TOWN_SHOP_CONFIG.foodPrice) : SHOP_CONFIG.foodPrice; }, // 마을 5, 방랑 상인 7
   // 정수 사기: i번 진열품을 memberKey 대원에게 바로 장착("inv"면 보유 칸). 성공하면 true
   buyEssence: function (i, memberKey) {
     const sh = Run.shop(), it = sh && sh.stock[i];

@@ -125,7 +125,7 @@ function showShop() {
     const sh = Run.shop();
     let h;
     if (view === "list") {
-      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
+      h = placeArt(town ? "shop" : "merchant") + "<h3>" + (town ? W.fac.shop + townDiscount() : T.room.shop) + '</h3><div class="ex-line">' + sentenceLines(town ? W.shopLine : S.line) + '</div>' + resourceStrip(T.goldLabel + " " + run.gold, T.food + " " + run.food) +
         '<div class="shop-h">' + S.essences + "</div>" +
         sh.stock.map(function (it, i) {
           return essOffer(it.key, ' data-buy="' + i + '"', { priceTag: priceTag(it.price, it.sold), off: it.sold || run.gold < it.price });

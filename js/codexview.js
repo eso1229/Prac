@@ -163,7 +163,7 @@ const CodexView = {
     },
     ess: function (k) {
       const T = TEXT.codex, d = GAME_ESSENCES[k], ev = Codex.fromEvents("essGain", k);
-      const src = ESSENCE_GROUPS.common.includes(k) ? T.src.common : ESSENCE_GROUPS.event.includes(k) ? T.src.event(ev) : CodexView.origin(k);
+      const src = TOWN_GUESTS[k] ? TEXT.town.guestSource(k) : ESSENCE_GROUPS.common.includes(k) ? T.src.common : ESSENCE_GROUPS.event.includes(k) ? T.src.event(ev) : CodexView.origin(k);
       const owner = CardInfo.unitOf(null, null), lines = [T.src.label + src], max = EssUp.max(k);
       if (k === "lateLetter") lines.push(T.letter);
       if (max) lines.push('<details class="cx-max"><summary>' + T.maxCards(max) + '</summary>' +
@@ -180,10 +180,12 @@ const CodexView = {
         }).join("");
       };
       const lines = [eventArt(k) + scene(d)];
+      if (TOWN_GUESTS[k]) lines.push(Explain.tag("guest", k, Party.fullName(Run.guestOffer(k)), "guest-ess"));
       Object.keys(d.pages || {}).forEach(function (p) { lines.push('<div class="cx-sub">' + T.page + "</div>" + scene(d.pages[p])); });
       if (foes.length) lines.push(T.foes + Codex.uniq(foes).join(", "));
       marks.forEach(function (m) { const x = MARK_DATA[m]; lines.push('<b class="mk-' + x.type + '">' + TEXT.event.markKind[x.type] + " · " + x.name + "</b> " + Kw.mark(x.desc)); });
-      const pool = d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "later" ? T.group.later : d.pool === "common" ? T.poolCommon : T.where(d.pool);
+      const pool = d.pool === "town" ? (TOWN_GUESTS[k] ? T.where(TOWN_GUESTS[k].act) : TEXT.town.guildActs) :
+        d.series ? EVENT_SERIES[d.series.key].name + " " + T.part(d.series.part) : d.pool === "piece" ? TEXT.piece.room : d.pool === "later" ? T.group.later : d.pool === "common" ? T.poolCommon : T.where(d.pool);
       return { title: '<span class="ev-title tone-' + d.tone + '">' + d.name + "</span>", sub: pool + " · " + T.tone[d.tone], lines: lines };
     },
     epi: function (k) { const r = Explain.kinds.epi(k), d = EPITHETS[k]; return { title: r.title, sub: TEXT.epi.type[d.type], lines: r.lines.slice(0, 2).concat(d.turn ? [TEXT.epi.turn(epiName(EPITHETS[d.turn]))] : [], CodexView.words(d.desc).map(Kw.line)) }; },
